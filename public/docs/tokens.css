@@ -1089,6 +1089,7 @@
   --radius-control: var(--semi-radius-control); /* Buttons, inputs, selects, tiles, list rows */
   --radius-card: var(--semi-radius-card); /* Cards, popovers, menus, toasts */
   --radius-panel: var(--semi-radius-panel); /* Hero, modal, drawer, sheet, sidebar */
+  --corner-shape: var(--semi-corner-shape); /* Continuous corners (Apple-style superellipse) on every rounded-* box except rounded-full; set round to turn them off. A browser without corner-shape keeps the plain border-radius */
   --shadow-card: var(--semi-shadow-card); /* Resting card shadow */
   --font-sans: var(--semi-font-sans); /* The UI face: everything except the few display uses (font-sans). A brand kit sets --font-sans-family */
   --font-display: var(--semi-font-display); /* The brand display face: hero, reading-page title, big tabs, editorial section heads (font-display). Without fonts.display in the brand kit it is the UI sans */
@@ -1230,12 +1231,13 @@
   --semi-radius-control: 0.5rem;
   --semi-radius-card: 0.75rem;
   --semi-radius-panel: 1rem;
+  --semi-corner-shape: squircle;
   --semi-shadow-card: 0 0 #0000;
   --semi-card-border: 1px solid transparent;
   --semi-font-sans: var(--font-sans-family, var(--font-geist)), Geist, Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --semi-font-display: var(--font-display-family, var(--semi-font-sans));
   --semi-spacing-control: 34px;
-  --semi-spacing-field: 36px;
+  --semi-spacing-field: 34px;
   --semi-font-figure: var(--semi-font-sans);
   --semi-font-weight-title: 500;
   --semi-spacing: var(--density-spacing, 0.25rem);
@@ -1243,6 +1245,7 @@
   --radius-control: var(--semi-radius-control);
   --radius-card: var(--semi-radius-card);
   --radius-panel: var(--semi-radius-panel);
+  --corner-shape: var(--semi-corner-shape);
   --shadow-card: var(--semi-shadow-card);
   --font-sans: var(--semi-font-sans);
   --font-display: var(--semi-font-display);

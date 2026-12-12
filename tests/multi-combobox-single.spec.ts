@@ -14,6 +14,7 @@ async function openPicker(page: Page, trigger: ReturnType<Page["locator"]>) {
     if (!(await search.isVisible())) await trigger.click();
     await expect(search).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 10_000 });
+  await expect(search).toBeFocused(); // the popover moves focus after it opens: key presses before that go nowhere (CI flake)
   return search;
 }
 

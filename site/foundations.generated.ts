@@ -528,7 +528,7 @@ export const FOUNDATIONS = {
       "panel": "1rem"
     },
     "controlHeight": "34px",
-    "fieldHeight": "36px",
+    "fieldHeight": "34px",
     "cardBorder": "1px solid transparent",
     "cardShadow": "0 0 #0000",
     "titleWeight": "500"

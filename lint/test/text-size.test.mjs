@@ -97,7 +97,7 @@ test("text size: semi-touch and the bare-field rule are the tokens' touch widths
         places++;
         assert.match(line, /:root:not\(\[data-text-size="?legacy"?\]\)/, `${f}: ${line.trim()}`);
       }
-  assert.equal(places, 5); // semi-touch, the SubNav gap, the field floor, semi-marks, the AppShell rail
+  assert.equal(places, 6); // semi-touch, the SubNav gap, the field floor, semi-marks, the AppShell rail, the round corners of a touch capsule (semi-touch:rounded-full)
   assert.ok(css.includes("--semi-touch-target: 2.75rem;"));
   let classes = 0;
   for (const dir of ["src", "styles"])

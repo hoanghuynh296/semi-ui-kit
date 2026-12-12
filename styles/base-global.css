@@ -444,3 +444,37 @@ html[data-shell-screen] body {
   [data-folded] [data-cell-stack] > * { display: inline; margin: 0; font: inherit; color: inherit; }
   [data-folded] [data-cell-stack] > * + *::before { content: " · "; }
 }
+
+/* Continuous corners (Apple consistency): one token, --semi-corner-shape (squircle; `round` turns it off). A capsule
+   (rounded-full, also behind a variant: md:rounded-full, group-hover:rounded-full) and a circle (rounded-[50%]) keep
+   their round ends; a browser without corner-shape keeps the plain border-radius. */
+@supports (corner-shape: squircle) {
+  [class*="rounded-"]:not(.rounded-full, [class~="!rounded-full"], [class~="rounded-full!"], [class*=":rounded-full"], [class*="rounded-[50%]"], [class*="rounded-[9999px]"], [class*="rounded-l-full"], [class*="rounded-r-full"], [class*="rounded-t-full"], [class*="rounded-b-full"], [class*="rounded-s-full"], [class*="rounded-e-full"]) {
+    corner-shape: var(--semi-corner-shape, round);
+  }
+  /* Semi's own capsule-on-touch boxes (a rounded-control that is rounded-full under touch: Button, Toggle, ToggleGroup):
+     a squircle until their capsule variant applies, then round. Any other variant capsule (md:rounded-full in an app) is
+     round at every width: a class name cannot tell which breakpoint is active. */
+  [class*="pointer-coarse:max-sm:rounded-full"]:not(.rounded-full, [class~="!rounded-full"], [class~="rounded-full!"]),
+  [class*="semi-touch:rounded-full"]:not(.rounded-full, [class~="!rounded-full"], [class~="rounded-full!"]) {
+    corner-shape: var(--semi-corner-shape, round);
+  }
+  @media (pointer: coarse) and (width < 40rem) {
+    [class*="pointer-coarse:max-sm:rounded-full"]:not(.rounded-full, [class~="!rounded-full"], [class~="rounded-full!"]) { corner-shape: round; } /* :not keeps the specificity of the rule above */
+  }
+  @media (width < 40rem) {
+    [class*="semi-touch:rounded-full"]:not(.rounded-full, [class~="!rounded-full"], [class~="rounded-full!"]):where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) { corner-shape: round; }
+  }
+}
+
+/* Concentric radius: a shape inset N spacing units inside an outer shape takes the outer radius minus that inset
+   (`rounded-in-card-2` inside a card with p-2). The inset is in the spacing unit, so it follows the density like the padding does. */
+@utility rounded-in-control-* {
+  border-radius: max(0px, calc(var(--semi-radius-control) - --spacing(--value(integer))));
+}
+@utility rounded-in-card-* {
+  border-radius: max(0px, calc(var(--semi-radius-card) - --spacing(--value(integer))));
+}
+@utility rounded-in-panel-* {
+  border-radius: max(0px, calc(var(--semi-radius-panel) - --spacing(--value(integer))));
+}

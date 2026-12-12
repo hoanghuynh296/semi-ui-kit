@@ -205,3 +205,7 @@ test("no false positives on the docs examples of the #94 components (and every o
   }
   assert.deepEqual(found, []);
 });
+
+test("height-token, focus-style, motion-raw are registered as warnings (Apple consistency, #357)", () => {
+  for (const id of ["height-token", "focus-style", "motion-raw"]) assert.ok(WARN.some(([w]) => w === id), id);
+});

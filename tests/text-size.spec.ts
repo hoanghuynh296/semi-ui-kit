@@ -134,7 +134,12 @@ for (const entry of ENTRIES)
 
 const CONTROL_DENSITIES = ["", "compact"];
 /** A class constant's v1.5.1 value at "width place density" under 1.12.0: the desktop one from 640px, with the 16px field floor on a coarse pointer. */
+/** 1.13: --semi-spacing-field is 34 (was 36): the stored v1.5.1 / v1.4.0 rows of FIELD_INPUT hold the old 36. The new value itself is pinned in tests/apple-shape.spec.ts (34 pointer, 44 touch), not derived here. */
+const field34 = (name: string, v: string) => (name === "FIELD_INPUT" ? v.replace(/ h 36(?=$| )/, " h 34") : v);
 function control112(name: string, rows: Record<string, string>, k: string): string {
+  return field34(name, control112Was(name, rows, k));
+}
+function control112Was(name: string, rows: Record<string, string>, k: string): string {
   const [, v, rest] = /^(1180 touch|\d+ mouse|\d+) (.*)$/.exec(k)!;
   // the shell and the overlays size by their own viewport and set no text size: their own rows stand
   if (/^(MODAL_BACKDROP$|OVERLAY$|SHELL_)/.test(name)) return rows[k];
@@ -511,7 +516,7 @@ test("text size · the opt-out on <html>: every class constant (buttons, fields,
     const [, v, density] = /^(.*) (\S+)$/.exec(k)!;
     if (!isTouch(device(v))) then.HIT_AREA[k] = then.HIT_AREA[`1440 ${density}`];
   }
-  for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(sizes);
+  for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(name === "FIELD_INPUT" ? Object.fromEntries(Object.entries(sizes as Record<string, string>).map(([k, v]) => [k, field34(name, v)])) : sizes);
 });
 
 for (const entry of ["base", "scoped"] as const)
