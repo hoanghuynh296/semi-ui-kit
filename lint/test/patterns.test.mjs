@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { patternHits, scan, tagHardHits, WARN } from "../semi-lint.mjs";
 
-const rules = (code) => [...new Set(patternHits(code).map(([r]) => r))].sort();
+const rules = (code) => [...new Set(patternHits(code).map(([r]) => r))].filter((r) => r !== "height-token").sort(); // height-token has its own test
+const heightRules = (code) => [...new Set(patternHits(code).map(([r]) => r))].filter((r) => r === "height-token");
 const hits = (code, rule) => patternHits(code).filter(([r]) => r === rule).length;
 
 test("no-spinner-in-list: a Spinner or loading text in a list, as the other branch of a list or an early return warns", () => {
@@ -204,6 +205,43 @@ test("no false positives on the docs examples of the #94 components (and every o
     }
   }
   assert.deepEqual(found, []);
+});
+
+test("height-token: a control with a raw h-8…h-12 warns; h-control, icon tiles, skeletons, non-pressed boxes and an allow comment do not (#357)", () => {
+  for (const code of [
+    `<button className="h-9 rounded-control hover:bg-item-hover">x</button>`,
+    `const B = "h-8 rounded-full hover:bg-tint transition-hover";`,
+    `<Link href="/a" className="min-h-8 rounded-control">x</Link>`,
+  ])
+    assert.deepEqual(heightRules(code), ["height-token"], code);
+  for (const code of [
+    `<button className="h-control rounded-control hover:bg-item-hover">x</button>`,
+    `<span className="w-8 h-8 rounded-control bg-tint" />`,
+    `<Skeleton className="h-9 rounded-control" />`,
+    `<div className="h-9 rounded-card">x</div>`,
+  ])
+    assert.deepEqual(heightRules(code), [], code);
+});
+
+test("focus-style: a focus ring (ring-2, ring-focus, ring-offset, ring-inset) warns; the outline look does not (#357)", () => {
+  for (const code of [
+    `const A = "outline-none focus-visible:ring-2 focus-visible:ring-focus";`,
+    `const A = "focus-within:ring-2";`,
+    `const A = "sm:focus-visible:ring-offset-1";`,
+  ])
+    assert.deepEqual(rules(code), ["focus-style"], code);
+  for (const code of [
+    `const A = "outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";`,
+    `const A = "ring-2 ring-focus";`,
+  ])
+    assert.deepEqual(rules(code), [], code);
+});
+
+test("motion-raw: transition-all and a raw duration-* / ease-* warn; transition-hover, duration-0 and the --motion-* tokens do not (#357)", () => {
+  for (const code of [`const A = "transition-all";`, `const A = "motion-safe:duration-150";`, `const A = "transition ease-out";`])
+    assert.deepEqual(rules(code), ["motion-raw"], code);
+  for (const code of [`const A = "transition-hover motion-reduce:duration-0";`, `const A = "[transition:width_var(--motion-slide)]";`])
+    assert.deepEqual(rules(code), [], code);
 });
 
 test("height-token, focus-style, motion-raw are registered as warnings (Apple consistency, #357)", () => {

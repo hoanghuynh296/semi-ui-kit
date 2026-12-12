@@ -172,6 +172,7 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
   };
 
   const keyCls =
+    // semi-lint-allow height-token: number keys are big touch keys (48 / 56), not toolbar controls
     "h-12 sm:h-14 semi-touch:min-h-(--semi-touch-target) rounded-control bg-raised text-body text-figure font-medium active:bg-line transition-colors select-none touch-manipulation cursor-pointer flex items-center justify-center";
   const mute = "text-muted";
 

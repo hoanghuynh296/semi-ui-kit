@@ -22,6 +22,7 @@ export const VIEWPORT_TOOLBAR =
   "absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 w-max max-w-[calc(100%-1rem)] flex items-center semi-touch:flex-wrap semi-touch:justify-center bg-panel/95 backdrop-blur-md border border-line p-1 rounded-panel z-20 select-none shadow-float";
 /** A tool of that bar; add `VIEWPORT_TOOL_ON` when active. */
 export const VIEWPORT_TOOL =
+  // semi-lint-allow height-token: 3D viewport tools are touch-first (40 / 44), not toolbar controls
   "h-10 sm:h-11 min-w-10 sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-card text-muted hover:text-strong bg-transparent hover:bg-raised border border-transparent hover:border-line motion-safe:active:scale-[0.98] transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid flex items-center justify-center gap-1.5 text-ui font-medium cursor-pointer disabled:opacity-30 disabled:pointer-events-none";
 export const VIEWPORT_TOOL_ON = "bg-raised !border-strong text-strong";
 
@@ -29,10 +30,12 @@ export const VIEWPORT_TOOL_ON = "bg-raised !border-strong text-strong";
 export const VIEWPORT_PILL =
   "absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center bg-panel/95 border border-line backdrop-blur-md rounded-panel p-1 gap-1 select-none shadow-float";
 export const VIEWPORT_PILL_BTN =
+  // semi-lint-allow height-token: 3D viewport tools are touch-first (40 / 44), not toolbar controls
   "w-10 h-10 sm:w-11 sm:h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-card text-muted hover:text-strong hover:bg-raised flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none";
 
 /** Round view button at the bottom left of the 3D view (fit the model). */
 export const VIEWPORT_ROUND_BTN =
+  // semi-lint-allow height-token: 3D viewport tools are touch-first (40 / 44), not toolbar controls
   "w-10 h-10 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-panel/90 border border-line backdrop-blur-md text-muted hover:text-strong hover:border-line-hover flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98] shadow-float";
 
 /** Info badge at the bottom right of the 3D view (size, count). */

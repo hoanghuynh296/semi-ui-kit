@@ -655,6 +655,21 @@ export function patternHits(code) {
     if (/\siconOnly\b/.test(tag) && /(?<![\w-])!?rounded-full(?![\w-])/.test(attrValue(tag, "className") ?? "")) push("raw-pill-button", m.index);
   }
 
+  // height-token (#357): a control you press takes its height from h-control / h-field (34, 44 on touch), not a raw h-8…h-12.
+  for (const m of code.matchAll(/(["'`])((?:(?!\1)[^\n\\]|\\.)*?(?<![\w-])(?:min-)?h-(?:8|9|10|12)(?![\w.-])(?:(?!\1)[^\n\\]|\\.)*)\1/g)) {
+    const cls = m[2];
+    if (!/(?<![\w-])rounded-(?:control|full|chip)(?![\w-])/.test(cls)) continue;
+    const host = enclosingTag(code, m.index);
+    if (host) {
+      if (/^(?:Avatar|Skeleton|Icon|IconTile)$/.test(host.name) || !CLICKABLE_TAG.test(host.text)) continue;
+    } else if (!INTERACTIVE_CLS.test(cls)) continue;
+    push("height-token", m.index);
+  }
+  // focus-style (#357): one focus look (FOCUS_RING), not a ring: a focus ring + offset, a ring-focus halo.
+  for (const m of code.matchAll(/(?<![\w-])(?:[\w[\]:()-]+:)?(?:focus|focus-visible|focus-within):(?:ring-(?:\d|inset|offset-\w+|focus)(?![\w-]))/g)) push("focus-style", m.index);
+  // motion-raw (#357): transition-all, and a raw duration-* / ease-* instead of the --motion-* tokens.
+  for (const m of code.matchAll(/(?<![\w-])(?:[\w[\]:()-]+:)?(?:transition-all|duration-(?!0(?!\d))\d+|ease-(?:in|out|in-out|linear))(?![\w-])/g)) push("motion-raw", m.index);
+
   // hand-press (#218): a hand-written press scale; PRESS (motion-safe:active:scale-[0.98]) is the one press, disabled: / aria-disabled: may undo it.
   for (const m of code.matchAll(/(?<![\w:\[-])((?:[\w-]+:)*active:!?scale-[\w.\[\]-]+)/g)) {
     if (m[1] === "motion-safe:active:scale-[0.98]" || /^(?:aria-)?disabled:/.test(m[1])) continue;

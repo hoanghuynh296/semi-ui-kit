@@ -1299,6 +1299,7 @@ function PhoneDrawer({
   };
 
   const row = cn(
+    // semi-lint-allow height-token: the drawer menu row is a 48px touch row (one size class above 44 on a phone)
     "w-full flex items-center gap-3 min-h-12 semi-touch:min-h-[max(--spacing(12),var(--semi-touch-target))] px-3 rounded-control text-ui font-medium text-strong hover:bg-item-hover transition-hover cursor-pointer",
     FOCUS_RING,
   );
