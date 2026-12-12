@@ -8,7 +8,7 @@ import { FOCUS_RING, cn } from "../styles/utils";
 
 // the BTN_HIT pair: at least 44 × 44px on a touch phone (pointer-coarse + max-sm), the drawn size elsewhere
 const ITEM =
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 min-w-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2.5 rounded-control text-ui font-medium transition-hover motion-safe:active:scale-[0.98] disabled:active:scale-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 min-w-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2.5 rounded-control pointer-coarse:max-sm:rounded-full semi-touch:rounded-full text-ui font-medium transition-hover motion-safe:active:scale-[0.98] disabled:active:scale-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
 const SEG_STATE = (on: boolean) => (on ? "bg-raised-2 text-strong" : "text-muted hover:text-strong hover:bg-item-hover");
 
 /** One button that stays pressed (aria-pressed). Icon-only needs an aria-label. */
@@ -104,7 +104,7 @@ export function ToggleGroup<T extends string>({
     <div data-semi="ToggleGroup"
       role={single ? "radiogroup" : "toolbar"}
       aria-label={label}
-      className={cn("inline-flex items-center gap-0.5 bg-raised p-1 h-control pointer-coarse:max-sm:h-auto semi-touch:h-auto rounded-control shrink-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar", className)}
+      className={cn("inline-flex items-center gap-0.5 bg-raised p-1 h-control pointer-coarse:max-sm:h-auto semi-touch:h-auto rounded-control pointer-coarse:max-sm:rounded-full semi-touch:rounded-full shrink-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar", className)}
     >
       {options.map((o, i) => {
         const on = value.includes(o.key);

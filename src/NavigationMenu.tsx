@@ -78,7 +78,7 @@ function NavigationPanel({
           }
         }
       }}
-      className="fixed z-popover overflow-y-auto overscroll-contain rounded-card border border-line bg-panel p-2 shadow-overlay"
+      className="fixed z-popover overflow-y-auto overscroll-contain rounded-card border border-line bg-panel p-1 shadow-overlay"
     >
       <ul className="grid gap-1 sm:grid-cols-2">
         {links.map((l) => (

@@ -254,8 +254,10 @@ export function SearchPill({
     emit("", true);
     inputRef.current?.focus();
   };
+  // outline-offset-0 is deliberate (the one capsule that does not use offset 2): the focus outline of the pill frame sits ON its
+  // border, like every field frame (data-field-frame), instead of floating 2px outside it. DESIGN_SYSTEM, capsule rule.
   return (
-    <div data-semi="SearchPill" data-field-frame="" className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) pl-4 pr-1.5 rounded-full bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus transition-colors", className)}>
+    <div data-semi="SearchPill" data-field-frame="" className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) ps-4 pe-1.5 rounded-full bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-0 has-[input:focus-visible]:outline-focus transition-colors", className)}>
       <Icon name="search" size="sm" className="[--semi-icon-unset:18px] text-muted shrink-0" />
       <input
         ref={inputRef}

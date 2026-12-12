@@ -252,7 +252,7 @@ export function HintTextarea({
               maxHeight: pos.maxHeight,
             }}
             ref={scrollFade}
-            className="fixed z-popover overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay p-1.5"
+            className="fixed z-popover overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay p-1"
           >
             {matches.map((m, n) => {
               const showVal = m.showValue ?? m.insert === undefined;

@@ -1,6 +1,7 @@
 // Apple consistency, shape (#357): continuous corners (--semi-corner-shape), the concentric radius utilities
 // (rounded-in-*), the capsule / circle exceptions, and the pinned 34 / 44 FIELD_INPUT height. Pure computed-style
 // checks on Semi's CSS through Tailwind (no app build).
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { classCss, constants, constantSizes, renderConstants } from "./text-sizes";
 
@@ -130,4 +131,33 @@ test("compact density and the legacy opt-out are intentionally 34px: h-control, 
     });
     expect(h, `${JSON.stringify(html)} h-control`).toBe(34);
   }
+});
+
+// ---------- #361: capsule on touch, SearchInput, concentric paddings (source-level: these are class strings) ----------
+const text = (f: string) => readFileSync(f, "utf8");
+const TOUCH_CAPSULE = "rounded-control pointer-coarse:max-sm:rounded-full semi-touch:rounded-full";
+
+test("Button, Toggle and ToggleGroup are rounded-control at a pointer and a capsule under touch (pointer-coarse:max-sm: and semi-touch:)", () => {
+  expect(text("styles/buttons.ts"), "buttonClass").toContain(TOUCH_CAPSULE);
+  const toggle = text("src/Toggle.tsx");
+  expect(toggle.split(TOUCH_CAPSULE).length - 1, "Toggle and ToggleGroup").toBeGreaterThanOrEqual(2);
+  expect(toggle).toMatch(/bg-raised p-1 h-control[^"]*rounded-control pointer-coarse:max-sm:rounded-full semi-touch:rounded-full/);
+});
+
+test("SearchInput stays rounded-control (a field, not a capsule); SearchPill is the capsule", () => {
+  const input = text("src/SearchInput.tsx");
+  expect(input).toMatch(/bg-field border border-field-line rounded-control /);
+  expect(input).not.toMatch(/bg-field border border-field-line rounded-full/);
+  expect(text("src/SearchPill.tsx")).toMatch(/h-11[^"]*rounded-full bg-field/);
+});
+
+test("concentric paddings: a box inside a card or panel is inset by p-1 (control radius 8 inside card 12 / panel 16 = a 4px inset)", () => {
+  const rows: [string, RegExp][] = [
+    ["src/Chat.tsx", /rounded-card p-1 pl-2 focus-within/],
+    ["src/HintTextarea.tsx", /rounded-card border border-line bg-panel p-1 shadow-overlay|rounded-card shadow-overlay p-1"/],
+    ["src/NavigationMenu.tsx", /rounded-card border border-line bg-panel p-1 shadow-overlay/],
+    ["styles/appChrome.ts", /border border-line p-1 rounded-panel z-20/],
+  ];
+  for (const [f, re] of rows) expect(text(f), f).toMatch(re);
+  expect(text("styles/appChrome.ts"), "the toolbar has no sm:p-1.5 step").not.toContain("sm:p-1.5");
 });

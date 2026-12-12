@@ -19,7 +19,7 @@ export const HEADER_PILL =
 
 /** Floating tool bar at the top centre of the 3D view (object tools). Under a text size its 44px tools wrap to a second line on a narrow screen. */
 export const VIEWPORT_TOOLBAR =
-  "absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 w-max max-w-[calc(100%-1rem)] flex items-center semi-touch:flex-wrap semi-touch:justify-center bg-panel/95 backdrop-blur-md border border-line p-1 sm:p-1.5 rounded-panel z-20 select-none shadow-float";
+  "absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 w-max max-w-[calc(100%-1rem)] flex items-center semi-touch:flex-wrap semi-touch:justify-center bg-panel/95 backdrop-blur-md border border-line p-1 rounded-panel z-20 select-none shadow-float";
 /** A tool of that bar; add `VIEWPORT_TOOL_ON` when active. */
 export const VIEWPORT_TOOL =
   "h-10 sm:h-11 min-w-10 sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-card text-muted hover:text-strong bg-transparent hover:bg-raised border border-transparent hover:border-line motion-safe:active:scale-[0.98] transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid flex items-center justify-center gap-1.5 text-ui font-medium cursor-pointer disabled:opacity-30 disabled:pointer-events-none";

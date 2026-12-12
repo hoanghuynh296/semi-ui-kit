@@ -143,9 +143,14 @@ const field34 = (name: string, v: string) => (name === "FIELD_INPUT" ? v.replace
  * v1.4.0 legacy rows of FIELD_INPUT and MODAL_CLOSE are rewritten here ON PURPOSE (36 / 32 / 28.8 -> 34): the legacy opt-out is
  * no longer exact for control heights. It stays exact for text. tests/apple-shape.spec.ts pins that compact and legacy are 34.
  */
-const control34 = (name: string, v: string) => (name === "MODAL_CLOSE" ? v.replace(/ h (28\.8|32\.4|32|36)$/, " h 34") : v);
+const control34 = (name: string, v: string, k: string) =>
+  name === "MODAL_CLOSE"
+    ? v.replace(/ h (28\.8|32\.4|32|36)$/, " h 34")
+    : name === "VIEWPORT_TOOLBAR" && +/^\d+/.exec(k)![0] >= 640 // 1.13 (#357): its padding is p-1 from 640px (was sm:p-1.5, a sm: step): 4px less there; below 640px it was p-1 already
+      ? v.replace(/ h 38$/, " h 34").replace(/ h 36\.8$/, " h 33.2")
+      : v;
 function control112(name: string, rows: Record<string, string>, k: string): string {
-  return control34(name, field34(name, control112Was(name, rows, k)));
+  return control34(name, field34(name, control112Was(name, rows, k)), k);
 }
 function control112Was(name: string, rows: Record<string, string>, k: string): string {
   const [, v, rest] = /^(1180 touch|\d+ mouse|\d+) (.*)$/.exec(k)!;
@@ -524,7 +529,7 @@ test("text size · the opt-out on <html>: every class constant (buttons, fields,
     const [, v, density] = /^(.*) (\S+)$/.exec(k)!;
     if (!isTouch(device(v))) then.HIT_AREA[k] = then.HIT_AREA[`1440 ${density}`];
   }
-  for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(name === "FIELD_INPUT" || name === "MODAL_CLOSE" ? Object.fromEntries(Object.entries(sizes as Record<string, string>).map(([k, v]) => [k, control34(name, field34(name, v))])) : sizes);
+  for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(name === "FIELD_INPUT" || name === "MODAL_CLOSE" || name === "VIEWPORT_TOOLBAR" ? Object.fromEntries(Object.entries(sizes as Record<string, string>).map(([k, v]) => [k, control34(name, field34(name, v), k)])) : sizes);
 });
 
 for (const entry of ["base", "scoped"] as const)
