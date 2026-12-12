@@ -22,7 +22,7 @@ import { scrollFade } from "./scrollFade";
 
 const ROW = "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider";
 const SEG =
-  "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
+  "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer";
 
 /**
  * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
@@ -299,7 +299,7 @@ export function FilterPanel({
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-strong hover:bg-tint outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+            className="w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-strong hover:bg-tint outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer"
           >
             <Icon name="close" size="sm" className="icon-unset-5" />
           </button>
@@ -309,7 +309,7 @@ export function FilterPanel({
           <button
             type="button"
             onClick={onClear}
-            className="h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control text-ui font-medium text-muted hover:text-strong outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+            className="h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control text-ui font-medium text-muted hover:text-strong outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer"
           >
             {t.clearFilters}
           </button>
@@ -328,7 +328,7 @@ export function FilterPanel({
                     aria-pressed={o.value === sort.value}
                     onClick={() => sort.onChange(o.value)}
                     className={cn(
-                      "h-9 semi-touch:min-h-(--semi-touch-target) px-3 rounded-full text-ui font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer",
+                      "h-9 semi-touch:min-h-(--semi-touch-target) px-3 rounded-full text-ui font-medium outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer",
                       o.value === sort.value ? "bg-inverted text-on-inverted" : "bg-tint text-body hover:bg-tint-hover hover:text-strong",
                     )}
                   >
@@ -361,7 +361,7 @@ export function FilterPanel({
                       aria-expanded={isOpen}
                       aria-controls={bodyId}
                       onClick={() => setOpenKeys(isOpen ? openKeys.filter((k) => k !== f.key) : [...openKeys, f.key])}
-                      className="w-full flex items-center gap-3 min-h-14 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer hover:bg-tint"
+                      className="w-full flex items-center gap-3 min-h-14 px-4 text-left outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer hover:bg-tint"
                     >
                       {f.icon && <Icon name={f.icon} size="md" className="icon-unset-5 text-muted shrink-0" />}
                       <span className="flex-1 min-w-0 break-words text-ui font-medium text-strong">{f.label}</span>

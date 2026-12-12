@@ -15,7 +15,7 @@ const OPAQUE = "var(--color-strong)";
 export const cueInset = (el: HTMLElement) => parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
 
 const ARROW =
-  "absolute inset-y-0 z-10 w-8 semi-touch:w-(--semi-touch-target) flex items-center rounded-control bg-transparent text-body hover:text-strong transition-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
+  "absolute inset-y-0 z-10 w-8 semi-touch:w-(--semi-touch-target) flex items-center rounded-control bg-transparent text-body hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer";
 
 /**
  * Where a chevron goes: the first item not fully clear of that side's fade lands just inside the other one, never past

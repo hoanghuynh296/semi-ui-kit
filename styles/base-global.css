@@ -238,7 +238,7 @@
   outline-style: none !important;
 }
 
-/* Forced colours (Windows high contrast) drop box-shadow, so ring-based focus (FOCUS_RING, ring-focus) vanishes and
+/* Forced colours (Windows high contrast) drop box-shadow, so box-shadow focus rings written by an app vanishes and
    `outline-none` leaves nothing: draw a system-colour outline on the focused element instead (WCAG 2.4.7). Unlayered,
    so it wins over `outline-none` in any app. */
 @media (forced-colors: active) {

@@ -29,7 +29,7 @@ export function CodeBlock({ code, title, className }: { code: string; /** File n
         </div>
       )}
       {!title && button}
-      <pre tabIndex={0} className={cn("overflow-x-auto p-3 text-ui leading-relaxed text-body outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control", !title && "pr-12 pointer-coarse:max-sm:pr-14 pointer-coarse:max-sm:min-h-13 semi-touch:pr-14 semi-touch:min-h-13")}>
+      <pre tabIndex={0} className={cn("overflow-x-auto p-3 text-ui leading-relaxed text-body outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid rounded-control", !title && "pr-12 pointer-coarse:max-sm:pr-14 pointer-coarse:max-sm:min-h-13 semi-touch:pr-14 semi-touch:min-h-13")}>
         <code className="font-mono">{code}</code>
       </pre>
     </div>

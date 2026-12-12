@@ -537,7 +537,7 @@ export function ContextMeter({ used, total, label, showValue = true, animate = t
       >
         <svg viewBox="0 0 16 16" className={cn("w-4 h-4 -rotate-90 shrink-0", tone)} aria-hidden>
           <circle cx="8" cy="8" r={r} fill="none" stroke="var(--semi-line-fill, var(--color-line))" strokeWidth={2.5} />
-          <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} className={animate ? "semi-chart-ring transition-[stroke-dasharray] duration-300 ease-out motion-reduce:transition-none" : undefined} />
+          <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} className={animate ? "semi-chart-ring [transition:stroke-dasharray_var(--motion-slide)] motion-reduce:transition-none" : undefined} />
         </svg>
         {showValue && <span>{pct}%</span>}
       </span>

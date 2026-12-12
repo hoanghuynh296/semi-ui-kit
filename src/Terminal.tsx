@@ -73,7 +73,7 @@ export function Terminal({
           stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
         }}
         style={{ maxHeight }}
-        className="overflow-auto p-3 text-ui leading-relaxed text-body font-mono outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+        className="overflow-auto p-3 text-ui leading-relaxed text-body font-mono outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid"
       >
         {command && (
           <div>

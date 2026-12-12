@@ -550,7 +550,7 @@ export function ContextMenu({
       onPointerUp={clearPress}
       onPointerCancel={clearPress}
       onPointerMove={clearPress}
-      className={cn("outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-card", className)}
+      className={cn("outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid rounded-card", className)}
     >
       {children}
       {at && <span ref={anchorRef} aria-hidden style={{ position: "fixed", left: at.x, top: at.y, width: 0, height: 0 }} />}
@@ -620,7 +620,7 @@ export function Menubar({ menus, label, className }: { menus: MenubarMenu[]; /**
             e.preventDefault();
             keys[e.key]();
           }}
-          className={cn("h-7 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2.5 rounded-control text-control font-medium transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus", open === i ? "bg-item-selected text-strong" : "text-body hover:bg-item-hover hover:text-strong")}
+          className={cn("h-7 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2.5 rounded-control text-control font-medium transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid", open === i ? "bg-item-selected text-strong" : "text-body hover:bg-item-hover hover:text-strong")}
         >
           {m.label}
         </button>

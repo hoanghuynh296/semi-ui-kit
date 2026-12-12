@@ -137,7 +137,7 @@ export function Slider(props: SliderProps) {
             aria-disabled={disabled || undefined}
             onKeyDown={(e) => !disabled && onKey(e, i)}
             style={{ left: `${pct(v)}%` }}
-            className={cn("absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-panel border-2 border-inverted shadow-float outline-none focus-visible:ring-4 focus-visible:ring-focus", HIT_AREA)}
+            className={cn("absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-panel border-2 border-inverted shadow-float outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid", HIT_AREA)}
           >
             {range && (
               <span id={`${id}-thumb-${i}`} className="sr-only">

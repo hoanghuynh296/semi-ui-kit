@@ -124,7 +124,7 @@ export function ConfirmHost() {
             role={edges.focusable ? "group" : undefined}
             aria-labelledby={edges.focusable ? titleId : undefined}
             className={cn(
-              "min-h-0 overflow-y-auto overscroll-contain scroll-py-8 px-5 pt-5 space-y-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
+              "min-h-0 overflow-y-auto overscroll-contain scroll-py-8 px-5 pt-5 space-y-2 outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid",
               c.icon ? "text-center" : undefined,
             )}
           >

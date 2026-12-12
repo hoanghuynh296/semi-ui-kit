@@ -179,7 +179,7 @@ export function FeatureIntro({
               <>
                 <span className="sr-only">{t.stepOf(at + 1, slides.length)}</span>
                 {slides.map((_, n) => (
-                  <span key={n} aria-hidden className={cn("h-1.5 rounded-full transition-all motion-reduce:transition-none", n === at ? "w-5 bg-strong" : "w-1.5 bg-raised")} />
+                  <span key={n} aria-hidden className={cn("h-1.5 rounded-full [transition:width_var(--motion-hover),background-color_var(--motion-hover)] motion-reduce:transition-none", n === at ? "w-5 bg-strong" : "w-1.5 bg-raised")} />
                 ))}
               </>
             )}

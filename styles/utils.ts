@@ -8,7 +8,7 @@ export function cn(...parts: Array<string | false | null | undefined | 0>): stri
 
 /** Keyboard focus ring for custom controls (buttons, tabs, options). Visible on keyboard focus only. */
 export const FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 focus-visible:ring-offset-panel";
+  "outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
 
 /** Press feedback of a button or a control (#218): it shrinks to 98% while pressed, in the hover timing (transition-hover
  * carries `scale`). Only where motion is welcome (`motion-safe:`), so reduced motion keeps it still. Buttons, icon

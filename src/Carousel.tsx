@@ -69,7 +69,7 @@ export function Carousel({
             go(index + (e.key === "ArrowRight" ? 1 : -1));
           }
         }}
-        className="flex gap-3 overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain scroll-smooth rounded-card outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex gap-3 overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain scroll-smooth rounded-card outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid"
       >
         {slides.map((slide, i) => (
           <div
@@ -107,7 +107,7 @@ export function Carousel({
                 onClick={() => go(i)}
                 className={cn("group/dot flex items-center justify-center h-6 min-w-6 rounded-full max-sm:any-pointer-coarse:size-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)", FOCUS_RING)}
               >
-                <span aria-hidden className={cn("block h-1.5 rounded-full transition-all", i === index ? "w-5 bg-inverted" : "w-1.5 bg-line-hover group-hover/dot:bg-muted")} />
+                <span aria-hidden className={cn("block h-1.5 rounded-full [transition:width_var(--motion-hover),background-color_var(--motion-hover)] motion-reduce:transition-none", i === index ? "w-5 bg-inverted" : "w-1.5 bg-line-hover group-hover/dot:bg-muted")} />
               </button>
             ))}
           </div>

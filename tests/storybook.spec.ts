@@ -547,13 +547,13 @@ for (const theme of THEMES)
         await expect(nav).toBeEnabled();
       }
       expect(await a11yHits(page)).toEqual([]);
-      // reached with Tab, each draws a ring (box-shadow) it does not have unfocused
+      // reached with Tab, each draws the focus outline (2px, #357) it does not have unfocused
       for (const name of ["Mục trước", "Mục sau"]) {
         const nav = dialog.getByRole("button", { name });
-        const unfocused = await nav.evaluate((el) => getComputedStyle(el).boxShadow);
+        const unfocused = await nav.evaluate((el) => getComputedStyle(el).outlineStyle);
         for (let i = 0; i < 8 && !(await nav.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
         await expect(nav).toBeFocused();
-        expect(await nav.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe(unfocused);
+        expect(await nav.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe(unfocused);
       }
 
       await open(page, "/components/filter-chip-row/?o.status=new", theme);
@@ -1476,8 +1476,8 @@ test("DataTable: priority columns fold by the table's own width, the rest scroll
   await expect(box).toHaveAttribute("data-edges", "left"); // scrolled to the end: the line moves to the sticky column's edge
   expect(await name.evaluate((el) => getComputedStyle(el, "::before").width)).toBe("2px");
   await box.focus();
-  const ring = await box.evaluate((el) => getComputedStyle(el).boxShadow);
-  expect(ring).toContain("inset"); // the focus ring is inside the box, whole, next to the edge lines
+  const ring = await box.evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, offset: parseFloat(getComputedStyle(el).outlineOffset) }));
+  expect(ring).toEqual({ style: "solid", offset: -2 }); // the focus outline is inside the box (negative offset), whole, next to the edge lines (#357)
   // wide again: everything unfolds
   await width("Đầy đủ");
   await expect(headers).toHaveCount(8);

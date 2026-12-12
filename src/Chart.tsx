@@ -186,7 +186,7 @@ function CartesianFrame({
               onKeyDown={onKey}
               onFocus={() => setActive((a) => a ?? data.length - 1)}
               onBlur={() => setActive(null)}
-              className="block outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control"
+              className="block outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid rounded-control"
             >
               {ticks.map((v) => (
                 <g key={v}>
@@ -378,7 +378,7 @@ export function DonutChart({
           }}
           onBlur={() => setActive(null)}
           onPointerLeave={() => setActive(null)}
-          className="block outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-full"
+          className="block outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid rounded-full"
         >
           {animate && (
             <mask id={maskId} style={{ maskType: "alpha" }} maskUnits="userSpaceOnUse" x={0} y={0} width={size} height={size}>

@@ -194,7 +194,7 @@ export function Drawer({
         data-sheet-nodrag={clamp.expanded ? "" : undefined}
         className="min-w-0 flex-1 min-h-9 sm:min-h-8 pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1"
       >
-        <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3 semi-marks", clamp.expanded && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control")}
+        <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3 semi-marks", clamp.expanded && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid rounded-control")}
           tabIndex={clamp.expanded ? 0 : undefined}>
           {title}
         </h2>
@@ -232,7 +232,7 @@ export function Drawer({
         data-closing={closing ? "" : undefined}
         onTransitionEnd={closing ? (e) => e.target === e.currentTarget && setShown(false) : undefined}
         style={sheet && keyboard ? ({ "--semi-sheet-kb": `${keyboard.inset}px`, "--semi-sheet-visible": `${keyboard.visible}px` } as React.CSSProperties) : undefined}
-        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", className)}
+        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid", className)}
       >
         {sheet ? (
           <div data-sheet-head="" className="relative shrink-0 touch-none select-none border-b border-divider" onPointerDown={drag.onPointerDown}>
@@ -248,7 +248,7 @@ export function Drawer({
                   e.preventDefault();
                   setDetent(e.key === "ArrowUp" ? "large" : "medium");
                 }}
-                className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-11 flex justify-center pt-2 cursor-grab active:cursor-grabbing outline-none focus-visible:[&>span]:ring-2 focus-visible:[&>span]:ring-focus focus-visible:[&>span]:ring-offset-2 focus-visible:[&>span]:ring-offset-panel"
+                className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-11 flex justify-center pt-2 cursor-grab active:cursor-grabbing outline-none focus-visible:[&>span]:outline-2 focus-visible:[&>span]:outline-focus focus-visible:[&>span]:outline-offset-2 focus-visible:[&>span]:outline-solid"
               >
                 <span className="h-1.5 w-9 rounded-full bg-muted" />
               </button>
@@ -267,7 +267,7 @@ export function Drawer({
             tabIndex={sheet && edges.focusable ? 0 : undefined}
             role={sheet && edges.focusable ? "group" : undefined}
             aria-labelledby={sheet && edges.focusable ? titleId : undefined}
-            className={cn("flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-py-8 p-5 space-y-4", sheet && "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", sheet && !footer && "pb-[max(1.25rem,env(safe-area-inset-bottom))]")}
+            className={cn("flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-py-8 p-5 space-y-4", sheet && "outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid", sheet && !footer && "pb-[max(1.25rem,env(safe-area-inset-bottom))]")}
           >
             {children}
           </div>

@@ -34,7 +34,7 @@ export function SearchField({ label, className, onKeyDown, onChange, autoFocus =
   // read when the popover's content mounts (client only, after opening)
   const [keyboard] = useState(hasPhysicalKeyboard);
   return (
-    <div className={cn("shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", className)} {...(autoFocus && !keyboard ? { "data-autofocus": "", tabIndex: -1 } : {})}>
+    <div className={cn("shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid", className)} {...(autoFocus && !keyboard ? { "data-autofocus": "", tabIndex: -1 } : {})}>
       <div className="relative">
       <Icon name="search" size="sm" className="text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       <input

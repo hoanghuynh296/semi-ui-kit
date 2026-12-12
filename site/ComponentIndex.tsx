@@ -28,7 +28,7 @@ export function ComponentIndex() {
                     <div className="relative h-40 overflow-hidden border-b border-line p-card flex items-center justify-center" inert data-density-skip="cropped preview of the first example">
                       <div className="max-w-full">{First ? <First /> : <Icon name="code" className="w-8 h-8 text-muted" />}</div>
                     </div>
-                    <Link href={`/components/${d.id}/`} className="p-card space-y-1 outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-b-card">
+                    <Link href={`/components/${d.id}/`} className="p-card space-y-1 outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid rounded-b-card">
                       <div className="text-lead font-medium text-strong">{d.title}</div>
                       <p className="text-ui text-muted line-clamp-2">{d.description}</p>
                     </Link>

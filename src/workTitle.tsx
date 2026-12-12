@@ -78,7 +78,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle }
           clamp.expanded ? "semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
           large && LARGE_TITLE_TEXT,
           large && !clamp.expanded && "semi-large:line-clamp-3",
-          scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus rounded-control",
+          scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid rounded-control",
         )}
       >
         {title}

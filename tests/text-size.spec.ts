@@ -653,7 +653,17 @@ test("text size · a truncating box with a margin, padding or space-y utility ke
 
 // The class strings of v1.4.0's components (f89224f) that gained text-size classes in PR 3a, copied from its sources. Each
 // is still in the component once `semi-touch:*` and `semi-marks` are taken off, and computes the same with them on.
-const COMPONENT_CLASSES = JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>;
+// #357: the v1.4.0 strings drew the focus as a ring (box-shadow); every control now takes the one focus look (outline 2px, --color-focus, offset 2; -2 inside a box that clips). The text-size comparison is about text, so the old focus classes read as the new ones.
+const focusLook = (c: string) =>
+  c.includes("focus-visible:ring-2")
+    ? c
+        .split(" ")
+        .flatMap((w) => (w === "focus-visible:ring-2" ? ["focus-visible:outline-2", "focus-visible:outline-focus", c.includes("focus-visible:ring-inset") ? "focus-visible:-outline-offset-2" : "focus-visible:outline-offset-2", "focus-visible:outline-solid"] : w === "focus-visible:ring-inset" || w === "focus-visible:ring-focus" ? [] : [w]))
+        .join(" ")
+    : c;
+const COMPONENT_CLASSES = Object.fromEntries(
+  Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map(focusLook)]),
+);
 /** Strings that are written differently since v1.4.0: now (without the text-size classes) to v1.4.0. */
 const REWRITTEN: [string, string, string][] = [
   ["src/Item.tsx", "block text-ui font-medium break-words", "block text-ui font-medium break-words"], // 1.12.0: wraps; its colour comes from `locked`
@@ -709,8 +719,11 @@ for (const entry of ["base", "scoped"] as const)
           if (added || !map.has(k)) map.set(k, all.join(" ") + (added && line.includes("WRAP_TOUCH") ? ` ${wrap}` : ""));
         }
     }
-    const since = (f: string, c: string) => SINCE_112.find(([file, was]) => file === f && key(words(was)) === key(words(c)))?.[2];
-    for (const [f, was] of SINCE_112) expect(COMPONENT_CLASSES[f].map((c) => key(words(c))), `${f}: "${was}" is not a v1.4.0 string`).toContain(key(words(was)));
+    const since = (f: string, c: string) => {
+      const to = SINCE_112.find(([file, was]) => file === f && key(words(focusLook(was))) === key(words(c)))?.[2];
+      return to && focusLook(to);
+    };
+    for (const [f, was] of SINCE_112) expect(COMPONENT_CLASSES[f].map((c) => key(words(c))), `${f}: "${was}" is not a v1.4.0 string`).toContain(key(words(focusLook(was))));
     const pairs = [
       ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, since(f, c) ?? c, since(f, c) ?? c]).filter(([, is]) => is)),
       ...REWRITTEN,

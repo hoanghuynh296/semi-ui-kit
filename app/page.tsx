@@ -46,7 +46,7 @@ export default function HomePage() {
 
       <section className="grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-4">
         {START.map((s) => (
-          <Link key={s.href} href={s.href} className={`${CARD_HOVER} p-card space-y-2 outline-none focus-visible:ring-2 focus-visible:ring-focus`}>
+          <Link key={s.href} href={s.href} className={`${CARD_HOVER} p-card space-y-2 outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid`}>
             <Icon name={s.icon} className="w-5 h-5 text-muted" />
             <div className="text-lead font-medium text-strong">{s.title}</div>
             <p className="text-ui text-muted">{s.text}</p>

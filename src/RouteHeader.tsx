@@ -142,7 +142,7 @@ function SlotSkeleton() {
  * the copy covers the whole trail, which stays in the accessibility tree and comes back on keyboard focus. Opacity only.
  */
 function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
-  const fade = large && "motion-safe:transition-opacity motion-safe:duration-150";
+  const fade = large && "motion-safe:[transition:opacity_var(--motion-hover)]";
   // the page's title is on screen: the current page's crumb is not repeated above it
   const titled = !!large && !large.collapsed;
   // the title has scrolled away and the bar draws its copy in the crumb's place

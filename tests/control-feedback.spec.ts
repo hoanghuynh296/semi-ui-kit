@@ -75,8 +75,8 @@ test("keyboard: Tab reaches the Switch, Space toggles it, the focus outline show
   const before = await sw.getAttribute("aria-checked");
   await page.keyboard.press("Space");
   await expect(sw).toHaveAttribute("aria-checked", before === "true" ? "false" : "true");
-  const s = await sw.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, scale: getComputedStyle(el).scale }));
-  expect(s.shadow).not.toBe("none"); // FOCUS_RING (ring-2) on keyboard focus
+  const s = await sw.evaluate((el) => ({ outline: getComputedStyle(el).outlineStyle, width: getComputedStyle(el).outlineWidth, scale: getComputedStyle(el).scale }));
+  expect([s.outline, s.width]).toEqual(["solid", "2px"]); // FOCUS_RING (outline 2px, #357) on keyboard focus
   expect(s.scale).toBe("none");
 });
 

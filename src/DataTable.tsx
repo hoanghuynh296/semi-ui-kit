@@ -330,7 +330,7 @@ export function DataTable<T>({
           aria-label={edges.scrolls ? label : undefined}
           tabIndex={edges.scrolls ? 0 : undefined}
           data-edges={edges.scrolls ? [edges.left && "left", edges.right && "right"].filter(Boolean).join(" ") || "none" : undefined}
-          className={cn("w-full overscroll-x-contain isolate", edges.scrolls ? "overflow-x-auto overflow-y-hidden" : "overflow-x-clip", "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", edgeLines)}
+          className={cn("w-full overscroll-x-contain isolate", edges.scrolls ? "overflow-x-auto overflow-y-hidden" : "overflow-x-clip", "outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid", edgeLines)}
         >
           <table ref={tableRef} className={TABLE} aria-busy={loading || undefined}>
             <caption className="sr-only">{label}</caption>

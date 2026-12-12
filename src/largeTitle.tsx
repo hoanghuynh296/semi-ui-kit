@@ -173,7 +173,7 @@ export function BarTitle({ large, className }: { large: NonNullable<LargeTitleSt
       aria-hidden
       data-bar-title=""
       className={cn(
-        "flex items-center min-w-0 text-lead font-semibold text-strong pointer-events-none motion-safe:transition-opacity motion-safe:duration-150",
+        "flex items-center min-w-0 text-lead font-semibold text-strong pointer-events-none motion-safe:[transition:opacity_var(--motion-hover)]",
         large.collapsed && large.bar ? "opacity-100" : "opacity-0",
         className,
       )}

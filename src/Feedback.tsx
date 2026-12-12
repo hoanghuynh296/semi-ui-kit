@@ -108,7 +108,7 @@ export function Progress({
         className={cn("relative w-full overflow-hidden rounded-full bg-track", size === "sm" ? "h-1" : "h-1.5")}
       >
         <div
-          className={cn("h-full rounded-full", animate && "transition-[width] duration-300 ease-out motion-reduce:transition-none", animate && pct !== undefined && "semi-chart-grow-x", PROGRESS_FILL[tone], pct === undefined && "w-1/3 absolute progress-indeterminate")}
+          className={cn("h-full rounded-full", animate && "[transition:width_var(--motion-slide)] motion-reduce:transition-none", animate && pct !== undefined && "semi-chart-grow-x", PROGRESS_FILL[tone], pct === undefined && "w-1/3 absolute progress-indeterminate")}
           style={pct === undefined ? undefined : { width: `${pct}%` }}
         />
       </div>

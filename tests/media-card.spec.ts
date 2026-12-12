@@ -27,7 +27,7 @@ test("MediaCard by keyboard (#191): Tab reaches the card, then its slot button, 
   const [cb, kb] = [(await first.boundingBox())!, (await card.boundingBox())!];
   expect(Math.abs(cb.width - kb.width)).toBeLessThan(1);
   expect(Math.abs(cb.height - kb.height)).toBeLessThan(1);
-  expect(await first.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+  expect(await first.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid"); // the one focus look (outline, #357)
   await page.keyboard.press("Enter");
   await expect(status).toHaveText("Đã mở: Hướng dẫn in mô hình kiến trúc");
   // the pill Button in the slot is its own control, next in the tab order

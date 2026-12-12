@@ -663,7 +663,7 @@ export function AppShell({
     );
     // a trailing control next to a button can not sit inside it: the row is a div with both (the same in the rail)
     return item.right ? (
-      <div key={item.id} className={cn(navItemClass, stateClass, "semi-touch:before:hidden group pr-1.5 @max-[120px]/nav:pr-2 focus-within:ring-2 focus-within:ring-focus")}>
+      <div key={item.id} className={cn(navItemClass, stateClass, "semi-touch:before:hidden group pr-1.5 @max-[120px]/nav:pr-2 focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-2 focus-within:outline-solid")}>
         <Tooltip content={tip(item.label, item.id)} side="right">
           {button}
         </Tooltip>

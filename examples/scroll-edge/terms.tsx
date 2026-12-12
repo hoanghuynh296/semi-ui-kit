@@ -15,7 +15,7 @@ export default function ScrollEdgeTerms() {
           role="region"
           aria-label="Điều khoản sử dụng"
           tabIndex={edges.focusable ? 0 : undefined}
-          className="h-48 overflow-y-auto overscroll-contain space-y-3 outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control"
+          className="h-48 overflow-y-auto overscroll-contain space-y-3 outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid rounded-control"
         >
           {Array.from({ length: 12 }, (_, i) => (
             <p key={i} className="text-ui text-body">
