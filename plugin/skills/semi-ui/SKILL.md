@@ -99,6 +99,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `FilterPanel` on phones), no `ResultLine`, filter and sort state in the URL (`useFilterParams`), chips on one line,
   never wrapped rows; the filter bar is the one sticky layer (a table's `stickyHeader` and a tab bar's `sticky` only when
   nothing else holds the top); bulk actions swap in place on the filter row at the same height (`useListSelection`).
+- **Shape and size** (`DESIGN_SYSTEM.md` §4): 34px regular (44 on touch); buttons, chips, tabs, toggles are capsules at touch size and SearchPill and the banner search field are always capsules; ordinary fields and containers are rounded rectangles; an inner shape is the outer radius minus its inset (`rounded-in-card-2`); one focus outline (`FOCUS_RING`), never `ring-*`.
 - **Density budgets** (`DESIGN_SYSTEM.md` §4c, measured by `semi density`): at most three frames inside each other, four
   text sizes and three colours (brand + status) in one box, text 12px from a box's sides and 8px from its top and
   bottom, a list row at least `h-control` tall, 8px or more between boxes, one line between two things (no `border-b` on

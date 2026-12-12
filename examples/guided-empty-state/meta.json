@@ -31,7 +31,7 @@
   "a11y": [
     "The guide is a region named by the title (an h2, headingLevel to change); a step change is read from a polite live region. At an end the pressed arrow turns disabled and focus moves to the other one.",
     "Starting points are links (href) or buttons in a list under an h3 per category; “Xem tất cả” is a link or a button.",
-    "On touch from 640px the step arrows are 12px apart (44px from centre to centre), drawn 32px."
+    "On touch from 640px the step arrows are 12px apart (44px from centre to centre), drawn 34px."
   ],
   "examples": [
     {

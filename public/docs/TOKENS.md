@@ -65,7 +65,7 @@ The item fills step hover < checked < selected in both themes and stay quiet (1.
 row is chosen, the fill only backs it up.
 
 Kept: `border-line`, `border-line-hover`, `border-divider`, `border-control-line` (checkboxes, radios; the 1.0 fields
-move to `field-line`). Focus is neutral: `ring-focus` / `border-focus` are the strong text colour (≥ 3:1 on every
+move to `field-line`). Focus is neutral: `outline-focus` / `border-focus` are the strong text colour (≥ 3:1 on every
 surface), never the brand.
 
 ### Increase contrast (`prefers-contrast: more`, #245, 1.5.0+)
@@ -306,7 +306,16 @@ own does the same. Under `legacy` every role draws what it drew before (its own 
 
 The one look's radii, card shadow and border, control sizes and spacing unit are the `shape` group of
 `tokens/tokens.json`: `rounded-chip` 4 · `rounded-control` 8 · `rounded-card` 12 · `rounded-panel` 16, `shadow-card`
-(none), `border-card` (transparent 1px), `h-control` 34, `h-field` 34 (fields and controls share the pointer height; touch is 44 through `--semi-touch-target`), `--semi-corner-shape` (`squircle`: continuous corners on every `rounded-*` box but `rounded-full`; `round` turns them off), `rounded-in-card-<n>` / `rounded-in-control-<n>` / `rounded-in-panel-<n>` (the inner radius of a shape inset <n> spacing units: outer radius minus the inset), `font-title` 500, `font-figure` (big numbers, the sans), the density unit `--spacing`.
+(none), `border-card` (transparent 1px), `h-control` 34, `h-field` 34 (fields and controls share the pointer height; `data-density` does not scale them; touch is 44 through `--semi-touch-target`), `--semi-corner-shape` (`squircle`: continuous corners on every `rounded-*` box but `rounded-full`; `round` turns them off), `rounded-in-card-<n>` / `rounded-in-control-<n>` / `rounded-in-panel-<n>` (the inner radius of a shape inset <n> spacing units: outer radius minus the inset), `font-title` 500, `font-figure` (big numbers, the sans), the density unit `--spacing`.
+
+### Apple consistency (1.13)
+
+| Token / utility | Value | Rule |
+|---|---|---|
+| `h-control`, `h-field`, `w-control` | 34px; 44px with `--semi-touch-target` | one regular height by role; `sm` 28, `pill` 24, `lg` 40 are the other size classes |
+| `--semi-corner-shape` | `squircle` | continuous corners on every `rounded-*` but `rounded-full`; `round` turns them off |
+| `rounded-in-control-<n>`, `-card-<n>`, `-panel-<n>` | outer radius − *n* × `--spacing`, at least 0 | concentric inner radius for a shape inset *n* spacing units |
+| `FOCUS_RING` | outline 2px, offset 2px, `--color-focus`; inset (`-outline-offset-2`) when clipped | the one focus look |
 
 ## Motion
 

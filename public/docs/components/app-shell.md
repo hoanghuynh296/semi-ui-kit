@@ -498,7 +498,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - Bottom-row tools are named with their count ("Thông báo (12)"); the badge itself is hidden from assistive tech.
 - Nav shortcuts (Alt + digit) click the link, so the router and an unsaved-changes guard run; ignored while composing (IME), in fields and editors, and when the app already took the key.
 - The phone drawer is a modal dialog: focus moves in, Tab stays in, Escape goes back a level or closes, and focus returns to the menu button. Over a non-modal sheet it opens above it (1.5.0+).
-- With a coarse pointer from 640px the rail's items and the bottom-row tools are 44px from centre to centre (12px apart, drawn 32px): four tools fit the open menu's row, a fifth wraps.
+- With a coarse pointer from 640px the rail's items and the bottom-row tools are 44px from centre to centre (12px apart, drawn 34px): four tools fit the open menu's row, a fifth wraps.
 
 ## Notes
 

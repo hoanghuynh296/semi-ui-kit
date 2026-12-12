@@ -29,10 +29,10 @@ Web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://github
 ## Type, space, shape
 - Content (rows, labels, fields, buttons, menus, sentences) is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta (time, count, hint) `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold (`text-lead` titles and `TextTabs` come with Semi's weight); titles `font-title`, big numbers `font-figure`. One `h1` per page. Numbers `tabular-nums`. Sentence case; `text-overline` only on a group or section label.
 - `p-card` inside cards, popovers and panel sections, `gap-stack` within, `gap-group` between cards, `gap-section` between sections; `gap-1`, `gap-2`, `px-2`, `py-1` only inside one control or row.
-- `rounded-chip|control|card|panel`, `h-control` / `h-field`, never a pixel height; layers by the `z-*` names, never `z-10`…`z-50`.
+- `rounded-chip|control|card|panel`, `h-control` / `h-field` (34; 44 touch), never a pixel height; layers by the `z-*` names, never `z-10`…`z-50`.
 - Icons by role (`<Icon size>`, the table is in `TOKENS.md`), never `w-*` / `h-*`: outline by default, filled for status, selection and tabs.
 - Your own `truncate` / `line-clamp-*` adds `pt-[0.12em] -mt-[0.12em]` (stacked capitals Ẫ, Ổ).
-- Controls carry their own hover and press: add no `active:scale-*`, `duration-*` or `transition-*`.
+- Controls carry their own hover and press: add no `active:scale-*`, `duration-*`, `transition-*` or `ring-*` focus.
 - Density, type scale and text size are product settings: never tune paddings or text sizes by hand for them.
 
 ## Words and access

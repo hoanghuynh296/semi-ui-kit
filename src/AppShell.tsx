@@ -905,7 +905,7 @@ export function AppShell({
               id={asideId}
               aria-label={productName}
               data-semi-nav-panel=""
-              style={{ ["--semi-nav-pad" as string]: `calc((${railWidth}px - var(--spacing-control)) / 2)` }}
+              style={{ ["--semi-nav-pad" as string]: `max(0px, calc((${railWidth}px - var(--spacing-control)) / 2))` }}
               className={SHELL_NAV}
             >
               <div className="semi-touch-rail-top shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">

@@ -172,7 +172,7 @@ and light. Full list with values: **`TOKENS.md`**.
 | Surfaces (pure neutral, same for every brand) | `bg-canvas`, `bg-app`, `bg-panel`, `bg-field`, `bg-field-focus`, `bg-raised`, `bg-raised-2`; `bg-card`, `bg-card-field`, `bg-panel-0…4` | frame, content column, nav / card / modal, input fill, segmented track and toolbar buttons, segmented active pill |
 | Text tiers | `text-strong`, `text-body`, `text-muted`, `text-faint` | titles and values; card text; descriptions, inactive items, breadcrumb, placeholders; group labels, kbd hints, "Untitled" |
 | Lines | `border-field-line`, `border-field-line-focus`, `border-outline-line`, `border-line`, `border-divider`, `border-control-line` | input at rest / on focus (quiet fields), outline buttons and a selected card, frames, dividers, checkboxes and radios |
-| Neutral states | `bg-item-hover`, `bg-item-selected`, `bg-item-checked`, `bg-subtle-button`, `bg-inverted` + `text-on-inverted`, `ring-focus` / `border-focus` | hover; the open record or active item; checked rows in selection mode; ordinary buttons; checked controls and the inverse button; focus |
+| Neutral states | `bg-item-hover`, `bg-item-selected`, `bg-item-checked`, `bg-subtle-button`, `bg-inverted` + `text-on-inverted`, `outline-focus` / `border-focus` | hover; the open record or active item; checked rows in selection mode; ordinary buttons; checked controls and the inverse button; focus |
 | Brand fills | `bg-primary` / `hover:bg-primary-hover` + `text-on-primary`; `bg-secondary` / `hover:bg-secondary-hover` + `text-on-secondary` | only what the brand colour rule (§0) allows |
 | Status (same for every brand) | `text-*-fg`, `bg-*-bg`, `border-*-border`, `bg-*-solid` + `text-on-solid`; `text-tone-*` | danger, success, warning, info; tile and tag tones |
 
@@ -182,7 +182,7 @@ and light. Full list with values: **`TOKENS.md`**.
 - **Selection is neutral:** `bg-item-hover` (hover), `bg-item-selected` (the open record, the active nav item, the
   selected option), `bg-item-checked` (checked rows or cards in selection mode); a checked control is `bg-inverted`.
   Light row states step hover < checked < selected, each visible on a card (C-010).
-- **Focus is neutral:** `ring-focus` / `border-focus` (the strong text colour, ≥ 3:1 everywhere), never the brand.
+- **Focus is neutral, and one look:** every focusable control shows `outline 2px solid`, offset 2px, in `--color-focus` (the strong text colour, ≥ 3:1 everywhere, never the brand): `FOCUS_RING`, or `focus-visible:outline-2 outline-focus outline-offset-2 outline-solid`. On an element clipped by `overflow` or inset in a scroll container (a sheet body, a scroller, a row) the offset is negative (`focus-visible:-outline-offset-2`, inset). A field frame (`has-[input:focus-visible]`) draws the same outline around the whole field. No `ring-*` focus, no ring + outline mix (`focus-style`, warning). A splitter (Resizable, the chat width handle) lights its line (`bg-focus`) instead. Motion likewise: durations come from `transition-hover` / `--motion-hover` / `--motion-slide`, never `transition-all` or a raw `duration-*` (`motion-raw`, warning).
 - **Neutral fills that must show anywhere** (a progress or slider track, a skeleton, an off switch, a grey tile) are
   `bg-track`, translucent, so they never equal what they sit on (principle 8).
 - **Status icons** take a brighter tone than status text in light (`text-*-fg` on the text; an icon inside it gets
@@ -316,8 +316,30 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   inputs, buttons, inner tiles, list rows and nav items `rounded-control` 8 · cards, popovers, menus, toasts
   `rounded-card` 12 · frame panels, modals, drawers `rounded-panel` 16 · chips, pills, avatars, badges, dots
   `rounded-full`. Never `rounded-lg/xl/2xl` or `rounded-[Npx]` (`radius-token`).
-- **Control height:** toolbar buttons, chips, pills, search inputs, selects and date pickers use `h-control` (34px);
-  form inputs `h-field` (36px). Never `h-[34px]`.
+- **Height scale by role (Apple consistency, 1.13):** one regular height, **34px on a pointer, 44px on touch**: toolbar
+  buttons, chips, pills, tabs, search, selects, date pickers and form inputs are `h-control` / `h-field` (both 34;
+  touch takes `--semi-touch-target`, 44; density does not scale these two tokens, only padding, gaps and text). The other size classes are `sm` 28, `pill` 24 and `lg` 40 (one call to
+  action per header). Never a raw `h-8`…`h-12` / `w-8` on a control you press (`height-token`, warning); icon tiles,
+  avatars and skeleton shapes keep their own size. Content rows (a card row, a menu item with two lines) are sized by
+  their text and padding, not a control size. Never `h-[34px]`. In compact, controls are 34px for now. **The `legacy` text-size opt-out follows the 34px control token too** (policy of the v1.13.0 release unit): it is still exact for text, but control heights (`h-control`, `h-field`, the modal close) are 34px under it as well, not the v1.4.0 28.8 / 32 / 36px (`tests/apple-shape.spec.ts`). Control size tiers (#383, v1.13.0) will make compact default to small, so this value will change.
+- **Capsule or rounded rectangle, one rule:** buttons, chips, tabs, toggles, segmented controls, sliders and switches
+  are capsules (`rounded-full`) at touch size; a search field is always a capsule (Apple's search
+  fields are capsules on iOS 26 and macOS); the ordinary inputs, selects and text areas, and containers (cards,
+  menus, panels) are rounded rectangles (`rounded-control` / `-card` / `-panel`). Button and Toggle are
+  `rounded-control` on a pointer and capsule from `pointer-coarse:max-sm:` / `semi-touch:`; chips, SegmentedControl,
+  PillTabs, Slider and Switch are always capsules. SearchPill and the banner search field are capsules (34px for the banner). **SearchPill is the one capsule with `outline-offset-0` on purpose:** like every field frame (`data-field-frame`), its focus outline sits on the border instead of floating 2px outside it; every other control uses offset 2 (or the inset form where an overflow clips it: FilterChipRow chips, SegmentedControl items).
+- **Concentric radius:** a shape inset *n* spacing units inside an outer shape has the outer radius minus *n*:
+  `rounded-in-control-<n>` / `rounded-in-card-<n>` / `rounded-in-panel-<n>` (the inset follows the density like the
+  padding). Containers that hold controls pad by `p-1` (4px): a floating toolbar (panel 16, tool 12), a menu or
+  command panel (card 12, row 8), the chat composer (card 12, control 8); SegmentedControl / PillTabs pad `p-0.5`
+  (a 34px capsule holds 28px items). A capsule inside a capsule is concentric by itself.
+- **Continuous corners:** every `rounded-*` box except `rounded-full` draws a superellipse (`corner-shape: squircle`,
+  Chromium 139+, Safari / Firefox keep the plain radius) through the one token `--semi-corner-shape`; set
+  `--semi-corner-shape: round` on `:root` (or a scope) to turn them off. Nothing else to write: do not set
+  `corner-shape` yourself. **Limit:** the rule reads class names. `rounded-full`, any `<variant>:rounded-full`
+  (`md:rounded-full`, `group-hover:rounded-full`) and `rounded-[50%]` keep their round ends at every width (a class name
+  cannot tell which breakpoint is active); Semi's own capsule-on-touch boxes (Button, Toggle, ToggleGroup: `rounded-control`
+  with `pointer-coarse:max-sm:` / `semi-touch:rounded-full`) are squircles at a pointer and round under touch.
 - **Spacing by role** (from `tokens.json` "space", scaled by density: compact 90%, airy 115%):
 
   | Utility | Regular | Use |
@@ -1475,6 +1497,7 @@ catches and what it must not:
   - **`text-control-place`** (#249): warns on `text-control` on an element nobody presses (`label`, `p`, a heading, a cell …): content is `text-ui`, meta is `text-chrome`.
   - **`text-chrome-pressed`** (#249): unless the app set `"textSize": "legacy"` (nothing set is dense, 1.6.0+), warns on `text-chrome` in the `className` of an element people press (`button`, `a`, `summary`, a name that ends in `Button`, `Link` or `Tab`, `motion.button`, or a pressed `role`): chrome you press is `text-control`, a row or a sentence is `text-ui`. Under `legacy` the two are the same 12 / 18 and nothing is said. Not checked: a class constant, text inside the pressed element (a count, a hint), a pressed count or time (`tabular-nums`), a footnote link, a string that also names `text-control` (`text-chrome max-lg:text-control`), a `label`, an element pressed only through `onClick` (a row is content), a text size set only on a wrapper.
   - **`icon-size`** (#248): unless the app set `"textSize": "legacy"` (1.6.0+), warns on a hand-written size (`w-*`, `h-*`, `size-*`, 12 to 28px, also in a `cn()`, a ternary or a template) in the `className` of Semi's `<Icon>` (imported from `@semi/ui`): `<Icon size>` takes the role. Always a warning. With `legacy` nothing is said: the role and the class draw the same. Not checked: a class constant, a lookup or a computed size, a size no role has (a 10px mark, a 32px illustration), `em`, `full` and variables, a brand mark (`name="shopee"`), an icon in a tile or a picture's placeholder of the app (a square of 28px and up, or one that fills its frame, that nobody presses), other icon libraries, an app's `<svg>`; `import * as` and a default import beside the names (`import S, { Icon }`); a variant that names its parent (`[.dark_&]:w-4`); an icon after an apostrophe or a URL's `//` in text on the same line, or after a backtick or a `/*` in JSX text (the string reader loses its place there).
+  - **`height-token`, `focus-style`, `motion-raw`** (#357, warnings until 1.0, C-021): a control you press with a raw `h-8…h-12` (not `h-control` / `h-field`), a `focus-visible:ring-*` focus instead of the one outline look, and `transition-all` or a raw `duration-*` / `ease-*` instead of the motion tokens. Allow an owner-approved exception per line with `// semi-lint-allow <rule>: <reason>` (rule = `height-token`, `focus-style` or `motion-raw`; e.g. a touch-first key or row: `// semi-lint-allow height-token: <reason>`).
   - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-label`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
   - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600; a `text-lead` title is 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, weight 400). `text-overline` headings are exempt.

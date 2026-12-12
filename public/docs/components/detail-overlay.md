@@ -277,7 +277,7 @@ export default function DetailOverlayLarge() {
 - A modal dialog named by its title (an h2), focus trapped and returned to the row that opened it; Escape closes.
 - ‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N” (also under 400px with `largeTitle`, where it is not drawn); ← → do not fire inside inputs, menus or sliders.
 - With `largeTitle` the h2 stays the one heading and the dialog's name; the header's copy is aria-hidden and changes opacity only (none of the fade under reduced motion).
-- ‹ › are 44px from centre to centre; on touch from 640px each takes its own 44px, drawn 36px.
+- ‹ › are 44px from centre to centre; on touch from 640px each takes its own 44px, drawn 34px.
 
 ## Notes
 
