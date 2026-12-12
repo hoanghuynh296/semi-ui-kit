@@ -4,7 +4,9 @@
   "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button.",
   "components": [
     "ListReaderLayout",
-    "ReaderHeader"
+    "ReaderHeader",
+    "Page",
+    "SubNav"
   ],
   "when": [
     "Mail inboxes, support tickets, chat queues, notification centres or log viewers where people scan a list and read items side by side."

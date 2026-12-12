@@ -89,7 +89,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [App header](./components/app-header/) ([markdown](./docs/components/app-header.md)): The top bar of a stand-alone tool app: logo + title go home, the module name, and one primary action on the right. No Home button. Components: AppHeader.
 - [App shell](./components/app-shell/) ([markdown](./docs/components/app-shell.md)): The 1.0 frame of a multi-page app: a canvas frame with the nav panel (main action, groups, pinned, a bottom row of icon tools) and the content column (the RouteHeader with crumbs, actions and the account avatar menu, then the content card). The nav is the 72px rail first when width runs short (always md–lg, by default lg–1280, the user's toggle remembered), then the phone drawer. Alt + 1…9 opens a nav item. This docs site is an AppShell; the full example runs at /demo/app-shell/. Components: AppShell, RouteHeader, AccountMenu, MobileTabBar.
 - [Breadcrumb](./components/breadcrumb/) ([markdown](./docs/components/breadcrumb.md)): Where the page sits: a trail of links ending with the current page. Long trails collapse their middle into a “…” menu. Components: Breadcrumb.
-- [List + reader](./components/list-reader/) ([markdown](./docs/components/list-reader.md)): A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page="fixed"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button. Components: ListReaderLayout, ReaderHeader.
+- [List + reader](./components/list-reader/) ([markdown](./docs/components/list-reader.md)): A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page="fixed"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button. Components: ListReaderLayout, ReaderHeader, Page, SubNav.
 - [Mega menu](./components/mega-menu/) ([markdown](./docs/components/mega-menu.md)): A flyout of links in category columns: a text-overline header per column, links with a grey icon, a hint and a New badge, and a See all link. AppShell opens it beside the sidebar from a nav item with mega; an app can open it from its own trigger. Components: MegaMenu.
 - [Menubar](./components/menubar/) ([markdown](./docs/components/menubar.md)): The menu bar of a desktop-style tool (Tệp · Sửa · Xem): menus that open from a bar and behave like Menu. Components: Menubar.
 - [Minimal header](./components/minimal-header/) ([markdown](./docs/components/minimal-header.md)): The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it. Components: MinimalHeader.
@@ -107,7 +107,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Segmented control](./components/segmented-control/) ([markdown](./docs/components/segmented-control.md)): Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h38, 1px divider border) with h30 round segments (400) and one soft round pill sliding in 300ms ease-out. Components: SegmentedControl.
 - [Side panel](./components/side-panel/) ([markdown](./docs/components/side-panel.md)): A 320px tool panel beside a canvas that collapses to a 48px rail; SidePanelToggle is its collapse button. Components: SidePanel, SidePanelToggle.
 - [StepIndicator](./components/step-indicator/) ([markdown](./docs/components/step-indicator.md)): Where the user is in an ordered multi-step flow: done steps (reopenable), the current step, steps not reachable yet and an optional skipped one. One line that wraps from sm up; below sm "Bước 2 / 6 · Ghép cột" with a hairline bar. Components: StepIndicator.
-- [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
+- [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward mouse-wheel or trackpad scroll (the next scroll up after 120ms unpins; keyboard and touch use native sticky only), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
 - [Subpage toolbar](./components/subpage-toolbar/) ([markdown](./docs/components/subpage-toolbar.md)): The sticky row with a page's filters on the left and search, refresh and the icon-only primary action on the right: under the page title, or with the title on the same row (title). RefreshButton spins while its promise runs. Components: SubpageToolbar, RefreshButton.
 - [Tabs](./components/tabs/) ([markdown](./docs/components/tabs.md)): Switch between panels of content inside a card or dialog with underline tabs, icons and counts. Components: Tabs.
 - [Text tabs](./components/text-tabs/) ([markdown](./docs/components/text-tabs.md)): Big display tabs (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 700) for 2–4 top-level views of a discovery or reading page, as its title: every tab in strong text colour, inactive at opacity 0.2 (raised on hover in 150ms), active with a 2px brand underline at 6px offset under the word only. The page's actions sit on the same row (`actions`); no PageTitle above. Components: TextTabs.
@@ -853,9 +853,11 @@ Also:
 Inside the content card, pick one of four layouts with `<Page layout="work" | "reading" | "two-column">` (and `<ListReaderLayout>` inside `Page fixed` / `AppShell page="fixed"`; the "when to use which" table is in §0):
 
 - **Work** (`layout="work"`, default: lists, tables, workspaces): flush, no centred max-width; card padding 16 / 24 (`px-4 sm:px-6`).
+- **Panels in a row → 16px.** A work or two-column page whose content has two or more panels side by side (`ListReaderLayout`, horizontal `ResizablePanels`: they mark themselves with `data-panels`, nothing to pass) keeps 16px to its sides and bottom, the gap between the panels, instead of 24px (one rule in `styles/base-global.css`; the 32px above the header and every page without panels are unchanged).
 - **Reading** (`layout="reading"`: settings, explore, articles): one column centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding; pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
 - **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge, padding 24; no wide side padding. Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), then items (h32, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
 - **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes) and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes".
+- **Workspace header that collapses** (`Page fixed collapseHeader`, with `ListReaderLayout`, 1.13.0): the panels scroll alone and the page does not, so the title row, the sub-nav trigger, the intro and the toolbar above them go away together as soon as any panel scrolls down, and come back when a panel that is at its top is scrolled up by a new gesture (wheel, touch, ↑ / PageUp / Home, after 120ms without scroll input so momentum that just arrived at the top does not open it). No thresholds and no sticky layer: the panels grow into the freed height, a page without a scrolling panel never collapses. (The 16px page padding comes from the panels-in-a-row rule above.) A search field belongs at the top of the list panel (`sticky top-0`) and the page's main action at the top of the sub-nav card (`SubNav header`), where they stay when the header has gone. This is the layout for a mailbox; a page that scrolls as a whole keeps `StickyContextBar` (§4e).
 - **Hidden panes** (1.5.0+, #250; `ListReaderLayout hideList`, `Page hideSubNav`, type `PaneHideOptions`): opt-in, off by default, for pages where people read or write long records. One ghost toggle (`sidebar` icon, named "Ẩn / Hiện danh sách", "Ẩn / Hiện menu phụ") sits at the start of the pane that stays and never moves pane: in `ReaderHeader` (a row of its own without one), before the page title (a row of its own without a title). Keys: Alt / ⌥ + `\` the list, Alt / ⌥ + `[` the sub-nav, matched by key position; ignored in fields and contenteditable, while composing, in popovers, menus and open selects (also while the focus is on their trigger; an expanded disclosure does not count), while a dialog the layout is not in is open, and when the app already took the key. With several layouts on a page the one that holds the focus takes the key, the first one that shows both panes only when none holds it; one change per key press. Both work only while the panes sit side by side: narrower, Back, the stacked sub-nav and the sheet trigger are as without the prop, also when a pane was hidden before. A hidden pane is `display: none` (out of the tab order); hidden from inside (the shortcut, an option that arrives late), focus moves to the toggle; when a resize or a layout that mounts hides the focused toggle, Back, sheet trigger or a focused element of the pane, focus moves to what took its place; a focused toggle that changes its place (a title or `ReaderHeader` comes or goes) keeps the focus. The props may change while a page is open (a flag, a role, `subNav` that loads): nothing the app draws mounts again, and `defaultHidden` applies until the person or a remembered choice decides. Only when the prop itself turns off while its toggle is focused, focus is not handed over. With nothing open the list always shows and the next opening hides it again; closing a record focuses its row. Not remembered, unless the app gives a `storageKey` (per device, read after mount: a hard load of a page that stays hidden shifts once). Do not bind these keys to something else on such a page, and do not add a hide button of your own.
 
 **Every route view inside `AppShell` is a `Page`** (#343): never `PageTitle` / `SubpageToolbar` beside plain `div`s. A direct-child `Page` removes the shell container's padding and max-width in CSS (`:has()`); `/semi-check` warns (`page-wrapper`, warn-only) on a route under an `AppShell` layout that renders `PageTitle` or `SubpageToolbar` with no `Page` in its rendered files. With Next 16 `cacheComponents` the previous route stays mounted but hidden (React `Activity`, inline `display: none`); the shell ignores such a hidden `Page` (1.10.1), so the visible view keeps its padding. Still one `Page` per visible route view.
@@ -987,8 +989,12 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 ## 4e. StickyContextBar behaviour
 
 - **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
-  so the content keeps moving under it in one continuous gesture (wheel, trackpad, touch): sticking never stalls, and
-  scrolling up releases it in the same gesture. Semi never touches the wheel here. Focus in its search text field (not a
+  so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward mouse-wheel or trackpad
+  scroll over the page never unpins it, however hard: the bar applies it by its delta and stops at the pin (nothing paints
+  above it), holds while wheel events keep coming, and after 120ms without one the next upward scroll releases it (the
+  first one after the focus pin releases at once). A reader beside a list scrolls on its own (`overscroll-behavior:
+  contain`, never handing its scroll to the page) and is never touched by the bar, so only the page changes the sticky
+  state. Keyboard (`Home`), `scrollTo` and touch use native sticky alone: the bar may unpin there, unverified on a device. Focus in its search text field (not a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
@@ -1384,8 +1390,8 @@ reduced motion), from the panel colour to transparent (right in dark and light, 
 click (`pointer-events-none`, `aria-hidden`); the system overlay scrollbar stays as it is. Your own scroller on
 `bg-panel` gets it with `useScrollEdges(ref)` (`top`, `bottom`, `scrolls`, `focusable`: while it scrolls or has focus) and one
 `SCROLL_EDGE.top` / `.bottom` span per edge in a `relative` wrapper (doc `scroll-edge`). It is one form of the only gradient Semi allows (§0): never copy its value (`semi-lint` `gradient` stays an error for the forms 1.3 blocked; Tailwind 4's `bg-linear-*` / `bg-radial` / `bg-conic` and `conic-gradient` are the warning `gradient-form`; only Semi's own lines pass both). **Other vertical scroll areas** (page card, nav, drawers, popovers, menus, option
-lists, `ScrollArea`, panels) fade their content itself at the bottom edge while there is more (a mask, so it works on
-any surface; gone at the end). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`. `confirmDialog` stays inside the
+lists, `ScrollArea`, panels) fade at the bottom edge while there is more (`scrollFade`: an overlay painted in the surface the scroller sits on,
+not a mask on the scrolled content, so it does not lag on a fast scroll; gone at the end). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`. `confirmDialog` stays inside the
 screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
@@ -10638,7 +10644,7 @@ A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `Rea
 ## Import
 
 ```tsx
-import { ListReaderLayout, ReaderHeader } from "@semi/ui";
+import { ListReaderLayout, ReaderHeader, Page, SubNav } from "@semi/ui";
 ```
 
 ## Examples
@@ -10801,6 +10807,7 @@ export default function ListReaderInShell() {
       <Page
         layout="two-column"
         fixed
+        collapseHeader
         subNav={<SubNav sections={sections} activeId={folder} onSelect={setFolder} label="Thư mục hộp thư" />}
         title="Hộp thư"
         actions={
@@ -10988,7 +10995,7 @@ When the layout itself is narrower than the list + 16px + a 360px reader (a cont
 a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
 Back button), so the reader never drops below 360px (#188).
 Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
-side by side, the reader sticks under the bar and scrolls on its own, so one gesture sticks and releases the bar.
+side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -11027,6 +11034,53 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 | `onBack` | `() => void` |  | Back handler (defaults to the enclosing `ListReaderLayout`'s `onClose`). Inside a `ListReaderLayout` the button shows while the reader replaces the list; outside one, below `lg`. |
 | `backLabel` | `string` |  | Accessible name of the phone Back button (default locale `backToList`). |
 | `headingLevel` | `1 \| 2 \| 3` | `2` | Heading level for the reader title (default 2: the page `h1` sits above). |
+| `className` | `string` |  |  |
+
+### Page
+
+Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
+- `layout="work"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`).
+- `layout="reading"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding.
+- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24); stacks below `md`.
+
+Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,
+16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16px card padding, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
+| `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
+| `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone. Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses as soon as any panel scrolls down and opens again when a panel that is at its top is scrolled up by a new gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it). The panels grow into the freed height. Without a scrolling panel nothing collapses. |
+| `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
+| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). With a `ListReaderLayout` in the page, it turns into a sheet trigger at the top of the main card while list + reader + SubNav do not fit (956 / 1020 / 1068px of page for `listWidth` sm / md / lg, #196). |
+| `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the title (in a row of its own without a title) and Alt / ⌥ + `[`. Where the sub-nav stacks or becomes a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
+| `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. |
+| `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
+| `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
+| `barTitle` | `string` |  | The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). |
+| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). |
+| `tabs` | `React.ReactNode` |  | Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`. |
+| `intro` | `React.ReactNode` |  | Optional lead intro under the title or tabs (28px below). |
+| `toolbar` | `React.ReactNode` |  | Optional sticky toolbar / filter row (`StickyContextBar`, `SubpageToolbar`); content sits 16px below it. |
+| `children` * | `React.ReactNode` |  | Page blocks (spaced 32px apart; in `fixed` mode, fills the remaining height). |
+| `footer` | `React.ReactNode` |  | Optional page footer (`Pagination`, `FormActions`). |
+| `className` | `string` |  |  |
+
+### SubNav
+
+The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
+padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
+faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
+`text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
+`bg-item-selected text-strong`).
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `sections` * | `SubNavSection[]` |  |  |
+| `activeId` * | `string` |  |  |
+| `onSelect` | `(id: string) => void` |  |  |
+| `label` | `string` |  | Accessible name of the sub-nav landmark (default locale `subNav`). |
+| `header` | `React.ReactNode` |  | Pinned at the top of the card, above the sections: the page's main action (e.g. a full-width compose `Button`). |
 | `className` | `string` |  |  |
 
 ## Accessibility
@@ -11666,6 +11720,7 @@ Owns the vertical rhythm from the card top (32px to the header block, 28px from 
 |---|---|---|---|
 | `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16px card padding, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
 | `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
+| `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone. Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses as soon as any panel scrolls down and opens again when a panel that is at its top is scrolled up by a new gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it). The panels grow into the freed height. Without a scrolling panel nothing collapses. |
 | `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
 | `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). With a `ListReaderLayout` in the page, it turns into a sheet trigger at the top of the main card while list + reader + SubNav do not fit (956 / 1020 / 1068px of page for `listWidth` sm / md / lg, #196). |
 | `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the title (in a row of its own without a title) and Alt / ⌥ + `[`. Where the sub-nav stacks or becomes a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
@@ -11709,6 +11764,7 @@ faint, row h32, optional 16px icon actions on the right), and items (h32, `round
 | `activeId` * | `string` |  |  |
 | `onSelect` | `(id: string) => void` |  |  |
 | `label` | `string` |  | Accessible name of the sub-nav landmark (default locale `subNav`). |
+| `header` | `React.ReactNode` |  | Pinned at the top of the card, above the sections: the page's main action (e.g. a full-width compose `Button`). |
 | `className` | `string` |  |  |
 
 ### PageSection
@@ -13179,7 +13235,7 @@ export default function StepIndicatorStates() {
 
 # Sticky context bar
 
-The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
+The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward mouse-wheel or trackpad scroll (the next scroll up after 120ms unpins; keyboard and touch use native sticky only), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
 
 ## When to use
 
@@ -13306,8 +13362,10 @@ The search and filter bar of a list page, pinned to the top of the scrolling con
 
 Pin behaviour (#150):
 - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
-  its reader sticks beside it): the browser alone sticks and releases it, in one gesture each way (wheel, trackpad,
-  touch, momentum). The bar never handles the wheel or writes `scrollTop` while the person scrolls.
+  its reader sticks beside it): the browser sticks it natively and an upward mouse-wheel or trackpad scroll over the page is applied by the bar
+  and stops at the pin (a hard fling never unpins it; after 120ms without wheel events the next scroll up releases it). A
+  reader beside a list scrolls on its own and never changes the sticky state. Keyboard, `scrollTo` and touch use native
+  sticky only (the bar may unpin there; unverified on a device).
 - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
   works on short lists too; chips/sort/view buttons do not pin).
 - Stays stuck across new results (filter, sort, search): the results start right under the bar.

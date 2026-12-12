@@ -16,7 +16,7 @@ A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `Rea
 ## Import
 
 ```tsx
-import { ListReaderLayout, ReaderHeader } from "@semi/ui";
+import { ListReaderLayout, ReaderHeader, Page, SubNav } from "@semi/ui";
 ```
 
 ## Examples
@@ -179,6 +179,7 @@ export default function ListReaderInShell() {
       <Page
         layout="two-column"
         fixed
+        collapseHeader
         subNav={<SubNav sections={sections} activeId={folder} onSelect={setFolder} label="Thư mục hộp thư" />}
         title="Hộp thư"
         actions={
@@ -366,7 +367,7 @@ When the layout itself is narrower than the list + 16px + a 360px reader (a cont
 a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
 Back button), so the reader never drops below 360px (#188).
 Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
-side by side, the reader sticks under the bar and scrolls on its own, so one gesture sticks and releases the bar.
+side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -405,6 +406,53 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 | `onBack` | `() => void` |  | Back handler (defaults to the enclosing `ListReaderLayout`'s `onClose`). Inside a `ListReaderLayout` the button shows while the reader replaces the list; outside one, below `lg`. |
 | `backLabel` | `string` |  | Accessible name of the phone Back button (default locale `backToList`). |
 | `headingLevel` | `1 \| 2 \| 3` | `2` | Heading level for the reader title (default 2: the page `h1` sits above). |
+| `className` | `string` |  |  |
+
+### Page
+
+Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
+- `layout="work"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`).
+- `layout="reading"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding.
+- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24); stacks below `md`.
+
+Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,
+16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16px card padding, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
+| `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
+| `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone. Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses as soon as any panel scrolls down and opens again when a panel that is at its top is scrolled up by a new gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it). The panels grow into the freed height. Without a scrolling panel nothing collapses. |
+| `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
+| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). With a `ListReaderLayout` in the page, it turns into a sheet trigger at the top of the main card while list + reader + SubNav do not fit (956 / 1020 / 1068px of page for `listWidth` sm / md / lg, #196). |
+| `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the title (in a row of its own without a title) and Alt / ⌥ + `[`. Where the sub-nav stacks or becomes a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
+| `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. |
+| `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
+| `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
+| `barTitle` | `string` |  | The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). |
+| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). |
+| `tabs` | `React.ReactNode` |  | Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`. |
+| `intro` | `React.ReactNode` |  | Optional lead intro under the title or tabs (28px below). |
+| `toolbar` | `React.ReactNode` |  | Optional sticky toolbar / filter row (`StickyContextBar`, `SubpageToolbar`); content sits 16px below it. |
+| `children` * | `React.ReactNode` |  | Page blocks (spaced 32px apart; in `fixed` mode, fills the remaining height). |
+| `footer` | `React.ReactNode` |  | Optional page footer (`Pagination`, `FormActions`). |
+| `className` | `string` |  |  |
+
+### SubNav
+
+The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
+padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
+faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
+`text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
+`bg-item-selected text-strong`).
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `sections` * | `SubNavSection[]` |  |  |
+| `activeId` * | `string` |  |  |
+| `onSelect` | `(id: string) => void` |  |  |
+| `label` | `string` |  | Accessible name of the sub-nav landmark (default locale `subNav`). |
+| `header` | `React.ReactNode` |  | Pinned at the top of the card, above the sections: the page's main action (e.g. a full-width compose `Button`). |
 | `className` | `string` |  |  |
 
 ## Accessibility

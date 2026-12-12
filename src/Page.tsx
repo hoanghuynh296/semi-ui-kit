@@ -22,6 +22,7 @@ import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 import { STICKY_TABS } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
+import { useCollapsingHeader } from "./collapsingHeader";
 
 /** One destination or filter item inside a `SubNavSection`. */
 export interface SubNavItem {
@@ -65,6 +66,7 @@ export function SubNav({
   activeId,
   onSelect,
   label,
+  header,
   className,
 }: {
   sections: SubNavSection[];
@@ -72,6 +74,8 @@ export function SubNav({
   onSelect?: (id: string) => void;
   /** Accessible name of the sub-nav landmark (default locale `subNav`). */
   label?: string;
+  /** Pinned at the top of the card, above the sections: the page's main action (e.g. a full-width compose `Button`). */
+  header?: React.ReactNode;
   className?: string;
 }) {
   const t = useSemiLocale();
@@ -85,6 +89,7 @@ export function SubNav({
       data-subnav=""
       className={cn("w-full bg-panel sm:rounded-panel py-5 px-2.5 flex flex-col", className)}
     >
+      {header && <div data-subnav-header="" className="shrink-0 mb-4">{header}</div>}
       {sections.map((section, idx) => {
         if (!section.items.length && !section.label) return null;
         return (
@@ -295,6 +300,7 @@ function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentPro
 export function Page({
   layout = "work",
   fixed = false,
+  collapseHeader = false,
   enter = false,
   subNav,
   hideSubNav,
@@ -321,6 +327,15 @@ export function Page({
    * pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`.
    */
   fixed?: boolean;
+  /**
+   * Fixed pages only: a workspace of panels that scroll alone. Everything above the body (title row, sub-nav trigger, intro,
+   * toolbar) collapses as soon as any panel scrolls down and opens again when a panel that is at its top is scrolled up by a
+   * new gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it). The panels grow
+   * into the freed height. Without a scrolling panel nothing
+   * collapses.
+   * @default false
+   */
+  collapseHeader?: boolean;
   /**
    * Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route
    * (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box.
@@ -370,6 +385,9 @@ export function Page({
 }) {
   const subNavRef = useRef<HTMLDivElement>(null);
   // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
+  const columnRef = useRef<HTMLDivElement>(null);
+  const collapses = fixed && collapseHeader;
+  useCollapsingHeader(columnRef, collapses);
   const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
   // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
   const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
@@ -457,6 +475,7 @@ export function Page({
       >
         <div
           data-page-column=""
+          ref={columnRef}
           className={cn(
             "mx-auto w-full max-w-screen-2xl min-w-0 flex-1 flex flex-col",
             hasHeader && "pt-4",
@@ -511,9 +530,11 @@ export function Page({
         )}
         <div
           data-page-main=""
+          ref={columnRef}
           className={cn(
             "@container flex-1 min-w-0 flex flex-col bg-panel sm:rounded-panel [--semi-app:var(--semi-panel)] p-6 [&>[role=search]]:max-sm:-mx-6 [&>[role=search]]:max-sm:px-6",
             hasHeader && "pt-8",
+            collapses && "!px-4 !pb-4",
             fixed && "min-h-0 overflow-hidden",
           )}
         >
@@ -537,9 +558,11 @@ export function Page({
       data-semi="Page"
       data-page-layout="work"
       data-page-fixed={fixed ? "" : undefined}
+      ref={columnRef}
       className={cn(
         "@container w-full min-w-0 flex-1 flex flex-col px-4 sm:px-6 pt-4 sm:pt-6 pb-4 sm:pb-6",
         hasHeader && "!pt-8",
+        collapses && "!px-4 !pb-4",
         fixed && "h-full min-h-0",
         className,
       )}

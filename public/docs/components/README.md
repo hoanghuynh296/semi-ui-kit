@@ -69,7 +69,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [App header](app-header.md) | `AppHeader` | Single-screen tools: 3D editors, slicers, colour tools. |
 | [App shell](app-shell.md) | `AppShell`, `RouteHeader`, `AccountMenu`, `MobileTabBar` | Every app with several pages (dashboards, admin, store back office). |
 | [Breadcrumb](breadcrumb.md) | `Breadcrumb` | Detail pages deep in a hierarchy (Kho › Vật liệu › PLA đen). |
-| [List + reader](list-reader.md) | `ListReaderLayout`, `ReaderHeader` | Mail inboxes, support tickets, chat queues, notification centres or log viewers where people scan a list and read items side by side. |
+| [List + reader](list-reader.md) | `ListReaderLayout`, `ReaderHeader`, `Page`, `SubNav` | Mail inboxes, support tickets, chat queues, notification centres or log viewers where people scan a list and read items side by side. |
 | [Mega menu](mega-menu.md) | `MegaMenu` | One sidebar item leads to many destinations of one area that fall into 2–4 groups (a catalogue, tools, reports). |
 | [Menubar](menubar.md) | `Menubar` | Editors and tool apps with many commands (3D, slicer, image tools), next to an AppHeader. |
 | [Minimal header](minimal-header.md) | `MinimalHeader` | A detail page (one order, one customer) or a settings page reached from a list. |

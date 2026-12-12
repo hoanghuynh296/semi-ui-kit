@@ -450,7 +450,9 @@
     "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button.",
     "components": [
       "ListReaderLayout",
-      "ReaderHeader"
+      "ReaderHeader",
+      "Page",
+      "SubNav"
     ]
   },
   {
@@ -618,7 +620,7 @@
     "id": "sticky-context-bar",
     "title": "Sticky context bar",
     "group": "Navigation & layout",
-    "description": "The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.",
+    "description": "The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward mouse-wheel or trackpad scroll (the next scroll up after 120ms unpins; keyboard and touch use native sticky only), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.",
     "components": [
       "StickyContextBar",
       "BarActions"

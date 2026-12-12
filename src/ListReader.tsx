@@ -208,7 +208,7 @@ const SPLIT = {
  * a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
  * Back button), so the reader never drops below 360px (#188).
  * Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
- * side by side, the reader sticks under the bar and scrolls on its own, so one gesture sticks and releases the bar.
+ * side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
  */
 export function ListReaderLayout({
   list,
@@ -327,7 +327,7 @@ export function ListReaderLayout({
   return (
     <ReaderContext.Provider value={{ onClose, backHidden: split.back, openKey, paneToggle }}>
       {/* the container: its width (not the viewport) decides side by side or one pane */}
-      <div data-semi="ListReaderLayout" data-list-reader="" data-list-width={listWidth} className={cn("@container/reader-layout flex-1 min-h-0 min-w-0 flex flex-col", className)}>
+      <div data-semi="ListReaderLayout" data-list-reader="" data-panels="" data-list-width={listWidth} className={cn("@container/reader-layout flex-1 min-h-0 min-w-0 flex flex-col", className)}>
         <div className={cn("flex-1 min-h-0 min-w-0 grid grid-cols-1 gap-group", split.grid, gridClassName)}>
           <section
             ref={pane.ref}

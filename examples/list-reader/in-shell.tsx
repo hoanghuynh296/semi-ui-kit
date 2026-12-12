@@ -61,6 +61,7 @@ export default function ListReaderInShell() {
       <Page
         layout="two-column"
         fixed
+        collapseHeader
         subNav={<SubNav sections={sections} activeId={folder} onSelect={setFolder} label="Thư mục hộp thư" />}
         title="Hộp thư"
         actions={

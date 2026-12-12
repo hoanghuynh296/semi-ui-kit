@@ -4,6 +4,14 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+- **Pages with panels in a row keep 16px, not 24px, to their sides and bottom:** a work or two-column page whose content has two or more panels side by side (`ListReaderLayout`, horizontal `ResizablePanels`; they mark themselves `data-panels`) spends the width on the panels. One CSS rule, nothing to pass; pages without such panels are unchanged. Apps with a list + reader page see 8px more width on each side and at the bottom.
+
+- **`Page collapseHeader` and `SubNav header` (new):** on a fixed page whose panels scroll alone (a mailbox: `ListReaderLayout`), everything above the body collapses as soon as a panel scrolls down and opens again when a panel at its top is scrolled up by a new gesture (no thresholds, no sticky layer); the panels grow into the freed height and the page keeps 16px to its sides and bottom. `SubNav header` pins the page's main action (a compose `Button`) at the top of the sub-nav card. Default off: nothing changes for existing pages. Prototype and measurements: `/demo/collapse-reader/`.
+
+- **Edge fade and reader panel:** the fade at the bottom of every scroller (`scrollFade`) is an overlay beside the scroller (inside it, sticky, for a sticky scroller such as the reader), painted in its surface, no longer a mask on the scrolled content, so it does not jump on a fast scroll; a reader panel beside a list under a `StickyContextBar` sticks the moment the bar sticks (at the gap the list keeps under the bar, `--sticky-gap`, so it no longer scrolls on after the bar) and always ends at the bottom of the view, also before the bar sticks (its height is the room left, a scroll-driven CSS animation, with a JS fallback `--sticky-room` where unsupported, so its last lines are never below the fold; no 16px gaps), and the end of the list no longer pushes it up (`--sticky-tail`).
+
+- **StickyContextBar:** a hard upward scroll no longer unpins the bar: it is held at the pin on a mouse-wheel or trackpad scroll over the page (120ms without wheel events, then the next scroll up releases it); a reader beside a list scrolls alone (`overscroll-behavior: contain`); keyboard and touch use native sticky only and only the next upward scroll releases it (native sticky + a hold, no wheel takeover); fixes the blank area above the search pill in the docs example and a wrong `--sticky-pin` when first measured already scrolled.
+
 ## 1.12.0 - 2026-12-11
 
 **Summary.** Minor (#353; the owner's feedback batch). Looks and several defaults change, mostly for the better without code: a recoloured light theme, borderless striped tables, status as icon + text, stronger big tabs and work page titles, desktop sizes on touch screens from 640px, one native scroller, and undo as the answer to destructive actions. No export, prop, class constant or token is removed or renamed (`Badge dot` is deprecated and draws nothing).

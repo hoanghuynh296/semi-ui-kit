@@ -305,23 +305,43 @@ html[data-shell-screen] body {
 
 /* StickyContextBar (#150, SPEC §6): one scroller, the content card. The bar is position: sticky in it, so the content
    keeps moving under it in one continuous scroll (wheel, trackpad, touch), and a DataTable's header sticks below it
-   (--semi-sticky-head, set on the scroller). The same gesture going up scrolls past the stick point and releases it:
-   nothing but the browser handles the scroll. */
+   (--semi-sticky-head, set on the scroller). An upward mouse-wheel scroll is held at the pin by src/stickyBar.ts; the
+   browser does the rest. */
 [data-sticky-bar] {
   transition: box-shadow var(--motion-hover, 150ms ease-in-out);
 }
 [data-sticky-bar][data-stuck] {
   box-shadow: var(--shadow-card);
 }
+/* Stuck, the bar also covers the gap the list keeps under it (--sticky-gap, src/stickyBar.ts): the list is hidden down to
+   the line where a reader panel beside it starts, so both begin at the same height while the page scrolls. */
+[data-sticky-bar][data-stuck]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: var(--sticky-gap, 0px);
+  background-color: inherit;
+  pointer-events: none;
+}
 /* Under a sticky RouteHeader in the document scroller (#246) the frame sets --semi-bar-top, the header's height, in its
    style attribute. A Page fixed does not scroll under it. */
 [style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
   top: var(--semi-bar-top);
 }
+/* A page whose content has two or more panels in a row (ListReaderLayout, horizontal ResizablePanels: they mark themselves
+   with data-panels) keeps 16px to its sides and bottom, the gap between the panels, instead of the page's 24px: a workspace
+   spends its width on the panels. One rule for every such page; the 32px above the header and the layouts without
+   panels are unchanged. */
+[data-page-main]:has(> [data-page-body] [data-panels]),
+[data-page-layout="work"]:has(> [data-page-body] [data-panels]) {
+  padding-inline: var(--spacing-group);
+  padding-bottom: var(--spacing-group);
+}
 /* A ListReader under the bar stays in that one scroller: the list and, in one pane, the reader are part of the page (no
    scroller of their own; the reader's header sticks under the bar). Side by side (the container widths of ListReader's
    SPLIT) the reader is a panel that sticks under the bar, as tall as the view below it, and scrolls the open record on
-   its own; its overscroll chains to the page. */
+   its own; its overscroll stays in it (below). */
 [data-sticky-host] [data-list-reader] :is([data-reader-list], [data-reader-pane]) {
   overflow: visible;
   overscroll-behavior: auto;
@@ -329,12 +349,39 @@ html[data-shell-screen] body {
 [data-sticky-host] [data-list-reader] [data-reader-pane] > :is([data-reader-header], .sticky) {
   top: var(--semi-sticky-head, 0px);
 }
+/* the reader never hands its scroll over to the page or the list; the page's sticky state changes only from the page
+   (src/stickyBar.ts). Doubled attribute: wins over the :is() reset above. */
+[data-sticky-host] [data-list-reader] [data-reader-pane][data-reader-pane] {
+  overscroll-behavior-y: contain;
+}
+/* no rubber band at the end of the page or of the reader (Safari / macOS bounce the whole list + reader panel) */
+[data-sticky-host],
+[data-sticky-host] [data-list-reader] [data-reader-pane][data-reader-pane] {
+  overscroll-behavior-y: none;
+}
+/* The room a reader panel has, as a scroll-driven animation (no JS per frame): from where the panel sits in the page
+   (--sticky-top0, its top at scroll 0) down to the bottom of the view, growing until the bar sticks (--sticky-dist of
+   scroll, set once by src/stickyBar.ts), then flush under the bar (--sticky-top1). Browsers without it get the same
+   value from JS (--sticky-room). */
+@keyframes semi-reader-room {
+  from { max-height: calc(var(--sticky-view, 100dvh) - var(--sticky-top0, 0px)); }
+  to { max-height: calc(var(--sticky-view, 100dvh) - var(--sticky-top1, 0px)); }
+}
 @container reader-layout (min-width: 41.5rem) {
   [data-sticky-host] [data-list-reader][data-list-width="sm"] [data-reader-pane] {
     position: sticky;
-    top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
+    top: calc(var(--semi-sticky-head, 0px) + var(--sticky-gap, 0px));
     align-self: start;
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
+    /* sticks the moment the bar sticks (--sticky-gap: the gap the list keeps under the bar, so the panel does not scroll on
+       after the bar), down to the bottom of the view: the page's bottom padding (--sticky-tail, src/stickyBar.ts) is
+       taken back by the margin, so the end of the list never pushes the panel up */
+    max-height: var(--sticky-room, calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px)));
+    @supports (animation-timeline: scroll()) {
+      animation: semi-reader-room linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: 0px var(--sticky-dist, 0px);
+    }
+    margin-bottom: calc(-1 * var(--sticky-tail, 0px));
     overflow-y: auto;
   }
   [data-sticky-host] [data-list-reader][data-list-width="sm"] [data-reader-pane] > :is([data-reader-header], .sticky) {
@@ -344,9 +391,18 @@ html[data-shell-screen] body {
 @container reader-layout (min-width: 45.5rem) {
   [data-sticky-host] [data-list-reader][data-list-width="md"] [data-reader-pane] {
     position: sticky;
-    top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
+    top: calc(var(--semi-sticky-head, 0px) + var(--sticky-gap, 0px));
     align-self: start;
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
+    /* sticks the moment the bar sticks (--sticky-gap: the gap the list keeps under the bar, so the panel does not scroll on
+       after the bar), down to the bottom of the view: the page's bottom padding (--sticky-tail, src/stickyBar.ts) is
+       taken back by the margin, so the end of the list never pushes the panel up */
+    max-height: var(--sticky-room, calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px)));
+    @supports (animation-timeline: scroll()) {
+      animation: semi-reader-room linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: 0px var(--sticky-dist, 0px);
+    }
+    margin-bottom: calc(-1 * var(--sticky-tail, 0px));
     overflow-y: auto;
   }
   [data-sticky-host] [data-list-reader][data-list-width="md"] [data-reader-pane] > :is([data-reader-header], .sticky) {
@@ -356,9 +412,18 @@ html[data-shell-screen] body {
 @container reader-layout (min-width: 48.5rem) {
   [data-sticky-host] [data-list-reader][data-list-width="lg"] [data-reader-pane] {
     position: sticky;
-    top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
+    top: calc(var(--semi-sticky-head, 0px) + var(--sticky-gap, 0px));
     align-self: start;
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
+    /* sticks the moment the bar sticks (--sticky-gap: the gap the list keeps under the bar, so the panel does not scroll on
+       after the bar), down to the bottom of the view: the page's bottom padding (--sticky-tail, src/stickyBar.ts) is
+       taken back by the margin, so the end of the list never pushes the panel up */
+    max-height: var(--sticky-room, calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px)));
+    @supports (animation-timeline: scroll()) {
+      animation: semi-reader-room linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: 0px var(--sticky-dist, 0px);
+    }
+    margin-bottom: calc(-1 * var(--sticky-tail, 0px));
     overflow-y: auto;
   }
   [data-sticky-host] [data-list-reader][data-list-width="lg"] [data-reader-pane] > :is([data-reader-header], .sticky) {
@@ -377,10 +442,8 @@ html[data-shell-screen] body {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition:
-    opacity var(--motion-hover, 150ms ease-in-out),
-    max-width var(--motion-hover, 150ms ease-in-out),
-    visibility 0s linear 150ms;
+  /* leaving is instant: once out of flow (position: absolute) the actions would fade out in the pill's left corner */
+  transition: none;
 }
 [data-sticky-bar][data-stuck]:not([data-searching]) .semi-bar-actions {
   position: static;
@@ -396,7 +459,6 @@ html[data-shell-screen] body {
     visibility 0s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .semi-bar-actions,
   [data-sticky-bar][data-stuck]:not([data-searching]) .semi-bar-actions {
     transition: opacity var(--motion-hover, 150ms ease-in-out), visibility 0s;
   }

@@ -110,8 +110,10 @@ export function BarActions({
  *
  * Pin behaviour (#150):
  * - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
- *   its reader sticks beside it): the browser alone sticks and releases it, in one gesture each way (wheel, trackpad,
- *   touch, momentum). The bar never handles the wheel or writes `scrollTop` while the person scrolls.
+ *   its reader sticks beside it): the browser sticks it natively and an upward mouse-wheel or trackpad scroll over the page is applied by the bar
+ *   and stops at the pin (a hard fling never unpins it; after 120ms without wheel events the next scroll up releases it). A
+ *   reader beside a list scrolls on its own and never changes the sticky state. Keyboard, `scrollTo` and touch use native
+ *   sticky only (the bar may unpin there; unverified on a device).
  * - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
  *   works on short lists too; chips/sort/view buttons do not pin).
  * - Stays stuck across new results (filter, sort, search): the results start right under the bar.
