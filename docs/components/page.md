@@ -159,6 +159,7 @@ Owns the vertical rhythm from the card top (32px to the header block, 28px from 
 |---|---|---|---|
 | `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16px card padding, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
 | `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
+| `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
 | `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
 | `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). With a `ListReaderLayout` in the page, it turns into a sheet trigger at the top of the main card while list + reader + SubNav do not fit (956 / 1020 / 1068px of page for `listWidth` sm / md / lg, #196). |
 | `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the title (in a row of its own without a title) and Alt / ⌥ + `[`. Where the sub-nav stacks or becomes a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
@@ -202,6 +203,7 @@ faint, row h32, optional 16px icon actions on the right), and items (h32, `round
 | `activeId` * | `string` |  |  |
 | `onSelect` | `(id: string) => void` |  |  |
 | `label` | `string` |  | Accessible name of the sub-nav landmark (default locale `subNav`). |
+| `header` | `React.ReactNode` |  | Pinned at the top of the card, above the sections: the page's main action (e.g. a full-width compose `Button`). |
 | `className` | `string` |  |  |
 
 ### PageSection
