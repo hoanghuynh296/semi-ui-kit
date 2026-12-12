@@ -231,7 +231,7 @@ export function Command({
                 className={cn(
                   "shrink-0 flex items-center rounded-control text-ui cursor-pointer",
                   "semi-touch:min-h-(--semi-touch-target)",
-                  lg ? "gap-3 px-2.5 py-2" : cn("gap-2.5 px-2.5", it.hint ? "py-1.5" : "min-h-9 py-1.5"),
+                  lg ? "gap-3 px-2.5 py-2" : cn("gap-2.5 px-2.5", it.hint ? "py-1.5" : "min-h-control py-1.5"),
                   it.disabled ? "opacity-40 cursor-not-allowed" : index === active ? "bg-item-selected text-strong" : "text-body",
                 )}
               >

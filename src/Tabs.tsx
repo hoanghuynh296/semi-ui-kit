@@ -114,7 +114,7 @@ export function Tabs<T extends string>({
               disabled={it.disabled}
               onClick={() => choose(it.key, "click")}
               className={cn(
-                "inline-flex items-center gap-1.5 whitespace-nowrap text-ui font-medium transition-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0 h-9 border-b-2",
+                "inline-flex items-center gap-1.5 whitespace-nowrap text-ui font-medium transition-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0 h-control border-b-2",
                 BTN_HIT,
                 FOCUS_RING,
                 on ? "border-strong text-strong" : "border-transparent text-muted hover:text-strong",

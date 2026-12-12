@@ -1,7 +1,7 @@
 "use client";
 
 // Small single-choice filter sets shown in full (2–5 values, often with counts: Đang mở · Đã đóng · Tất cả, #147):
-// a quiet round track (1px divider border, padding 3, gap 4, h38) with h30 round items (padding x 14, 400) and one soft
+// a quiet round track (1px divider border, padding 2, gap 4, h34) with h28 round items (padding x 14, 400) and one soft
 // round pill that slides in 300ms ease-out (motion-slide). WAI-ARIA radiogroup / radio with roving
 // tabindex, ←/→, ↑/↓, Home / End, manual activation, onBeforeChange guard and sideways scroll with edge cues on phones.
 import React from "react";
@@ -83,13 +83,13 @@ export function SegmentedControl<T extends string = string>({
           aria-label={label}
           onKeyDown={onListKeyDown}
           onBlur={onListBlur}
-          className="relative inline-flex items-center gap-1 p-0.75 h-9.5 pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-full border border-divider bg-item-hover"
+          className="relative inline-flex items-center gap-1 p-0.5 h-control pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-full border border-divider bg-item-hover"
         >
           {pill && (
             <span
               aria-hidden
               data-pill=""
-              className="pointer-events-none absolute top-0.75 bottom-0.75 left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
+              className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
               style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
             />
           )}
@@ -106,7 +106,7 @@ export function SegmentedControl<T extends string = string>({
                 tabIndex={o.key === tabStopKey ? 0 : -1}
                 onClick={(e) => onItemClick(o, e)}
                 className={cn(
-                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-7.5 px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid",
+                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-7 px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid",
                   BTN_HIT,
                   o.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                   on ? "text-strong" : "text-muted hover:text-strong",

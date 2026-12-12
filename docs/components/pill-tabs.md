@@ -1,6 +1,6 @@
 # Pill tabs
 
-Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h30 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out.
+Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h28 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out.
 
 ## When to use
 

@@ -288,13 +288,13 @@ export function PageSkeleton({ shape = "cards", inShell = false }: { shape?: "ca
       <div className="flex items-center gap-3">
         <Skeleton className="w-10 h-10 !rounded-control" />
         <Skeleton className="h-5 w-40" />
-        <Skeleton className="ml-auto h-9 w-24 !rounded-control" />
+        <Skeleton className="ml-auto h-control w-24 !rounded-control" />
       </div>
       {shape === "cards" && <SkeletonGrid count={6} />}
       {shape === "list" && (
         <>
           <div className="flex items-center gap-2">
-            <Skeleton className="h-9 flex-1 sm:max-w-xs" />
+            <Skeleton className="h-control flex-1 sm:max-w-xs" />
             <Skeleton className="h-9 w-20" />
           </div>
           <SkeletonRows count={8} />

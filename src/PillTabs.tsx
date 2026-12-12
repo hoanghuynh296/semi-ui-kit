@@ -1,7 +1,7 @@
 "use client";
 
 // Default tabs for pages with 5+ sections or sections with icons (settings-like pages, #147): a quiet round track
-// (1px divider border, padding 3) with h30 round pills (16px icon + 4px gap + 400 label), inactive muted, active strong, with one item-hover pill that
+// (1px divider border, padding 2) with h28 round pills (16px icon + 4px gap + 400 label), inactive muted, active strong, with one item-hover pill that
 // slides in 300ms ease-out (motion-slide). Scrolls sideways with edge cues when overflowing; WAI-ARIA tablist / tab /
 // tabpanel with roving tabindex, ←/→, Home / End, manual activation and sync / async onBeforeChange guards (#121).
 import React, { useId } from "react";
@@ -113,20 +113,20 @@ export function PillTabs<T extends string = string>({
             aria-label={label}
             onKeyDown={onListKeyDown}
             onBlur={onListBlur}
-            className="relative inline-flex items-center gap-1 w-max p-0.75 rounded-full border border-divider bg-item-hover"
+            className="relative inline-flex items-center gap-1 w-max p-0.5 rounded-full border border-divider bg-item-hover"
           >
             {pill && (
               <span
                 aria-hidden
                 data-pill=""
-                className="pointer-events-none absolute top-0.75 bottom-0.75 left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
+                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
                 style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
               />
             )}
             {items.map((it, n) => {
               const on = it.key === value;
               const sharedClass = cn(
-                "relative z-10 inline-flex items-center gap-1 shrink-0 whitespace-nowrap h-7.5 px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity",
+                "relative z-10 inline-flex items-center gap-1 shrink-0 whitespace-nowrap h-7 px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity",
                 BTN_HIT,
                 it.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                 FOCUS_RING,

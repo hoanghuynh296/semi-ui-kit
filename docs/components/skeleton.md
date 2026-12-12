@@ -104,7 +104,7 @@ export default function SkeletonListShape() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <Skeleton className="h-9 flex-1 sm:max-w-xs" />
+        <Skeleton className="h-control flex-1 sm:max-w-xs" />
         <Skeleton className="h-9 w-20" />
       </div>
       <SkeletonRows count={4} label="Đang tải đơn hàng" />

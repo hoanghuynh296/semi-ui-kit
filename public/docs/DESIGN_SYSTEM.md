@@ -660,12 +660,12 @@ duration or easing that a token covers.
 Choose the tab or filter control mechanically from §0 "When to use which":
 
 - **`PillTabs`** (5+ sections of one page, or sections with icons, e.g. Cấu hình): a quiet round track (1px divider
-  border, `bg-item-hover`) with h30 round pills, 16px icon + 4px + label in `text-control` 400, inactive `text-muted`,
+  border, `bg-item-hover`) with h28 round pills, 16px icon + 4px + label in `text-control` 400, inactive `text-muted`,
   active `text-strong`; one soft round pill (no shadow) slides behind the active tab in 300ms (`transition-slide`).
   WAI-ARIA `tablist` / `tab` / `tabpanel` with `id`, `aria-controls` and `aria-labelledby`, roving `tabIndex`, ←/→, Home /
   End.
 - **`SegmentedControl`** (2–5 filter values shown in full, with optional tabular-nums counts): the same quiet round track
-  (h38, h30 segments, 400) with one soft round pill. WAI-ARIA `radiogroup` / `radio` with ←/→, ↑/↓, Home / End.
+  (h34, h28 segments, 400) with one soft round pill. WAI-ARIA `radiogroup` / `radio` with ←/→, ↑/↓, Home / End.
 - **Big `TextTabs`** (strictly 2–4 top-level views of a discovery or reading page, as its heading): `font-display
   text-tab-xl` at weight 700, fixed (24px below `sm`, 28px from `sm`, lh 1.2, tracking −0.01em), every tab in
   `text-strong`, inactive `opacity-20` (hover raises opacity in 150ms, keyboard `:focus-visible` restores full contrast),

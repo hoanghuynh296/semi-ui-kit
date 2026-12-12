@@ -55,7 +55,7 @@ export function Carousel({
     return () => track.removeEventListener("scroll", onScroll);
   }, []);
 
-  const nav = cn("w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-panel border border-line shadow-float flex items-center justify-center text-body hover:text-strong disabled:opacity-0 transition", FOCUS_RING);
+  const nav = cn("w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-panel border border-line shadow-float flex items-center justify-center text-body hover:text-strong disabled:opacity-0 transition", FOCUS_RING);
   return (
     <section data-semi="Carousel" aria-roledescription="carousel" aria-label={label} className={cn("relative", className)}>
       <div

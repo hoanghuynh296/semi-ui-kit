@@ -536,7 +536,7 @@
     "id": "pill-tabs",
     "title": "Pill tabs",
     "group": "Navigation & layout",
-    "description": "Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h30 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out.",
+    "description": "Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h28 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out.",
     "components": [
       "PillTabs"
     ]
@@ -590,7 +590,7 @@
     "id": "segmented-control",
     "title": "Segmented control",
     "group": "Navigation & layout",
-    "description": "Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h38, 1px divider border) with h30 round segments (400) and one soft round pill sliding in 300ms ease-out.",
+    "description": "Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h34, 1px divider border) with h28 round segments (400) and one soft round pill sliding in 300ms ease-out.",
     "components": [
       "SegmentedControl"
     ]

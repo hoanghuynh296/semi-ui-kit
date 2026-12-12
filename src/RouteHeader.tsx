@@ -93,7 +93,7 @@ export function AccountMenu({ name, detail, avatarSrc, items = [], onSignOut, th
       }
       trigger={
         <Tooltip content={name}>
-          <button type="button" aria-label={label} className={cn("semi-icon-btn w-8 h-8 max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
+          <button type="button" aria-label={label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
             </span>

@@ -1,6 +1,6 @@
 # Segmented control
 
-Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h38, 1px divider border) with h30 round segments (400) and one soft round pill sliding in 300ms ease-out.
+Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h34, 1px divider border) with h28 round segments (400) and one soft round pill sliding in 300ms ease-out.
 
 ## When to use
 

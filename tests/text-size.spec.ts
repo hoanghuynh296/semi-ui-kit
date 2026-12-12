@@ -136,8 +136,16 @@ const CONTROL_DENSITIES = ["", "compact"];
 /** A class constant's v1.5.1 value at "width place density" under 1.12.0: the desktop one from 640px, with the 16px field floor on a coarse pointer. */
 /** 1.13: --semi-spacing-field is 34 (was 36): the stored v1.5.1 / v1.4.0 rows of FIELD_INPUT hold the old 36. The new value itself is pinned in tests/apple-shape.spec.ts (34 pointer, 44 touch), not derived here. */
 const field34 = (name: string, v: string) => (name === "FIELD_INPUT" ? v.replace(/ h 36(?=$| )/, " h 34") : v);
+/**
+ * 1.13 (#357): MODAL_CLOSE takes h-control / w-control: 34 with a mouse in every density (--semi-spacing-control is a shape token,
+ * like the field's: density does not scale it), 44 on touch under a text size as before.
+ * POLICY (one release unit, owner decision): the opt-out (`data-text-size="legacy"`) follows the 34px control token, so the
+ * v1.4.0 legacy rows of FIELD_INPUT and MODAL_CLOSE are rewritten here ON PURPOSE (36 / 32 / 28.8 -> 34): the legacy opt-out is
+ * no longer exact for control heights. It stays exact for text. tests/apple-shape.spec.ts pins that compact and legacy are 34.
+ */
+const control34 = (name: string, v: string) => (name === "MODAL_CLOSE" ? v.replace(/ h (28\.8|32\.4|32|36)$/, " h 34") : v);
 function control112(name: string, rows: Record<string, string>, k: string): string {
-  return field34(name, control112Was(name, rows, k));
+  return control34(name, field34(name, control112Was(name, rows, k)));
 }
 function control112Was(name: string, rows: Record<string, string>, k: string): string {
   const [, v, rest] = /^(1180 touch|\d+ mouse|\d+) (.*)$/.exec(k)!;
@@ -516,7 +524,7 @@ test("text size · the opt-out on <html>: every class constant (buttons, fields,
     const [, v, density] = /^(.*) (\S+)$/.exec(k)!;
     if (!isTouch(device(v))) then.HIT_AREA[k] = then.HIT_AREA[`1440 ${density}`];
   }
-  for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(name === "FIELD_INPUT" ? Object.fromEntries(Object.entries(sizes as Record<string, string>).map(([k, v]) => [k, field34(name, v)])) : sizes);
+  for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(name === "FIELD_INPUT" || name === "MODAL_CLOSE" ? Object.fromEntries(Object.entries(sizes as Record<string, string>).map(([k, v]) => [k, control34(name, field34(name, v))])) : sizes);
 });
 
 for (const entry of ["base", "scoped"] as const)
@@ -661,8 +669,14 @@ const focusLook = (c: string) =>
         .flatMap((w) => (w === "focus-visible:ring-2" ? ["focus-visible:outline-2", "focus-visible:outline-focus", c.includes("focus-visible:ring-inset") ? "focus-visible:-outline-offset-2" : "focus-visible:outline-offset-2", "focus-visible:outline-solid"] : w === "focus-visible:ring-inset" || w === "focus-visible:ring-focus" ? [] : [w]))
         .join(" ")
     : c;
+// #357: the AppShell rows and tools (and, below, any other string that moved) moved from h-8 / w-8 to h-control / w-control (34px, 44px on touch); this comparison is about text, so the v1.4.0 strings read as the new height classes (the sizes have their own specs).
+const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|min-h)-[89]$/, "$1$2-control")).join(" ");
+/** The only files whose v1.4.0 strings may be read as h-control / w-control (#357); any other file with a moved string fails the test below instead of being rewritten silently. */
+const MOVED_TO_CONTROL = ["src/AppShell.tsx", "src/Chat.tsx", "src/FilterChipRow.tsx", "src/NumPadPopup.tsx", "src/SearchPill.tsx"];
+/** How many v1.4.0 strings the fallback rewrites (AppShell's are rewritten up front, above). */
+const MOVED_TO_CONTROL_COUNT = 5;
 const COMPONENT_CLASSES = Object.fromEntries(
-  Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map(focusLook)]),
+  Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map((c) => (f === "src/AppShell.tsx" ? controlLook(focusLook(c)) : focusLook(c)))]),
 );
 /** Strings that are written differently since v1.4.0: now (without the text-size classes) to v1.4.0. */
 const REWRITTEN: [string, string, string][] = [
@@ -724,11 +738,13 @@ for (const entry of ["base", "scoped"] as const)
       return to && focusLook(to);
     };
     for (const [f, was] of SINCE_112) expect(COMPONENT_CLASSES[f].map((c) => key(words(c))), `${f}: "${was}" is not a v1.4.0 string`).toContain(key(words(focusLook(was))));
+    let moved = 0;
     const pairs = [
-      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, since(f, c) ?? c, since(f, c) ?? c]).filter(([, is]) => is)),
+      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => { const k = since(f, c) ?? (now[f]?.has(key(words(c))) ? c : MOVED_TO_CONTROL.includes(f) ? controlLook(c) : c); if (k !== c && !since(f, c)) moved++; return [f, k, k]; }).filter(([, is]) => is)), // a string that moved to h-control / w-control (#357) reads as the new classes
       ...REWRITTEN,
     ];
     expect(pairs.length).toBeGreaterThan(70);
+    expect(moved, "strings read as h-control / w-control (the allow-listed files only)").toBe(MOVED_TO_CONTROL_COUNT);
     const rows = pairs.map(([f, is, was]) => {
       const cls = now[f].get(key(words(is)));
       expect(cls, `${f}: no class string is "${is}" without its text-size classes`).toBeTruthy();

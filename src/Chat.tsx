@@ -323,7 +323,7 @@ export function ChatList({
           aria-label={t.chatJumpToLatest}
           title={t.chatJumpToLatest}
           className={cn(
-            "absolute bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition",
+            "absolute bottom-3 left-1/2 -translate-x-1/2 w-control h-control semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition",
             FOCUS_RING,
           )}
         >

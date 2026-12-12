@@ -153,7 +153,7 @@ export function CustomCombobox({
         onClick={() => pick(opt)}
         onPointerEnter={() => !opt.disabled && setActive(i)}
         className={cn(
-          "w-full min-h-8 semi-touch:min-h-(--semi-touch-target) text-left px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-1.5 rounded-control text-ui transition-hover flex items-center justify-between gap-2",
+          "w-full min-h-control semi-touch:min-h-(--semi-touch-target) text-left px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-1.5 rounded-control text-ui transition-hover flex items-center justify-between gap-2",
           opt.disabled
             ? "opacity-40 cursor-not-allowed text-muted"
             : isSelected

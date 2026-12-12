@@ -11,7 +11,7 @@ const src = (f: string) => readFileSync(`src/${f}.tsx`, "utf8");
 test("FilterChipRow chips and clear button and SegmentedControl items use the inset focus outline (they sit in a clipping scroller)", () => {
   const chips = src("FilterChipRow");
   const chipClass = /const CHIP =\s*"([^"]+)"/.exec(chips)![1];
-  const clear = /className="(shrink-0 h-8[^"]*focus-visible:outline-2[^"]*)"/.exec(chips)![1];
+  const clear = /className="(shrink-0 h-(?:8|control)[^"]*focus-visible:outline-2[^"]*)"/.exec(chips)![1];
   const seg = /className=\{cn\(\s*"(relative z-10 inline-flex[^"]*)"/.exec(src("SegmentedControl"))![1];
   for (const [name, c] of Object.entries({ "FilterChip": chipClass, "clear button": clear, "SegmentedControl item": seg })) {
     expect(c, name).toContain("focus-visible:-outline-offset-2");

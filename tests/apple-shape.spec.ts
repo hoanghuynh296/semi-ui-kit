@@ -110,3 +110,24 @@ test("FIELD_INPUT is pinned: 34px at a pointer (from 640px), 44px under touch (b
     expect((await constantSizes(page)).FIELD_INPUT, `${width}`).toMatch(new RegExp(` h ${h}(?=$| )`));
   }
 });
+
+// POLICY (v1.13.0, one release unit): the control height is a shape token (34px). Neither the compact density nor the
+// legacy text-size opt-out shrinks or restores the old 28.8 / 32 / 36 of a control: legacy follows the 34px token.
+test("compact density and the legacy opt-out are intentionally 34px: h-control, FIELD_INPUT and MODAL_CLOSE", async ({ page }) => {
+  const all = await constants();
+  const names = ["FIELD_INPUT", "MODAL_CLOSE"];
+  const sheet = await classCss(process.cwd(), [...names.map((n) => all[n]), "h-control", "block"]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const html of [{}, { "data-density": "compact" }, { "data-text-size": "legacy" }, { "data-text-size": "legacy", "data-density": "compact" }]) {
+    await renderConstants(page, sheet, Object.fromEntries(names.map((n) => [n, all[n]])), html);
+    const got = await constantSizes(page);
+    for (const n of names) expect(got[n], `${JSON.stringify(html)} ${n}`).toMatch(/ h 34(?=$| )/);
+    const h = await page.evaluate(() => {
+      const p = document.createElement("div");
+      p.className = "h-control";
+      document.body.append(p);
+      return p.getBoundingClientRect().height;
+    });
+    expect(h, `${JSON.stringify(html)} h-control`).toBe(34);
+  }
+});

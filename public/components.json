@@ -2434,7 +2434,7 @@
       "kind": "component",
       "module": "src/PillTabs.tsx",
       "client": true,
-      "summary": "Default tabs for pages with 5+ sections or sections with icons (settings-like pages, #147): a quiet round track (1px divider border, padding 3) with h30 round pills (16px icon + 4px gap + 400 label), inactive muted, active strong, with one item-hover pill that slides in 300ms ease-out (motion-slide).",
+      "summary": "Default tabs for pages with 5+ sections or sections with icons (settings-like pages, #147): a quiet round track (1px divider border, padding 2) with h28 round pills (16px icon + 4px gap + 400 label), inactive muted, active strong, with one item-hover pill that slides in 300ms ease-out (motion-slide).",
       "props": [
         "items",
         "value",
@@ -2704,7 +2704,7 @@
       "kind": "component",
       "module": "src/SegmentedControl.tsx",
       "client": true,
-      "summary": "Small single-choice filter sets shown in full (2–5 values, often with counts: Đang mở · Đã đóng · Tất cả, #147): a quiet round track (1px divider border, padding 3, gap 4, h38) with h30 round items (padding x 14, 400) and one soft round pill that slides in 300ms ease-out (motion-slide).",
+      "summary": "Small single-choice filter sets shown in full (2–5 values, often with counts: Đang mở · Đã đóng · Tất cả, #147): a quiet round track (1px divider border, padding 2, gap 4, h34) with h28 round items (padding x 14, 400) and one soft round pill that slides in 300ms ease-out (motion-slide).",
       "props": [
         "options",
         "value",

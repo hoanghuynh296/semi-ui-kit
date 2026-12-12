@@ -76,7 +76,7 @@ export function SubNav({
 }) {
   const t = useSemiLocale();
   const itemBase = cn(
-    "w-full h-8 semi-touch:min-h-(--semi-touch-target) py-1 px-4 rounded-control flex items-center gap-2 text-control font-medium whitespace-nowrap transition-nav cursor-pointer",
+    "w-full h-control semi-touch:min-h-(--semi-touch-target) py-1 px-4 rounded-control flex items-center gap-2 text-control font-medium whitespace-nowrap transition-nav cursor-pointer",
     FOCUS_RING,
   );
   return (
@@ -91,7 +91,7 @@ export function SubNav({
           <React.Fragment key={section.label ?? idx}>
             {idx > 0 && <div aria-hidden className="my-3 mx-1.5 h-px bg-raised shrink-0" />}
             {section.label && (
-              <div className="h-8 px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0">
+              <div className="h-control px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0">
                 <span className="text-nav-label truncate semi-marks">{section.label}</span>
                 {section.actions && (
                   <span className="semi-touch-actions flex items-center gap-1 shrink-0 text-muted">

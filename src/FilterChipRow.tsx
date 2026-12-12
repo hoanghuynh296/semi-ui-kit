@@ -102,7 +102,7 @@ export function useListSelection(initial: string[] = []) {
 }
 
 const CHIP =
-  "shrink-0 inline-flex items-center gap-1.5 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-3 rounded-full text-control font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer";
+  "shrink-0 inline-flex items-center gap-1.5 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-3 rounded-full text-control font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer";
 // a fixed width, so the popover does not jump while the list is filtered
 const SEARCH_WIDTH = 320;
 const SEARCH_PANEL = "p-0 flex flex-col overflow-hidden w-80 sm:w-96 max-w-[calc(100vw-16px)]";
@@ -224,7 +224,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
           <button
             type="button"
             onClick={() => onChange([])}
-            className="w-full h-8 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-medium text-muted hover:text-strong hover:bg-tint transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid"
+            className="w-full h-control semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-medium text-muted hover:text-strong hover:bg-tint transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid"
           >
             {t.clearSelection}
           </button>
@@ -251,7 +251,7 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
       {(searchable ? shown : def.options)?.map((o) => menu ? (
         <label
           key={o.value}
-          className="relative shrink-0 flex items-start gap-1.5 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 py-[calc((--spacing(8)-1lh)/2)] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
+          className="relative shrink-0 flex items-start gap-1.5 min-h-control semi-touch:min-h-(--semi-touch-target) px-2 py-[calc((--spacing(8)-1lh)/2)] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
         >
           <input
             type="checkbox"
@@ -275,7 +275,7 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
           )}
         </label>
       ) : (
-        <div key={o.value} className="shrink-0 flex items-start gap-2 min-h-9 px-2 rounded-control hover:bg-tint transition-hover">
+        <div key={o.value} className="shrink-0 flex items-start gap-2 min-h-control px-2 rounded-control hover:bg-tint transition-hover">
           <Checkbox
             checked={def.selected.includes(o.value)}
             onChange={(c) => toggle(o.value, c)}
@@ -413,7 +413,7 @@ export function FilterChipRow({
       : selection.moreActions
     : undefined;
   return (
-    <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex semi-touch:flex-wrap items-center gap-2 min-w-0", className)}>
+    <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-control flex semi-touch:flex-wrap items-center gap-2 min-w-0", className)}>
       {leading && <div className="shrink-0 flex items-center gap-1 pr-2 border-r border-divider">{leading}</div>}
       <div className="relative flex-1 min-w-0 semi-touch:min-w-40">
         {cue.prev}
@@ -425,7 +425,7 @@ export function FilterChipRow({
             <button
               type="button"
               onClick={onClear}
-              className="shrink-0 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-control font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer"
+              className="shrink-0 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-control font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer"
             >
               {t.clearFilters}
             </button>

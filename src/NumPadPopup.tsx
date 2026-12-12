@@ -200,7 +200,7 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control text-muted hover:text-strong flex items-center justify-center cursor-pointer"
+            className="w-control h-control semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control text-muted hover:text-strong flex items-center justify-center cursor-pointer"
             aria-label={strings.close}
           >
             <Icon name="close" size="sm" className="icon-unset-4" />

@@ -278,7 +278,7 @@ function MenuPanel({
   const wrap = useContext(MenuWrapContext);
   const rowCls = (it: MenuItem) =>
     cn(
-      "w-full shrink-0 semi-touch:min-h-(--semi-touch-target) text-left min-h-8 px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-3 rounded-control text-ui flex items-center gap-1.5 max-sm:gap-2 transition-hover outline-none",
+      "w-full shrink-0 semi-touch:min-h-(--semi-touch-target) text-left min-h-control px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-3 rounded-control text-ui flex items-center gap-1.5 max-sm:gap-2 transition-hover outline-none",
       it.disabled ? "opacity-40 cursor-not-allowed" : it.loading ? "cursor-progress" : "cursor-pointer",
       it.danger ? "text-danger-fg hover:bg-danger-bg focus-visible:bg-danger-bg" : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong focus-visible:bg-item-hover focus-visible:text-strong",
     );

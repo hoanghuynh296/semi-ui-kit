@@ -79,7 +79,7 @@ function StarAction() {
   const [on, setOn] = useState(false);
   return (
     <Tooltip content={on ? "Bỏ ghim trang" : "Ghim trang"}>
-      <Button variant="ghost" iconOnly icon="star" aria-label="Ghim trang" aria-pressed={on} onClick={() => setOn(!on)} className="!w-8 !h-8" />
+      <Button variant="ghost" iconOnly icon="star" aria-label="Ghim trang" aria-pressed={on} onClick={() => setOn(!on)} className="!w-control !h-control" />
     </Tooltip>
   );
 }

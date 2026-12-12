@@ -212,7 +212,7 @@ export function RouteHeaderBanner({
       ref={ref}
       role="status"
       data-route-banner="header"
-      className={cn("flex items-center gap-2 min-w-0 max-w-full h-9 pl-1.5 pr-0.5 rounded-full bg-field", className)}
+      className={cn("flex items-center gap-2 min-w-0 max-w-full h-control pl-1.5 pr-0.5 rounded-full bg-field", className)}
     >
       {tagEl}
       <span className="min-w-0 truncate semi-marks text-chrome text-strong">

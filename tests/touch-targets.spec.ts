@@ -41,12 +41,12 @@ const CONTROLS: [string, string, string, [number, number]][] = [
   ["subpage-toolbar", '[data-example="subpage-toolbar/list-page"] button[aria-label="Thêm máy in"]', "SubpageToolbar add CTA", [34, 34]],
   ["menu", 'button[aria-label="Thao tác máy in"]', "Menu trigger", [34, 34]],
   ["app-header", 'button[aria-label="Trợ lý AI"]', "AppHeader icon button", [34, 34]],
-  ["ai-chat", '[data-example="ai-chat/workspace"] button[aria-label="Đóng"]', "AiChat close (MODAL_CLOSE)", [32, 32]],
-  ["card-actions", '[data-example="card-actions/grid"] button[aria-label^="Thao tác với"] >> visible=true', "CardActions trigger", [32, 32]],
-  ["view-switch", 'button[aria-label="Lưới"]', "ViewSwitch item", [32, 32]],
-  ["pagination", 'button[aria-label="Trang sau"]', "Pagination button", [32, 32]],
-  ["calendar", '[data-example="calendar/single"] button[aria-label="Tháng sau"]', "Calendar month nav", [32, 32]],
-  ["guided-empty-state", 'button[aria-label="Bước sau"]', "GuidedEmptyState step nav", [32, 32]],
+  ["ai-chat", '[data-example="ai-chat/workspace"] button[aria-label="Đóng"]', "AiChat close (MODAL_CLOSE)", [34, 34]],
+  ["card-actions", '[data-example="card-actions/grid"] button[aria-label^="Thao tác với"] >> visible=true', "CardActions trigger", [34, 34]],
+  ["view-switch", 'button[aria-label="Lưới"]', "ViewSwitch item", [34, 34]],
+  ["pagination", 'button[aria-label="Trang sau"]', "Pagination button", [34, 34]],
+  ["calendar", '[data-example="calendar/single"] button[aria-label="Tháng sau"]', "Calendar month nav", [34, 34]],
+  ["guided-empty-state", 'button[aria-label="Bước sau"]', "GuidedEmptyState step nav", [34, 34]],
   ["alert", 'button[aria-label="Bỏ qua"]', "Alert dismiss", [24, 24]],
   ["multi-combobox", '[data-example="multi-combobox/basic"] button[aria-label^="Bỏ chọn"]', "MultiCombobox chip remove", [24, 24]],
   ["combobox", '[data-example="combobox/basic"] button[aria-hidden="true"]', "CustomCombobox chevron", [22, 22]],
@@ -284,14 +284,14 @@ for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
       expect(sizes).toHaveLength(22); // close, 4 + 16 keys, confirm
       await expect(pad.getByRole("button", { name: "Xoá", exact: true })).toBeVisible(); // the ⌫ key has a name
       if (sized) for (const [i, [w, h]] of sizes.entries()) expect.soft(Math.min(w, h), `${where} pad ${i}`).toBeGreaterThanOrEqual(big ? 44 : density ? 28.7 : 32);
-      else expect.soft([sizes[0], sizes[1][1]], where).toEqual([[32, 32], width < 640 ? 48 : 56]);
+      else expect.soft([sizes[0], sizes[1][1]], where).toEqual([[34, 34], width < 640 ? 48 : 56]);
 
       await open("search-pill");
       const pill = page.locator('[data-semi="SearchPill"]').first();
       await pill.locator("input").fill("abc");
       const clear = pill.locator("button").first();
       const box = await hitBox(clear);
-      expect.soft(box.drawn, where).toEqual(density ? [29, 29] : [32, 32]);
+      expect.soft(box.drawn, where).toEqual(big ? [44, 44] : [34, 34]); // w-control h-control (#357): 34 with a mouse, 44 on a phone under a text size
       expect.soft(Math.min(box.w, box.h), `${where} clear`).toBeGreaterThanOrEqual(big ? 43.9 : density ? 28.7 : 32);
       expect.soft(box.lands, `${where} clear`).toBe(true);
 
@@ -307,7 +307,7 @@ for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
       await expect(jump).toBeVisible();
       const j = await jump.evaluate((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]);
       if (big) expect.soft(Math.min(...j), `${where} jump`).toBeGreaterThanOrEqual(44);
-      else expect.soft(j, where).toEqual(density ? [29, 29] : [32, 32]);
+      else expect.soft(j, where).toEqual([34, 34]);
       await page.close();
     }
   });
@@ -717,17 +717,17 @@ test("mouse 1440: the drawn size of every control stays (#186)", async ({ page }
 // the target (12px padding there); a box without a label keeps HIT_AREA. [doc page, locator inside main, name, drawn
 // size with a mouse at 1440]
 const SELECTION: [string, string, string, [number, number]][] = [
-  ["segmented-control", '[data-example="segmented-control/counts"] [data-density-view] [role="radio"]', "SegmentedControl item", [75, 30]],
-  ["subpage-toolbar", '[data-example="subpage-toolbar/list-page"] [data-density-view] [role="radio"]', "SubpageToolbar status segments", [62, 30]],
-  ["workspace-layout", '[data-example="workspace-layout/request"] [data-density-view] [role="radio"]', "WorkspaceHeader tabs", [80, 30]],
+  ["segmented-control", '[data-example="segmented-control/counts"] [data-density-view] [role="radio"]', "SegmentedControl item", [75, 28]],
+  ["subpage-toolbar", '[data-example="subpage-toolbar/list-page"] [data-density-view] [role="radio"]', "SubpageToolbar status segments", [62, 28]],
+  ["workspace-layout", '[data-example="workspace-layout/request"] [data-density-view] [role="radio"]', "WorkspaceHeader tabs", [80, 28]],
   ["chat-model-picker", 'button[aria-label^="Model AI"]', "ChatModelPicker chip", [68, 24]],
-  ["pill-tabs", '[data-example="pill-tabs/sections"] [data-density-view] [role="tab"]', "PillTabs tab", [92, 30]],
+  ["pill-tabs", '[data-example="pill-tabs/sections"] [data-density-view] [role="tab"]', "PillTabs tab", [92, 28]],
   ["text-tabs", '[data-example="text-tabs/heading"] [data-density-view] [role="tab"]', "TextTabs tab", [133, 34]],
-  ["tabs", '[data-example="tabs/underline"] [data-density-view] [role="tab"]', "Tabs tab", [89, 36]],
-  ["filter-chip-row", '[data-example="filter-chip-row/many"] [data-density-view] [role="group"] button >> nth=1', "FilterChipRow chip", [130, 32]],
-  ["filter-chip-row", '[data-example="filter-chip-row/many"] [data-density-view] button:text-is("Xoá lọc")', "FilterChipRow clear", [57, 32]],
+  ["tabs", '[data-example="tabs/underline"] [data-density-view] [role="tab"]', "Tabs tab", [89, 34]],
+  ["filter-chip-row", '[data-example="filter-chip-row/many"] [data-density-view] [role="group"] button >> nth=1', "FilterChipRow chip", [130, 34]],
+  ["filter-chip-row", '[data-example="filter-chip-row/many"] [data-density-view] button:text-is("Xoá lọc")', "FilterChipRow clear", [57, 34]],
   ["menubar", '[role="menubar"] [role="menuitem"]', "Menubar menu", [41, 28]],
-  ["theme", '[data-example="theme/switchers"] [data-density-view] [role="radio"][aria-label="Tối"] >> nth=1', "ThemeSwitcher option (icon)", [32, 26]],
+  ["theme", '[data-example="theme/switchers"] [data-density-view] [role="radio"][aria-label="Tối"] >> nth=1', "ThemeSwitcher option (icon)", [34, 26]],
   ["toggle", '[data-example="toggle/toggle"] [data-density-view] button[aria-pressed]', "Toggle", [76, 34]],
   ["toggle", '[data-example="toggle/group"] [data-density-view] [role="radio"]', "ToggleGroup option", [36, 26]],
   ["checkbox", '[data-example="checkbox/states"] [data-density-view] label', "Checkbox label row", [1094, 22]],
@@ -739,7 +739,7 @@ const SELECTION: [string, string, string, [number, number]][] = [
   ["breadcrumb", '[data-example="breadcrumb/collapsed"] [data-density-view] button[aria-label="Hiện các mục ẩn"]', "Breadcrumb …", [24, 24]],
   ["data-table", '[data-example="data-table/orders"] [data-density-view] th[aria-sort] button', "DataTable sort header", [60, 18]],
   ["data-table", '[data-example="data-table/orders"] [data-density-view] th[data-check] input >> xpath=..', "DataTable select-all", [16, 16]],
-  ["stepper", '[data-example="stepper/basic"] [data-density-view] button[aria-label^="Tăng"]', "Stepper +", [36, 36]],
+  ["stepper", '[data-example="stepper/basic"] [data-density-view] button[aria-label^="Tăng"]', "Stepper +", [34, 34]],
   ["chip", '[data-example="chip/toggle"] [data-density-view] button[aria-pressed="false"]', "Chip (off)", [63, 34]],
 ];
 
