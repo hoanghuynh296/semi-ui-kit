@@ -46,7 +46,7 @@ function usePhoneTouch(): boolean {
 // 32px drawn; on a touch phone (pointer-coarse + max-sm) each button grows to 44 × 44 (BTN_HIT: a dense row, so real
 // size rather than a pseudo-element that would cover a neighbour) and the phone window keeps them on one row (gap 0:
 // the 44px boxes touch, they do not overlap).
-const BTN = "min-w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-ui font-medium tabular-nums inline-flex items-center justify-center transition-hover disabled:opacity-40 disabled:pointer-events-none";
+const BTN = "min-w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-ui font-medium tabular-nums inline-flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid disabled:opacity-40 disabled:pointer-events-none";
 
 /**
  * Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a

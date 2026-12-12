@@ -227,7 +227,7 @@ export function Stepper({
     e.preventDefault();
     set(to);
   };
-  const btn = "w-control h-control pointer-coarse:max-sm:size-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint-hover disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed";
+  const btn = "w-control h-control pointer-coarse:max-sm:size-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint-hover disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
   return (
     <div data-semi="Stepper" className={cn("flex items-center gap-1 h-11 px-1 pointer-coarse:max-sm:px-0 semi-touch:px-0 rounded-control bg-tint", disabled && "opacity-60", className)}>
       <button type="button" tabIndex={-1} className={btn} onClick={() => set(value - step)} disabled={disabled || value <= min} aria-label={t.decrease(label)} title={t.decrease(label)}>

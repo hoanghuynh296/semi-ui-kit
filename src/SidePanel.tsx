@@ -6,7 +6,7 @@
 import React from "react";
 import { useSemiLocale } from "./locale";
 import { Icon } from "./Icon";
-import { cn, HIT_AREA } from "../styles/utils";
+import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
 
 export const SIDE_PANEL_WIDTH = 320;
@@ -22,7 +22,7 @@ export function SidePanelToggle({ onClick }: { onClick: () => void }) {
       aria-label={t.collapsePanel}
       title={t.collapsePanel}
       // a 44px square on a touch phone as real size (its row grows): a pseudo-element would cover the content under it
-      className="w-7 h-7 -my-1 pointer-coarse:max-sm:size-11 pointer-coarse:max-sm:my-0 semi-touch:size-(--semi-touch-target) semi-touch:my-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition shrink-0"
+      className="w-7 h-7 -my-1 pointer-coarse:max-sm:size-11 pointer-coarse:max-sm:my-0 semi-touch:size-(--semi-touch-target) semi-touch:my-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid"
     >
       <Icon name="sidebar" size="lg" className="icon-unset-3.5" />
     </button>
@@ -71,7 +71,7 @@ export function SidePanel({
           onClick={onToggleCollapse}
           aria-label={t.expandPanel}
           title={t.expandPanel}
-          className={cn("relative w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition-hover", HIT_AREA)}
+          className={cn("relative w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition-hover", HIT_AREA, FOCUS_RING)}
         >
           <Icon name="sidebar" size="lg" className="icon-unset-3.5" />
         </button>
