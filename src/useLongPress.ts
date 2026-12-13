@@ -7,8 +7,40 @@ const HOLD = 500;
 const SLOP = 10;
 const phone = () => window.matchMedia("(width < 40rem)").matches;
 
+/**
+ * The release of a long press must not act: not on the pressed row, nor on the one that moved under the finger when the
+ * checkboxes appeared (a touch tap lands by position). So the next click is swallowed wherever it lands, until a new press.
+ */
+function swallowClick() {
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+    done();
+  };
+  const done = () => {
+    window.removeEventListener("click", swallow, true);
+    window.removeEventListener("pointerdown", done, true);
+  };
+  window.addEventListener("click", swallow, true);
+  window.addEventListener("pointerdown", done, true);
+}
+
+/** Keeps the pressed row under the finger when rows above it grow. */
+function holdInPlace(row: HTMLElement) {
+  const top = row.getBoundingClientRect().top;
+  // two frames: the state change has rendered by then
+  const after = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
+  after(() => {
+    const moved = row.getBoundingClientRect().top - top;
+    if (!moved) return;
+    let box = row.parentElement;
+    while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    (box ?? window).scrollBy(0, moved);
+  });
+}
+
 export function useLongPress() {
-  const state = useRef<{ timer?: ReturnType<typeof setTimeout>; x: number; y: number; fired: boolean }>({ x: 0, y: 0, fired: false });
+  const state = useRef<{ timer?: ReturnType<typeof setTimeout>; x: number; y: number }>({ x: 0, y: 0 });
   const cancel = () => {
     clearTimeout(state.current.timer);
     window.removeEventListener("scroll", cancel, true);
@@ -31,15 +63,16 @@ export function useLongPress() {
     };
     return {
       onPointerDown: (e: React.PointerEvent) => {
-        state.current.fired = false;
         cancel();
         if (e.button !== 0 || !own(e) || !phone()) return;
         state.current.x = e.clientX;
         state.current.y = e.clientY;
+        const row = e.currentTarget as HTMLElement;
         window.addEventListener("scroll", cancel, true);
         state.current.timer = setTimeout(() => {
           cancel();
-          state.current.fired = true;
+          swallowClick();
+          holdInPlace(row);
           onLongPress();
         }, HOLD);
       },
@@ -54,10 +87,8 @@ export function useLongPress() {
         if (own(e) && phone()) e.preventDefault();
       },
       onClickCapture: (e: React.MouseEvent<HTMLElement>) => {
-        const held = state.current.fired;
-        state.current.fired = false;
         // detail 0: from the keyboard, which opens the row as ever
-        if (!own(e) || (!held && (e.detail === 0 || !phone() || !onTap(e.currentTarget)))) return;
+        if (!own(e) || e.detail === 0 || !phone() || !onTap(e.currentTarget)) return;
         e.preventDefault();
         e.stopPropagation();
       },
