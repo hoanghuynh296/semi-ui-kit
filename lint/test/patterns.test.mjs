@@ -295,3 +295,10 @@ test("filter-under-search: a search and a chip row outside StickyContextBar warn
     assert.deepEqual(found(code), [], code);
   assert.ok(WARN.some(([w]) => w === "filter-under-search"));
 });
+
+test("filter-select: a select inside StickyContextBar warns; chips there and a select elsewhere do not", () => {
+  const found = (code) => patternHits(code).filter(([r]) => r === "filter-select").map(([, line]) => line);
+  assert.deepEqual(found(`<StickyContextBar>\n  <SearchPill />\n  <CustomSelect options={o} />\n  <select />\n</StickyContextBar>`), [3, 4]);
+  assert.deepEqual(found(`<StickyContextBar>\n  <FilterChipRow filters={f} />\n</StickyContextBar>\n<CustomSelect options={o} />`), []);
+  assert.ok(WARN.some(([w]) => w === "filter-select"));
+});

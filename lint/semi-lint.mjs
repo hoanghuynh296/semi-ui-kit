@@ -355,6 +355,7 @@ export const WARN = [
   ["control-size-mixed", "A bar has one control size (data-control-size=\"small|regular|large\" on the region, or controlSize on DataTable / FilterChipRow / Drawer / SegmentedControl / PillTabs): a size=\"sm\" Button beside a regular field, select, segmented control or tabs gives two heights in one bar. A product whose default is small (\"density\": \"compact\" or \"controlSize\": \"small\" in semi-lint.json) has nothing mixed."],
   // Search and filters on one row (#380, #401): a warning, never an error.
   ["filter-under-search", "A SearchPill and a FilterChipRow outside a StickyContextBar stay stacked on wide screens too: make them the children of <StickyContextBar> (the search first), which puts them on one row from 1024px."],
+  ["filter-select", "A filter in the search bar is a chip, not a select (§4d): FilterChipRow in <StickyContextBar>, kind \"single\" for one choice (inline for a short list)."],
   ["focus-style", "One focus look: focus-visible:outline-2 outline-offset-2 outline-focus outline-solid (FOCUS_RING; inset on a scroll container or a row clipped by overflow). Not a focus-visible:ring-*, ring-offset-* or a focus colour of your own."],
   ["motion-raw", "Motion comes from the tokens: transition-hover / --motion-hover / --motion-slide. Not transition-all, and not a raw duration-* or ease-* on a control or surface."],
   ["raw-pill-button", "A round icon button is <Button iconOnly shape=\"round\" icon aria-label> from @semi/ui (it keeps the focus ring, the title and the hit area), not a hand-made rounded-full button with a tint / field fill."],
@@ -706,6 +707,9 @@ export function patternHits(code) {
   // filter-under-search (#401): file level, so a bar in another file is not seen; skipped when the file has one.
   const chipRow = code.search(/<FilterChipRow\b/);
   if (chipRow >= 0 && /<SearchPill\b/.test(code) && !/<StickyContextBar\b/.test(code)) push("filter-under-search", chipRow);
+  // filter-select: a select written between the tags of a StickyContextBar (one drawn by another component is not seen).
+  for (const bar of code.matchAll(/<StickyContextBar\b[\s\S]*?<\/StickyContextBar>/g))
+    for (const m of bar[0].matchAll(/<(?:CustomSelect|select)\b/g)) push("filter-select", bar.index + m.index);
   // focus-style (#357): one focus look (FOCUS_RING), not a ring: a focus ring + offset, a ring-focus halo.
   for (const m of code.matchAll(/(?<![\w-])(?:[\w[\]:()-]+:)?(?:focus|focus-visible|focus-within):(?:ring-(?:\d|inset|offset-\w+|focus)(?![\w-]))/g)) push("focus-style", m.index);
   // motion-raw (#357): transition-all, and a raw duration-* / ease-* instead of the --motion-* tokens.
