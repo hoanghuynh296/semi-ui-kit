@@ -52,7 +52,9 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
     const fresh = store.orders.filter((o) => o.status === "new");
     const packing = store.orders.filter((o) => o.status === "packing");
     const waiting = store.threads.filter(waits);
-    const has = (...words: string[]) => words.some((w) => q.includes(normalizeSearch(w)));
+    // intents keep their marks: without them "doanh thu" reads as a mail ("thư")
+    const asked = question.toLocaleLowerCase("vi");
+    const has = (...words: string[]) => words.some((w) => asked.includes(w));
 
     if (has("xác nhận")) {
       if (!fresh.length) return { content: "Không còn đơn nào chờ xác nhận." };

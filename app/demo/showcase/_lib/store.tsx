@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { confirmDelete, toast } from "@semi/ui";
+import { confirmDialog, toast } from "@semi/ui";
 import { NOW, ORDERS, STATUS, THREADS, TODAY, type Message, type Order, type Status, type Thread } from "./data";
 
 type Store = {
@@ -104,7 +104,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       move,
       cancel: async (ids) => {
         const name = ids.length === 1 ? `đơn ${ids[0]}` : `${ids.length} đơn`;
-        const ok = await confirmDelete({ name, message: "Khách được báo đơn đã huỷ, tiền đã trả cần hoàn lại.", confirmLabel: "Huỷ đơn" });
+        const ok = await confirmDialog({
+          title: `Huỷ ${name}?`,
+          message: "Khách được báo đơn đã huỷ, tiền đã trả cần hoàn lại.",
+          confirmLabel: "Huỷ đơn",
+          cancelLabel: "Giữ đơn",
+          tone: "danger",
+        });
         if (ok) move(ids, "cancelled", `Đã huỷ ${name}`);
         return ok;
       },
