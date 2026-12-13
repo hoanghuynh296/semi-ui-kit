@@ -184,7 +184,7 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
 
 **What the user asked for stands.** A line with `// semi-lint-allow <rule>: <reason>`, a `keep` entry or a line in the
 app's `AGENTS.md` records it: read that file first, and neither report nor "fix" it back (lint and the codemod already
-pass an allowed line).
+pass an allowed line). For a screen check, that one element gets `data-a11y-skip` / `data-density-skip="user asked: …"`.
 
 Checks the team chose to keep are listed in `semi-lint.json` (`"keep": { "tables": "reason" }`, or an array of path
 prefixes) and only appear as one "Giữ nguyên" line.
