@@ -2,7 +2,7 @@
 // No icon library is installed in web/: add a Lucide-style 24×24 path here instead of inlining another <svg>.
 import React from "react";
 import { cn } from "../styles/utils";
-import { FILLED_ICONS } from "./iconFilled";
+import { FILLED_ICONS, HEAVY_STROKE, type FilledLayers } from "./iconFilled";
 
 export const ICONS = {
   // Apps / areas
@@ -100,7 +100,7 @@ export const ICONS = {
   folder: "M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z",
   file: "M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6",
   smartphone: "M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm5 16h.01",
-  branch: "M6 3v12m12-9a3 3 0 10-6 0 3 3 0 006 0zm-12 12a3 3 0 10-6 0 3 3 0 006 0zm12-12a9 9 0 01-9 9",
+  branch: "M6 3v12 M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M18 9a9 9 0 0 1-9 9",
   pin: "M12 17v5M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z",
   // E-commerce
   bag: "M16 10a4 4 0 0 1-8 0 M3.103 6.034h17.794 M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z",
@@ -424,6 +424,31 @@ const ICON_SIZES = {
 
 export type IconSize = keyof typeof ICON_SIZES;
 
+// the same variables as `.semi-icon` and the size roles (icon-md…), so a heavy line follows the role and the text's weight
+const heavyStyle = (size?: IconSize): React.CSSProperties => ({
+  strokeWidth: `calc(var(--semi-icon-stroke, ${size ? `var(--semi-icon-${size}-stroke, 2)` : 2}) * var(--semi-icon-weight, 1) * ${HEAVY_STROKE})`,
+});
+const ROUND = { strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** A layered filled twin (iconFilled.ts). A knockout is a mask, so the surface behind shows through on any colour. */
+function TwinLayers({ fill, cut, hole, line, heavy, maskId, size, outline }: FilledLayers & { maskId: string; size?: IconSize; outline: React.ReactNode }) {
+  const masked = Boolean(cut || hole);
+  return (
+    <>
+      {masked && (
+        <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+          <rect width="24" height="24" fill="white" stroke="none" />
+          {cut && <path {...ROUND} fill="none" stroke="black" d={cut} />}
+          {hole && <path {...ROUND} fill="black" stroke="black" d={hole} />}
+        </mask>
+      )}
+      {fill && <path {...ROUND} fill="currentColor" mask={masked ? `url(#${maskId})` : undefined} d={fill} />}
+      {line && <path {...ROUND} d={line} />}
+      {heavy === true ? <g style={heavyStyle(size)}>{outline}</g> : heavy && <path {...ROUND} style={heavyStyle(size)} d={heavy} />}
+    </>
+  );
+}
+
 export function Icon({
   filled = false,
   name,
@@ -433,7 +458,7 @@ export function Icon({
   title,
 }: {
   name: IconName;
-  /** Draw the filled twin (status, selection, tab bar, swipe action) when the name has one; else the outline. */
+  /** Draw the filled twin. Every name has one; which icon marks a state is the app's choice. */
   filled?: boolean;
   /**
    * Its role: `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` (nav, button, menu) ·
@@ -451,11 +476,16 @@ export function Icon({
   const cls = className ?? (role ? "" : "w-4 h-4");
   const isMonochrome = /\btext-(?!tone-)/.test(cls);
   const brandContent = !isMonochrome ? BRAND_PATHS[name] : null;
-  const solid = filled ? FILLED_ICONS[name] : undefined;
+  const twin = filled ? FILLED_ICONS[name] : undefined;
+  const solid = typeof twin === "string" ? twin : undefined;
+  const layers = typeof twin === "object" ? twin : undefined;
+  const maskId = React.useId();
+  // a drawn-from-scratch twin of a brand mark keeps the brand's tone
+  const brandTone = twin && !isMonochrome && BRAND_PATHS[name] && !(layers?.heavy === true) ? TONE_TEXT[BRAND_TONES[name] ?? "gray"] : undefined;
 
   return (
     <svg data-semi="Icon"
-      className={cn("semi-icon shrink-0", role, cls)}
+      className={cn("semi-icon shrink-0", role, brandTone, cls)}
       fill={solid ? "currentColor" : "none"}
       stroke={solid ? "none" : "currentColor"}
       strokeWidth={strokeWidth ?? 2}
@@ -466,7 +496,13 @@ export function Icon({
       role={title ? "img" : undefined}
     >
       {title && <title>{title}</title>}
-      {solid ? <path fillRule="evenodd" d={solid} /> : brandContent || <path strokeLinecap="round" strokeLinejoin="round" d={ICONS[name]} />}
+      {solid ? (
+        <path fillRule="evenodd" d={solid} />
+      ) : layers ? (
+        <TwinLayers {...layers} maskId={maskId} size={size} outline={brandContent || <path strokeLinecap="round" strokeLinejoin="round" d={ICONS[name]} />} />
+      ) : (
+        brandContent || <path strokeLinecap="round" strokeLinejoin="round" d={ICONS[name]} />
+      )}
     </svg>
   );
 }

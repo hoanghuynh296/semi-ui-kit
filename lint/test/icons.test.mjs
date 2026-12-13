@@ -99,37 +99,41 @@ test("#236 #239 short terms match as whole words only, and older terms keep thei
   for (const [w, n] of Object.entries({ ...same, ...better })) assert.equal(suggestIcon(w), n, w);
 });
 
-test("#417 filled twins: each is a real icon, only for icons with a state; separate outline strokes start absolute", () => {
-  const filledSrc = readFileSync(join(root, "src/iconFilled.ts"), "utf8");
-  const filled = [...filledSrc.matchAll(/^  (\w+): "([^"]+)",$/gm)].map((m) => m[1]);
-  assert.equal(filled.length, 83);
-  assert.equal(new Set(filled).size, filled.length);
-  for (const n of filled) assert.ok(icons.has(n), n);
-  for (const n of ["thumbsUp", "thumbsDown", "home", "trash", "star", "bell", "play", "check"]) assert.ok(filled.includes(n), n);
-  // no state to show: verbs, shapes, the editor set, brand marks
-  const none = ["more", "plus", "close", "search", "refresh", "menu", "chevron", "back", "arrow", "download", "edit", "code", "globe", "shopee", ...EDITOR.filter((n) => n !== "comment")];
-  assert.deepEqual(none.filter((n) => filled.includes(n)), []);
-  // ` m` after a space is a separately drawn path pasted on: relative, so it lands off its place
-  const outline = block(iconSrc, "export const ICONS = {", "\n} as const");
-  assert.deepEqual(outline.match(/^.* m-?[\d.].*$/gm), null);
-  assert.match(iconSrc, /filled \? FILLED_ICONS\[name\] : undefined/);
-});
-
-test("#417 Badge: a status tone fills its icon, a grey badge only a status mark", async () => {
+const loadTsx = (file, stubs) => {
   const require = createRequire(import.meta.url);
   const ts = require("typescript");
+  const code = ts.transpileModule(readFileSync(join(root, file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const mod = {};
+  new Function("exports", "require", code)(mod, (id) => stubs[id] ?? require(id));
+  return mod;
+};
+
+test("every icon has a filled twin, and no twin draws the outline again", async () => {
+  const require = createRequire(import.meta.url);
   const { createElement } = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
   const twins = await import("../../src/iconFilled.ts");
   const utils = await import("../../styles/utils.ts");
-  const load = (file, stubs) => {
-    const code = ts.transpileModule(readFileSync(join(root, file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-    const mod = {};
-    new Function("exports", "require", code)(mod, (id) => stubs[id] ?? require(id));
-    return mod;
-  };
-  const icon = load("src/Icon.tsx", { "../styles/utils": utils, "./iconFilled": twins });
-  const { Badge } = load("src/Badge.tsx", { "../styles/utils": utils, "../styles/surfaces": { BADGE_ICON: {} }, "./Icon": icon, "./iconFilled": twins });
+  assert.deepEqual([...icons].filter((n) => !twins.FILLED_ICONS[n]), []);
+  assert.deepEqual(Object.keys(twins.FILLED_ICONS).filter((n) => !icons.has(n)), []);
+  const { Icon } = loadTsx("src/Icon.tsx", { "../styles/utils": utils, "./iconFilled": twins });
+  const draw = (name, filled) => renderToStaticMarkup(createElement(Icon, { name, filled }));
+  assert.deepEqual([...icons].filter((n) => draw(n, false) === draw(n, true)), []);
+  // a line-only twin is clearly heavier, and follows the role's stroke
+  assert.ok(twins.HEAVY_STROKE >= 1.5);
+  assert.match(renderToStaticMarkup(createElement(Icon, { name: "chevron", filled: true, size: "sm" })), /var\(--semi-icon-sm-stroke, 2\)/);
+  // separately drawn outline strokes start absolute: ` m` after a space lands off its place
+  assert.deepEqual(block(iconSrc, "export const ICONS = {", "\n} as const").match(/^.* m-?[\d.].*$/gm), null);
+});
+
+test("#417 Badge: a status tone fills its icon, a grey badge only a status mark", async () => {
+  const require = createRequire(import.meta.url);
+  const { createElement } = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const twins = await import("../../src/iconFilled.ts");
+  const utils = await import("../../styles/utils.ts");
+  const icon = loadTsx("src/Icon.tsx", { "../styles/utils": utils, "./iconFilled": twins });
+  const { Badge } = loadTsx("src/Badge.tsx", { "../styles/utils": utils, "../styles/surfaces": { BADGE_ICON: {} }, "./Icon": icon, "./iconFilled": twins });
   const fill = (props) => renderToStaticMarkup(createElement(Badge, props, "x")).match(/<svg[^>]* fill="(\w+)"/)[1];
   assert.equal(fill({ icon: "user" }), "none");
   assert.equal(fill({ icon: "box", tone: "gray" }), "none");
