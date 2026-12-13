@@ -12,6 +12,8 @@
 // HARD rules fail on any hit. RATCHET rules are old debt: each file may not get more hits than recorded in the
 // baseline (new files start at 0), so the debt only shrinks. WARN rules (the form kit) only print a warning: they never
 // fail the run and are not in the baseline, until a major release makes them rules (`disable` / `skip` work as for the others).
+// Every rule is a default: what the app's user asked for instead stands with `// semi-lint-allow <rule>: <reason>`
+// (`/* … */` in CSS) on the same or the previous line, whatever the rule's tier.
 //
 // Config: semi-lint.json in the current directory (all keys optional):
 //   {
@@ -793,7 +795,7 @@ function fromProps(code, expr) {
   return read.length > 0 && read.every((n) => params.has(n));
 }
 
-// ---- 1.0 design rules (#145, T3): warnings first; per-line opt-in `// semi-lint-allow <rule>: <reason>` ----
+// ---- 1.0 design rules (#145, T3): warnings first. Per-line opt-in (every rule): `// semi-lint-allow <rule>: <reason>` ----
 
 /** Per-line opt-in allowance: `// semi-lint-allow <rule>: <reason>` or `/* semi-lint-allow <rule>: <reason> *\/` on the same or previous line. */
 export function isAllowedByComment(rawRows, line1, ruleId) {
@@ -1360,7 +1362,9 @@ export function scan(paths, cfg, cwd) {
   const warnings = []; // form-kit warnings { file, line, rule, message }: print only
   const hits = []; // every ratchet hit { file, line, rule, token? } (the audit lists them all)
   const skipped = (id, name) => disabled.has(id) || skipPaths(skip[id]).some((s) => name.startsWith(s));
+  let rows = []; // the file being scanned: a hit with a recorded exception on its line is not one, at any tier
   const add = (id, name, line, token) => {
+    if (isAllowedByComment(rows, line, id)) return;
     hits.push({ file: name, line, rule: id, ...(token ? { token } : {}) });
     counts[id][name] = (counts[id][name] || 0) + 1;
     (lines[id][name] ||= []).length < 5 && lines[id][name].push(line);
@@ -1370,12 +1374,12 @@ export function scan(paths, cfg, cwd) {
   for (const p of paths) {
     const name = toPosix(relative(cwd, p));
     const src = readFileSync(p, "utf8");
-    const rows = src.split(/\r?\n/);
+    rows = src.split(/\r?\n/);
     const css = p.endsWith(".css");
     for (const f of analyse(src, { css })) if (!skipped(f.rule, name)) add(f.rule, name, f.line, f.token);
     if (css && cfg.brand && !skipped(BRAND_OVERRIDE[0], name)) {
       rows.forEach((raw, i) => {
-        if (BRAND_OVERRIDE[1].test(raw)) hard.push({ file: name, line: i + 1, rule: BRAND_OVERRIDE[0], message: BRAND_OVERRIDE[2], text: raw.trim().slice(0, 140) });
+        if (BRAND_OVERRIDE[1].test(raw) && !isAllowedByComment(rows, i + 1, BRAND_OVERRIDE[0])) hard.push({ file: name, line: i + 1, rule: BRAND_OVERRIDE[0], message: BRAND_OVERRIDE[2], text: raw.trim().slice(0, 140) });
       });
     }
     if (css && !skipped("css-raw-value", name)) {
@@ -1398,14 +1402,14 @@ export function scan(paths, cfg, cwd) {
       if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "control-size-mixed" && controlSizeOf(cfg) === "small") && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
     for (const [id, line, detail] of textSizeHits(src, cfg, name))
       if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
-    for (const [id, line, text] of tagHardHits(src)) if (!skipped(id, name)) hard.push({ file: name, line, rule: id, message: TAG_HARD.find(([h]) => h === id)[1], text });
+    for (const [id, line, text] of tagHardHits(src)) if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) hard.push({ file: name, line, rule: id, message: TAG_HARD.find(([h]) => h === id)[1], text });
     rows.forEach((raw, i) => {
       if (!raw.trim() || isComment(raw)) return;
       for (const [id, rx, msg] of HARD) {
         if (skipped(id, name)) continue;
         if (OPT_IN.has(id) && !(onlyMap[id] || []).some((s) => name.startsWith(s))) continue;
         if (!OPT_IN.has(id) && onlyMap[id] && !onlyMap[id].some((s) => name.startsWith(s))) continue;
-        if (rx.test(raw) && !isSemiOwn(name, id, raw, cwd)) hard.push({ file: name, line: i + 1, rule: id, message: msg, text: raw.trim().slice(0, 140) });
+        if (rx.test(raw) && !isSemiOwn(name, id, raw, cwd) && !isAllowedByComment(rows, i + 1, id)) hard.push({ file: name, line: i + 1, rule: id, message: msg, text: raw.trim().slice(0, 140) });
       }
       for (const [id, rx] of RATCHET) {
         if (!rx || skipped(id, name)) continue;

@@ -25,7 +25,7 @@ if (!file || !existsSync(file)) process.exit(0);
 if (/(?:^|[\\/])(?:semi-lint\.json|semi-lint-baseline\.json)$/.test(file)) {
   process.stderr.write(
     `Semi: you edited ${file}. Do not silence lint with a skip, a disabled rule or a bigger baseline: fix the code. ` +
-      "A skip needs the user's explicit OK and a reason (illustration / data colours); the baseline only shrinks " +
+      "A skip needs the user's explicit OK and a reason (illustration / data colours, or what they asked for instead of the rule); the baseline only shrinks " +
       "(semi-lint --update-baseline), and new hits are recorded only after a Semi upgrade (/semi-sync). Revert the change unless the user asked for it.\n",
   );
   process.exit(2);

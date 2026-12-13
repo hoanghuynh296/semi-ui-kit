@@ -5,6 +5,9 @@ API from the types). Cheatsheet of `DESIGN_SYSTEM.md`, which is the **single sou
 or changed rule goes into `docs/DESIGN_SYSTEM.md`, `docs/QUICK_REF.md`, `docs/DECISIONS.md` (+ `lint/semi-lint.mjs` when
 checkable) in the `semi-ui-kit` repo, tagged with a new release. The repo's change checklist (`AGENTS.md`) says when it also goes into the plugin rules or the semi-ui skill. Apps keep no copy of their own in agent memory, skills or `AGENTS.md`.
 
+**Every rule is a default:** if the app's user asks otherwise, say the Semi way, why and the cost, then do what they
+decide, and record it (the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>`).
+
 Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|light"`), one look for every brand, flat
 (no gradients, no glow, no card borders or shadows), neutral grey frame (`bg-canvas`) around the nav panel and the
 content column, 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings 400 / 500, minimal text. **Brand colour rule:** the

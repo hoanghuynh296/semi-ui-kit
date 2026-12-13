@@ -182,6 +182,10 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
 | 5. Mật độ | the density budgets of §4c on the rendered pages (both themes, 1280px + 820px/375px touch): text against a box's edge, rows shorter than a control, frames four deep, five text sizes or four colours in a box, two filled buttons in a view, boxes closer than 8px, double lines, plus `action-off-screen` warnings | `scripts/vendor/density.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
 | 6. Tiếp cận (a11y) | WCAG 2.2 AA on the rendered pages, both themes: text contrast, field edges, control names, focus rings, 24px targets, field text 16px on phones, image alt, lang, zoom (+ axe-core when installed) | `scripts/vendor/a11y.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
 
+**What the user asked for stands.** A line with `// semi-lint-allow <rule>: <reason>`, a `keep` entry or a line in the
+app's `AGENTS.md` records it: read that file first, and neither report nor "fix" it back (lint and the codemod already
+pass an allowed line).
+
 Checks the team chose to keep are listed in `semi-lint.json` (`"keep": { "tables": "reason" }`, or an array of path
 prefixes) and only appear as one "Giữ nguyên" line.
 

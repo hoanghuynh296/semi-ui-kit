@@ -16,6 +16,11 @@ Every rule, token and component below is shipped in 1.0.0; never build a local s
 
 ## 0. The 1.0 look in one page
 
+**Every rule in this document is a default.** When the app's user asks for something else: first say the Semi way, why,
+and what their way would cost; they decide; then do it, without arguing again. Only their explicit request counts, never
+the agent's taste. Record it where the next agent looks: a line in the app's `AGENTS.md`, plus
+`// semi-lint-allow <rule>: <reason>` where lint fails (it works for every rule), so nobody "fixes" it back.
+
 A **restrained product UI, dark and light**: a neutral grey frame, panels and cards that separate by tone (no borders,
 no shadows), meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around the content, quiet headings, ordinary actions in neutral
 buttons and the brand colour on very few things. Few words; icons where they help scanning.
@@ -33,7 +38,7 @@ The brand primary (`bg-primary` + `text-on-primary`) and the optional brand seco
 4. **Attention marks:** count badges and dots (on nav items: "Nav marks", §4) and "Mới" tags.
 5. **A case the app's owner asks for** (say so in a comment where it is used).
 
-Nothing else. Links, check marks, active tabs, selection, focus rings, toggles, charts' first series, icons and
+Nothing else of the agent's own accord. Links, check marks, active tabs, selection, focus rings, toggles, charts' first series, icons and
 headings are neutral. Every ordinary action is a neutral button (subtle, surface, inverse, outline, ghost: §9). Status
 colours (success, warning, danger, info) are one fixed palette for every brand and carry meaning only (§3). Owner
 decisions C-006, C-008.
@@ -1585,7 +1590,7 @@ catches and what it must not:
   - **`page-narrowed`** (§4a): warns on a `max-w-*` on Semi's `<Page>` (its `className`, a selector onto its body, a `div` / `main` / `section` / `article` around it) or on `AppShell` `containerClassName`; `max-w-full` / `max-w-none`, a form column and a section inside the page are fine. Not seen: a box in a layout file above the page.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
   - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600; a `text-lead` title is 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, which Semi draws at 700). `text-overline` headings are exempt.
-  - **Opt-in allowance (with a reason):** for owner-approved exceptions (e.g. a second brand button or a product-specific brand colour), add `// semi-lint-allow <rule-id>: <reason>` on the same or immediately preceding line, or name the file with a reason under `skip` in `semi-lint.json` (`"skip": { "one-brand-button": { "app/checkout/page.tsx": "owner: dual CTA" } }`). An allowance without a reason is ignored.
+  - **Opt-in allowance (with a reason):** for what the app's user asked for instead of a rule (every rule, at any tier; also a false warning), add `// semi-lint-allow <rule-id>: <reason>` on the same or immediately preceding line, or name the file with a reason under `skip` in `semi-lint.json` (`"skip": { "one-brand-button": { "app/checkout/page.tsx": "owner: dual CTA" } }`). An allowance without a reason is ignored.
 - **Emoji as icons (`emoji-icon`):** a brand whose voice allows emoji in copy disables the rule in `semi-lint.json`.
 
 **The baseline only shrinks.** `semi-lint --update-baseline` lowers it to what is left and refuses new hits;
