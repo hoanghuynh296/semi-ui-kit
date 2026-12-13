@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppShell, Button, CommandPalette, Tooltip, openCommandPalette, openDetail, toast, type CommandItem, type ShellNavSection } from "@semi/ui";
-import { BASE, STATUS, money, total } from "../_lib/data";
+import { BASE, STATUS, money, total, waits } from "../_lib/data";
 import { StoreProvider, useStore } from "../_lib/store";
 import { Assistant } from "./Assistant";
 
@@ -22,7 +22,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const [assistant, setAssistant] = useState(false);
 
   const waitingOrders = orders.filter((o) => o.status === "new").length;
-  const unread = threads.filter((t) => t.unread && !t.archived).length;
+  const unanswered = threads.filter(waits).length;
   const area = ["orders", "mail", "settings"].find((a) => path.startsWith(`${BASE}${a}`)) ?? "today";
 
   const sections: ShellNavSection[] = [
@@ -31,7 +31,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         { id: "today", label: "Hôm nay", icon: "home", href: BASE },
         // how many wait decides whether to start on them now: counts
         { id: "orders", label: "Đơn hàng", icon: "bag", href: `${BASE}orders/`, count: waitingOrders },
-        { id: "mail", label: "Thư khách", shortLabel: "Thư", icon: "mail", href: `${BASE}mail/`, count: unread },
+        { id: "mail", label: "Thư khách", shortLabel: "Thư", icon: "mail", href: `${BASE}mail/`, count: unanswered },
         { id: "settings", label: "Cài đặt", icon: "settings", href: `${BASE}settings/` },
       ],
     },

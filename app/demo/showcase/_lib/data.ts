@@ -61,6 +61,10 @@ export const money = (n: number) => `${vnd.format(n)} ₫`;
 export const shortMoney = (n: number) =>
   n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tr ₫` : money(n);
 export const dayLabel = (iso: string) => (iso === TODAY ? "Hôm nay" : iso === "2026-12-13" ? "Hôm qua" : `${iso.slice(8)}/${iso.slice(5, 7)}`);
+/** The one short time of a list row: the hour today, else the day. */
+export const short = (time: string) => (time.startsWith("Hôm nay ") ? time.slice(8) : time.replace(/ \d\d:\d\d$/, ""));
+/** The customer wrote last: somebody has to answer. */
+export const waits = (t: Thread) => !t.archived && t.messages[t.messages.length - 1]?.from === "customer";
 export const stamp = (date: string, time: string) => `${dayLabel(date)} ${time}`;
 
 export const PRODUCTS: Product[] = [
@@ -184,7 +188,6 @@ export const THREADS: Thread[] = [
     messages: [
       { id: "m1", from: "customer", time: "12/12 09:20", text: "Shop ơi, cốc miệng loe có cho vào lò vi sóng và máy rửa bát được không?" },
       { id: "m2", from: "shop", time: "12/12 09:48", text: "Chào chị Ngọc, cốc dùng được cả lò vi sóng lẫn máy rửa bát ạ. Chị chỉ tránh đổi nhiệt đột ngột từ tủ đá sang lò nhé." },
-      { id: "m3", from: "customer", time: "12/12 10:05", text: "Cảm ơn shop, để mình đặt thêm." },
     ],
   },
   {

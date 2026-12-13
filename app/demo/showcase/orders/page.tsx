@@ -50,12 +50,12 @@ const SPECS: (FilterSpec & { key: "channel" | "period" | "unpaid" })[] = [
   { key: "channel", label: "Kênh", icon: "store", options: Object.entries(CHANNEL).map(([value, label]) => ({ value, label })) },
   {
     key: "period",
-    label: "Ngày đặt",
+    label: "Ngày",
     icon: "calendar",
     kind: "single",
     clearValue: "all",
     options: [
-      { value: "all", label: "Mọi ngày" },
+      { value: "all", label: "Tất cả" },
       { value: "2026-12-14", label: "Hôm nay" },
       { value: "2026-12-08", label: "7 ngày qua" },
     ],
@@ -202,7 +202,7 @@ export default function OrdersPage() {
         demo === "empty" ? undefined : (
           <>
             <RefreshButton onRefresh={() => new Promise((r) => setTimeout(r, 600))} />
-            <Link href={`${BASE}orders/new/`} className={buttonClass("inverse")}>
+            <Link href={`${BASE}orders/new/`} className={cn(buttonClass("inverse"), "md:hidden")}>
               <Icon name="plus" size="md-control" />
               Tạo đơn
             </Link>

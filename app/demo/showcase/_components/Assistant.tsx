@@ -14,7 +14,7 @@ import {
   normalizeSearch,
   type ChatItem,
 } from "@semi/ui";
-import { BASE, PAST_REVENUE, PRODUCTS, TODAY, money, total } from "../_lib/data";
+import { BASE, PAST_REVENUE, PRODUCTS, TODAY, money, total, waits } from "../_lib/data";
 import { useStore } from "../_lib/store";
 
 type Answer = ChatItem & {
@@ -51,7 +51,7 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
     const q = normalizeSearch(question);
     const fresh = store.orders.filter((o) => o.status === "new");
     const packing = store.orders.filter((o) => o.status === "packing");
-    const waiting = store.threads.filter((t) => !t.archived && t.messages.at(-1)?.from === "customer");
+    const waiting = store.threads.filter(waits);
     const has = (...words: string[]) => words.some((w) => q.includes(normalizeSearch(w)));
 
     if (has("xác nhận")) {

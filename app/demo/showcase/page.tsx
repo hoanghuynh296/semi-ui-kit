@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { BarChart, Button, Card, EmptyState, ErrorState, Icon, Item, ItemGroup, KpiCard, Page, SkeletonCard, SkeletonRows, Sparkline, buttonClass } from "@semi/ui";
-import { BASE, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, stamp, summary, total } from "./_lib/data";
+import { BarChart, Button, Card, EmptyState, ErrorState, Icon, Item, ItemGroup, KpiCard, Page, SkeletonCard, SkeletonRows, Sparkline, buttonClass, cn } from "@semi/ui";
+import { BASE, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, stamp, summary, total, waits } from "./_lib/data";
 import { useDemoState, useStore } from "./_lib/store";
 
 /** 14 days ending today: 01/12 to 14/12. */
@@ -16,13 +16,12 @@ export default function TodayPage() {
   const todays = live.filter((o) => o.date === TODAY);
   const revenue = todays.reduce((s, o) => s + total(o), 0);
   const yesterday = PAST_REVENUE[PAST_REVENUE.length - 1];
-  const change = Math.round(((revenue - yesterday) / yesterday) * 100);
   const owed = live.filter((o) => !o.paid);
 
   const fresh = orders.filter((o) => o.status === "new");
   const packing = orders.filter((o) => o.status === "packing");
   const late = orders.filter((o) => o.status === "shipping" && o.date <= "2026-12-10");
-  const waiting = threads.filter((t) => !t.archived && t.messages.at(-1)?.from === "customer");
+  const waiting = threads.filter(waits);
   const low = PRODUCTS.filter((p) => p.stock <= p.lowAt);
 
   const tasks = [
@@ -34,7 +33,7 @@ export default function TodayPage() {
   const data = [...PAST_REVENUE, revenue].map((v, i) => ({ day: DAYS[i], revenue: v }));
 
   const actions = (
-    <Link href={`${BASE}orders/new/`} className={buttonClass("inverse")}>
+    <Link href={`${BASE}orders/new/`} className={cn(buttonClass("inverse"), "md:hidden")}>
       <Icon name="plus" size="md-control" />
       Tạo đơn
     </Link>
@@ -62,7 +61,7 @@ export default function TodayPage() {
             featured
             label="Doanh thu hôm nay"
             value={money(revenue)}
-            sub={`${change >= 0 ? "Hơn" : "Kém"} hôm qua ${Math.abs(change)}% · trong ngày`}
+            sub={`Cả ngày hôm qua ${shortMoney(yesterday)}`}
             chart={<Sparkline label="Doanh thu 14 ngày" values={data.map((d) => d.revenue)} />}
           />
           <KpiCard label="Đơn hôm nay" value={todays.length} sub={`${fresh.length} chờ xác nhận`} />

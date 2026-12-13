@@ -26,7 +26,7 @@ import {
   type FilterSpec,
   type HintToken,
 } from "@semi/ui";
-import { BASE, money, total, type Thread } from "../_lib/data";
+import { BASE, money, short, total, waits, type Thread } from "../_lib/data";
 import { useDemoState, useStore } from "../_lib/store";
 
 const SPECS: (FilterSpec & { key: "box" })[] = [
@@ -42,8 +42,6 @@ const SPECS: (FilterSpec & { key: "box" })[] = [
     ],
   },
 ];
-
-const waits = (t: Thread) => t.messages[t.messages.length - 1]?.from === "customer";
 
 /** Answers used often: typed as "/" in the reply. */
 const SNIPPETS: HintToken[] = [
@@ -152,7 +150,7 @@ export default function MailPage() {
                     </>
                   }
                   description={t.subject}
-                  meta={<span className="tabular-nums">{t.messages[t.messages.length - 1].time.replace("Hôm nay ", "")}</span>}
+                  meta={<span className="tabular-nums">{short(t.messages[t.messages.length - 1].time)}</span>}
                   selected={open?.id === t.id}
                   onClick={() => detail.open(t.id)}
                 />
