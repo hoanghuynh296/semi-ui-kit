@@ -74,9 +74,11 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   2–4 top-level views of a discovery or reading page as its heading, `FilterChipRow` for filters, `Tabs` for sections of
   one record, `ToggleGroup` for a mode; `useTabParam` for `?tab=` URL state. `Menu` for actions, `NavigationMenu` for
   site links, `Menubar` for tool commands.
+- **One button per job:** the shell's `mainAction` wins from `md`, so that page's title row does not repeat it; below
+  `md` the page carries it there (`className="md:hidden"`). Another job stays in the title row as `inverse`.
 - **Which layout** (`DESIGN_SYSTEM.md` §4a; `Page`, `SubNav`, `ListReaderLayout`, `ReaderHeader`): **work** for lists,
   tables, workspaces, settings and catalogues; **reading** for article pages only (the display title); **two-column** for an area with sub-pages (240px `SubNav`
-  card + 4px gap + main card, stacking below `md`); **list + reader** for mail, tickets and chat
+  card beside the content, under the title every page has; a sheet trigger below `md`); **list + reader** for mail, tickets and chat
   (`hideList` / `Page hideSubNav` when people need the room of a pane, 1.5.0+, never a hide button of your own). Rhythm
   24 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). One heading style per page: `PageSection` titles over stacked
   blocks, or every block a titled card (`ItemGroup showLabel="inside"` beside charts), never both. Every layout sits in one centred container (max 1440px) with
@@ -90,7 +92,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   inline action + ⋯, a card `CardActions` (always with `label`), a bulk bar one primary + ⋯; three or more icon-only
   buttons in a row go into ⋯; a round icon button is `<Button iconOnly shape="round">`; a clickable card is
   `<Card onClick>`. A record of a list opens in a `DetailOverlay` with `useDetailParam` (`?open=`,
-  `npx semi example detail-overlay`), not a new page, its actions in the side panel (one primary + ⋯). The ⌘K box is one
+  `npx semi example detail-overlay`), not a new page, its actions in `actions` (one primary + ⋯; pinned at the bottom on a phone), facts in `side`. The ⌘K box is one
   `CommandPalette` in the root layout (pages add items with `useRegisterCommands`).
 - **Hover & press** (`DESIGN_SYSTEM.md` §4g): `PRESS` for a custom control, `PRESSABLE` for the app's own clickable tile
   or row on a link; rows, cards and tiles never shrink.
@@ -99,7 +101,9 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   (`npx semi example states`). A list, grid or table never swaps its rows for a `Spinner`.
 - **Feedback** (`DESIGN_SYSTEM.md` §14c): one toast API (`toast.success|error|warning|info`, `toast.undo(title, restore)`,
   `toast.promise`), no toast library or local wrapper; confirm-or-just-undo is your judgment (§14c): `confirmDelete({ name })`
-  names the object and is followed by `toast.undo`; other dialogs are
+  names the object and is followed by `toast.undo`; cancelling something that stays on record is
+  `confirmDialog` with the verb ("Huỷ đơn" / `cancelLabel: "Giữ đơn"`), never "Xoá"; a link that looks like a button is
+  `<Button href>`; other dialogs are
   `Modal` / `Drawer` / `confirmDialog` (`npx semi example toast`).
 - **Forms** (`DESIGN_SYSTEM.md` §9b): `FormActions` (Huỷ ghost, then Lưu / Tạo, destructive on the left, sticky on a
   page, `placement="modal"` in a Modal footer), `Field kind="email|tel|number|money|url|search|password"`,
@@ -146,11 +150,11 @@ sheen, also on a register / sign-up page), error (`error.tsx` →
 | Page | Desktop (1280) | Phone (375) |
 |---|---|---|
 | **List** (`semi add list-page`) | `Page layout="work"` (`enter`) · `PageTitle` + `actions` (title, `RefreshButton`, the one main action: `inverse` or `primary`, rest in `•••`) · `StickyContextBar` (`SearchPill` with `BarActions` in `actions` for pinned actions (outside the pill) and `config` for phones, `FilterChipRow` with `SegmentedControl` views in `leading`, `sort` and zero-shift `selection` via `useListSelection`, `max-sm:hidden`, no `ResultLine`) · `DataTable` (`activeRowId`) or `Card` / `Item` rows · a record opens in `DetailOverlay` (`useDetailParam`) | title row wraps its actions when out of width · filters, sort and views behind `SearchPill config` (`FilterSheet`) · a long press selects · rows as `Item`s or the table scrolling sideways · `DetailOverlay` full screen |
-| **Detail** | `MinimalHeader` (no `left` under `AppShell`: the route header has the breadcrumb; one action) or the overlay above · facts as label / value rows in a `Card` · one main action (`SplitButton` when it has variants) + ⋯ `Menu` · related lists below | one column · actions in the header's ⋯ · `Menu` opens as a bottom sheet |
+| **Detail** | `MinimalHeader` (no `left` under `AppShell`: the route header has the breadcrumb; one action) or the overlay above · facts as label / value rows in a `Card` · one main action (`SplitButton` when it has variants) + ⋯ `Menu` · related lists below | one column · in the overlay, `actions` is a bar pinned at the bottom; on a detail page, the header's one action + ⋯ · `Menu` opens as a bottom sheet |
 | **Dashboard** (`semi add dashboard`) | `Page layout="work"` · `PageTitle` · one `KpiCard featured` bigger than the rest · a chart · the latest records | KPIs stack, the featured one first · charts full width |
-| **Settings** (`semi add settings-page`) | `Page layout="work"`, left aligned, sections `max-w-2xl` (with `PillTabs`), or `layout="two-column"` (240px `SubNav` card + main card) · sections with `PageSection` (`text-section` heads) · rows with `Switch` (applies at once) and links · one save action (`FormActions`) for a form · a danger zone last | `SubNav` is a trigger under the title that opens a sheet · `FormActions` sticky at the bottom |
+| **Settings** (`semi add settings-page`) | `Page layout="work"`, left aligned, sections `max-w-2xl` (with `PillTabs`), or `layout="two-column"` (title on top, a 240px `SubNav` card beside the content) · sections with `PageSection` (`text-section` heads) · rows with `Switch` (applies at once) and links · one save action (`FormActions`) for a form · a danger zone last | `SubNav` is a trigger under the title that opens a sheet · `FormActions` sticky at the bottom |
 | **Form** (`npx semi example form-actions`) | `Field` + `Input` / `CustomSelect` / `CustomCombobox` / `MultiCombobox` / `OptionCards` / `DatePicker` … in `FORM_PAGE` (max-w-2xl) · `text-overline` section labels for groups · `FormActions` (Huỷ, then Lưu / Tạo) · `useUnsavedGuard`, `useFormValidation` | one column · fields 16px · `FormActions` sticky above the keyboard |
-| **List + reader** | `ListReaderLayout` + sticky `ReaderHeader` inside `Page fixed` / `AppShell page="fixed"` (list card + reader card, independent scrollers, `?open=` via `useDetailParam`, `useRecordCrumb`) · `ReaderHeader`: wrapping title left, `[•••]` and one main action (Trả lời) right · its search and filters in `Page toolbar` (`StickyContextBar` + `SearchPill`) above both panes, never inside one, never `SearchInput` | the list; opening a record swaps to the reader with a Back button |
+| **List + reader** | `ListReaderLayout` + sticky `ReaderHeader` inside `Page fixed` / `AppShell page="fixed"` (list card + reader card, independent scrollers, `?open=` via `useDetailParam`, `useRecordCrumb`; nothing preselected, `empty` until a pick) · a reply box sticks to the reader's bottom (`npx semi example list-reader`) · `ReaderHeader`: wrapping title left, `[•••]` and one main action (Trả lời) right · its search and filters in `Page toolbar` (`StickyContextBar` + `SearchPill`) above both panes, never inside one, never `SearchInput` | the list; opening a record swaps to the reader with a Back button; the page's title, search and filters leave with the list |
 | **Article page** | `Page layout="reading"` (`titleVariant="reading"` → `font-display text-title-xl font-medium`) · `Prose` / `Markdown` · `PageSection` (`text-section` heads) | one column, the title at its phone size |
 | **Empty state** | `EmptyState` `first-use` (one sentence, the action that fills the page; hide the title row's main action while it shows) or `no-results` (with "Xoá lọc") · `GuidedEmptyState` when the first use needs steps | compact, at most 40% of the screen |
 

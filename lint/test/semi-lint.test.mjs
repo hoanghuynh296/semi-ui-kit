@@ -21,6 +21,7 @@ test("external-link: raw external hrefs and window.open are flagged, ExternalLin
   assert.deepEqual(lint("window.open(url)"), ["external-link"]);
   assert.deepEqual(lint('<ExternalLink href="https://example.com">docs</ExternalLink>'), []);
   assert.deepEqual(lint('<Link href="/settings">x</Link>'), []);
+  assert.deepEqual(lint('<Button href="https://example.com">docs</Button>'), []);
 });
 
 test("ignore: generated files are not scanned", () => {

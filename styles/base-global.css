@@ -335,7 +335,7 @@ html[data-shell-screen] body {
 }
 /* A card inside a card (also an ItemGroup, or a card in a list + reader pane) has the same fill as what it sits on and
    would not be seen: it takes the next step. A bordered card, a selected or checked one keep their own. */
-:where([data-semi="Card"], [data-reader-list], [data-reader-pane], [data-semi="ItemGroup"] > .bg-card) .bg-card.rounded-card {
+:where(.bg-card.rounded-card, [data-reader-list], [data-reader-pane]) .bg-card.rounded-card {
   background-color: var(--color-card-field);
 }
 

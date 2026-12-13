@@ -107,7 +107,7 @@ export function Item({
           <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
         )}
         {/* a Badge in the line takes the text's height, so a row with a status is as tall as one without */}
-        {description && <span className="block text-chrome text-muted break-words [&_[data-semi=Badge]]:h-auto [&_[data-semi=Badge]]:align-bottom">{description}</span>}
+        {description && <span className="block text-chrome text-muted break-words [&_[data-badge]]:h-auto [&_[data-badge]]:align-bottom">{description}</span>}
         {reason && (
           <span id={reasonId} className="block text-chrome text-muted">
             {reason}

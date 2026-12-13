@@ -1,6 +1,6 @@
 # List + reader
 
-A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page="fixed"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button.
+A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page="fixed"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.
 
 ## When to use
 
@@ -26,8 +26,7 @@ import { ListReaderLayout, ReaderHeader } from "@semi/ui";
 ```tsx
 "use client";
 
-import { useState } from "react";
-import { Item, ListReaderLayout, ReaderHeader, toast, useDetailParam } from "@semi/ui";
+import { EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam } from "@semi/ui";
 
 type Thread = { id: string; subject: string; from: string; time: string; preview: string; paragraphs: string[] };
 
@@ -49,9 +48,8 @@ const THREADS: Thread[] = Array.from({ length: 12 }, (_, i) => ({
 
 export default function ListReaderInboxExample() {
   const detail = useDetailParam("mail");
-  const [fallbackId, setFallbackId] = useState<string | null>(THREADS[0].id);
-  const openId = detail.openId ?? fallbackId;
-  const active = THREADS.find((t) => t.id === openId) ?? null;
+  // only what the person picked (?mail=): a preselected first item would open a phone straight on the reader
+  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
 
   return (
     <div className="h-[440px] flex flex-col min-h-0">
@@ -59,10 +57,8 @@ export default function ListReaderInboxExample() {
         open={active !== null}
         openKey={active?.id}
         recordTitle={active?.subject}
-        onClose={() => {
-          setFallbackId(null);
-          if (detail.openId) detail.close();
-        }}
+        onClose={detail.close}
+        empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
         listLabel="Danh sách thư"
         readerLabel="Nội dung thư"
         list={THREADS.map((item) => (
@@ -72,10 +68,7 @@ export default function ListReaderInboxExample() {
             description={`${item.from} · ${item.preview}`}
             meta={item.time}
             selected={active?.id === item.id}
-            onClick={() => {
-              setFallbackId(item.id);
-              detail.open(item.id);
-            }}
+            onClick={() => detail.open(item.id)}
           />
         ))}
         reader={
@@ -111,6 +104,97 @@ export default function ListReaderInboxExample() {
 }
 ```
 
+### A thread with a reply box
+
+Messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Button, Card, EmptyState, Item, ListReaderLayout, ReaderHeader, Textarea, toast, useDetailParam } from "@semi/ui";
+
+type Message = { from: string; time: string; text: string };
+const TICKETS = [
+  { id: "t-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?", time: "08:10" },
+  { id: "t-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc", time: "Hôm qua" },
+  { id: "t-3", customer: "Hoàng Bích Ngọc", subject: "Cốc gốm dùng được lò vi sóng không?", time: "12/12" },
+];
+
+/** A thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step), the box stays
+ *  at the bottom of the reader pane while a long thread scrolls. */
+export default function ListReaderReplyExample() {
+  const detail = useDetailParam("ticket");
+  const active = TICKETS.find((t) => t.id === detail.openId) ?? null;
+  // one draft per ticket: switching threads never loses or moves what was typed
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [sent, setSent] = useState<Record<string, Message[]>>({});
+  const draft = active ? (drafts[active.id] ?? "") : "";
+  const messages: Message[] = active
+    ? [{ from: active.customer, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
+    : [];
+  const send = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!active || !draft.trim()) return;
+    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text: draft.trim() }] }));
+    setDrafts((d) => ({ ...d, [active.id]: "" }));
+  };
+
+  return (
+    <div className="h-[440px] flex flex-col min-h-0">
+      <ListReaderLayout
+        open={active !== null}
+        openKey={active?.id}
+        onClose={detail.close}
+        listWidth="sm"
+        listLabel="Danh sách phiếu"
+        readerLabel="Nội dung phiếu"
+        empty={<EmptyState icon="mail" title="Chọn một phiếu để đọc" />}
+        list={TICKETS.map((t) => (
+          <Item key={t.id} title={t.customer} description={t.subject} meta={t.time} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
+        ))}
+        reader={
+          active && (
+            <>
+              <ReaderHeader
+                title={active.subject}
+                meta={active.customer}
+                moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => toast.success("Đã đóng phiếu") }]}
+              />
+              <div className="flex flex-col gap-group p-card">
+                {messages.map((m, i) => (
+                  <article key={i} className={m.from === active.customer ? "mr-6" : "ml-6"}>
+                    <p className="pb-1 text-chrome text-muted">
+                      {m.from} · {m.time}
+                    </p>
+                    <Card>
+                      <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
+                    </Card>
+                  </article>
+                ))}
+              </div>
+              {/* semi-lint-allow form-no-guard: each thread keeps its draft; Back and switching threads lose nothing */}
+              <form onSubmit={send} className="sticky bottom-0 mt-auto shrink-0 flex items-end gap-2 border-t border-divider bg-app p-card">
+                <Textarea
+                  aria-label={`Trả lời ${active.customer}`}
+                  placeholder="Viết trả lời…"
+                  rows={1}
+                  autoGrow
+                  className="flex-1"
+                  value={draft}
+                  onChange={(e) => setDrafts((d) => ({ ...d, [active.id]: e.target.value }))}
+                />
+                <Button type="submit" variant="primary" iconOnly icon="send" aria-label="Gửi" disabled={!draft.trim()} />
+              </form>
+            </>
+          )
+        }
+      />
+    </div>
+  );
+}
+```
+
 ### In AppShell page="fixed"
 
 Full-height list + reader inside AppShell page="fixed" and Page layout="two-column" fixed (zero calc()). Full screen at /demo/list-reader/.
@@ -119,7 +203,7 @@ Full-height list + reader inside AppShell page="fixed" and Page layout="two-colu
 "use client";
 
 import { useState } from "react";
-import { AppShell, Button, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, toast, useDetailParam, type SubNavSection } from "@semi/ui";
+import { AppShell, Button, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, toast, useDetailParam, type SubNavSection } from "@semi/ui";
 
 type Thread = { id: string; subject: string; from: string; time: string; paragraphs: string[] };
 
@@ -145,9 +229,7 @@ const THREADS: Thread[] = Array.from({ length: 24 }, (_, i) => ({
 export default function ListReaderInShell() {
   const detail = useDetailParam("open");
   const [folder, setFolder] = useState("inbox");
-  const [fallbackId, setFallbackId] = useState<string | null>(THREADS[0].id);
-  const openId = detail.openId ?? fallbackId;
-  const active = THREADS.find((t) => t.id === openId) ?? null;
+  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
   const [q, setQ] = useState("");
   const needle = q.trim().toLocaleLowerCase("vi");
   const shown = THREADS.filter((t) => `${t.subject} ${t.from}`.toLocaleLowerCase("vi").includes(needle));
@@ -200,10 +282,8 @@ export default function ListReaderInShell() {
           open={active !== null}
           openKey={active?.id}
           recordTitle={active?.subject}
-          onClose={() => {
-            setFallbackId(null);
-            if (detail.openId) detail.close();
-          }}
+          onClose={detail.close}
+          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
           listLabel="Danh sách thư"
           readerLabel="Nội dung thư"
           list={shown.map((item) => (
@@ -213,10 +293,7 @@ export default function ListReaderInShell() {
               description={item.from}
               meta={item.time}
               selected={active?.id === item.id}
-              onClick={() => {
-                setFallbackId(item.id);
-                detail.open(item.id);
-              }}
+              onClick={() => detail.open(item.id)}
             />
           ))}
           reader={
@@ -256,7 +333,7 @@ hideList and hideSubNav (1.5.0+): a toggle in the pane that stays, Alt / ⌥ + \
 "use client";
 
 import { useState } from "react";
-import { AppShell, Button, Item, ListReaderLayout, Page, ReaderHeader, SubNav, Textarea, toast, type SubNavSection } from "@semi/ui";
+import { AppShell, Button, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, SubNav, Textarea, toast, type SubNavSection } from "@semi/ui";
 
 const THREADS = Array.from({ length: 24 }, (_, i) => ({
   id: `m-${i + 1}`,
@@ -285,7 +362,7 @@ const SECTIONS: SubNavSection[] = [
 
 /** A long mail gets the room: hideList and hideSubNav add a toggle each (Alt / ⌥ + \ and Alt / ⌥ + [). */
 export default function ListReaderHidePanes() {
-  const [openId, setOpenId] = useState<string | null>(THREADS[0].id);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [folder, setFolder] = useState("inbox");
   const active = THREADS.find((t) => t.id === openId) ?? null;
 
@@ -322,6 +399,7 @@ export default function ListReaderHidePanes() {
           openKey={active?.id}
           onClose={() => setOpenId(null)}
           hideList
+          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
           listLabel="Danh sách thư"
           readerLabel="Nội dung thư"
           list={THREADS.map((item) => (
@@ -373,7 +451,10 @@ scroll container (`overflow-y-auto overscroll-contain`), filling the remaining h
 closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail,
 a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
-Back button), so the reader never drops below 360px (#188).
+Back button), so the reader never drops below 360px (#188). As a direct child of a `Page` body it then also takes the
+page's header (title, search, filters) off the screen, until Back.
+Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would
+open a phone straight on the reader; side by side the reader shows `empty`.
 Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
 side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
 The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven
@@ -383,7 +464,7 @@ animation from where it sits to the bottom of the view).
 |---|---|---|---|
 | `list` * | `React.ReactNode` |  | List items (e.g. `Item` rows with `selected={openId === id}`). Scrolls inside the list card. |
 | `reader` * | `React.ReactNode` |  | The open record (`<ReaderHeader … />` + body). Shown when `open` is true. |
-| `open` * | `boolean` |  | True while an item is open (`openId !== null` from `useDetailParam()`). |
+| `open` * | `boolean` |  | True while an item is open (`openId !== null` from `useDetailParam()`). Never preselect an item: see above. |
 | `openKey` | `null \| string` |  | Identifier of the open item (resets reader scroll to top when switching items). |
 | `onClose` | `() => void` |  | Close handler (`useDetailParam().close`, wired to `ReaderHeader`'s Back button while the reader replaces the list). |
 | `recordTitle` | `null \| string` |  | Open record label pushed into `RouteHeader` breadcrumbs via `useRecordCrumb` while `open` is true. |
@@ -427,6 +508,8 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 ## Notes
 
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
+- Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
+- A reply box is the last child of the reader: `<form className="sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card">` with a `Textarea autoGrow` and the send button (the reply example). With a reply box the header has no "Trả lời" action: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (a sheet trigger) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.

@@ -9,12 +9,13 @@ The action control, 1.0 variants: subtle (default) for ordinary actions, surface
 - Dialog footers (size="modal": 44px touch target on phones): commit primary, cancel subtle, a destructive confirm danger.
 - The one call to action of a page header: size="lg" (40px; lint one-large-button warns on a second one in the same header). A small pill CTA: size="pill" (24px, fully rounded).
 - Round icon buttons over media, in an overlay header or beside a carousel (iconOnly + shape="round"); the inverse pill of a list title row (size="xs" shape="round").
+- A page's action that goes somewhere (the form of a new record, a download): `href` draws next/link with the button's look.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
-| Go to another page | next/link (styled with BTN_* from @semi/ui/styles when it must look like a button) |
+| A link inside text, a row or a card | next/link (a button look only for a page or card action: Button href) |
 | Link to another site | ExternalLink |
 | Pick one of 2–5 filters | SegmentedControl |
 | Turn a setting on / off | Switch |
@@ -79,6 +80,30 @@ export default function ButtonIcons() {
       </Button>
       <Button iconOnly icon="settings" aria-label="Cài đặt" title="Cài đặt" />
       <Button iconOnly icon="download" aria-label="Tải xuống" title="Tải xuống" />
+    </div>
+  );
+}
+```
+
+### A link that looks like a button
+
+href: next/link with the variant's look; target="_blank" adds rel="noopener noreferrer".
+
+```tsx
+"use client";
+
+import { Button } from "@semi/ui";
+
+// Going somewhere looks like a button when it is a page's action: `href` draws next/link with the button's look.
+export default function ButtonLinkExample() {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="inverse" icon="plus" href="/components/form-actions/">
+        Tạo đơn
+      </Button>
+      <Button icon="external" href="https://example.com/huong-dan" target="_blank">
+        Hướng dẫn
+      </Button>
     </div>
   );
 }
@@ -236,6 +261,7 @@ The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fil
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
+| `rel` | `string` |  | With `href`. |
 | `ref` | `React.Ref<HTMLButtonElement>` |  |  |
 | `variant` | `ButtonVariant` | `"subtle"` | Look of the button. `subtle` ordinary action · `surface` toolbar action · `inverse` the main action of a card or a list title row · `outline` beside an inverse one · `ghost` icon buttons, the nav bottom row · `primary` / `secondary` the brand fill, only for the one main button of a page, a dialog (its commit) or the nav, or a case the app's owner asks for (`secondary` is the brand secondary; the primary when the brand has none) · `danger` a destructive action: solid red with white text · `danger-subtle` a destructive action that is not the main one: the danger tint and line with danger text. Disabled is neutral for every variant. |
 | `size` | `'pill' \| 'xs' \| 'sm' \| 'md' \| 'lg' \| 'modal'` | `"md"` | md = h-control (34px, 14px text) · lg = 40px, 14px text: the one call to action of a page header (lint `one-large-button`) · sm = 28px, text-control (12px) (dense rows, toolbars) · xs = 24px, text-control (12px) (the inverse pill of a list title row) · pill = 24px, text-control (12px), fully rounded (a small pill CTA) · modal = 44px and 15px text on phones, h-control from sm (dialog footers, a full-width commit). On a touch phone every size is at least 44 × 44px. |
@@ -244,6 +270,9 @@ The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fil
 | `loading` | `boolean` | `false` | Shows a spinner in place of the icon and blocks clicks (aria-busy). |
 | `fullWidth` | `boolean` | `false` |  |
 | `shape` | `'default' \| 'round'` | `"default"` | `round`: fully round instead of the control radius: a circle with `iconOnly` (media tiles, overlay headers, carousel arrows), a pill otherwise (the inverse pill of a list title row, `size="xs"`). Lint `raw-pill-button` flags hand-made ones. |
+| `href` | `string` |  | A link that looks like a button: draws `next/link` with the same look. For going somewhere (another page, a new record's form, a file), never for an action; an `onClick` still runs. While `disabled` or `loading` it is a disabled button (a link cannot be disabled). `ref` then holds the anchor. |
+| `target` | `string` |  | With `href`: `"_blank"` opens a new tab (`rel` is then `noopener noreferrer` unless given). An `http(s)://` address always does: it is drawn with `ExternalLink`. |
+| `download` | `string \| boolean` |  | With `href`: download instead of navigating. |
 | `iconOnly` | `boolean` | `false` |  |
 | `children` | `React.ReactNode \| undefined` |  |  |
 | `aria-label` | `string` |  | Defines a string value that labels the current element. |
@@ -259,7 +288,7 @@ Indeterminate activity mark for a button or field running its own action (§13b:
 
 ## Accessibility
 
-- Renders a real <button type="button"> (pass type="submit" in forms).
+- Renders a real <button type="button"> (pass type="submit" in forms); with `href` a real link, announced and keyboard-operated as one (Enter, not Space).
 - iconOnly requires aria-label (the types enforce it); keep a title for the tooltip. With badge, say the count in the aria-label ("Thông báo, 3 chưa đọc").
 - loading sets aria-busy and blocks clicks. Keyboard focus is a 2px outline in the strong text colour on every variant; disabled is neutral for every variant.
 - A 24px hit area at every size that grows to 44px on a touch screen (any-pointer-coarse), without a bigger drawn button.

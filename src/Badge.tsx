@@ -64,6 +64,7 @@ export function Badge({
   const filled = !overlay && !!iconName && (tone !== "gray" || STATUS_MARKS.has(iconName));
   return (
     <span data-semi="Badge"
+      data-badge=""
       className={cn(toneCls, sizeCls, className)}
       {...props}
     >

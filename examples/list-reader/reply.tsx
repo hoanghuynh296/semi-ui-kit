@@ -62,6 +62,7 @@ export default function ListReaderReplyExample() {
                   </article>
                 ))}
               </div>
+              {/* semi-lint-allow form-no-guard: each thread keeps its draft; Back and switching threads lose nothing */}
               <form onSubmit={send} className="sticky bottom-0 mt-auto shrink-0 flex items-end gap-2 border-t border-divider bg-app p-card">
                 <Textarea
                   aria-label={`Trả lời ${active.customer}`}

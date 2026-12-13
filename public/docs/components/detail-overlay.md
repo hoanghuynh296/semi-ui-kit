@@ -1,6 +1,6 @@
 # Detail overlay
 
-An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. The side panel holds the actions (SplitButton, an icon row, ⋯); existing detail routes stay as deep-link targets.
+An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (SplitButton, an icon row, ⋯) top the side column and become a bar pinned at the bottom below 1024px, `side` holds the facts; existing detail routes stay as deep-link targets.
 
 ## When to use
 
@@ -68,7 +68,7 @@ export default function DetailOverlayList() {
         onPrev={index > 0 ? () => show(ORDERS[index - 1].id) : undefined}
         onNext={index >= 0 && index < ORDERS.length - 1 ? () => show(ORDERS[index + 1].id) : undefined}
         onCopyLink={() => (navigator.clipboard?.writeText(window.location.href), toast({ title: "Đã sao chép liên kết" }))}
-        side={
+        actions={
           order && (
             <>
               <SplitButton
@@ -93,21 +93,25 @@ export default function DetailOverlayList() {
                   ]}
                 />
               </div>
-              <dl className="grid grid-cols-2 gap-3">
-                <div>
-                  <dt className="text-ui text-muted">Tổng tiền</dt>
-                  <dd className="text-ui text-strong tabular-nums">{vnd(order.total)}</dd>
-                </div>
-                <div>
-                  <dt className="text-ui text-muted">Thanh toán</dt>
-                  <dd>
-                    <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
-                      {order.paid ? "Đã trả" : "Chưa trả"}
-                    </Badge>
-                  </dd>
-                </div>
-              </dl>
             </>
+          )
+        }
+        side={
+          order && (
+            <dl className="grid grid-cols-2 gap-3">
+              <div>
+                <dt className="text-ui text-muted">Tổng tiền</dt>
+                <dd className="text-ui text-strong tabular-nums">{vnd(order.total)}</dd>
+              </div>
+              <div>
+                <dt className="text-ui text-muted">Thanh toán</dt>
+                <dd>
+                  <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
+                    {order.paid ? "Đã trả" : "Chưa trả"}
+                  </Badge>
+                </dd>
+              </div>
+            </dl>
           )
         }
       >
@@ -269,7 +273,8 @@ export default function DetailOverlayLarge() {
 | `largeTitle` | `boolean` | `false` | Below 640px the title and subtitle are whole on top of the content, the title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog. Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes. |
 | `barTitle` | `string` |  | The text in the header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
 | `children` * | `React.ReactNode` |  | The item itself. |
-| `side` | `React.ReactNode` |  | The action panel: a SplitButton, a row of icon buttons, a ⋯ Menu, then facts. Right column from `lg`, below the content before. |
+| `actions` | `React.ReactNode` |  | The record's actions: one main `Button` or `SplitButton` first, then a row of icon buttons and a ⋯ `Menu`. From 1024px they top the side column; below it they are a bar pinned at the bottom of the dialog (the first one takes the room left), so the main action is on screen whatever the record's length. Never also in `side` or `children`. |
+| `side` | `React.ReactNode` |  | Facts beside the record. Right column from `lg`, below the content before. |
 | `related` | `React.ReactNode` |  | Related items, under the main content. |
 
 ## Accessibility
@@ -281,6 +286,7 @@ export default function DetailOverlayLarge() {
 
 ## Notes
 
+- The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton, then icon buttons and a ⋯ Menu.
 - Open a record from elsewhere on the same route (a CommandPalette item, a notification) with the hook's `open(id)` or `openDetail(id)`, not `router.push("?open=…")`: browsers without the Navigation API (Firefox, Safari < 26) do not tell the hook about Next's own same-route navigation, so the overlay would not open unless the list re-renders. To another route, navigate with the param in the URL; the hook reads it when the list mounts.
 - Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.
 - Walk the results the list shows: for a DataTable build them with its own helpers, `sortRows(searchRows(rows, columns, search), columns, sort)` (all pages, the table's comparator), never a copy of the comparator. Keep filters and the query in the URL too (useFilterParams), so ‹ › and a shared link walk the same results.

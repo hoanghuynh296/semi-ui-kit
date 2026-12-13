@@ -4,6 +4,7 @@
 // Icon-only buttons must carry an aria-label (the type requires it); loading keeps the width and blocks clicks.
 import React from "react";
 import Link from "next/link";
+import { ExternalLink } from "./ExternalLink";
 import { Icon, type IconName } from "./Icon";
 import { buttonClass, type ButtonSizeName, type ButtonVariantName } from "../styles/buttons";
 import { CountBadge } from "./CountBadge";
@@ -77,7 +78,8 @@ type Base = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
    * button (a link cannot be disabled). `ref` then holds the anchor.
    */
   href?: string;
-  /** With `href`: `"_blank"` opens a new tab (`rel` is then `noopener noreferrer` unless given). */
+  /** With `href`: `"_blank"` opens a new tab (`rel` is then `noopener noreferrer` unless given). An `http(s)://` address
+   *  always does: it is drawn with `ExternalLink`. */
   target?: string;
   /** With `href`. */
   rel?: string;
@@ -130,8 +132,11 @@ export function Button({
   );
   const title = iconOnly ? rest["aria-label"] : undefined;
   if (href !== undefined && !disabled && !loading) {
+    // another site: ExternalLink (always a new tab), as every link that leaves the app
+    const external = /^https?:\/\//.test(href);
+    const Anchor = (external ? ExternalLink : Link) as typeof Link;
     return (
-      <Link
+      <Anchor
         data-semi="Button"
         {...(rest as unknown as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         ref={ref as unknown as React.Ref<HTMLAnchorElement>}
@@ -143,7 +148,7 @@ export function Button({
         className={look}
       >
         {content}
-      </Link>
+      </Anchor>
     );
   }
   return (

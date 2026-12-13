@@ -89,7 +89,7 @@ export function SubNav({
     <aside ref={scrollFade} data-semi="SubNav"
       aria-label={label ?? t.subNav}
       data-subnav=""
-      className={cn("w-full bg-card border-card rounded-card shadow-card p-2 flex flex-col", className)}
+      className={cn("w-full bg-card border-card rounded-card shadow-card py-card px-2 flex flex-col", className)}
     >
       {header && <div data-subnav-header="" className="shrink-0 mb-4">{header}</div>}
       {sections.map((section, idx) => {
