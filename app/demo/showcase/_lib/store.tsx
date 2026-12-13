@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { confirmDelete, toast } from "@semi/ui";
-import { ORDERS, STATUS, THREADS, TODAY, type Message, type Order, type Status, type Thread } from "./data";
+import { NOW, ORDERS, STATUS, THREADS, TODAY, type Message, type Order, type Status, type Thread } from "./data";
 
 type Store = {
   orders: Order[];
@@ -74,9 +74,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         );
       },
       addOrder: (o: Omit<Order, "date" | "time" | "status">) => {
-        const now = new Date();
-        const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-        setOrders((list) => [{ ...o, date: TODAY, time, status: "new" }, ...list]);
+        setOrders((list) => [{ ...o, date: TODAY, time: NOW, status: "new" }, ...list]);
       },
       patch,
       restore,

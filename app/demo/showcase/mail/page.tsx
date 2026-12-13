@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Avatar,
   Button,
-  Card,
   EmptyState,
   ErrorState,
   FilterChipRow,
@@ -107,7 +106,7 @@ export default function MailPage() {
       fixed
       title="Thư khách"
       toolbar={
-        <StickyContextBar label="Tìm và lọc thư">
+        <StickyContextBar label="Tìm và lọc thư" className={open ? "max-md:hidden" : undefined}>
           <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm thư" placeholder="Tìm khách, tiêu đề…" focusKey="/" />
           <FilterChipRow inline filters={f.filters} onChange={f.onChange} onClear={f.onClear} />
         </StickyContextBar>
@@ -180,9 +179,8 @@ export default function MailPage() {
                       <p className="pb-1 text-chrome text-muted">
                         {m.from === "shop" ? "Gốm Mộc" : open.name} · {m.time}
                       </p>
-                      <Card>
-                        <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
-                      </Card>
+                      {/* the reader is a card: a message inside takes the next step, or it would not be seen */}
+                      <p className="rounded-card bg-card-field p-card text-ui text-body whitespace-pre-wrap">{m.text}</p>
                     </article>
                   ))}
                   <form

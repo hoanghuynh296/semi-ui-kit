@@ -2,6 +2,7 @@ import type { IconName } from "@semi/ui";
 
 /** The app's "today": fixed, so the server render and the browser agree on every date. */
 export const TODAY = "2026-12-14";
+export const NOW = "09:15";
 export const BASE = "/demo/showcase/";
 
 export type Status = "new" | "packing" | "shipping" | "done" | "cancelled";

@@ -33,7 +33,7 @@ import {
 } from "@semi/ui";
 import { FOCUS_RING } from "@semi/ui/styles";
 import { OrderActions, OrderBadge, OrderDetail } from "../_components/OrderDetail";
-import { BASE, CHANNEL, NEXT, STATUS, money, stamp, summary, total, type Order, type Status } from "../_lib/data";
+import { BASE, CHANNEL, NEXT, STATUS, TODAY, dayLabel, money, stamp, summary, total, type Order, type Status } from "../_lib/data";
 import { useDemoState, useStore } from "../_lib/store";
 
 type View = "all" | "new" | "packing" | "shipping" | "closed";
@@ -185,7 +185,7 @@ export default function OrdersPage() {
       icon="bag"
       title="Chưa có đơn nào"
       action={
-        <Link href={`${BASE}orders/new/`} className={buttonClass("primary")}>
+        <Link href={`${BASE}orders/new/`} className={buttonClass("inverse")}>
           Tạo đơn đầu tiên
         </Link>
       }
@@ -274,7 +274,7 @@ export default function OrdersPage() {
                   <Item
                     key={o.id}
                     title={o.customer.name}
-                    description={`${STATUS[o.status].label} · ${stamp(o.date, o.time)}`}
+                    description={`${STATUS[o.status].label} · ${o.date === TODAY ? o.time : dayLabel(o.date)}`}
                     meta={<span className="tabular-nums">{money(total(o))}</span>}
                     checked={sel.isChecked(o.id)}
                     onCheckedChange={(on) => sel.toggle(o.id, on)}
