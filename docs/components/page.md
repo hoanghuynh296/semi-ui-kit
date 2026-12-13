@@ -142,7 +142,8 @@ on every page. A page never narrows itself; only a form column or a section insi
   body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels.
 - `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
 - `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card, the container inside the main card (so
-  its title sits right of the sub-nav); stacks below `md`.
+  its title sits right of the sub-nav). Below `md`, and beside a `ListReaderLayout` that needs the room, the `SubNav`
+  is a trigger under the title that opens it in a sheet (a custom `subNav` stacks above instead).
 
 Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.

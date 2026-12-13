@@ -241,20 +241,21 @@ export type PageLayout = "work" | "reading" | "two-column";
 // (664 / 728 / 776px for listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger at the top of the
 // main card opens it in a sheet. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
 // the server HTML is exact. Literal classes for Tailwind.
+// Below md (phones) every two-column page does the same: a stacked SubNav of a few items fills the whole screen.
 const SUBNAV_COLLAPSE = {
-  hide: "@max-[59.75rem]/page:group-has-[[data-list-width=sm]]/page:hidden @max-[63.75rem]/page:group-has-[[data-list-width=md]]/page:hidden @max-[66.75rem]/page:group-has-[[data-list-width=lg]]/page:hidden",
-  show: "@max-[59.75rem]/page:group-has-[[data-list-width=sm]]/page:flex @max-[63.75rem]/page:group-has-[[data-list-width=md]]/page:flex @max-[66.75rem]/page:group-has-[[data-list-width=lg]]/page:flex",
+  hide: "max-md:hidden @max-[59.75rem]/page:group-has-[[data-list-width=sm]]/page:hidden @max-[63.75rem]/page:group-has-[[data-list-width=md]]/page:hidden @max-[66.75rem]/page:group-has-[[data-list-width=lg]]/page:hidden",
+  show: "max-md:flex @max-[59.75rem]/page:group-has-[[data-list-width=sm]]/page:flex @max-[63.75rem]/page:group-has-[[data-list-width=md]]/page:flex @max-[66.75rem]/page:group-has-[[data-list-width=lg]]/page:flex",
 } as const;
 
-/** The SubNav in a sheet, behind a select-like trigger naming the active item (#196). */
-function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentProps<typeof SubNav>> }) {
+/** The SubNav in a sheet, behind a select-like trigger naming the active item (#196), under the page title. */
+function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<React.ComponentProps<typeof SubNav>>; className?: string }) {
   const t = useSemiLocale();
   const [open, setOpen] = useState(false);
   const { sections, activeId, label, className } = subNav.props;
   const navLabel = label ?? t.subNav;
   const active = sections.flatMap((s) => s.items).find((item) => item.id === activeId);
   return (
-    <div data-page-subnav-trigger="" className={cn("hidden shrink-0 mb-4 min-w-0", SUBNAV_COLLAPSE.show)}>
+    <div data-page-subnav-trigger="" className={cn("hidden shrink-0 min-w-0", SUBNAV_COLLAPSE.show, place)}>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -299,7 +300,8 @@ function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentPro
  *   body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels.
  * - `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
  * - `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card, the container inside the main card (so
- *   its title sits right of the sub-nav); stacks below `md`.
+ *   its title sits right of the sub-nav). Below `md`, and beside a `ListReaderLayout` that needs the room, the `SubNav`
+ *   is a trigger under the title that opens it in a sheet (a custom `subNav` stacks above instead).
  *
  * Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
  * 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
@@ -426,6 +428,11 @@ export function Page({
       ? React.cloneElement(headTabs, { actions })
       : tabs;
 
+  // by its props, not its type: a <SubNav> written in a server page arrives as a lazy reference with the same props
+  const isSubNav = layout === "two-column" && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && Array.isArray(subNav.props.sections) && typeof subNav.props.activeId === "string";
+  const sheet = isSubNav ? <SubNavSheet key="subnav" subNav={subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>} className={hasHeader ? (beside ? "col-span-full" : undefined) : "mb-4"} /> : null;
+  const tabsInHeader = hasTabs && !liftTabs ? <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabsNode}</div> : null;
+
   const headerNode = hasHeader ? (
     <header
       data-page-header=""
@@ -447,7 +454,9 @@ export function Page({
             <PageTitle key="title" title={title ?? ""} actions={rowActions} variant={resolvedVariant} {...large} className="!mb-0" />
           </>
         ))}
-      {hasTabs && !liftTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabsNode}</div>}
+      {headTabs && tabsInHeader}
+      {sheet}
+      {!headTabs && tabsInHeader}
       {hasIntro && <div data-page-intro="" className={cn(beside && "col-span-full", "text-lead text-muted max-w-3xl")}>{intro}</div>}
     </header>
   ) : null;
@@ -489,9 +498,8 @@ export function Page({
     enter ? <PageEnter routeKey={typeof enter === "string" ? enter : undefined}>{node}</PageEnter> : node;
 
   if (layout === "two-column") {
-    const isSubNav = React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && subNav.type === SubNav;
     const subNavEnhanced =
-      isSubNav
+      isSubNav && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav)
         ? React.cloneElement(subNav, {
             className: cn(
               "md:flex-1",
@@ -500,7 +508,6 @@ export function Page({
             ),
           })
         : subNav;
-    const sheet = isSubNav && <SubNavSheet subNav={subNav} />;
     return wrap(
       <div
         data-semi="Page"
@@ -535,15 +542,8 @@ export function Page({
             ref={columnRef}
             className={cn("@container", SHELL_CONTAINER, "[&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4", fixed && "min-h-0")}
           >
-            {/* a fragment either way, the sheet first in it: it stays mounted when the toggle's row comes or goes */}
-            {paneToggle && !hasTitle && !rowActions ? (
-              <>
-                {sheet}
-                <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div>
-              </>
-            ) : (
-              <>{sheet}</>
-            )}
+            {!hasHeader && sheet}
+            {paneToggle && !hasTitle && !rowActions ? <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
             {flow}
           </div>
         </div>

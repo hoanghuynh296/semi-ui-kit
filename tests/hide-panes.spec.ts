@@ -155,7 +155,7 @@ test("nothing open: the list shows, by keyboard the next opening hides it again 
   expect(await toggle(page, "subnav").count()).toBe(1);
 });
 
-test("hidden on a wide window, then narrow: Back, the sheet trigger and the stacked sub-nav are as without the props; wide again, still hidden", async ({ page }) => {
+test("hidden on a wide window, then narrow: Back, the sheet trigger, also on a phone, is as without the props; wide again, still hidden", async ({ page }) => {
   await open(page, DEMO);
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
@@ -224,7 +224,7 @@ test("a server page: the sub-nav hidden in the server HTML, a row of its own for
       await expect(nav(page)).toBeHidden();
     }
     await page.setViewportSize({ width: 700, height: 900 });
-    await expect(nav(page)).toBeVisible(); // stacked
+    await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible(); // a phone: the trigger
     await expect(toggle(page, "subnav")).toHaveCount(0);
     await ctx.close();
   }
@@ -497,16 +497,17 @@ test("a resize that hides the focused control hands focus to what took its place
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 });
 
-test("a hidden sub-nav that is stacked: a link focused there hands focus to the toggle when the window gets wide, and back", async ({ page }) => {
+test("a sub-nav hidden when wide: focus on its phone trigger goes to the toggle when the window gets wide, and back", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 900 });
   await page.goto(`${BASE}/panes/server`);
   await hydrated(page);
-  await nav(page).getByRole("link").nth(1).focus();
+  const trigger = page.locator("[data-page-subnav-trigger] button");
+  await trigger.focus();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(nav(page)).toBeHidden();
   await expect(toggle(page, "subnav")).toBeFocused();
   await page.setViewportSize({ width: 700, height: 900 });
-  await expect(nav(page).getByRole("link").first()).toBeFocused();
+  await expect(trigger).toBeFocused();
 });
 
 test("a hard load of ?open= leaves the focus alone, with and without a remembered hidden list; opening a row still moves it", async ({ page }) => {

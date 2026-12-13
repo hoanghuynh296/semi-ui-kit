@@ -2745,6 +2745,14 @@ for (const size of ["legacy"] as const)
     // 3. Two-column layout
     const two = example(page, "page/two-column").locator('[data-page-layout="two-column"]');
     await two.scrollIntoViewIfNeeded();
+    if (width < 768) {
+      // a phone: no stacked card, the trigger under the title instead
+      await expect(two.locator("[data-page-subnav]")).toBeHidden();
+      const [titleBox, triggerBox] = [(await two.locator("h1").boundingBox())!, (await two.locator("[data-page-subnav-trigger] button").boundingBox())!];
+      expect(triggerBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+      await page.close();
+      continue;
+    }
     const tm = await two.evaluate((el) => {
       const subWrap = el.querySelector("[data-page-subnav]") as HTMLElement;
       const nav = el.querySelector("[data-subnav]") as HTMLElement;
@@ -2762,7 +2770,6 @@ for (const size of ["legacy"] as const)
       return {
         subW: Math.round(subR.width),
         hGap: Math.round(mainR.left - subR.right),
-        vGap: Math.round(mainR.top - subR.bottom),
         stacked: mainR.top >= subR.bottom - 1,
         navPadTop: parseFloat(navCs.paddingTop),
         navPadLeft: parseFloat(navCs.paddingLeft),
@@ -2785,15 +2792,10 @@ for (const size of ["legacy"] as const)
     expect(tm.itemSize).toBe(12);
     expect(tm.itemWeight).toBe(500);
     expect(tm.itemGap).toBe(2);
-    if (width >= 768) {
-      expect(tm.stacked).toBe(false);
-      expect(tm.subW).toBe(240);
-      expect(tm.hGap).toBe(4);
-      expect(tm.mainPadX).toBe(24);
-    } else {
-      expect(tm.stacked).toBe(true);
-      expect(tm.vGap).toBe(4);
-    }
+    expect(tm.stacked).toBe(false);
+    expect(tm.subW).toBe(240);
+    expect(tm.hGap).toBe(4);
+    expect(tm.mainPadX).toBe(24);
     await page.close();
   }
 });
@@ -3098,4 +3100,22 @@ test("nav marks: a count and a dot in the nav, the rail and the phone drawer, pa
   // the level is the dialog now, named by the item
   await expect(phone.getByRole("dialog", { name: "Đơn hàng" }).getByRole("button", { name: "Đang xử lý 5" })).toBeVisible();
   await phone.close();
+});
+
+test("a two-column page on a phone: the SubNav is a trigger under the title, and the title is where every page's is", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const title = async (path: string) => {
+    await open(page, path, "dark");
+    const box = (await page.locator("h1").first().boundingBox())!;
+    return { x: Math.round(box.x), y: Math.round(box.y), bottom: box.y + box.height };
+  };
+  const doc = await title("/components/breadcrumb/");
+  const two = await title("/demo/list-reader/");
+  expect({ x: two.x, y: two.y }).toEqual({ x: doc.x, y: doc.y });
+  await expect(page.locator("[data-page-subnav]")).toBeHidden();
+  const trigger = page.locator("[data-page-subnav-trigger] button");
+  expect((await trigger.boundingBox())!.y).toBeGreaterThanOrEqual(two.bottom);
+  await trigger.click();
+  await expect(page.getByRole("dialog").locator("[data-subnav]")).toBeVisible();
+  await page.close();
 });
