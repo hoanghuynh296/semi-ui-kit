@@ -2757,14 +2757,14 @@ for (const size of ["legacy"] as const)
       const subWrap = el.querySelector("[data-page-subnav]") as HTMLElement;
       const nav = el.querySelector("[data-subnav]") as HTMLElement;
       const main = el.querySelector("[data-page-main]") as HTMLElement;
-      const column = el.querySelector("[data-page-column]") as HTMLElement;
+      const title = el.querySelector("h1") as HTMLElement;
       const groupLabel = nav.querySelector(".text-nav-label") as HTMLElement;
       const groupRow = groupLabel.parentElement as HTMLElement;
       const items = Array.from(nav.querySelectorAll("nav button, nav a")) as HTMLElement[];
       const subR = subWrap.getBoundingClientRect();
       const mainR = main.getBoundingClientRect();
       const navCs = getComputedStyle(nav);
-      const mainCs = getComputedStyle(column);
+      const pageCs = getComputedStyle(el); // the page is its own column: the container of every layout
       const glCs = getComputedStyle(groupLabel);
       const itemCs = getComputedStyle(items[0]);
       return {
@@ -2773,7 +2773,10 @@ for (const size of ["legacy"] as const)
         stacked: mainR.top >= subR.bottom - 1,
         navPadTop: parseFloat(navCs.paddingTop),
         navPadLeft: parseFloat(navCs.paddingLeft),
-        mainPadX: parseFloat(mainCs.paddingLeft),
+        pagePadX: parseFloat(pageCs.paddingLeft),
+        // the title is above both columns, on the sub-nav's left edge: where every page's title is
+        titleDx: Math.round(title.getBoundingClientRect().left - subR.left),
+        titleAbove: title.getBoundingClientRect().bottom <= Math.min(subR.top, mainR.top),
         glHeight: Math.round(groupRow.getBoundingClientRect().height),
         glSize: parseFloat(glCs.fontSize),
         glWeight: parseInt(glCs.fontWeight, 10),
@@ -2783,8 +2786,8 @@ for (const size of ["legacy"] as const)
         itemGap: Math.round(items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().bottom),
       };
     });
-    expect(tm.navPadTop).toBe(20);
-    expect(tm.navPadLeft).toBe(10);
+    expect(tm.navPadTop).toBe(16);
+    expect(tm.navPadLeft).toBe(8);
     expect(tm.glHeight).toBe(34);
     expect(tm.glSize).toBe(10);
     expect(tm.glWeight).toBe(500);
@@ -2794,8 +2797,10 @@ for (const size of ["legacy"] as const)
     expect(tm.itemGap).toBe(2);
     expect(tm.stacked).toBe(false);
     expect(tm.subW).toBe(240);
-    expect(tm.hGap).toBe(4);
-    expect(tm.mainPadX).toBe(24);
+    expect(tm.hGap).toBe(16);
+    expect(tm.pagePadX).toBe(24);
+    expect(tm.titleDx).toBe(0);
+    expect(tm.titleAbove).toBe(true);
     await page.close();
   }
 });

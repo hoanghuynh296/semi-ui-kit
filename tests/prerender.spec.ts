@@ -636,8 +636,10 @@ test("a hidden Page inside PageEnter keeps the shell padding; a visible Page, tw
   // a visible Page: the shell container is zeroed, as before
   await open("shell-visible-page");
   expect(await box()).toEqual({ pad: "0px 0px 0px 0px", max: "none" });
+  // two-column too, and its content card stays the one card of every page (its title sits where theirs does)
   await open("shell-visible-two-column");
-  expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  expect(await box()).toEqual({ pad: "0px 0px 0px 0px", max: "none" });
+  expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   await open("shell-visible-fixed");
   expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).overflowY)).toBe("hidden");
 });

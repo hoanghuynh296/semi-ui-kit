@@ -163,17 +163,19 @@ test("hidden on a wide window, then narrow: Back, the sheet trigger, also on a p
   await page.keyboard.press("Alt+BracketLeft");
   await expect(list(page)).toBeHidden();
   await expect(nav(page)).toBeHidden();
-  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.setViewportSize({ width: 1060, height: 800 });
   await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible();
   await expect(toggle(page, "subnav")).toHaveCount(0);
   await page.keyboard.press("Alt+BracketLeft");
   await page.setViewportSize({ width: 390, height: 844 });
   for (const kind of ["list", "subnav"] as const) await expect(toggle(page, kind)).toHaveCount(0);
-  await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible();
+  // an open record takes the page header (and the trigger in it) off a phone: Back brings it
+  await expect(page.locator("[data-page-subnav-trigger]")).toBeHidden();
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
   await page.getByRole("button", { name: "Về danh sách" }).click();
   await expect(list(page)).toBeVisible();
+  await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible();
   expect(await focusIn(page, "[data-reader-list]")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-reader-focus]")).toBeFocused();

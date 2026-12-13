@@ -51,7 +51,6 @@ const SCROLL_TARGETS = [
   { name: "list page on a tablet", url: "/demo/sticky-list/", width: 834, over: "[data-page-body]" },
   { name: "list page on a phone", url: "/demo/sticky-list/", width: 430, over: "#main" },
   { name: "list + reader, side by side", url: "/demo/sticky-reader/?open=m-1", width: 1440, over: "[data-reader-list]" },
-  { name: "list + reader, one pane", url: "/demo/sticky-reader/?open=m-1", width: 834, over: "[data-reader-pane]" },
 ];
 
 const pinReady = (page: Page) =>
@@ -59,6 +58,17 @@ const pinReady = (page: Page) =>
     const m = document.getElementById("main");
     return m && parseFloat(m.style.getPropertyValue("--sticky-pin")) > 0;
   });
+
+test("list + reader, one pane: an open record takes the page header's room, and Back brings it back", async ({ page }) => {
+  await page.setViewportSize({ width: 834, height: 700 });
+  await page.goto("/demo/sticky-reader/?open=m-1");
+  await expect(page.locator("[data-reader-pane]")).toBeVisible();
+  await expect(page.locator("[data-sticky-bar]")).toBeHidden();
+  await expect(page.locator("[data-semi=PageTitle]")).toBeHidden();
+  await page.getByRole("button", { name: "Về danh sách" }).click();
+  await expect(page.locator("[data-sticky-bar]")).toBeVisible();
+  await expect(page.locator("[data-semi=PageTitle]")).toBeVisible();
+});
 
 for (const t of SCROLL_TARGETS) {
   test(`${t.name}: sticks without a stall, holds at the pin on a hard upward scroll, then releases on the next`, async ({ page }) => {

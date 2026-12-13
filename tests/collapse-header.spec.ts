@@ -115,8 +115,8 @@ test("a collapsed header has a way back for a keyboard and screen reader user: t
   // visually hidden (1px) until focused
   expect((await reveal.boundingBox())!.width).toBeLessThanOrEqual(2);
   await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
-  // the search field is the first control after it
-  await page.locator("[data-page-body] input").first().focus();
+  // the first control after it: the SubNav's, which is in the body beside the content
+  await page.locator("[data-page-subnav] :is(button, a)").first().focus();
   await page.keyboard.press("Shift+Tab");
   await expect(reveal).toBeFocused();
   expect((await reveal.boundingBox())!.width).toBeGreaterThan(40);

@@ -84,7 +84,9 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       }
       if (next && above.some((el) => el.contains(document.activeElement))) {
         // inert would drop the focus to the document: hand it to the body first
-        const target = tabbables(body)[0];
+        // the content first: in a two-column body the sub-nav comes before it
+        const main = body.querySelector<HTMLElement>(":scope > [data-page-main]");
+        const target = (main && tabbables(main)[0]) || tabbables(body)[0];
         if (!target) return;
         target.focus({ preventScroll: true });
       }

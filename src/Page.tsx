@@ -413,10 +413,12 @@ export function Page({
   // only while the SubNav sits beside the content: not stacked (below md), not the sheet trigger (#196)
   const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0", SUBNAV_COLLAPSE.hide)} /> : null;
   // it ends the title row (or the big tabs' row), before the actions: the title and it never move when the SubNav hides
-  const rowEnd = (node: React.ReactNode) => (paneToggle || node ? <>{paneToggle}{node}</> : undefined);
-  const titleEnd = headTabs ? undefined : pane.enabled ? rowEnd(rowActions) : rowActions;
-  const tabsEnd = !headTabs ? undefined : pane.enabled ? rowEnd(actions) : actions;
+  // two-column: always the same two places, so the actions are not mounted again when `hideSubNav` turns on or off
+  const rowEnd = (node: React.ReactNode) => (paneToggle || node ? <>{paneToggle || null}{node}</> : undefined);
+  // no title row to end: the toggle has a small row of its own
   const looseToggle = paneToggle && !hasTitle && !rowActions && !headTabs;
+  const titleEnd = headTabs || looseToggle ? undefined : layout === "two-column" ? rowEnd(rowActions) : rowActions;
+  const tabsEnd = !headTabs ? undefined : layout === "two-column" ? rowEnd(actions) : actions;
   const hasTabs = tabs !== undefined && tabs !== null && tabs !== false;
   const hasIntro = intro !== undefined && intro !== null && intro !== false;
   const hasToolbar = toolbar !== undefined && toolbar !== null && toolbar !== false;
