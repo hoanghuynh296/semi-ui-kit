@@ -87,7 +87,7 @@ export default function ItemLocked() {
 | `media` | `React.ReactNode` |  |  |
 | `title` * | `React.ReactNode` |  |  |
 | `description` | `React.ReactNode` |  |  |
-| `meta` | `React.ReactNode` |  | Right-aligned detail: a value, a Badge, a time. |
+| `meta` | `React.ReactNode` |  | Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a status keeps the amount here and says the status in `description`, or it grows to three lines. |
 | `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). |
 | `href` | `string` |  | Make the whole row a link (next/link). |
 | `onClick` | `() => void` |  | Make the whole row a button. |
@@ -103,12 +103,12 @@ export default function ItemLocked() {
 
 ### ItemGroup
 
-Rows in a card with dividers; `label` names the list for screen readers (and shows above it when visible).
+Rows in a card with dividers; `label` names the list for screen readers (and shows above or inside it when visible).
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `label` * | `string` |  |  |
-| `showLabel` | `boolean` | `false` |  |
+| `showLabel` | `boolean \| 'inside'` | `false` | `true`: a muted label above the card. `"inside"`: the card's own title (`h2`), for a list beside or under cards that title themselves (charts, a dashboard), so one page has one heading style. |
 | `className` | `string` |  |  |
 | `children` * | `React.ReactNode` |  |  |
 

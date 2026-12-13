@@ -78,7 +78,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   tables, workspaces, settings and catalogues; **reading** for article pages only (the display title); **two-column** for an area with sub-pages (240px `SubNav`
   card + 4px gap + main card, stacking below `md`); **list + reader** for mail, tickets and chat
   (`hideList` / `Page hideSubNav` when people need the room of a pane, 1.5.0+, never a hide button of your own). Rhythm
-  24 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). Every layout sits in one centred container (max 1440px) with
+  24 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). One heading style per page: `PageSection` titles over stacked
+  blocks, or every block a titled card (`ItemGroup showLabel="inside"` beside charts), never both. Every layout sits in one centred container (max 1440px) with
   the content left aligned, so titles line up; `Page` owns its width and margins. **A page never narrows itself**
   (no `max-w-*` on `Page`, its body or a box around it, no container of your own, no margin above the title): only a
   form column or a section inside it may (`max-w-2xl`, never `mx-auto`). Lint: `page-narrowed`. A work page's `PageTitle` is 22 / 500 on the row of its main action;
@@ -113,7 +114,9 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   "Select" button: bulk actions swap in place on the filter row as rows are ticked (`useListSelection`); on phones a long
   press on a row starts. One sort: `useFilterParams`' `sort` gives `sortDef` (row and `config`) and `sort` / `setSort`
   for `DataTable` (with `defaultSort`), so menu and headers show one state; never a second. Every view of the list,
-  phones included, reaches every row (`pageSize`, or `Pagination` under `Item`s and cards): never a bare `slice`.
+  phones included, reaches every row (`pageSize`, or `Pagination` under `Item`s and cards): never a bare `slice`. A
+  phone `Item` has one short thing in `meta` (amount or time; a status goes in `description`); a bulk action is a short
+  verb with an `icon`; a row's name is a plain `<button>` / `Link`, never `Button`.
   **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>`, on phones too
   (no `max-sm:hidden`; the sort goes to `config` + `OptionSheet`; the selection bar replaces the choices on the same
   line), unless the labels do not fit one row.

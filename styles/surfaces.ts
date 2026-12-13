@@ -243,9 +243,10 @@ export const FORM_ACTIONS = "flex items-center justify-end gap-2 flex-wrap";
 
 /**
  * `FormActions` on a page: sticks to the bottom of the scrolling page, over the page background (`bg-app`; the panel colour inside the AppShell card), with a line above.
+ * From `sm` the line is as wide as the form it closes (a `max-w-2xl` column included); on a phone it reaches the edges.
  * The component adds the safe-area padding and lifts it above the on-screen keyboard (`bottom`).
  */
-export const FORM_ACTIONS_STICKY = "sticky bottom-0 z-sticky -mx-4 sm:-mx-[var(--semi-page-x,--spacing(6))] px-4 sm:px-[var(--semi-page-x,--spacing(6))] pt-3 bg-app border-t border-divider";
+export const FORM_ACTIONS_STICKY = "sticky bottom-0 z-sticky max-sm:-mx-4 max-sm:px-4 pt-3 bg-app border-t border-divider";
 
 /** Form field label above an input/select/textarea. */
 export const FIELD_LABEL = "block text-ui font-medium text-muted mb-1";

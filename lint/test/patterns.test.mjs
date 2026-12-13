@@ -91,6 +91,8 @@ test("detail-overlay-url: a DetailOverlay on local state warns; useDetailParam, 
   const FAIL = [
     `const [sel, setSel] = useState(null);\n<DetailOverlay open={sel !== null} onClose={() => setSel(null)} title="Đơn hàng" />`,
     `<DetailOverlay\n  open={isOpen}\n  onClose={close}\n  title={t}\n>\n  <p />\n</DetailOverlay>`,
+    // a prop beside local state: still local
+    `function L({ rows }: P) {\n  const [sel, setSel] = useState(null);\n  return <DetailOverlay open={sel !== null && rows.length > 0} onClose={() => setSel(null)} title="x" />;\n}`,
   ];
   for (const code of FAIL) assert.deepEqual(rules(code), ["detail-overlay-url"], code);
   const PASS = [
@@ -98,6 +100,9 @@ test("detail-overlay-url: a DetailOverlay on local state warns; useDetailParam, 
     `const sp = useSearchParams();\n<DetailOverlay open={sp.get("open") !== null} onClose={close} title="x" />`,
     `export function OrderOverlay({ open, onClose }: Props) {\n  return <DetailOverlay open={open} onClose={onClose} title="x" />;\n}`,
     `function O(props) {\n  return <DetailOverlay open={props.open} onClose={props.onClose} title="x" />;\n}`,
+    // the parent holds the record (useDetailParam there): an expression over this component's own props
+    `export function OrderOverlay({ order, onClose }: { order: Order | null; onClose: () => void }) {\n  return <DetailOverlay open={order !== null} onClose={onClose} title={order?.id} />;\n}`,
+    `const O = ({ id: openId }: P) => <DetailOverlay open={Boolean(openId)} onClose={close} title="x" />;`,
     `<DetailOverlay {...overlay} title="x" />`,
   ];
   for (const code of PASS) assert.deepEqual(rules(code), [], code);

@@ -122,7 +122,11 @@ export function DataTable<T>({
   loading?: boolean;
   /** Shown when there are no rows (or none match the search). */
   empty?: React.ReactNode;
-  /** Make rows clickable (open the record). Keep a link or button in the row for keyboard users. */
+  /**
+   * Make rows clickable (open the record). Keep a link or button in the row for keyboard users: the record's name as a
+   * plain `<button type="button">` or `Link` with `FOCUS_RING` (never `Button`: its own padding and border push the name
+   * off the column's edge).
+   */
   onRowClick?: (row: T) => void;
   /**
    * Keep the first column (and the checkbox column) in place while the table scrolls sideways, so every row stays

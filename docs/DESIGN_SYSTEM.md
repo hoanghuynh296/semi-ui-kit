@@ -483,6 +483,11 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 
 **No `Breadcrumb` in a `MinimalHeader` under `AppShell`** (ds#344): the route header already shows the trail (`useRecordCrumb(name)` names the record), so a second one repeats it. Leave `left` out (the `PageTitle` that follows names the record), or pass a short title when no `PageTitle` follows; without `left`, pass `primary`. A frame without `AppShell` may put the `Breadcrumb` in `left`. `/semi-check` flags it (`duplicate-breadcrumb`, warn-only; not flagged when the `AppShell` has `header={false}` or its own `header.left`; `left={crumbs}` through a variable is not seen; `keep` silences it).
 
+**One section-heading style per page.** Blocks stacked in one column (settings, a record) are headed by `PageSection
+title`, and what is inside carries no title of that kind. Cards that title themselves (charts, a dashboard grid: `h2`,
+`text-lead` 500) make every block on that page a titled card, a list included (`ItemGroup showLabel="inside"`), never a
+label above one card and a title inside the next.
+
 **Vertical rhythm** (owned by `Page`, `PageSection` and `PageGrid`, so pages set no margins on these joins): 16 / 24px from the card top to the header block (the container's top) · 28px from the title or tabs to the intro (or toolbar) · 16px from the filter row to the list · 32px between blocks · 16px from a section heading (`PageSection`) to its content · 8px inside grids (`PageGrid`) and cards.
 
 **Page title.** A work page's title (`PageTitle`, default `variant="work"`) is 22 / 500 UI sans (`text-page-title font-medium text-strong`) on the same row as the page's main action (`actions`: an `inverse` or `primary` button); a one-column reading page can opt into `variant="reading"` (`text-title-xl`, 44 / 500 display face); a page with 2–4 sub-pages uses big `TextTabs` as its heading. One `h1` per page. A work title (`PageTitle`, `Page title`, a plain-text `SubpageToolbar title`) that is plain text never loses its meaning to an ellipsis on the first line (#242): it wraps to two lines, and a longer one is clamped with the toggle of `Modal` / `Drawer` titles (after the heading, by keyboard, 44px on touch; only after mount and only while the title is cut). There is no prop for it. Plain text is a string, a number, fragments of them, and inline text elements (`b`, `strong`, `em`, `i`, `mark`, `span`, `time`) without a class or style. Any other title (a component such as a `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size, #262), without a toggle: pass a long title as a string or plain text. An expanded `SubpageToolbar` title scrolls past 40% of the screen, because its row is sticky. `Page` provides the shared anatomy slots (`title`, `actions`, `tabs`, `intro`, `toolbar`, `children`, `footer`) so pages fill slots instead of hand-building headers.
@@ -598,7 +603,11 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   they cannot disagree; a header sort that is not a menu choice leaves the menu named "Sắp xếp", and on the default
   sort's own column (`defaultSort`) the header only reverses. **Every row is reachable** in every view of a list, on a
   phone too: a pager (`DataTable pageSize`, `Pagination` under `Item` rows or cards) or a load-more, never a `slice` of
-  the first few. **Selection:** a list whose rows
+  the first few. **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
+  or the time stays there and the status goes into the description, never a Badge beside an amount. **A bulk action's
+  label** is a short verb with an `icon` ("Duyệt", "Xuất CSV"): the bar already says how many, and a longer one is cut
+  on a phone. **The way into a table row** is the record's name as a plain `<button type="button">` or `Link`
+  (`FOCUS_RING`), never `Button`, whose padding and border push it off the column's edge. **Selection:** a list whose rows
   can be acted on in bulk shows checkboxes by default, with no "Select" button: the actions follow the ticks. While
   something is ticked, `"n đã chọn"` (600), the bulk actions (at most one filled button, the rest in `•••`) and `"Xong"`
   lie on the filter row at the same height (on phones over the search): nothing pushes the list down, and in a

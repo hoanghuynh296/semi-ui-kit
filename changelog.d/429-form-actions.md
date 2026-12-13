@@ -1,0 +1,1 @@
+- **Changed: sticky `FormActions` is as wide as its form from `sm`.** Its line and background no longer bleed by the page margin, which stuck out on both sides of a `max-w-2xl` column; on a phone it still reaches the screen's edges. On a full-width form the line now ends with the content. *Migration:* none.\n

@@ -2000,7 +2000,7 @@
       "kind": "component",
       "module": "src/Item.tsx",
       "client": true,
-      "summary": "Rows in a card with dividers; `label` names the list for screen readers (and shows above it when visible).",
+      "summary": "Rows in a card with dividers; `label` names the list for screen readers (and shows above or inside it when visible).",
       "props": [
         "label",
         "showLabel",
@@ -4907,7 +4907,7 @@
       "kind": "constant",
       "module": "styles/surfaces.ts",
       "client": false,
-      "summary": "`FormActions` on a page: sticks to the bottom of the scrolling page, over the page background (`bg-app`; the panel colour inside the AppShell card), with a line above. The component adds the safe-area padding and lifts it above the on-screen keyboard (`bottom`)."
+      "summary": "`FormActions` on a page: sticks to the bottom of the scrolling page, over the page background (`bg-app`; the panel colour inside the AppShell card), with a line above. From `sm` the line is as wide as the form it closes (a `max-w-2xl` column included); on a phone it reaches the edges. The component adds the safe-area padding and lifts it above the on-screen keyboard (`bottom`)."
     },
     {
       "name": "FIELD_LABEL",

@@ -68,7 +68,7 @@ export default function DashboardPage() {
           />
         </Card>
       </div>
-      <ItemGroup label="Đơn mới nhất" showLabel>
+      <ItemGroup label="Đơn mới nhất" showLabel="inside">
         {LATEST.map((o) => (
           <Item key={o.id} title={o.id} description={o.customer} meta={<span className="tabular-nums">{o.total}</span>} actions={<Badge tone={o.status[0]} size="sm">{o.status[1]}</Badge>} href={`#${o.id}`} />
         ))}

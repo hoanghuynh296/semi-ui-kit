@@ -3126,6 +3126,9 @@ test("List page block: the headers and the sort menu are one sort, and every row
   const ex = example(page, "list-page/page");
   const date = ex.locator("thead th", { hasText: "Ngày" });
   await expect(date).toHaveAttribute("aria-sort", "descending"); // the default
+  // the row's way in starts on the column's edge
+  const headX = (await ex.locator("thead th", { hasText: "Mã đơn" }).getByRole("button").boundingBox())!.x;
+  expect(Math.round((await ex.locator("tbody tr").first().getByRole("button", { name: /^SO-/ }).boundingBox())!.x)).toBe(Math.round(headX));
   await date.getByRole("button").click();
   await expect(date).toHaveAttribute("aria-sort", "ascending"); // it reverses: "no sort" would read back as descending
   // not a menu choice: the menu stays, named "Sort"

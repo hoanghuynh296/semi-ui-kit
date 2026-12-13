@@ -37,7 +37,10 @@ export function Item({
   media?: React.ReactNode;
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** Right-aligned detail: a value, a Badge, a time. */
+  /**
+   * Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a
+   * status keeps the amount here and says the status in `description`, or it grows to three lines.
+   */
   meta?: React.ReactNode;
   /** Buttons or a Menu at the end (stay clickable on a linked row). */
   actions?: React.ReactNode;
@@ -152,12 +155,29 @@ export function Item({
   );
 }
 
-/** Rows in a card with dividers; `label` names the list for screen readers (and shows above it when visible). */
-export function ItemGroup({ label, showLabel = false, className, children }: { label: string; showLabel?: boolean; className?: string; children: React.ReactNode }) {
+/** Rows in a card with dividers; `label` names the list for screen readers (and shows above or inside it when visible). */
+export function ItemGroup({
+  label,
+  showLabel = false,
+  className,
+  children,
+}: {
+  label: string;
+  /**
+   * `true`: a muted label above the card. `"inside"`: the card's own title (`h2`), for a list beside or under cards that
+   * title themselves (charts, a dashboard), so one page has one heading style.
+   */
+  showLabel?: boolean | "inside";
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section data-semi="ItemGroup" data-item-list="" aria-label={label} className={cn("space-y-2", className)}>
-      {showLabel && <h3 className="px-4 text-ui font-medium text-muted">{label}</h3>}
-      <div className={cn(CARD, "divide-y divide-divider overflow-hidden")}>{children}</div>
+      {showLabel === true && <h3 className="px-4 text-ui font-medium text-muted">{label}</h3>}
+      <div className={cn(CARD, "overflow-hidden")}>
+        {showLabel === "inside" && <h2 className="px-4 pt-4 pb-1 text-lead font-medium text-strong">{label}</h2>}
+        <div className="divide-y divide-divider">{children}</div>
+      </div>
     </section>
   );
 }

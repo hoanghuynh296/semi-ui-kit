@@ -765,8 +765,8 @@ export function patternHits(code) {
     if (/\s\{\s*\.\.\./.test(tag)) continue;
     const open = (attrValue(tag, "open") ?? "").trim();
     // a wrapper that passes its own `open` prop on: the page that renders the wrapper is checked instead
-    const prop = /^[A-Za-z_$][\w$]*$/.test(open) && new RegExp(`(?:function\\s*\\w*\\s*\\(|=\\s*\\()\\s*\\{[^}]*\\b${open}\\b[^}]*\\}`).test(code);
-    if (!prop && !/^props\./.test(open)) push("detail-overlay-url", m.index);
+    // also an expression over its own props (`open={order !== null}`): the parent that holds the record is checked
+    if (!fromProps(code, open)) push("detail-overlay-url", m.index);
   }
 
   // overline-place: text-overline outside a plain, non-clickable section label.
@@ -779,6 +779,18 @@ export function patternHits(code) {
     if (!OVERLINE_TAGS.test(host.name) || clickable || text.length > OVERLINE_LABEL_MAX) push("overline-place", m.index);
   }
   return out;
+}
+
+/** Every name an expression reads is a prop the file's own components destructure (or `props`). */
+function fromProps(code, expr) {
+  const params = new Set(["props"]);
+  for (const m of code.matchAll(/(?:function\s*\w*\s*(?:<[^>()]*>)?\(|=\s*(?:<[^>()]*>)?\()\s*\{([^}]*)\}/g))
+    for (const part of m[1].split(",")) {
+      const name = /^\s*(?:\.\.\.)?([A-Za-z_$][\w$]*)\s*(?::\s*([A-Za-z_$][\w$]*))?/.exec(part);
+      if (name) params.add(name[2] ?? name[1]);
+    }
+  const read = (expr.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, "").match(/(?<![.\w$])[A-Za-z_$][\w$]*/g) ?? []).filter((n) => !/^(?:null|undefined|true|false|Boolean|typeof)$/.test(n));
+  return read.length > 0 && read.every((n) => params.has(n));
 }
 
 // ---- 1.0 design rules (#145, T3): warnings first; per-line opt-in `// semi-lint-allow <rule>: <reason>` ----
