@@ -1,8 +1,10 @@
 "use client";
 
 // Page title of the Semi Design System (#149, docs/DESIGN_SYSTEM.md §1, §4a).
-// Titles are text-only (no subtitles). On a work page the title is 18 / 400 in the UI sans on the same row as the
+// Titles are text-only (no subtitles). On a work page the title is 22 / 500 in the UI sans on the same row as the
 // page's main action (`actions`: an inverse or primary Button, optionally a ••• Menu or RefreshButton before it).
+// The title's line takes at least the control height (`page-title-line`, base-layers.css), so a page with actions and one
+// without put it at the same place.
 // One-column reading pages can opt into `variant="reading"` (display face 44 / 500, text-title-xl).
 import React from "react";
 import { useLargeTitle } from "./largeTitle";
@@ -60,11 +62,11 @@ export function PageTitle({
     variant === "reading" ? (
       <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>
     ) : (
-      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} />
+      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} row />
     );
   if (!actions) {
     return (
-      <div data-semi="PageTitle" className={cn("mb-7 min-w-0", className)}>
+      <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flow-root", className)}>
         {heading()}
       </div>
     );

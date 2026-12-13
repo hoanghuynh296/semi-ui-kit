@@ -1,11 +1,13 @@
 "use client";
 
 // 1.0 page layouts, sub-nav card and vertical rhythm (#149, docs/DESIGN_SYSTEM.md §4a):
-// - `layout="work"` (default): flush, no centred max-width, card padding 16 / 24.
-// - `layout="reading"`: one column centred at max 1536px inside 16 / 24 side margins, 64px bottom padding.
-// - `layout="two-column"`: 240px (`md:w-60`) sub-nav card (padding 20 / 10) + 4px gap + main card (padding 24);
-//   below `md` the sub-nav stacks above the content.
-// - Vertical rhythm owned by the layout: 32px from the card top to the header block, 28px from the title or tabs to
+// - every layout sits in the shell container (`SHELL_CONTAINER`: centred, max 1440px, sides 16 / 24 / 64px, top 16 / 24px),
+//   its content left aligned: a page title is at the same place on every page. A page never narrows itself.
+// - `layout="work"` (default): the container, card padding and nothing else.
+// - `layout="reading"`: the same, for article pages: opts into the display title (`titleVariant`).
+// - `layout="two-column"`: 240px (`md:w-60`) sub-nav card (padding 20 / 10) + 4px gap + main card (the container inside
+//   it); below `md` the sub-nav stacks above the content.
+// - Vertical rhythm owned by the layout: 16 / 24px from the card top to the header block, 28px from the title or tabs to
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
 import React, { useRef, useState } from "react";
@@ -20,7 +22,7 @@ import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
-import { STICKY_TABS } from "../styles/surfaces";
+import { SHELL_CONTAINER, STICKY_TABS } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 import { useCollapsingHeader } from "./collapsingHeader";
 
@@ -290,14 +292,16 @@ function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentPro
 
 /**
  * Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
- * The side margins of every layout follow the screen width: 16px on phones, 24px from `sm`, 64px from 1920px; they are
- * the content's alone (headers above are unaffected).
- * - `layout="work"` (default): flush, no centred max-width, 16 with two or more panels in a row as the body's direct child (`data-panels`).
- * - `layout="reading"`, article pages only: centred at max 1536px (`max-w-screen-2xl`) inside 16 / 24 side margins,
- *   64px bottom padding. Every other page, settings included, is left aligned.
- * - `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 16 / 24, 16 with panels in a row); stacks below `md`.
+ * Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on
+ * phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place
+ * on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`).
+ * - `layout="work"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the
+ *   body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels.
+ * - `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
+ * - `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card, the container inside the main card (so
+ *   its title sits right of the sub-nav); stacks below `md`.
  *
- * Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,
+ * Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
  * 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
  */
 export function Page({
@@ -320,8 +324,8 @@ export function Page({
   className,
 }: {
   /**
-   * Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16 / 24
-   * margins, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card).
+   * Page layout inside the content card: `"work"` (the shell container: centred max 1440px, content left aligned),
+   * `"reading"` (the same, for article pages), or `"two-column"` (240px sub-nav card + 4px gap + main card).
    * @default "work"
    */
   layout?: PageLayout;
@@ -386,6 +390,7 @@ export function Page({
   children: React.ReactNode;
   /** Optional page footer (`Pagination`, `FormActions`). */
   footer?: React.ReactNode;
+  /** Placement and classes of the page. Never a width: a page does not narrow itself (narrow a form column inside it). */
   className?: string;
 }) {
   const subNavRef = useRef<HTMLDivElement>(null);
@@ -483,29 +488,6 @@ export function Page({
   const wrap = (node: React.ReactElement) =>
     enter ? <PageEnter routeKey={typeof enter === "string" ? enter : undefined}>{node}</PageEnter> : node;
 
-  if (layout === "reading") {
-    return wrap(
-      <div
-        data-semi="Page"
-        data-page-layout="reading"
-        data-page-fixed={fixed ? "" : undefined}
-        className={cn("@container w-full min-w-0 flex-1 flex flex-col px-4 sm:px-[var(--semi-page-x,--spacing(6))] pt-4 pb-16", fixed && "h-full min-h-0", className)}
-      >
-        <div
-          data-page-column=""
-          ref={columnRef}
-          className={cn(
-            "mx-auto w-full max-w-screen-2xl min-w-0 flex-1 flex flex-col",
-            hasHeader && "pt-4",
-            fixed && "min-h-0",
-          )}
-        >
-          {flow}
-        </div>
-      </div>,
-    );
-  }
-
   if (layout === "two-column") {
     const isSubNav = React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && subNav.type === SubNav;
     const subNavEnhanced =
@@ -546,25 +528,24 @@ export function Page({
             {subNavEnhanced}
           </div>
         )}
-        <div
-          data-page-main=""
-          ref={columnRef}
-          className={cn(
-            "@container flex-1 min-w-0 flex flex-col bg-panel sm:rounded-panel [--semi-app:var(--semi-panel)] p-4 sm:py-6 sm:px-[var(--semi-page-x,--spacing(6))] [&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4",
-            hasHeader && "pt-8",
-            fixed && "min-h-0 overflow-hidden",
-          )}
-        >
-          {/* a fragment either way, the sheet first in it: it stays mounted when the toggle's row comes or goes */}
-          {paneToggle && !hasTitle && !rowActions ? (
-            <>
-              {sheet}
-              <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div>
-            </>
-          ) : (
-            <>{sheet}</>
-          )}
-          {flow}
+        <div data-page-main="" className={cn("flex-1 min-w-0 flex flex-col bg-panel sm:rounded-panel [--semi-app:var(--semi-panel)]", fixed && "min-h-0 overflow-hidden")}>
+          {/* the shell container inside the card: the title sits as far from the card's edges as on every other page */}
+          <div
+            data-page-column=""
+            ref={columnRef}
+            className={cn("@container", SHELL_CONTAINER, "[&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4", fixed && "min-h-0")}
+          >
+            {/* a fragment either way, the sheet first in it: it stays mounted when the toggle's row comes or goes */}
+            {paneToggle && !hasTitle && !rowActions ? (
+              <>
+                {sheet}
+                <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div>
+              </>
+            ) : (
+              <>{sheet}</>
+            )}
+            {flow}
+          </div>
         </div>
       </div>,
     );
@@ -573,15 +554,10 @@ export function Page({
   return wrap(
     <div
       data-semi="Page"
-      data-page-layout="work"
+      data-page-layout={layout}
       data-page-fixed={fixed ? "" : undefined}
       ref={columnRef}
-      className={cn(
-        "@container w-full min-w-0 flex-1 flex flex-col px-4 sm:px-[var(--semi-page-x,--spacing(6))] pt-4 sm:pt-6 pb-4 sm:pb-6",
-        hasHeader && "!pt-8",
-        fixed && "h-full min-h-0",
-        className,
-      )}
+      className={cn("@container", SHELL_CONTAINER, fixed && "h-full min-h-0", className)}
     >
       {flow}
     </div>,

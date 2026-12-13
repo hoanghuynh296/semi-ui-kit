@@ -329,23 +329,14 @@ html[data-shell-screen] body {
 }
 
 /* A page whose body has two or more panels in a row as a direct child (ListReaderLayout, horizontal ResizablePanels with 2+
-   panels: they mark themselves with data-panels) keeps 16px to its sides and bottom, the gap between the panels, instead of
-   the page's 24px: a workspace spends its width on the panels. One rule for every such page; the 32px above the header and
-   the layouts without panels are unchanged (WorkspaceLayout has no data-panels: its panel is a fixed 380px, see DECISIONS).
-   Unlayered, so it wins over a className padding (px-*, pb-*) on such a Page; a widget deeper in the page does not count. */
-[data-page-main]:has(> [data-page-body] > [data-panels]),
+   panels: they mark themselves with data-panels) keeps 16px under them, the gap between the panels, instead of the shell
+   container's 32 / 40px: a workspace spends its height on the panels. The sides are every page's, so titles line up.
+   (WorkspaceLayout has no data-panels: its panel is a fixed 380px, see DECISIONS).
+   Unlayered, so it wins over a className padding (pb-*) on such a Page; a widget deeper in the page does not count. */
+[data-page-column]:has(> [data-page-body] > [data-panels]),
 [data-page-layout="work"]:has(> [data-page-body] > [data-panels]),
-[data-page-layout="reading"]:has(> [data-page-column] > [data-page-body] > [data-panels]) {
-  --semi-page-x: var(--spacing-group);
-  padding-inline: var(--spacing-group);
+[data-page-layout="reading"]:has(> [data-page-body] > [data-panels]) {
   padding-bottom: var(--spacing-group);
-}
-/* a sticky search row that bleeds to the card's edge follows the card's padding (the page's own rule is -24px / 24px) */
-@media (max-width: 639.98px) {
-  [data-page-main]:has(> [data-page-body] > [data-panels]) > [role="search"] {
-    margin-inline: calc(-1 * var(--spacing-group));
-    padding-inline: var(--spacing-group);
-  }
 }
 /* The bottom fade of a scroller (src/scrollFade.ts, the one gradient exception): the scroller's own ::after, a sticky box of
    no net height at the end of its content, painted --semi-fade-h tall over the bottom of the view in the surface it sits

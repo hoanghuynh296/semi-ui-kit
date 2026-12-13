@@ -42,18 +42,20 @@ type WorkTitleProps = {
   large?: boolean;
   /** The bar's text when the heading's own is not it. */
   barTitle?: string;
+  /** A page's title row: the line takes at least the control height, so actions beside it do not move it. */
+  row?: boolean;
 };
 
 export function WorkTitle(props: WorkTitleProps) {
   return isPlainText(props.title) ? <TextTitle {...props} /> : <NodeTitle {...props} />;
 }
 
-function NodeTitle({ title, className, large = false, barTitle }: WorkTitleProps) {
+function NodeTitle({ title, className, large = false, barTitle, row = false }: WorkTitleProps) {
   const ref = useLargeTitle(true, barTitle, undefined, large);
-  return <h1 ref={ref} className={cn(className, PAGE_TITLE_LINE, large && LARGE_TITLE_TEXT)}>{title}</h1>;
+  return <h1 ref={ref} className={cn(className, PAGE_TITLE_LINE, row && "page-title-line", large && LARGE_TITLE_TEXT)}>{title}</h1>;
 }
 
-function TextTitle({ title, sticky = false, className, large = false, barTitle }: WorkTitleProps) {
+function TextTitle({ title, sticky = false, className, large = false, barTitle, row = false }: WorkTitleProps) {
   const id = useId();
   const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, measure);
   const clampRef = clamp.ref;
@@ -75,6 +77,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle }
         className={cn(
           "min-w-0 flex-auto",
           PAGE_TITLE_TEXT,
+          row && "page-title-line",
           clamp.expanded ? "semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
           large && LARGE_TITLE_TEXT,
           large && !clamp.expanded && "semi-large:line-clamp-3",
@@ -85,7 +88,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle }
       </h1>
       {clamp.cut && (
         // the 44px hit area grows over the heading, not over the row's buttons
-        <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={id} className="before:left-auto! before:right-0 before:translate-x-0!" />
+        <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={id} className={cn("before:left-auto! before:right-0 before:translate-x-0!", row && "page-title-toggle")} />
       )}
     </div>
   );
