@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AppShell, Button, Item, ListReaderLayout, Page, ReaderHeader, SubNav, toast, useDetailParam, type SubNavSection } from "@semi/ui";
+import { AppShell, Button, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, toast, useDetailParam, type SubNavSection } from "@semi/ui";
 
 type Thread = { id: string; subject: string; from: string; time: string; paragraphs: string[] };
 
@@ -30,6 +30,9 @@ export default function ListReaderInShell() {
   const [fallbackId, setFallbackId] = useState<string | null>(THREADS[0].id);
   const openId = detail.openId ?? fallbackId;
   const active = THREADS.find((t) => t.id === openId) ?? null;
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLocaleLowerCase("vi");
+  const shown = THREADS.filter((t) => `${t.subject} ${t.from}`.toLocaleLowerCase("vi").includes(needle));
 
   const sections: SubNavSection[] = [
     {
@@ -68,6 +71,12 @@ export default function ListReaderInShell() {
             Soạn thư
           </Button>
         }
+        // the list's search and filters sit where every list page has them: above both panes, never inside one
+        toolbar={
+          <StickyContextBar label="Tìm thư">
+            <SearchPill value={q} onChange={setQ} label="Tìm thư" placeholder="Tìm tiêu đề, người gửi…" focusKey="/" />
+          </StickyContextBar>
+        }
       >
         <ListReaderLayout
           open={active !== null}
@@ -79,7 +88,7 @@ export default function ListReaderInShell() {
           }}
           listLabel="Danh sách thư"
           readerLabel="Nội dung thư"
-          list={THREADS.map((item) => (
+          list={shown.map((item) => (
             <Item
               key={item.id}
               title={item.subject}

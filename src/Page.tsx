@@ -543,7 +543,7 @@ export function Page({
             className={cn("@container", SHELL_CONTAINER, "[&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4", fixed && "min-h-0")}
           >
             {!hasHeader && sheet}
-            {paneToggle && !hasTitle && !rowActions ? <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
+            {paneToggle && !hasTitle && !rowActions ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
             {flow}
           </div>
         </div>
