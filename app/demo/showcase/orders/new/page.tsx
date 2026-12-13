@@ -92,8 +92,8 @@ export default function NewOrderPage() {
           {lines.map((l) => {
             const p = product(l.productId);
             return (
-              <Card key={l.productId} className="flex flex-wrap items-center gap-stack">
-                <div className="min-w-0 flex-1 basis-40">
+              <Card key={l.productId} className="flex items-center gap-stack">
+                <div className="min-w-0 flex-1">
                   <p className="text-ui font-medium text-strong">{p.name}</p>
                   <p className="text-chrome text-muted tabular-nums">
                     {money(p.price)} · còn {p.stock}

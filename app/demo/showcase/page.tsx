@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { BarChart, Button, Card, EmptyState, ErrorState, Icon, Item, ItemGroup, KpiCard, Page, SkeletonCard, SkeletonRows, Sparkline, buttonClass, cn } from "@semi/ui";
-import { BASE, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, stamp, summary, total, waits } from "./_lib/data";
+import { BASE, CHANNEL, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, stamp, summary, total, waits } from "./_lib/data";
 import { useDemoState, useStore } from "./_lib/store";
 
 /** 14 days ending today: 01/12 to 14/12. */
@@ -64,7 +64,7 @@ export default function TodayPage() {
             sub={`Cả ngày hôm qua ${shortMoney(yesterday)}`}
             chart={<Sparkline label="Doanh thu 14 ngày" values={data.map((d) => d.revenue)} />}
           />
-          <KpiCard label="Đơn hôm nay" value={todays.length} sub={`${fresh.length} chờ xác nhận`} />
+          <KpiCard label="Đơn hôm nay" value={todays.length} sub={[...new Set(todays.map((o) => CHANNEL[o.channel]))].join(", ")} />
           <KpiCard label="Chưa thu tiền" value={shortMoney(owed.reduce((s, o) => s + total(o), 0))} sub={`${owed.length} đơn`} />
         </div>
 
