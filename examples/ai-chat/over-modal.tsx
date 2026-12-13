@@ -13,7 +13,7 @@ export default function AIChatOverModal() {
         Mở lỗi máy in
       </Button>
       <Modal open={modal} onClose={() => setModal(false)} title="Lỗi máy in: HMS 0300-0100" description="Mở trợ lý AI ngay trên modal">
-        <p className="text-ui text-body">placement=&quot;screen&quot; phủ cả trang: Esc chỉ đóng trợ lý, modal bên dưới vẫn giữ.</p>
+        <p className="text-ui text-body">Trợ lý là cửa sổ nổi từ dưới lên: Esc chỉ đóng trợ lý, modal bên dưới vẫn giữ.</p>
         <Button variant="primary" icon="sparkles" onClick={() => setChat(true)}>
           Hỏi AI về lỗi này
         </Button>

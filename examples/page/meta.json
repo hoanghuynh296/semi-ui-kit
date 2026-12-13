@@ -1,7 +1,7 @@
 {
   "title": "Page layouts",
   "group": "Navigation & layout",
-  "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush, padding 16 / 24), reading (centred max 1536px inside 16px card padding, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).",
+  "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush; margins 16 on phones, 24 from sm, 64 from 1920px, in every layout), reading (article pages: centred max 1536px, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).",
   "components": [
     "Page",
     "PageEnter",
@@ -10,7 +10,7 @@
     "PageGrid"
   ],
   "when": [
-    "Every page inside AppShell: lists and workspaces (work), settings / explore / articles (reading), areas with sub-pages or mailbox folders (two-column).",
+    "Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading, centred), areas with sub-pages or mailbox folders (two-column).",
     "Shared page slots (title, actions, tabs, intro, toolbar, content, footer) so pages set no margins between blocks."
   ],
   "instead": [

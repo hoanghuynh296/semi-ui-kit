@@ -4,7 +4,7 @@
 // the messages, streams the answer and talks to the model; these parts draw it and report send / stop / retry.
 //   <AIChat title="Trợ lý AI" shown={open} onClose={close} messages={msgs} busy={streaming}
 //     onSend={ask} onStop={abort} onRetry={retry} onNewChat={reset} empty={<ChatIntro title="…">…</ChatIntro>} />
-// Or compose the parts: ChatPanel (side panel) > ChatView (loading / setup / list) > ChatList + ChatComposer, with
+// Or compose the parts: ChatPanel (floating window, or docked in a workspace) > ChatView (loading / setup / list) > ChatList + ChatComposer, with
 // UserMessage, AssistantMessage, ChatError, ChatThinking, ChatIntro, ChatSuggestion inside.
 import React, { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -663,7 +663,7 @@ function useDockSlot(active: boolean, width: number): number {
 }
 
 /** What stays docked at the bottom of a page; an app marks its own with `data-semi-bottom-bar`. */
-const BOTTOM_BARS = '[data-semi="MobileTabBar"],[data-form-actions],[data-workspace-action],[data-semi-bottom-bar]';
+const BOTTOM_BARS = "[data-form-actions],[data-workspace-action],[data-semi-bottom-bar]";
 
 /** How far up from the bottom of the screen the page's own bottom bars reach, under the floating chat. */
 function useBottomClearance(ref: React.RefObject<HTMLElement | null>, active: boolean): number {
@@ -994,7 +994,7 @@ export function ChatPanel({
       {/* the head of Drawer and Modal: title, then round controls */}
       <div className={cn(MODAL_HEAD, "relative !items-center [&_button]:rounded-full", minimized ? "!p-2 !gap-1" : "border-b border-divider", TOUCH_ROW)}>
         {icon && <Icon name={icon} size="md" className="text-muted shrink-0" />}
-        <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 min-w-0 semi-marks", minimized ? "truncate pl-2" : "line-clamp-2")}>
+        <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 min-w-0", minimized ? "semi-marks truncate pl-2" : "semi-marks line-clamp-2")}>
           {title}
         </h2>
         {!minimized && actions}

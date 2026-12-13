@@ -52,8 +52,8 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Date picker](./components/date-picker/) ([markdown](./docs/components/date-picker.md)): A date field with a Calendar popover (YYYY-MM-DD, min / max). Never type="date". Components: DatePicker.
 - [Field, Input, Textarea](./components/field/) ([markdown](./docs/components/field.md)): Field gives any control a label, a hint and an error, wired for screen readers; `kind` sets the phone keyboard, autofill and Enter key of an email, phone, number, money, URL, search or password field. Input and Textarea are the standard text controls (bg-field, h-field). Components: Field, Input, Textarea.
 - [FileDrop](./components/file-drop/) ([markdown](./docs/components/file-drop.md)): A file picker and dropzone with one row per file (size, upload progress, done, remove / retry on failure) plus DropZone, its compact dashed-tile variant for workspace panels (optional file rows). Controlled: the app owns the list and does the upload. Components: FileDrop, DropZone.
-- [Filter chip row](./components/filter-chip-row/) ([markdown](./docs/components/filter-chip-row.md)): A list page's filters as one line of chips (icon, label, chevron; solid with the value or count when on). Each chip opens a small multi-select popover, a single-choice chip a radio menu (“Hộp thư: Tất cả”), a switch chip toggles; a `searchable` filter gets a search field over its options (a single one then opens a combobox + listbox); the page's views (SegmentedControl) can lead the row; the row scrolls sideways with ‹ › when it overflows, shows “Xoá lọc” while a filter is on and ends with `sort`, zero-shift `selection` (“Chọn” via `useListSelection`) and `ViewSwitch`. `inline` shows every option of a page's one filter (at most 10) on the row instead. State in the URL with useFilterParams or the filterParams helpers. Components: FilterChipRow, FilterChip, FilterOptions.
-- [Filter panel](./components/filter-panel/) ([markdown](./docs/components/filter-panel.md)): Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet. On a page with views or selection: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen panel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows. Components: PhoneFilterBar, FilterPanel, FilterSheet.
+- [Filter chip row](./components/filter-chip-row/) ([markdown](./docs/components/filter-chip-row.md)): A list page's filters as one line of chips (icon, label, chevron; solid with the value or count when on). Each chip opens a small multi-select popover, a single-choice chip a radio menu (“Hộp thư: Tất cả”), a switch chip toggles; a `searchable` filter gets a search field over its options (a single one then opens a combobox + listbox); the page's views (SegmentedControl) can lead the row; the row scrolls sideways with ‹ › when it overflows, shows “Xoá lọc” while a filter is on and ends with `sort`, zero-shift `selection` (bulk actions while rows are ticked, via `useListSelection`) and `ViewSwitch`. `inline` shows every option of a page's one filter (at most 10) on the row instead. State in the URL with useFilterParams or the filterParams helpers. Components: FilterChipRow, FilterChip, FilterOptions.
+- [Filter panel](./components/filter-panel/) ([markdown](./docs/components/filter-panel.md)): Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet (also with views and selection). On a page without a SearchPill: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen FilterPanel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows. Components: PhoneFilterBar, FilterPanel, FilterSheet.
 - [Form actions, unsaved guard, validation](./components/form-actions/) ([markdown](./docs/components/form-actions.md)): The same form behaviour everywhere: FormActions (Huỷ then Lưu / Tạo, sticky on a page, the footer of a Modal), useUnsavedGuard (nobody loses typed work), and validation that shows on blur then follows changes, with an Alert summary for several errors. Components: FormActions, useUnsavedGuard, useFormValidation, FormErrorSummary.
 - [Hint textarea](./components/hint-textarea/) ([markdown](./docs/components/hint-textarea.md)): A text area that says what it can do (L15): a hint row under the text (“Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu”) and a suggestion list while the word at the caret starts with a trigger; the chosen item is inserted with a space after it. Components: HintTextarea.
 - [Input group](./components/input-group/) ([markdown](./docs/components/input-group.md)): An input with fixed parts around it: a prefix (https://), a unit (kg, ₫), an icon or a small button (copy, show password). Components: InputGroup.
@@ -97,7 +97,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Minimal header](./components/minimal-header/) ([markdown](./docs/components/minimal-header.md)): The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it. Components: MinimalHeader.
 - [Navigation menu](./components/navigation-menu/) ([markdown](./docs/components/navigation-menu.md)): Top navigation of a website or landing page: links, and items that open a panel of links with descriptions. Below md it becomes one menu button with a sheet. Components: NavigationMenu.
 - [Page actions](./components/page-actions/) ([markdown](./docs/components/page-actions.md)): Lets a page put its actions into a slot of the shared header: PageActionsProvider wraps the layout, PageActionsSlot marks where they render, PageActions sends them from the page. Components: PageActions, PageActionsProvider, PageActionsSlot.
-- [Page layouts](./components/page/) ([markdown](./docs/components/page.md)): Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush, padding 16 / 24), reading (centred max 1536px inside 16px card padding, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8). Components: Page, PageEnter, SubNav, PageSection, PageGrid.
+- [Page layouts](./components/page/) ([markdown](./docs/components/page.md)): Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush; margins 16 on phones, 24 from sm, 64 from 1920px, in every layout), reading (article pages: centred max 1536px, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8). Components: Page, PageEnter, SubNav, PageSection, PageGrid.
 - [Page title](./components/page-title/) ([markdown](./docs/components/page-title.md)): PageTitle is the 22 / 500 UI sans heading of a work page on the same row as the page's main action (`actions`), with `variant="reading"` (44 / 500 display face, text-title-xl) for one-column reading pages only. Components: PageTitle, LargeTitleScope.
 - [Pagination](./components/pagination/) ([markdown](./docs/components/pagination.md)): Page numbers with previous / next for long tables. For card lists prefer auto-loading with “Xem thêm”. Components: Pagination.
 - [Pill tabs](./components/pill-tabs/) ([markdown](./docs/components/pill-tabs.md)): Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h28 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out. Components: PillTabs.
@@ -153,7 +153,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 ### AI
 
 - [Action confirmation](./components/action-confirmation/) ([markdown](./docs/components/action-confirmation.md)): An action the agent wants to take that needs a person's OK (send, delete, pay, run a command): what it will do, then Cho phép / Từ chối; the outcome replaces the buttons once decided. Components: ActionConfirmation.
-- [AI chat](./components/ai-chat/) ([markdown](./docs/components/ai-chat.md)): AIChat is the ready-made assistant panel: ChatPanel (side panel or full screen, resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model. Components: AIChat, ChatPanel, ChatView.
+- [AI chat](./components/ai-chat/) ([markdown](./docs/components/ai-chat.md)): AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model. Components: AIChat, ChatPanel, ChatView.
 - [Chat messages](./components/chat-messages/) ([markdown](./docs/components/chat-messages.md)): The parts of a conversation, to compose your own chat: UserMessage, AssistantMessage (+ ChatAnswer for a ChatItem), ChatThinking, ChatError, ChatCopyButton, ChatAvatar, ChatIntro, ChatSuggestion(s), ChatList and ChatComposer. Components: UserMessage, AssistantMessage, ChatAnswer, ChatAvatar, ChatCopyButton, ChatError, ChatThinking, ChatIntro, ChatSuggestion, ChatSuggestions, ChatList, ChatComposer.
 - [Chat model picker](./components/chat-model-picker/) ([markdown](./docs/components/chat-model-picker.md)): Provider → model → effort chips, for the toolbar of a chat composer. The lists are app data. Components: ChatModelPicker.
 - [Context meter](./components/context-meter/) ([markdown](./docs/components/context-meter.md)): How full the model's context window is: a small ring with the percent, token counts in a tooltip; amber from 80%, red from 95%. Components: ContextMeter.
@@ -168,8 +168,8 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 - [Agent workspace](./components/agent-run/) ([markdown](./docs/components/agent-run.md)): A full agent turn composed from the AI parts: the request, reasoning, a plan, tool calls, an approval, the answer with sources and a composer with the context meter. Copy it with `semi add agent-run`. Components: .
 - [Dashboard](./components/dashboard/) ([markdown](./docs/components/dashboard.md)): An overview page: title, KPI row with trends, a revenue chart, orders by status and the latest orders. Copy it with `semi add dashboard`, then replace the sample data. Components: .
-- [List page](./components/list-page/) ([markdown](./docs/components/list-page.md)): A 1.0 records page on Page layout="work": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort, Chọn and in-place selection mode on the filter row; PhoneFilterBar on phones; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`. Components: .
-- [Settings page](./components/settings-page/) ([markdown](./docs/components/settings-page.md)): A 1.0 settings page on Page layout="reading" (centred max 1536px inside 16px card padding, 64px bottom) with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`. Components: .
+- [List page](./components/list-page/) ([markdown](./docs/components/list-page.md)): A 1.0 records page on Page layout="work": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`. Components: .
+- [Settings page](./components/settings-page/) ([markdown](./docs/components/settings-page.md)): A 1.0 settings page, left aligned on Page layout="work" (sections max-w-2xl), with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`. Components: .
 
 ### Setup
 
@@ -248,12 +248,12 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - `ThemeProvider`, `useTheme`, `ThemeToggle`: Zero-runtime-overhead dual-theme management via `data-theme` attribute and CSS variables.
   - `AppShell` (+ `MobileTabBar`, `TAB_BAR_PAD` for `mobileNav="tabs"`), 1.0 (#144): a `bg-canvas` frame with the nav panel (224px or the 72px rail; the rail is the default between `lg` and 1280px, `railBelow`, and always between `md` and `lg`) and the content column, which holds the `RouteHeader` (three slot containers, always rendered: crumbs left (`header.left` replaces them), the centre `header.middle` or `header.banner` (a `RouteHeaderBanner` announcement, closed per id; below `md` it is the first row of the page content instead), right `header.actions` icon buttons and the account avatar menu `header.account: { name, detail, items, onSignOut }` with the theme (`header.right` replaces both)) above the content card (`page="fixed"`, `flush`). Nav top to bottom: logo + collapse, `mainAction` (the nav's one brand-filled action), `sections` / `pinned` (labels `text-nav-label`), the bottom row `tools` (`w-control h-control` icon buttons, `count` badges, `toolsMenu` •••). No account in the nav. ⌥ / Alt + 1–9 opens the nth item (`navShortcutKeys`). A detail page names its record with `useRecordCrumb(label)`. Phones: the route header's menu button opens a full-screen drawer. A nav item with `mega` opens a `MegaMenu`. Items may carry `children` (one level, optional grey icon, no colour or count): closed by default, open only while the parent or a child is active; hidden in the rail / below `lg` / phones, so pages check `useAppShell().submenuVisible` and offer their own picker.
   - `PillTabs`, `SegmentedControl`, `TextTabs`, `useTabParam` (§4h, #147): `PillTabs` for 5+ sections or sections with icons (quiet round track, h28 round pills, 400, one soft sliding pill, `tabpanel`); `SegmentedControl` for 2–5 filter values shown in full with tabular-nums counts (the same round track, h34, sliding pill, `radiogroup` / `radio`; replaces deprecated `Pills`); big `TextTabs` for 2–4 top-level views of a discovery or reading page (`font-display text-tab-xl` 700; the page title, with no `PageTitle` above and the page actions on its row; replaces deprecated `PageTabsTitle`). All three share overflow edge cues and an opt-in `sticky` (as `Tabs`), `activation="manual"`, sync/async `onBeforeChange` on button and `href` tabs, `useTabParam` (`?tab=` without history spam per arrow key), and reduced-motion support. Underline `Tabs` (sections of one record) passes the same `{ via }` and skips the current tab (#330): `useTabParam(..., { history: "push" })` plugs in directly.
-  - `Page`, `SubNav`, `PageSection`, `PageGrid`, `ListReaderLayout`, `ReaderHeader`, `PageEnter` (§4a, §4g): `Page` (`layout="work"` flush, `"reading"` centred max 1536px, `"two-column"` 240px `SubNav` + main card; `fixed`; `enter` runs once-per-route `PageEnter` stagger). `ListReaderLayout` + sticky `ReaderHeader` for list + reader pages (`?open=`, `useRecordCrumb`). 1.5.0+, opt-in: `hideList` / `Page hideSubNav` let people hide the list / the sub-nav (toggle in the pane that stays, Alt / ⌥ + `\` / `[`).
+  - `Page`, `SubNav`, `PageSection`, `PageGrid`, `ListReaderLayout`, `ReaderHeader`, `PageEnter` (§4a, §4g): `Page` (content margins 16 phone / 24 from `sm` / 64 from 1920px, 16 with panels side by side, headers unaffected; `layout="work"` flush and left aligned, settings too; `"reading"` centred max 1536px, article pages only; `"two-column"` 240px `SubNav` + main card; `fixed`; `enter` runs once-per-route `PageEnter` stagger). `ListReaderLayout` + sticky `ReaderHeader` for list + reader pages (`?open=`, `useRecordCrumb`). 1.5.0+, opt-in: `hideList` / `Page hideSubNav` let people hide the list / the sub-nav (toggle in the pane that stays, Alt / ⌥ + `\` / `[`).
   - `PageTitle`, `PageTabsTitle` (deprecated → `TextTabs`): `PageTitle` (`variant="work"` default) is `text-page-title` 22 / 500 UI sans on the action row (`actions`: `inverse` or `primary` + `•••`), a plain-text title two lines at most, then a toggle shows it in full (no prop; a title with a component or a class is cut on one line, two on touch under a text size); `variant="reading"` opts into 44 / 500 `text-title-xl` display on one-column reading pages; `largeTitle` (also on `Page`, opt-in, 1.5.0+) is `text-hero` on touch and collapses into the route header, `barTitle` its text there (a title with a `Badge`); `DetailOverlay` has both too: there the title is a large `h2` on top of the content that collapses into the overlay's own header.
   - `SubpageToolbar`: sticky toolbar (`STICKY_TOOLBAR`) with `left` filters and `right` icon-only `BTN_PRIMARY BTN_ICON` + `SearchInput` + `RefreshButton`; `title` puts the page title on the same row (then no `PageTitle`).
     Phone layout (opt-in): `filters` (typed, `FilterDef[]`; more than two collapse into "Bộ lọc · N" + active chips) or `collapseFilters` (for `left`), and `secondaryActions` (a ⋯ menu below `sm`).
   - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
-  - Search and filters (§4d, §4e): `<StickyContextBar>` (sticky in the page's one scroller, focus-pin) with `<SearchPill config={{ onClick, badge }} actions={<BarActions … />} />`, `<FilterChipRow className="max-sm:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `searchable: true` for long option lists; `sort` and in-place zero-shift `selection` via `useListSelection`), on phones `SearchPill config` (one round filters + sort button, opens `<FilterSheet>` (a bottom sheet: a row per group and the sort, each opening an `<OptionSheet>` of check rows; a single group closes on a pick; search + `suggested` above 5 options; the back swipe closes the top sheet) or the full-screen `<FilterPanel>`; `PhoneFilterBar className="md:hidden"` only for pages with views or selection, whose `FilterChipRow` is then `max-md:hidden`). **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>` (one of ≤5: segmented; else chips), also on phones (one scrolling row; sort goes to `config`); labels too long, more options or 2+ filters: leave it off (#385). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
+  - Search and filters (§4d, §4e): `<StickyContextBar>` (sticky in the page's one scroller, focus-pin) with `<SearchPill config={{ onClick, badge }} actions={<BarActions … />} />`, `<FilterChipRow className="max-sm:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `searchable: true` for long option lists; `sort` and in-place zero-shift `selection` via `useListSelection`), on phones `SearchPill config={{ filters, onChange, onClear, sort, views, resultCount }}` (the one button in the search field for filters, sort and views, also with selection; opens `<FilterSheet>` (a bottom sheet: a row per group and the sort, each opening an `<OptionSheet>` of check rows; a single group closes on a pick; search + `suggested` above 5 options; the back swipe closes the top sheet) or, with `config={{ onClick, badge }}`, a panel of the page's own; `PhoneFilterBar` only on a page without a `SearchPill`). Lists show checkboxes by default, no "Select" button; the bulk actions follow the ticks; on phones selection starts with a long press on a row (`Item`, `DataTable`). Controls hug their content; reserved room is free space of the parent, never a widened control. **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>` (one of ≤5: segmented; else chips), also on phones (one scrolling row; sort goes to `config`); labels too long, more options or 2+ filters: leave it off (#385). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
   - `KpiCard`: metric card with a `tabular-nums` value in the style's figure font (`font-figure`), optional neutral icon (`iconTone` only for a status), `featured` for the screen's main number, pulsing `loading` state.
   - `DescriptionList` + `DescriptionItem` (1.11.0+): a record's read-only label / value pairs as a `<dl>`; `label` required, `labelWidth` sm / md / lg (one per page), `card={false}` inside a card panel, `numeric`; term above value in a narrow list; empty value "—".
   - `Modal`: portal dialog with `MODAL_BACKDROP`, `MODAL_PANEL`, `MODAL_HEAD`, `MODAL_CLOSE`, and `footer` (`MODAL_FOOT`).
@@ -267,7 +267,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
-  - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
+  - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
   - `surfaces.ts`: `SHELL_OUTER`, `SHELL_ASIDE`, `SHELL_MAIN`, `SHELL_CONTAINER`, `CARD`, `PRESSABLE` (an app's own clickable tile / row on a link), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN*`, `STATUS_PILL`, `STATUS_DOT`, `TONAL_SURFACE`, `TONAL_CONTAINER`, `TONAL_HOVER`, `BADGE_BASE`, `BADGE_OVERLAY`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`.
   - `buttons.ts` (1.0 variants): `BTN_SUBTLE` (default), `BTN_SURFACE`, `BTN_INVERSE` (a card's / list title row's main action), `BTN_OUTLINE`, `BTN_GHOST`, `BTN_PRIMARY` / `BTN_SECONDARY` (brand: the one main button of a page, dialog or nav), `BTN_DANGER` (solid red), `BTN_DANGER_SUBTLE` (the danger tint), `BTN_ICON`, `BTN_LG` (40px: the one CTA of a page header), `BTN_SM`, `BTN_XS`, `BTN_PILL` (24px pill), `MODAL_BTN_*` (`MODAL_BTN_SUBTLE` for cancel). Attention: `CountBadge` / Button `badge` (brand fill, 99+), `NewTag` ("Mới").
@@ -421,7 +421,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `logos/Logo`: `Logo`
 - `matchText`: `MatchText`
 
-**Hooks:** `useAppShell`, `useHotkey`, `useRegisterCommands`, `useDetailParam`, `useField`, `useListSelection`, `useFilterParams`, `useCoarsePointer`, `useRecordCrumb`, `useTheme`, `useOptionalTheme`, `useThemeChoices`, `useThemeUtility`, `useScrollLock`, `useBackdropClose`, `useFocusTrap`, `useDialog`, `useAnchoredPosition`, `useFormValidation`, `useSemiLocale`, `useScrollEdges`, `useTabParam`, `useUnsavedGuard` · **Functions:** `navScript`, `isoDay`, `parseDay`, `chipClass`, `chipIconClass`, `filterCommands`, `openCommandPalette`, `openDetail`, `pageWindow`, `startTask`, `themeChoices`, `themeScript`, `updateToast`, `dismissToast`, `focusFirstField`, `ensureFocusModality`, `normalizeHex`, `hexToHsl`, `hslToHex`, `confirmDialog`, `confirmDelete`, `kindAttrs`, `readFilterValues`, `readFilters`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `parseSort`, `formatSort`, `readSort`, `writeSort`, `composeRefs`, `cloneTrigger`, `normalizeSearch`, `searchRows`, `sortRows`, `isLogoName`, `logoSrc`, `matchRange`, `currentSearch`, `resultsSearch`, `navigationApi`, `subscribeUrl`, `holdPending`, `flushPending`, `writeSearch`, `patchSearch`, `replaceFilters`, `cn`
+**Hooks:** `useAppShell`, `useHotkey`, `useRegisterCommands`, `useDetailParam`, `useField`, `useListSelection`, `useFilterParams`, `useCoarsePointer`, `useRecordCrumb`, `useTheme`, `useOptionalTheme`, `useThemeChoices`, `useThemeUtility`, `useScrollLock`, `useBackdropClose`, `useFocusTrap`, `useDialog`, `useAnchoredPosition`, `useFormValidation`, `useSemiLocale`, `useScrollEdges`, `useTabParam`, `useUnsavedGuard` · **Functions:** `navScript`, `isoDay`, `parseDay`, `chipClass`, `chipIconClass`, `filterCommands`, `openCommandPalette`, `openDetail`, `isSelecting`, `pageWindow`, `startTask`, `themeChoices`, `themeScript`, `updateToast`, `dismissToast`, `focusFirstField`, `ensureFocusModality`, `normalizeHex`, `hexToHsl`, `hslToHex`, `confirmDialog`, `confirmDelete`, `kindAttrs`, `readFilterValues`, `readFilters`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `parseSort`, `formatSort`, `readSort`, `writeSort`, `composeRefs`, `cloneTrigger`, `normalizeSearch`, `searchRows`, `sortRows`, `isLogoName`, `logoSrc`, `matchRange`, `currentSearch`, `resultsSearch`, `navigationApi`, `subscribeUrl`, `holdPending`, `flushPending`, `writeSearch`, `patchSearch`, `replaceFilters`, `cn`
 <!-- generated:components:end -->
 
 
@@ -498,8 +498,8 @@ decisions C-006, C-008.
 
 | Page | Layout |
 |---|---|
-| A list, a table, a workspace: people work in it all day | **work**: flush, no centred max-width, card padding 16 / 24 |
-| Settings, an explore or catalogue page, an article: people read it | **reading**: one column centred at max 1536px, 16px card padding, 64px bottom |
+| A list, a table, a workspace, settings, a catalogue: people work in it | **work**: flush, left aligned, no centred max-width |
+| An article page (an article, a guide): people read it | **reading**: one column centred at max 1536px, 64px bottom |
 | An area with its own sub-pages (Cấu hình › Tài khoản, Thông báo …) | **two-column**: a 240px sub-nav card, then the main card |
 | A mailbox, a queue, chats: a list and the open item side by side | **list + reader**: a list card and a reader card |
 
@@ -888,9 +888,10 @@ Also:
 
 Inside the content card, pick one of four layouts with `<Page layout="work" | "reading" | "two-column">` (and `<ListReaderLayout>` inside `Page fixed` / `AppShell page="fixed"`; the "when to use which" table is in §0):
 
-- **Work** (`layout="work"`, default: lists, tables, workspaces): flush, no centred max-width; card padding 16 / 24 (`px-4 sm:px-6`); 16 / 16 when the body holds two or more panels in a row as a direct child (`data-panels`: `ListReaderLayout`, horizontal `ResizablePanels`; one CSS rule, nothing to pass; `WorkspaceLayout` keeps 24).
-- **Reading** (`layout="reading"`: settings, explore, articles): one column centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding; pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
-- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge, padding 24 (16 with panels in a row, see Work); no wide side padding. Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row `h-control`, optional 16px icon actions on the right), then items (`h-control`, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
+- **Content margins follow the screen width:** 16px on phones, 24px from `sm`, 64px from 1920px, in every layout and its sticky bars. They belong to the page content; headers are unaffected. `Page` owns them: set none.
+- **Work** (`layout="work"`, default: lists, tables, workspaces, settings, catalogues): flush and left aligned, no centred max-width (keep a settings or form column narrow with `max-w-2xl` on its sections); 16px sides and bottom when the body holds two or more panels in a row as a direct child (`data-panels`: `ListReaderLayout`, horizontal `ResizablePanels`; one CSS rule, nothing to pass; `WorkspaceLayout` keeps the page margins).
+- **Reading** (`layout="reading"`: article pages only): one column centred at max 1536px (`max-w-screen-2xl`), 64px bottom padding; pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
+- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge with the page margins (16 with panels in a row, see Work). Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row `h-control`, optional 16px icon actions on the right), then items (`h-control`, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
 - **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes) and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes".
 - **Workspace header that collapses** (`Page fixed collapseHeader`, with `ListReaderLayout`; default off): for a workspace of independently scrolling panels (e.g. `ListReaderLayout`) the panels scroll alone and the page does not, so the title row, the sub-nav trigger, the intro and the toolbar above them go away together when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; never a scroll the app starts, such as `scrollIntoView` on the selected row) and the panels grow into the freed height. It comes back on a new upward gesture (wheel, touch, ↑ / PageUp / Home, after 120ms without scroll input so momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body (focus then lands on the last control of the header), and by itself when no panel scrolls any more (content fits, a search left a short list, a wider window). While it is collapsed the page draws a "Hiện đầu trang" / "Show page header" button (`data-page-reveal`, `aria-expanded="false"`, visually hidden until focused, the first tab stop of the body): the way back for a screen reader or switch user, who never scrolls; it opens the header and moves the focus to its first control. ↑ on a row opens it only when the row's own handler did not take the key. It collapses only when a panel still scrolls after growing, so it never flickers. The hidden header is `inert`. Put the search at the top of the list panel (`sticky top-0`) and the page's main action in `SubNav header` (pinned at the top of the card, e.g. a full-width compose `Button`): both stay when the header has gone. A page that scrolls as a whole keeps `StickyContextBar` (§4e). Demo and measurements: `/demo/collapse-reader/`.
 - **Hidden panes** (1.5.0+, #250; `ListReaderLayout hideList`, `Page hideSubNav`, type `PaneHideOptions`): opt-in, off by default, for pages where people read or write long records. One ghost toggle (`sidebar` icon, named "Ẩn / Hiện danh sách", "Ẩn / Hiện menu phụ") sits at the start of the pane that stays and never moves pane: in `ReaderHeader` (a row of its own without one), before the page title (a row of its own without a title). Keys: Alt / ⌥ + `\` the list, Alt / ⌥ + `[` the sub-nav, matched by key position; ignored in fields and contenteditable, while composing, in popovers, menus and open selects (also while the focus is on their trigger; an expanded disclosure does not count), while a dialog the layout is not in is open, and when the app already took the key. With several layouts on a page the one that holds the focus takes the key, the first one that shows both panes only when none holds it; one change per key press. Both work only while the panes sit side by side: narrower, Back, the stacked sub-nav and the sheet trigger are as without the prop, also when a pane was hidden before. A hidden pane is `display: none` (out of the tab order); hidden from inside (the shortcut, an option that arrives late), focus moves to the toggle; when a resize or a layout that mounts hides the focused toggle, Back, sheet trigger or a focused element of the pane, focus moves to what took its place; a focused toggle that changes its place (a title or `ReaderHeader` comes or goes) keeps the focus. The props may change while a page is open (a flag, a role, `subNav` that loads): nothing the app draws mounts again, and `defaultHidden` applies until the person or a remembered choice decides. Only when the prop itself turns off while its toggle is focused, focus is not handed over. With nothing open the list always shows and the next opening hides it again; closing a record focuses its row. Not remembered, unless the app gives a `storageKey` (per device, read after mount: a hard load of a page that stays hidden shifts once). Do not bind these keys to something else on such a page, and do not add a hide button of your own.
@@ -979,9 +980,9 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   single-choice radio `Menu` (`kind: "single"`, "Hộp thư: Tất cả"; `clearValue` is the default, never in the URL and
   never an active filter) or a switch chip; the row scrolls sideways, fading into a bare chevron on the side that has more, and never wraps (`filter-chip-wrap`);
   "Xoá lọc" shows while one is on; the page's views lead it in `leading`, a `ViewSwitch` ends it in `trailing`. Below
-  640px the `SearchPill` `config` button opens `FilterSheet` (§4e); a page with views or selection uses a
-  `PhoneFilterBar` below `md` (views · "Bộ lọc · N" · settings) that opens a `FilterPanel` (full screen, sort first, one
-  accordion per filter, "Xem N kết quả" at the bottom). **Long option lists (#332):** `searchable: true` on a
+  640px filters, sort and views sit behind the one `config` button in the search field (`FilterSheet`, §4e), with or
+  without views and selection. `PhoneFilterBar` is only for a phone filter row on a page without a `SearchPill`.
+  **Long option lists (#332):** `searchable: true` on a
   `FilterSpec` (default off; turn it on where a list is long, `searchable: options.length > 10`) puts a search field
   over its options: at the top of a multi popover (↑/↓ walk the field and the checkboxes), in a single chip's popover,
   which is then a combobox over a listbox instead of the radio `Menu` (opens on the chosen option, Enter picks), and
@@ -999,23 +1000,26 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   screen the set must fit one row (it never wraps); on a narrow one it stays one row that scrolls sideways with an edge
   fade, a chosen chip off the edge scrolled into view on load or a change from outside (never after a tap).
   **On a phone (below 640px)** the page renders this one `FilterChipRow` (no `max-sm:hidden`, no `PhoneFilterBar`):
-  the choices alone, without `sort`, "Chọn" and `trailing`, and without "Xoá lọc" beside a segmented control ("Tất cả"
+  the choices alone, without `sort` and `trailing`, and without "Xoá lọc" beside a segmented control ("Tất cả"
   does it). The sort is `SearchPill config` opening a sort-only `OptionSheet` (not `FilterSheet`, whose "Xoá lọc" would
-  clear the row's filter). With a `selection`, ticking a row (keep the rows' checkboxes shown) enters selection and the
-  bar ("n đã chọn", `•••`, the bulk button, "Xong") takes the choices' place on the same line, at the same height.
+  clear the row's filter). With a `selection`, ticking a row (on phones a long press first) shows the
+  bar ("n đã chọn", `•••`, the bulk button, "Xong") in the choices' place on the same line, at the same height.
   The "Tất cả" that is not counted is the `clearValue` option, also when it is a default view. `inline` does nothing
   beside `leading` views; while the options are still loading the row holds its height and shows none. There is no loading or error state: after a failed or empty load pass `inline={false}` or leave the row out. A long bulk label is cut on a phone; a change in the number of options does not scroll the row. Labels too long for this, more than 10 options, two or more
   filter groups (page views count as one): leave `inline` off, so a chip with its popover (`searchable` when long), on
   phones the config button's sheet.
 - **1.0 list calm & selection (#149, #173):** no result-count row: the list sits
-  16px under the filter row. Sort (`sort`) and "Chọn" (`selection`, managed with `useListSelection`) sit on the filter
-  row (`FilterChipRow` trailing; phones: the `config` button, or `PhoneFilterBar` with views or selection, keeps Bộ lọc + sort / Chọn on the same row). **Selection
-  mode:** `"n đã chọn"` (600) and the bulk actions (at most one filled button, the rest in `•••`) plus `"Xong"` replace
-  the right side of the filter row at the exact same height — nothing pushes the list down, and in a `StickyContextBar` it takes no extra width (§4e) (replacing the `DataTable`
-  bulk bar on list pages). On a phone under a text size, where a label of `PhoneFilterBar` takes two lines (#249), the
-  selection bar keeps the row's taller height (#296). Checked rows/cards use `bg-item-checked`, the open record's row (`DataTable activeRowId`,
-  `Card selected`, `Item selected`) uses `bg-item-selected`. `Card selectable` and `Item selectable` share the same
-  non-nested, keyboard-accessible selection model.
+  16px under the filter row. Sort (`sort`) and the bulk actions (`selection`, managed with `useListSelection`) sit on the
+  filter row (`FilterChipRow` trailing; phones: the sort is behind the `config` button). **Selection:** a list whose rows
+  can be acted on in bulk shows checkboxes by default, with no "Select" button: the actions follow the ticks. While
+  something is ticked, `"n đã chọn"` (600), the bulk actions (at most one filled button, the rest in `•••`) and `"Xong"`
+  lie on the filter row at the same height (on phones over the search): nothing pushes the list down, and in a
+  `StickyContextBar` it takes no extra width (§4e) (replacing the `DataTable` bulk bar on list pages). **On phones the
+  checkboxes are hidden until a long press** on a row (`Item`, `DataTable`): that ticks it, then a tap ticks, and
+  unticking the last one leaves; a focused box still shows (the keyboard and screen-reader way in). A list that must
+  hide them until asked takes `useListSelection([], { checkboxes: false })`: a "Chọn" button. Checked rows/cards use
+  `bg-item-checked`, the open record's row (`DataTable activeRowId`, `Card selected`, `Item selected`) uses
+  `bg-item-selected`. `Card selectable` and `Item` share the same non-nested, keyboard-accessible selection model.
 - **Opening a record:** a record opens in a `DetailOverlay` over the list, not on its own page. Its id lives in the URL
   (`useDetailParam()` → `?open=<id>`; Back closes it, ‹ › replace it); the list stays mounted, so close / Esc / Back land
   at the same scroll. The header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188; `largeTitle` on touch: always one row, the title on top of the content, §4 "Large title") (over a
@@ -1040,7 +1044,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 
 ## 4e. StickyContextBar behaviour
 
-- **Same row on wide screens (#380, #429; product-agnostic).** From 1024px (`lg`) the filter slot sits beside the search, which is then 16rem, exactly while everything on both is fully visible; as soon as something would be cut the slot takes its own row and the search fills the first. A `FilterChipRow` needs the same width filtered, idle and selecting, so none of these changes the number of rows: a `multi` or `single` chip is 160px (a longer value ends in "…", in full in its `title`) and the sort trigger too; "Xoá lọc" is an icon button that keeps its place while no filter is on; the bulk action shows its `icon` alone (name and `title` kept; give it one, without it the action keeps its text) and the selection bar takes the place of sort, "Chọn" and `trailing`. Where the selection bar is wider than those (a page with only "Chọn", a bulk action without an icon) the room is kept while idle too. The count takes the room of a 5-digit number, so no count changes the width. Pass `primaryAction` (label without a count) and `moreActions` while nothing is ticked too, or a tick can change the number of rows. While selecting, sort, "Chọn" and `trailing` stay mounted (hidden, inert); an open sort or ••• menu closes when selection starts or ends. An icon-less bulk label is cut at 160px; chips, sort, "Xoá lọc" and the bulk action have their `title` below `lg` too. From `lg` a width class on the row (`w-full`) does not apply. Options that load late change no width. What the app puts on the row counts as it is: `leading` views, `switch` and `action` chip labels, and every choice of an `inline` filter (its row count settles when those options arrive). On its own row and still too narrow, the chips scroll. Any other slot (a select, a `SegmentedControl`) sits beside the search when it has 16rem. CSS only: nothing is measured, nothing jumps on load. `StickyContextBar` does it for its children (the search first, then one filters slot: `FilterChipRow`, a select, or the inline choices of a one-filter page, #385); the stuck bar keeps the same layout, and the pinned actions share the search's 16rem, so the filters do not move. Below 1024px they stack; below 640px the pill has `config` (one round filters-and-sort button), the filter slot is `max-sm:hidden` (except a `FilterChipRow` with `inline` in effect, which stays, §4d). A search alone stays full width. Test: `tests/same-row.spec.ts`.
+- **Same row on wide screens (#380, #429; product-agnostic).** From 1024px (`lg`) the filter slot sits beside the search, which is then 16rem, exactly while everything on both is fully visible; as soon as something would be cut the slot takes its own row and the search fills the first. A `FilterChipRow` needs the same width filtered, idle and selecting, so none of these changes the number of rows. **Every control hugs its content** (a `multi` or `single` chip up to 160px, a longer value ends in "…", in full in its `title`); reserved room is free space of the row, never a widened control. "Xoá lọc" is an icon button there; the bulk action shows its `icon` alone (name and `title` kept; give it one, without it the action keeps its text); the selection bar lies over the end of the row, adding no width. While selecting, sort and `trailing` stay mounted (hidden, inert); an open sort or ••• menu closes when selection starts or ends. An icon-less bulk label is cut at 160px; chips, sort, "Xoá lọc" and the bulk action have their `title` below `lg` too. From `lg` a width class on the row (`w-full`) does not apply. Options that load late change no width. What the app puts on the row counts as it is: `leading` views, `switch` and `action` chip labels, and every choice of an `inline` filter (its row count settles when those options arrive). On its own row and still too narrow, the chips scroll. Any other slot (a select, a `SegmentedControl`) sits beside the search when it has 16rem. CSS only: nothing is measured, nothing jumps on load. `StickyContextBar` does it for its children (the search first, then one filters slot: `FilterChipRow`, a select, or the inline choices of a one-filter page, #385); the stuck bar keeps the same layout, and the pinned actions share the search's 16rem, so the filters do not move. Below 1024px they stack; below 640px the pill has `config` (one round filters-and-sort button), the filter slot is `max-sm:hidden` (except a `FilterChipRow` with `inline` in effect, which stays, §4d). A search alone stays full width. Test: `tests/same-row.spec.ts`.
 - **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
   so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward mouse-wheel or trackpad
   scroll over the page never unpins it, however hard: the bar applies it by its delta and stops at the pin (nothing paints
@@ -1065,7 +1069,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   top (§4h).
 - **Under a sticky `RouteHeader` in the document scroller (1.5.0+, #246).** The bar sticks at the top of the scroller, so there it goes under the header: the frame sets the header's height in its style attribute. The header is 56px, 60 from `lg`, so the value is a variable of the frame's own: `style={{ "--semi-bar-top": "var(--bar)" }} className="[--bar:3.5rem] lg:[--bar:3.75rem]"` (`--semi-bar-top` itself in an inline style, not a class; on the frame, not on `<html>`, or the bars of other scrollers move too). Then every `StickyContextBar` inside sticks under it, except in a `Page fixed`. Unset: at the top, as before. `AppShell` needs none: its header is outside the scroller.
 - **Actions when pinned (`BarActions`).** Pass `<BarActions actions={…} menu={…} />` in `SearchPill`'s `actions` prop (outside the pill, at its right; the pill and the actions are one row). While pinned and not searching (`[data-stuck]:not([data-searching])`) the title row's actions appear there: **one action is its own round button, more than one are all in one round `•••` menu button** (filled dots; the `primary` first, then the others in order, then `menu`; the menu is a bottom sheet on phones). The buttons are 44px, as high as the pill (#355: they no longer fill the pill and overflow its border); the lone button is `inverse` for the `primary` (or `primary` only if the title row itself uses the brand button), `surface` otherwise, and icon-only: the label is its accessible name and tooltip, kept visible only with `showLabel`, where the icon alone is unclear, could be mistaken for another or several buttons look alike. Hidden while unpinned or while the search field has focus (150ms fade, opacity-only under reduced motion, out of flow and out of the accessibility tree: the pill takes the whole row, `"/"` never shifts). BarActions left in `trailing` (inside the pill, before 1.13.0) still renders there, but its 44px buttons overflow the pill's border (#355) and it logs a development warning: move it to `actions`. A `showLabel` button is at most 24rem wide: a longer label is cut with an ellipsis, the tooltip and the accessible name have it all.
-- **Phone config button (`SearchPill config`).** Below 640px the filter row is replaced by ONE round button at the right end of the pill (`config={{ onClick, badge, open }}`; a 36px round button inside the pill, sliders icon, `aria-haspopup="dialog"`, its touch area an invisible 44px): filters and sort in one panel (`FilterSheet`, a bottom sheet, or the full-screen `FilterPanel`; no search field in the panel: the pill is the search). The badge is the number of filter groups with a selection, plus 1 when the sort is not the default (0 hides it); its accessible name says the count. The page keeps `FilterChipRow` (`max-sm:hidden`) for 640px and up. A page with views or a selection mode still uses `PhoneFilterBar`. Exception: with `FilterChipRow inline` (§4d) the row stays on phones, with its selection, and `config` holds only the sort.
+- **Phone config button (`SearchPill config`).** Below 640px the filter row is replaced by ONE round button at the right end of the pill (`config={{ onClick, badge, open }}`; a 36px round button inside the pill, sliders icon, `aria-haspopup="dialog"`, its touch area an invisible 44px): filters and sort in one panel (`FilterSheet`, a bottom sheet, which `config={{ filters, onChange, onClear, sort, views, resultCount }}` owns, or a panel of the page's own; no search field in the panel: the pill is the search). The badge is the number of filter groups with a selection, plus 1 when the sort is not the default (0 hides it); its accessible name says the count. The page keeps `FilterChipRow` (`max-sm:hidden`) for 640px and up. Views and selection change nothing: views are the sheet's first row, and the selection bar lies over the search while rows are ticked. Exception: with `FilterChipRow inline` (§4d) the row stays on phones, with its selection, and `config` holds only the sort.
 - **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379).** On a phone the config button opens `FilterSheet`: a bottom sheet (`Drawer side="bottom"`, detents medium and large, no X, footer "Xoá lọc" · "Xem N kết quả") with one iOS row per filter group and the sort (the current value + a chevron; a switch is a toggle in its row). A row opens that group's `OptionSheet` on top: check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default), footer "Bỏ chọn" · "Xong". A `single` pick closes the sheet; a `multi` pick keeps it open. Only above 5 options the sheet gets a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); a sheet with a search opens at large, except a list of more than 12 options (it always has a search): that one opens at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at medium. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. Every sheet owns one history entry (`Drawer history`): the back swipe closes the top sheet only and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet has `history` on too, so on a phone Back closes it; a sheet whose open state is in the URL (`useDetailParam`) must not use it. A sheet must not be opened at a route that is left while it is open without being closed: its entry is then stepped over by Back. Form selects follow: below 640px every `CustomSelect` is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
 - **URL state (`useFilterParams`, `filterParams`, `urlState`).** `useFilterParams(specs, { prefix, legacy, sort })` supports `legacy` (rewritten once after hydration via `replaceState`, zero extra history entries), `patch(values, mode)` (change several filters in one history entry), and URL-backed `?sort=key.dir` (`sort`, `setSort`, `sortDef` shared by `FilterChipRow`, `PhoneFilterBar`, `FilterPanel` and `DataTable`, plus pure helpers `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`). Outside the hook, use `replaceFilters` and `writeSearch`. `DataTable` reports its searched + sorted rows via `onResultsChange` (alongside pure `sortRows` / `searchRows`) so a `DetailOverlay`'s ‹ › walks the table's exact order. In `FilterPanel`, `single` radio groups have an accessible name directly on `role="radiogroup"` and write with `"replace"` so arrowing adds no history entries; a `single` `FilterChip` with no options is disabled.
 
@@ -1574,11 +1578,15 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   The app supplies the ready providers, their models and logos and remembers the pick; switching provider resets the
   model to that provider's default. The chips stay usable while an answer streams (the pick applies to the next
   question). `CHAT_PICK_CHIP` for any other chip there (attachments).
-- **Panel:** `ChatPanel`, a right side panel. `placement="workspace"` sits in the nearest positioned parent beside the
-  content (`z-drawer`, `z-sticky` from `sm`); `"screen"` covers the page as a dialog (`z-dialog`, focus trap), also over
-  an open `Modal`, and Escape closes only the chat. Full screen on phones, lifted above the iOS keyboard; resizable from
-  `sm` by dragging or ←/→ on the edge (320–900px, double click = 380px, remembered per `widthKey`). Header = `IconTile`
-  + title + "new chat" (only once there is a message) + close. Keep it mounted with `shown={false}` while it slides out.
+- **Panel:** `ChatPanel`. A chat / assistant panel is a **floating window that never blocks the page** (no dimmer, no
+  focus trap; the page stays scrollable and clickable): `placement="screen"` (default), at the bottom right, opening from
+  the bottom, minimisable to its title bar, clear of bottom bars and toasts; Escape inside closes it. It is full screen
+  on phones (minimised: a bar at the bottom), lifted above the iOS keyboard. `placement="workspace"` docks it beside a
+  tool's canvas instead. **Whose chat it is:** the app's chat is mounted once in the shell or root layout and stays
+  everywhere; a page's chat is mounted by that page (or given `scope="/orders/"`) and leaves with the page, child routes
+  keeping it. Resizable from `sm` by dragging or ←/→ on the edge (320–900px, double click = 380px, remembered per
+  `widthKey`). The head is the `Drawer` head: title (optional `icon`), "new chat" (only once there is a message),
+  minimise, close. Keep it mounted with `shown={false}` while it slides out.
 - **Inside:** `ChatView` (skeleton while settings load, `setup` in place of the chat, e.g. an `EmptyState` "AI is not
   set up" + settings button) > `ChatList` + `ChatComposer`. Messages: `UserMessage` (right, neutral tint; `failed`
   dimmed), `AssistantMessage` (left behind `ChatAvatar`, actions such as `ChatCopyButton` once done), `ChatThinking`
@@ -1607,21 +1615,11 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
 **Semantic Icon Guide** in `docs/ICONS.md`: every icon has an explicit purpose, do's & don'ts, and canonical action mapping
 (e.g. `trash` for delete, `close` for dialog dismiss, `refresh` for sync, `sliders` for process parameters, `user` for profile, `filter` for search filters).
 
-Round caps and joins. **Outline by default**, beside text, in lists and toolbars. **Filled** (`<Icon filled>`) for
-emphasis, and only where the glyph says a state (Apple's SF Symbols `.fill` practice). A name has a twin
-(`src/iconFilled.ts`, shown on `/icons/`) when it is one of:
-
-| Group | When to fill | Examples |
-|---|---|---|
-| Status | the mark of a state, also a grey one (a grey `Badge` with a category icon stays outline; `Alert` and a status tone always fill) | `check`, `alert`, `clock`, `block`, `packageCheck` |
-| Selection and toggle | on, chosen, active (off stays outline) | `heart`, `star`, `thumbsUp`, `thumbsDown`, `pin`, `bell`, `lock`, `filter`, `mic` |
-| Navigation destination | the selected tab or rail item | `home`, `grid`, `user`, `inbox`, `cart`, `settings` |
-| Swipe action | the glyph on the coloured surface | `trash`, `pin`, `mail` |
-| Media transport | playback controls | `play`, `pause`, `stop`, `skipForward` |
-
-Plain verbs and shapes (`plus`, `close`, `search`, `refresh`, chevrons, arrows, `more`, the editor set, brand marks) have
-none and stay outline; `filled` on them (or on an unknown name) draws the outline. A new twin is one original even-odd
-path in the 24 box, as large as the outline with its stroke, legible at 16px. **The stroke follows the text beside it**: the role's own under a text size (TOKENS.md), 2 without one, thicker
+Round caps and joins. **Outline by default**, beside text, in lists and toolbars. **Every icon has a filled variant**
+(`<Icon filled>`, `src/iconFilled.ts`, shown on `/icons/`); which icon marks a state (selected, on, a status, the current
+tab) is the project's choice: pick one convention and keep it. Semi's own status marks (`Alert`, a status tone) are
+filled. A new name in `ICONS` comes with its twin (a test enforces it), in the 24 box, as large as the outline with its
+stroke, legible at 16px. **The stroke follows the text beside it**: the role's own under a text size (TOKENS.md), 2 without one, thicker
 beside semibold and bold text. Never write `strokeWidth` (`thick-stroke`). One size, one stroke and optical alignment in
 one list. Size by role (1.5.0+): `<Icon size="xs|sm|md|md-control|lg|xl">`
 (a tag or check · chevron, close, in-field, meta · beside `text-ui` · beside `text-control` · icon-only bar button, tab bar ·
@@ -1642,7 +1640,7 @@ name in text beside it; never draw, recolour or hotlink a logo, and a company ou
 | `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (optional short title left, one link + one primary right; under `AppShell` no Breadcrumb: the route header has the trail), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding soft pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
 | `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`), `PageEnter` (`display: contents` route-level `motion-enter` + `motion-stagger` wrapper for top blocks and first ~10 rows / cards, once per route), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap, `hideList` 1.5.0+), type `PaneHideOptions` (`hideList`, `Page hideSubNav`: a pane people can hide), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
 | `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (22/500 UI sans on the action row, plain text takes two lines then a toggle; `variant="reading"` 44/500 display title for one-column reading pages; `largeTitle` / `barTitle`: large on touch, collapsing into the route header), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
-| `SearchPill.tsx`, `FilterChipRow.tsx`, `oneRowBar.ts`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `FilterSheet.tsx`, `OptionSheet.tsx`, `CheckRow.tsx`, `matchText.tsx`, `historyLayer.ts`, `historyLayerCore.ts`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (sticky search + filter bar in the page's scroller, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned actions outside the pill: one round button, or one round `•••` menu), `SearchPill` (wide pill search, debounce, `/`, `trailing`, `config` the phone's round filters-and-sort button, `actions` the slot of BarActions), `SortDef`, `FilterChipRow` (one-line chips, fade + chevron overflow, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection-mode state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort · Chọn / in-place selection bar), `FilterPanel` (full-screen / side-sheet filters; `search` slot, `history`), `FilterSheet` (the phone bottom sheet: a row per group and the sort), `OptionSheet` + `SheetOption` (check rows, search above 5), `CheckRow`, `MatchText` / `matchRange`; URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
+| `SearchPill.tsx`, `FilterChipRow.tsx`, `oneRowBar.ts`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `FilterSheet.tsx`, `OptionSheet.tsx`, `CheckRow.tsx`, `matchText.tsx`, `historyLayer.ts`, `historyLayerCore.ts`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (sticky search + filter bar in the page's scroller, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned actions outside the pill: one round button, or one round `•••` menu), `SearchPill` (wide pill search, debounce, `/`, `trailing`, `config` the phone's round filters-and-sort button, `actions` the slot of BarActions), `SortDef`, `FilterChipRow` (one-line chips, fade + chevron overflow, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort / in-place selection bar; a page without a `SearchPill`), `FilterPanel` (full-screen / side-sheet filters; `search` slot, `history`), `FilterSheet` (the phone bottom sheet: a row per group and the sort), `OptionSheet` + `SheetOption` (check rows, search above 5), `CheckRow`, `MatchText` / `matchRange`; URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
 | `SplitButton.tsx`, `CardActions.tsx`, `DetailOverlay.tsx` | `SplitButton` (main action + ▾ `Menu` of its variants, one button on phones, G1), `CardActions` (hover / focus icon actions + ⋯ on cards, ⋯ only on touch), `DetailOverlay` (record over its list: ‹ › with n / N, side panel, scroll kept), `useDetailParam` (`?open=` in the URL, Back closes), `openDetail` (open one from anywhere on the route), types `CardAction`, `DetailParamState` (§4, §9) |
 | `WorkspaceLayout.tsx`, `GuidedEmptyState.tsx`, `FeatureIntro.tsx`, `HintTextarea.tsx` | `WorkspaceLayout` (page type workspace: control panel + sticky main action, result), `WorkspaceHeader` (back + tool name, tabs), `WorkspaceSection` (`text-overline` label + counter), `Stepper` (− value +, spinbutton), `GuidedEmptyState` (EmptyState variant guided: step carousel or numbered steps, starting points), `FeatureIntro` (once-per-user feature dialog, `localIntroStore`), `HintTextarea` (@ / `/` hints and suggestions), types `GuideStep`, `GuideTemplate`, `GuideTemplateGroup`, `FeatureIntroSlide`, `FeatureIntroStore`, `HintToken`, `HintTrigger` (§4, §9b, §13, §14) |
 | `StepIndicator.tsx` | `StepIndicator` (where the user is in an ordered 3–8 step flow, #339: `<nav aria-label><ol>`, `items` `{ id, label, disabled?, skipped? }`, `value` the current id, state from position: before it done (check marker, "đã xong" for screen readers), after it upcoming; `onChange` makes done and upcoming steps buttons and is never called for the current one, which stays a focusable `aria-current="step"` button; omit it for read-only (0 tab stops); `disabled` = not reachable (a done + `disabled` one is a finished step that cannot be reopened); `skipped` is a string shown as visible caption and said once as "bỏ qua: …", never a tab stop; one line that wraps from `sm`, below `sm` "Bước n / N · label" with a hairline `Progress` and no reopening; no `href` in 1.x; not `Stepper`, not `GuidedEmptyState`, not `Progress`) |
@@ -1734,7 +1732,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Small interactive panel under a trigger | `Popover` (non-modal dialog); a hover preview of a link → `HoverCard` |
 | Actions at the pointer | `ContextMenu` (right-click, long-press, Menu key); the same actions must exist in a visible `Menu` |
 | Jump / run anything from the keyboard | `CommandPalette` once in the root layout (⌘K, pages add items with `useRegisterCommands`, `openCommandPalette()`); `CommandDialog` + `useHotkey` for a palette of your own, `Command` inline; matching ignores Vietnamese marks |
-| Sort / filter / select / page rows | `DataTable` (`columns`, `search`, `selectable` + `bulkActions`, `pageSize`, `loading`). Many columns (a tablet beside the rail, a split view): give the less important ones `priority` 1–3; they fold into the first column's second line (meta size, each fact its column's `icon` + value, the header read to screen readers) when the table's **own box** is too narrow (3 first; the first column and columns without a priority never fold). The sorted column never folds (its header is the sort control). Folding is measured after hydration, so such a table may shift once on first load. What still does not fit scrolls sideways with a 2px strong line (outline-line) on each edge that has columns past it and the scroll box focusable; `stickyFirstColumn` keeps the names in place. A row with no figures yet shows one message over those columns with the column's `colSpan(row)` (#237): the same columns whatever is folded, on those of them still shown, on the folded line when none is; a covered column shows nothing of its own. With `stickyFirstColumn` a first cell over several columns wraps and never widens its columns. A new search, sort or page size starts at page 1; when rows go away and no longer reach the current page, the last page that has some shows. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (pure, also for a DetailOverlay's ‹ ›) |
+| Sort / filter / select / page rows | `DataTable` (`columns`, `search`, `selected` / `bulkActions` show the checkboxes, on phones after a long press; `pageSize`, `loading`). Many columns (a tablet beside the rail, a split view): give the less important ones `priority` 1–3; they fold into the first column's second line (meta size, each fact its column's `icon` + value, the header read to screen readers) when the table's **own box** is too narrow (3 first; the first column and columns without a priority never fold). The sorted column never folds (its header is the sort control). Folding is measured after hydration, so such a table may shift once on first load. What still does not fit scrolls sideways with a 2px strong line (outline-line) on each edge that has columns past it and the scroll box focusable; `stickyFirstColumn` keeps the names in place. A row with no figures yet shows one message over those columns with the column's `colSpan(row)` (#237): the same columns whatever is folded, on those of them still shown, on the folded line when none is; a covered column shows nothing of its own. With `stickyFirstColumn` a first cell over several columns wraps and never widens its columns. A new search, sort or page size starts at page 1; when rows go away and no longer reach the current page, the last page that has some shows. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (pure, also for a DetailOverlay's ‹ ›) |
 | Fixed-height scrolling list | `ScrollArea` (edge lines, optional thin scrollbar, keyboard focusable) |
 | Show that your own scroller on `bg-panel` continues | `useScrollEdges(ref)` + `SCROLL_EDGE` (the scroll edge effect, §14; built into `Modal`, `Drawer`, `confirmDialog`) |
 | Divider / key cap | `Separator` (horizontal, vertical, with a label); `Kbd` (`keys={["⌘", "K"]}`) |
@@ -2008,7 +2006,7 @@ has it) also fails when the baseline, a
 - Solid greys for surfaces (`bg-gray-800/900`), `border-gray-700`, hard-coded hex colour classes (`bg-[#...]`, `text-[#...]`).
 - `font-bold` / `extrabold` / `black`, or a heading heavier than 500 (`font-semibold` on a title); `text-[9px]` / `text-[10px]`; `text-xs` / `text-sm`; `uppercase` labels; ALL-CAPS button text.
 - Raw or arbitrary radii (`rounded-lg`, `rounded-[10px]`) instead of the shape tokens; `font-mono` for numbers (fine on `<code>`, `<pre>`, `CodeBlock`, `Terminal` and `textarea` / `contentEditable` code editors); coloured icon tiles in front of every card title; one decorative icon colour per card (`decorative-icon-tones`, §19).
-- Emoji or unicode pictograms as icons; a filled glyph as decoration (filled is for status, selection and tabs); a hand-set icon stroke; new inline `<svg>` paths.
+- Emoji or unicode pictograms as icons; a filled glyph as decoration (filled marks a state); a hand-set icon stroke; new inline `<svg>` paths.
 - Native `<select>`, `type="date"`, `type="number"`, `window.confirm` / `alert`.
 - Tokens are named by role, like the large design systems (Material, Carbon, Primer: a type role, a layer), never by
   one component: `text-figure` (was `text-kpi`), `z-sheet` (was `z-keypad`). 1.0 removed the old names; the 0.30.0 and
@@ -2017,7 +2015,7 @@ has it) also fails when the baseline, a
 - "Đang tải…" text or a page spinner instead of a skeleton (`loading-text`). A step label of a progress bar (`Progress label`, a call with a `fraction` / `value`), text in a `role="status"` / `role="progressbar"` element and a `TaskHost` label are fine.
 - A Home button in an app header; subtitles under page titles.
 - Coloured nav icons or count badges on nav items (only the nav's bottom-row `tools` carry attention badges); the brand fill anywhere the brand colour rule (§0) does not list; chips or tags with different background colours.
-- Narrow `max-w-5xl` page containers that waste horizontal space (a reading page centres at 1536px, §4a) (`narrow-container`; a dialog or drawer with `MODAL_PANEL`, `Modal`, `Drawer` or `role="dialog"` keeps its max width).
+- Narrow `max-w-5xl` page containers that waste horizontal space (an article page centres at 1536px, §4a) (`narrow-container`; a dialog or drawer with `MODAL_PANEL`, `Modal`, `Drawer` or `role="dialog"` keeps its max width).
 - Copies of `@semi/ui/styles` class strings (app chrome) instead of the constants; `window.open` / bare external links.
 
 ## App extensions
@@ -2209,7 +2207,7 @@ Mọi dự án web thuộc Semi (bao gồm `3D Noobs Studio`, `auton`, `iot`, `b
 1. **Một component duy nhất:** Sử dụng `<Icon name="..." />` hoặc `<IconTile name="..." tone="..." />` từ `@semi/ui`.
 2. **Không dùng inline SVG:** Không được copy `<svg><path ... /></svg>` vào file giao diện.
 3. **Không dùng Unicode Glyphs:** Không dùng `✓`, `✕`, `✗`, `⚠`, `☑`, `☒` — luôn dùng `check`, `close`, `alert`.
-4. **Chuẩn đồ hoạ:** ViewBox `0 0 24 24`, `stroke="currentColor"`, `fill="none"`. Mặc định là nét viền (outline); bản tô đặc (`filled`) để nhấn, chỉ khi icon nói một trạng thái: trạng thái, lựa chọn / bật tắt, mục điều hướng đang chọn, hành động vuốt, điều khiển phát (bảng ở `DESIGN_SYSTEM.md` §15, danh sách ở trang `/icons/`). Icon không có bản tô đặc thì vẫn vẽ nét viền. Nét đi cùng độ đậm của chữ bên cạnh (token): 2 khi `data-text-size="legacy"`; dưới một cỡ chữ là 1.75 đến 2.4 tuỳ vai trò (`icon-xs` 2.4 · `icon-sm` 2.1 · `icon-md`, `icon-md-control` 2 · `icon-lg` 1.8 · `icon-xl` 1.75; `docs/TOKENS.md`, "Icon sizes"). Không tự đặt `strokeWidth` (`thick-stroke`).
+4. **Chuẩn đồ hoạ:** ViewBox `0 0 24 24`, `stroke="currentColor"`, `fill="none"`. Mặc định là nét viền (outline). Icon nào cũng có bản tô đặc (`filled`, xem ở trang `/icons/`); icon nào đánh dấu một trạng thái (đang chọn, đang bật, mục hiện tại…) là do dự án chọn: chọn một quy ước và giữ nguyên. Nét đi cùng độ đậm của chữ bên cạnh (token): 2 khi `data-text-size="legacy"`; dưới một cỡ chữ là 1.75 đến 2.4 tuỳ vai trò (`icon-xs` 2.4 · `icon-sm` 2.1 · `icon-md`, `icon-md-control` 2 · `icon-lg` 1.8 · `icon-xl` 1.75; `docs/TOKENS.md`, "Icon sizes"). Không tự đặt `strokeWidth` (`thick-stroke`).
 5. **Cỡ theo vai trò (1.5.0+):** `<Icon size="xs|sm|md|md-control|lg|xl">`, chọn theo chỗ đứng: trong tag, dấu chọn `xs` · mũi tên, nút đóng, trong ô nhập, meta `sm` · cạnh chữ `text-ui` `md` · cạnh chữ `text-control` `md-control` · nút chỉ có icon trên một thanh, thanh tab `lg` · trạng thái rỗng `xl`. Thao tác trong nội dung (⋯ của thẻ, nút copy của tin nhắn) là `md`. Không viết `w-* h-* size-*` lên icon: class đó thắng vai trò nên icon không còn theo chữ (`icon-size` cảnh báo trong app có `textSize`).
 6. **Dùng đúng ngữ nghĩa (Semantic consistency):** Mỗi icon được chỉ định rõ ràng cho một mục đích cụ thể. Không dùng sai ngữ cảnh (ví dụ: dùng `close` để xoá dữ liệu là vi phạm nghiêm trọng).
 
@@ -2738,7 +2736,7 @@ Nếu một dự án mới thực sự cần một icon mới chưa có trong da
 2. Mở repo `@semi/ui` (`semi-ui-kit`).
 3. Lấy path SVG chuẩn Lucide (kích thước viewBox `0 0 24 24`).
 4. Thêm key vào `ICONS` trong [`src/Icon.tsx`](../src/Icon.tsx).
-5. Đăng ký metadata vào `ICON_CATALOG` trong [`src/iconCatalog.ts`](../src/iconCatalog.ts) và cập nhật file [`docs/ICONS.md`](ICONS.md) này.
+5. Vẽ bản tô đặc trong [`src/iconFilled.ts`](../src/iconFilled.ts) (tên nào cũng phải có) và đăng ký metadata vào `ICON_CATALOG` trong [`src/iconCatalog.ts`](../src/iconCatalog.ts) và cập nhật file [`docs/ICONS.md`](ICONS.md) này.
 6. Chạy `npm run check`, nâng version và tạo tag release mới. Mọi app khác chỉ cần chạy `/semi-sync` là nhận được icon mới.
 
 ---
@@ -3776,7 +3774,7 @@ Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites the
 
 An icon is sized by the text beside it (Apple's rule). `<Icon size="…">` takes a role; the same class on an `<svg>` of your
 own does the same. Under `legacy` every role draws what it drew before (its own size, or the call site's) with stroke
-2 (1.12.0: stroke matches the weight of the text beside it; outline by default, `filled` for status and selection). Under a text size (nothing set included), in px, stroke in the 24 box:
+2 (1.12.0: stroke matches the weight of the text beside it; outline by default; every name has a `filled` twin). Under a text size (nothing set included), in px, stroke in the 24 box:
 
 | Role | For | `legacy` | Desktop | Touch, dense | Touch, standard | Stroke |
 |---|---|---|---|---|---|---|
@@ -3884,9 +3882,9 @@ Under `prefers-reduced-motion: reduce` every entrance is opacity only (no transl
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` (also run after each edit) checks what it can; these rules are mostly the rest.
+Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` (also run after each edit) checks what it can; these are mostly the rest.
 
-**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`: shell, layouts, buttons, tabs, forms, recipes). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`. Details: `node_modules/@semi/ui/docs/`.
+**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`. Details: `node_modules/@semi/ui/docs/`.
 
 ## Compose
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a company's logo is `<Logo>`.
@@ -3895,7 +3893,8 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 ## Principles (they beat habit; judge each case from the project)
 - As little text as possible: an icon, image or chart where it says it (with an accessible name). A good screen is understood at a glance.
 - A list or table shows only what is needed to find, compare and act on a row; sensitive or unneeded data stays in the detail view (show presence, not the value).
-- A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need (no mark column without a selection).
+- A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need (no mark column in an instant menu).
+- Controls hug content; held room is the parent's, never a wider control.
 - One scroll; at most one sticky layer. Group by space and alignment before boxes and lines; truncate last.
 
 ## Screens
@@ -3913,7 +3912,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 - Content (rows, labels, fields, buttons, menus, sentences) is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta (time, count, hint) `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold (`text-lead` titles and `TextTabs` come with Semi's weight); titles `font-title`, big numbers `font-figure`. One `h1` per page. Numbers `tabular-nums`. Sentence case; `text-overline` only on a group or section label.
 - `p-card` inside cards, popovers and panel sections, `gap-stack` within, `gap-group` between cards, `gap-section` between sections; `gap-1`, `gap-2`, `px-2`, `py-1` only inside one control or row.
 - `rounded-chip|control|card|panel`, `h-control` / `h-field` (28/34/40 by tier; 44 touch), never a pixel height; layers by the `z-*` names, never `z-10`…`z-50`.
-- Icons by role (`<Icon size>`, the table is in `TOKENS.md`), never `w-*` / `h-*`: outline by default, filled for status, selection and tabs.
+- Icons by role (`<Icon size>`, `TOKENS.md`), never `w-*` / `h-*`: outline; all have `filled`, you pick what marks a state.
 - Your own `truncate` / `line-clamp-*` adds `pt-[0.12em] -mt-[0.12em]` (stacked capitals Ẫ, Ổ).
 - Controls carry their own hover and press: add no `active:scale-*`, `duration-*`, `transition-*` or `ring-*` focus.
 - Density, type scale and text size are product settings: never tune paddings or text sizes by hand for them.
@@ -5962,7 +5961,7 @@ picker) and announcements. `items` is optional.
 
 # Filter chip row
 
-A list page's filters as one line of chips (icon, label, chevron; solid with the value or count when on). Each chip opens a small multi-select popover, a single-choice chip a radio menu (“Hộp thư: Tất cả”), a switch chip toggles; a `searchable` filter gets a search field over its options (a single one then opens a combobox + listbox); the page's views (SegmentedControl) can lead the row; the row scrolls sideways with ‹ › when it overflows, shows “Xoá lọc” while a filter is on and ends with `sort`, zero-shift `selection` (“Chọn” via `useListSelection`) and `ViewSwitch`. `inline` shows every option of a page's one filter (at most 10) on the row instead. State in the URL with useFilterParams or the filterParams helpers.
+A list page's filters as one line of chips (icon, label, chevron; solid with the value or count when on). Each chip opens a small multi-select popover, a single-choice chip a radio menu (“Hộp thư: Tất cả”), a switch chip toggles; a `searchable` filter gets a search field over its options (a single one then opens a combobox + listbox); the page's views (SegmentedControl) can lead the row; the row scrolls sideways with ‹ › when it overflows, shows “Xoá lọc” while a filter is on and ends with `sort`, zero-shift `selection` (bulk actions while rows are ticked, via `useListSelection`) and `ViewSwitch`. `inline` shows every option of a page's one filter (at most 10) on the row instead. State in the URL with useFilterParams or the filterParams helpers.
 
 ## When to use
 
@@ -5975,8 +5974,8 @@ A list page's filters as one line of chips (icon, label, chevron; solid with the
 
 | Need | Use |
 |---|---|
-| Filters on a phone | SearchPill config + FilterSheet (below 640px); PhoneFilterBar only on a page with views or selection; one short filter: `inline` |
-| One choice among 2–5 views of the same list | SegmentedControl in FilterChipRow leading (PhoneFilterBar typeItems on phones), or TextTabs as the heading |
+| Filters on a phone | SearchPill config + FilterSheet (below 640px), also with views and selection; one short filter: `inline` |
+| One choice among 2–5 views of the same list | SegmentedControl in FilterChipRow leading (`config.views` on phones), or TextTabs as the heading |
 | Picking a value in a form field, not filtering a list | MultiCombobox (single for one value) |
 
 ## Import
@@ -6312,26 +6311,29 @@ export default function FilterChipRowInlineOver() {
 The filter chips of a list page on one line. When they overflow, the row scrolls sideways and ‹ › buttons appear
 (hidden from screen readers and the tab order: every chip is reachable by Tab, which scrolls it into view).
 "Xoá lọc" shows while a filter is on; `leading` (the page's views as SegmentedControl) sits before the chips; `sort`,
-`selection` ("Chọn" → in-place `"n đã chọn"` + bulk actions at the same height) and `trailing` (`ViewSwitch`) sit
+`selection` (while rows are ticked, `"n đã chọn"` + bulk actions in place, at the same height) and `trailing` (`ViewSwitch`) sit
 at the right end.
 
 In a `StickyContextBar`, from lg, the row needs the same width filtered, idle or selecting, so the bar never changes its
-number of rows: chips and the sort have a fixed width, "Xoá lọc" is an icon button that keeps its place, the bulk
-action shows its icon alone (without an `icon` it keeps its text) and the selection bar takes the place of sort, "Chọn"
-and `trailing` (where it is wider than them, that room is kept while idle too; so is the room of a 5-digit count).
-There `className` cannot set the row's width from lg.
+number of rows. Every control hugs its content (a chip and the sort up to a cap); what they could still grow by, and
+"Xoá lọc" (an icon button there), is free space the row holds. The bulk action shows its icon alone (without an `icon`
+it keeps its text) and the selection bar lies over the end of the row, adding no width. There `className` cannot set
+the row's width from lg.
+
+On phones (below 640px) a list page hides this row (`max-sm:hidden`) behind `SearchPill config`; while rows are ticked
+its selection bar lies over the search.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `filters` * | `FilterDef[]` |  |  |
 | `onChange` * | `(key: string, selected: string[]) => void` |  |  |
 | `onClear` | `() => void` |  | Clears every filter; the "Xoá lọc" button shows while one is on. |
-| `leading` | `React.ReactNode` |  | Before the chips: the page's views (`<SegmentedControl>`: Đang mở · Đã đóng · Tất cả), the md+ twin of PhoneFilterBar's `typeItems`. A view is not a filter: "Xoá lọc" leaves it alone. Keep it short (2–5 views); it does not scroll. |
-| `trailing` | `React.ReactNode` |  | Extra tools at the end of the row (e.g. `ViewSwitch`). Replaced in place while `selection` is active; in a `StickyContextBar` they stay mounted meanwhile (hidden and inert, like sort and "Chọn"), so their state and effects live on. |
+| `leading` | `React.ReactNode` |  | Before the chips: the page's views (`<SegmentedControl>`: Đang mở · Đã đóng · Tất cả), on phones `SearchPill config.views`; twin of PhoneFilterBar's `typeItems`. A view is not a filter: "Xoá lọc" leaves it alone. Keep it short (2–5 views); it does not scroll. |
+| `trailing` | `React.ReactNode` |  | Extra tools at the end of the row (e.g. `ViewSwitch`). Replaced in place while `selection` is active; in a `StickyContextBar` they stay mounted meanwhile (hidden and inert, like the sort), so their state and effects live on. |
 | `sort` | `SortDef` |  | Sort menu at the right end of the filter row. |
-| `selection` | `ListSelection` |  | Selection mode ("Chọn") and bulk actions replacing the right side at the same height (zero list shift). |
+| `selection` | `ListSelection` |  | Bulk actions replacing the right side at the same height while rows are ticked (zero list shift). |
 | `label` | `string` |  | Accessible name of the chip group (default "Bộ lọc"; with `inline` in effect, the filter's label). |
-| `inline` | `boolean` | `false` | Show every option of the page's one filter on the row, one tap each, instead of a chip with a popover. It takes effect when `filters` holds exactly one `multi` or `single` filter with at most 10 options and there is no `leading`: a single filter with a `clearValue` option and up to 5 others is a SegmentedControl, else one toggle chip per option. The `clearValue` option is not counted, also when it is a default view rather than "All" (up to 6 segments or 11 chips then). With more options, more filters, another kind or `leading` views the row is as without it; while the options are still empty (loading) the row holds its height and shows none; there is no loading or error state, so when a load failed or came back empty, pass `inline={false}` (the usual chip, disabled for a single filter) or leave the row out, else its place stays blank. Leave it off where the labels are too long for one row. While in effect, keep the row on phones (no `max-sm:hidden`, no PhoneFilterBar): it scrolls sideways; below 640px `sort`, "Chọn" and `trailing` are hidden (the sort goes to SearchPill `config`), and so is "Xoá lọc" beside a SegmentedControl ("All" does it). A `selection` is then entered by ticking a row (keep the rows' checkboxes shown), and its bar takes the place of the choices on the same line. |
+| `inline` | `boolean` | `false` | Show every option of the page's one filter on the row, one tap each, instead of a chip with a popover. It takes effect when `filters` holds exactly one `multi` or `single` filter with at most 10 options and there is no `leading`: a single filter with a `clearValue` option and up to 5 others is a SegmentedControl, else one toggle chip per option. The `clearValue` option is not counted, also when it is a default view rather than "All" (up to 6 segments or 11 chips then). With more options, more filters, another kind or `leading` views the row is as without it; while the options are still empty (loading) the row holds its height and shows none; there is no loading or error state, so when a load failed or came back empty, pass `inline={false}` (the usual chip, disabled for a single filter) or leave the row out, else its place stays blank. Leave it off where the labels are too long for one row. While in effect, keep the row on phones (no `max-sm:hidden`, no PhoneFilterBar): it scrolls sideways; below 640px `sort` and `trailing` are hidden (the sort goes to SearchPill `config`), and so is "Xoá lọc" beside a SegmentedControl ("All" does it). A `selection` is then entered by ticking a row (keep the rows' checkboxes shown), and its bar takes the place of the choices on the same line. |
 | `controlSize` | `'small' \| 'regular' \| 'large'` |  | Control size tier of this region (data-control-size): small 28 / regular 34 / large 40; unset = the product default (compact density: small). |
 | `className` | `string` |  |  |
 
@@ -6370,11 +6372,11 @@ field sits above it: ↑/↓ walk the field and the boxes; Escape clears the que
 
 ## Notes
 
-- **Same row on wide screens (#380, #429; product-agnostic).** From 1024px (`lg`) the filter slot sits beside the search, which is then 16rem, exactly while everything on both is fully visible; as soon as something would be cut the slot takes its own row and the search fills the first. A `FilterChipRow` needs the same width filtered, idle and selecting, so none of these changes the number of rows: a `multi` or `single` chip is 160px (a longer value ends in "…", in full in its `title`) and the sort trigger too; "Xoá lọc" is an icon button that keeps its place while no filter is on; the bulk action shows its `icon` alone (name and `title` kept; give it one, without it the action keeps its text) and the selection bar takes the place of sort, "Chọn" and `trailing`. Where the selection bar is wider than those (a page with only "Chọn", a bulk action without an icon) the room is kept while idle too. Options that load late change no width. What the app puts on the row counts as it is: `leading` views, `switch` and `action` chip labels, and every choice of an `inline` filter (its row count settles when those options arrive). On its own row and still too narrow, the chips scroll. Any other slot (a select, a `SegmentedControl`) sits beside the search when it has 16rem. CSS only: nothing is measured, nothing jumps on load. `StickyContextBar` does it for its children (the search first, then one filters slot: `FilterChipRow`, a select, or the inline choices of a one-filter page, #385); the stuck bar keeps the same layout, and the pinned actions share the search's 16rem, so the filters do not move. Below 1024px they stack; below 640px the pill has `config` (one round filters-and-sort button), the filter slot is `max-sm:hidden` (except a `FilterChipRow` with `inline` in effect, which stays, §4d). A search alone stays full width. Test: `tests/same-row.spec.ts`.
-- **One filter, few options (#385).** A screen with a search and exactly one filter with at most 10 options (the “All” state not counted) shows them all on the row: `inline`. One of up to 5 (a `single` filter with `clearValue`) is a SegmentedControl, one of 6 to 10 a single-select chip row, a `multi` filter toggle chips; URL state, “Xoá lọc” and the same-row layout stay as for any filter. A count is the trigger but fit has the last word: wide screens must show the set in one row (it never wraps); on phones the row scrolls sideways with its edge fade, and below 640px `sort`, “Chọn”, `trailing` and the “Xoá lọc” beside a segmented control are hidden. The phone page renders that one row (no PhoneFilterBar): the sort in SearchPill `config` (a sort-only OptionSheet); a `selection` starts by ticking a row (keep the rows’ checkboxes shown) and its bar takes the choices’ place on the same line. Labels too long for that, more than 10 options, two or more filters, or page views beside the filter: leave `inline` off (a chip with its popover; on phones the config button's sheet).
+- **Same row on wide screens (#380, #429; product-agnostic).** From 1024px (`lg`) the filter slot sits beside the search, which is then 16rem, exactly while everything on both is fully visible; as soon as something would be cut the slot takes its own row and the search fills the first. A `FilterChipRow` needs the same width filtered, idle and selecting, so none of these changes the number of rows: every control hugs its content (a `multi` or `single` chip up to 160px, a longer value ends in "…", in full in its `title`) and reserved room is free space of the row, never a widened control; "Xoá lọc" is an icon button; the bulk action shows its `icon` alone (name and `title` kept; give it one, without it the action keeps its text) and the selection bar lies over the end of the row, adding no width. Options that load late change no width. What the app puts on the row counts as it is: `leading` views, `switch` and `action` chip labels, and every choice of an `inline` filter (its row count settles when those options arrive). On its own row and still too narrow, the chips scroll. Any other slot (a select, a `SegmentedControl`) sits beside the search when it has 16rem. CSS only: nothing is measured, nothing jumps on load. `StickyContextBar` does it for its children (the search first, then one filters slot: `FilterChipRow`, a select, or the inline choices of a one-filter page, #385); the stuck bar keeps the same layout, and the pinned actions share the search's 16rem, so the filters do not move. Below 1024px they stack; below 640px the pill has `config` (one round filters-and-sort button), the filter slot is `max-sm:hidden` (except a `FilterChipRow` with `inline` in effect, which stays, §4d). A search alone stays full width. Test: `tests/same-row.spec.ts`.
+- **One filter, few options (#385).** A screen with a search and exactly one filter with at most 10 options (the “All” state not counted) shows them all on the row: `inline`. One of up to 5 (a `single` filter with `clearValue`) is a SegmentedControl, one of 6 to 10 a single-select chip row, a `multi` filter toggle chips; URL state, “Xoá lọc” and the same-row layout stay as for any filter. A count is the trigger but fit has the last word: wide screens must show the set in one row (it never wraps); on phones the row scrolls sideways with its edge fade, and below 640px `sort`, `trailing` and the “Xoá lọc” beside a segmented control are hidden. The phone page renders that one row (no PhoneFilterBar): the sort in SearchPill `config` (a sort-only OptionSheet); a `selection` starts with a long press on a row and its bar takes the choices’ place on the same line. Labels too long for that, more than 10 options, two or more filters, or page views beside the filter: leave `inline` off (a chip with its popover; on phones the config button's sheet).
 - One line, never wrapping rows of chips (C-032 L3); more than one row → this row.
 - A single filter has one value in the URL (?f.box=sales) and none while its clearValue is in effect: selected is [] then (not an active filter, “Xoá lọc” resets it), so read it as selected[0] ?? clearValue. Without clearValue nothing is checked until a value is picked.
-- `leading` holds the page's views (`SegmentedControl`), the md+ twin of PhoneFilterBar typeItems. A view is not a filter: “Xoá lọc” leaves it, and it does not scroll with the chips.
+- `leading` holds the page's views (`SegmentedControl`), on phones `SearchPill config.views`. A view is not a filter: “Xoá lọc” leaves it, and it does not scroll with the chips.
 - Pass `sort` (from `useFilterParams(..., { sort })`) and `selection` (`useListSelection`) on FilterChipRow so sorting and in-place bulk selection share the filter row with zero vertical shift on the list.
 - URL format: one repeated param per filter (?f.status=new&f.status=won&f.big=1); unknown values from an old link are dropped. useFilterParams reads the URL after hydration (prerender-safe, no useSearchParams), writes with history.pushState(null, …) so Next's useSearchParams and router.refresh() keep the filters, pushes one history entry per change (Back undoes a filter) and follows Back / Forward, other hooks on the page and (with the Navigation API, or on the next render) a Link or router.push to the same route.
 - With Next's router of your own: readFilters(useSearchParams(), specs) in, router.push(`?${writeFilters(params, { status: [...] }, specs)}`) out.
@@ -6390,12 +6392,12 @@ field sits above it: ↑/↓ walk the field and the boxes; Escape clears the que
 
 # Filter panel
 
-Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet. On a page with views or selection: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen panel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.
+Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet (also with views and selection). On a page without a SearchPill: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen FilterPanel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.
 
 ## When to use
 
 - A phone list page whose SearchPill `config` button opens FilterSheet (same filters and state as the desktop FilterChipRow; not needed for one `inline` filter).
-- Below md on a page with views or selection: PhoneFilterBar + FilterPanel.
+- A phone filter row on a page without a SearchPill: PhoneFilterBar + FilterPanel.
 - A desktop page whose filters do not fit in chips (many facets, a date range): a Bộ lọc button opens the panel as a side sheet.
 
 ## Use something else when
@@ -6562,9 +6564,10 @@ export default function FilterSheetExample() {
 
 ### PhoneFilterBar
 
-The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
-active count (opens FilterPanel), optional `sort` menu, optional `selection` ("Chọn" → replaces the row at the same
-height, `h-11` or the taller row a two-line label makes on touch under a text size, with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
+Phone filter controls in one row, for a page without a `SearchPill` (with one, `SearchPill config` holds them): an optional type menu (the page's views), "Bộ lọc" with the
+active count (opens FilterPanel), optional `sort` menu, optional `selection` (while rows are ticked, `"n đã chọn"`,
+•••, one bulk button and `"Xong"` replace the row at the same height, `h-11` or the taller row a two-line label makes
+on touch under a text size), and optional settings. Show below `md` in place
 of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
 
 | Prop | Type | Default | Description |
@@ -6575,7 +6578,7 @@ of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
 | `onOpenFilters` * | `() => void` |  |  |
 | `filtersOpen` | `boolean` |  | Whether the panel is open (aria-expanded on the button). |
 | `sort` | `SortDef` |  | Sort menu right on the phone filter row (radio items). |
-| `selection` | `ListSelection` |  | Selection mode ("Chọn") and bulk actions replacing the row at the same height (zero list shift). |
+| `selection` | `ListSelection` |  | Bulk actions replacing the row at the same height while rows are ticked (zero list shift). |
 | `onOpenSettings` | `() => void` |  | Opens the sort and view settings; the button shows when given. |
 | `className` | `string` |  |  |
 
@@ -6609,6 +6612,7 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 | `onChange` * | `(key: string, selected: string[], mode?: "push" \| "replace") => void` |  |  |
 | `onClear` * | `() => void` |  |  |
 | `sort` | `SortDef` |  | Sort choices: a row that opens a single-choice sheet. |
+| `views` | `ViewDef` |  | The page's views (not a filter: "Xoá lọc" leaves them): the first row; the first option is the default. |
 | `resultCount` | `number` |  | Rows matching now, on the bottom button ("Xem 12 kết quả"); without it the button says "Xong". |
 | `title` | `string` |  | Heading (default "Bộ lọc"). |
 | `children` | `React.ReactNode` |  | More settings under the filters (a ViewSwitch, a date range). |
@@ -6624,7 +6628,7 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 
 - Changes apply at once (the list behind updates); “Xem N kết quả” only closes. Keep the open state in the URL (?filters=1) when Back should close it.
 - The accordions of filters that are on start open (at most two).
-- Phone chrome stays within 2 rows (P1): the search, then this bar; the result line may follow.
+- A page with a SearchPill has no PhoneFilterBar: the pill's `config` button holds filters, sort and views.
 - The type menu (typeItems) lists the page's views: give its items radio: true and checked, so they are menuitemradio and the menu opens on the current one.
 - FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props: every group and the sort is a row (value + chevron) that opens an OptionSheet (check rows; a search and "Gợi ý" above 5 options; a single group closes on a pick). A group's kind (single or multi) decides it. It owns one history entry: the back swipe closes the top sheet and the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.
 - FilterPanel `search` pins a node (the page's search field) under the heading; `history` makes the back swipe close it (1.13.0+).
@@ -7940,7 +7944,7 @@ openDetail during the debounce sends the pending text first, so the query stays 
 | `focusKey` | `string` |  | A key that focuses the field from anywhere on the page, e.g. "/". Shown as a key cap while the field is empty. |
 | `shortcut` | `string` |  | Key cap shown while empty when the app binds the shortcut itself ("⌘K" for a command palette). |
 | `trailing` | `React.ReactNode` |  | Extra tools at the right end (pinned `<BarActions />`, image search, voice). |
-| `config` | `{ onClick: () => void; /** Filter groups with a selection, plus 1 when the sort is not the default. 0 hides the badge. */ badge?: number; /** Accessible name and tooltip (default locale `filtersAndSort`, which also says the count). */ label?: string; /** The panel is open (`aria-expanded`). */ open?: boolean; }` |  | The one round button at the right end of the pill, below 640px only, that opens the page's config panel (filters and sort together; there is no search field in the panel, the pill is the search). Wider screens show the filter row instead. The page keeps its panel open state and its filters; the button shows how many are on. Exception: `FilterChipRow inline` stays on phones, and `config` holds only the sort (an `OptionSheet`). |
+| `config` | `PillFilters \| { onClick: () => void; /** Filter groups with a selection, plus 1 when the sort is not the default. 0 hides the badge. */ badge?: number; /** Accessible name and tooltip (default locale `filtersAndSort`, which also says the count). */ label?: string; /** The panel is open (`aria-expanded`). */ open?: boolean; }` |  | The one round button at the right end of the pill, below 640px only, that opens the page's config panel (filters and sort together, also on a page with views or selection; there is no search field in the panel, the pill is the search). Wider screens show the filter row instead. The page keeps its panel open state and its filters; the button shows how many are on. Exception: `FilterChipRow inline` stays on phones, and `config` holds only the sort (an `OptionSheet`). Give it the filters (`PillFilters`) and the pill owns the sheet (`FilterSheet`) and the badge; or `onClick` for a panel of the page's own. |
 | `actions` | `React.ReactNode` |  | Outside the pill, at its right: the page's `<BarActions />`. With it the pill and the actions are one row; the pill takes the whole row while the actions are hidden. In a `StickyContextBar` row beside the filters (from 1024px) the two share the search's 16rem: the pill narrows while the actions show, the filters do not move. |
 | `className` | `string` |  |  |
 
@@ -7951,8 +7955,8 @@ openDetail during the debounce sends the pending text first, so the query stays 
 
 ## Notes
 
-- **Same row on wide screens (#380; product-agnostic).** From 1024px (`lg`) the filter slot sits beside the search, which is then 16rem, when the bar is wide enough for the search and the width reserved for the slot: 30rem for a `FilterChipRow` (748px inside the bar), 46rem for one with `leading` views (1004px), 16rem for any other slot (524px); only content wider than the reserve counts instead. Filters, sort and view then share the row instead of stacking under a full-width search; the chips scroll. The reserve does not depend on selection mode or the labels, so entering it, ticking a row or picking a sort never changes the bar's height while the slot's content fits the reserve. Longer labels (a bulk action such as "Mark as shipped", long sort names) can make the content wider than the reserve just above a threshold: the slot then takes its own row, nothing is cut and the chips keep at least 10rem. It is CSS only, so a change of content needs no recompute. In a narrower bar the filters drop to their own row and the search fills the first. `StickyContextBar` does it for its children (the search first, then one filters slot: `FilterChipRow`, a select, or the inline choices of a one-filter page, #385); the stuck bar keeps the same layout, and the pinned actions share the search's 16rem, so the filters do not move. Below 1024px they stack as before; below 640px the pill has `config` (one round filters-and-sort button), the filter slot is `max-sm:hidden` (except a `FilterChipRow inline`, which stays). A search alone stays full width. Test: `tests/same-row.spec.ts`.
-- `config` is the phone's one filters-and-sort button (below 640px; the panel has no search field, the pill is the search): its badge counts the filter groups with a selection, plus 1 when the sort is not the default. From 640px the page shows FilterChipRow instead.
+- **Same row on wide screens.** From 1024px (`lg`) `StickyContextBar` puts the filters beside the search (then 16rem) while everything fits, else under it (see Sticky context bar). Below 640px the pill has `config` (one button for filters, sort and views) and the filter row is `max-sm:hidden` (except a `FilterChipRow inline`, which stays).
+- `config` is the phone's one filters-and-sort button (below 640px, also with views and selection; the panel has no search field, the pill is the search). Give it `{ filters, onChange, onClear, sort, views, resultCount }` and the pill owns the FilterSheet and the badge: the filter groups with a selection, plus 1 for a sort and 1 for a view that is not the default. From 640px the page shows FilterChipRow instead.
 - `actions` takes `<BarActions />`: outside the pill at its right, only while the bar is stuck and the field has no focus. One action is a round button, several are one round `•••` menu; the primary is first and icon-only on phones unless its `showLabel` is set (where the icon alone is unclear, could be mistaken or several look alike).
 - Controlled: keep the query in the URL (?q=) so a reload or a shared link keeps it; the field shows a value changed from outside (Back, Xoá lọc).
 - One search per page, feeding the list or DataTable (C-021 D5): never a second search in the table header.
@@ -8444,7 +8448,7 @@ keep the choice in the URL (`?view=grid`) or per person (localStorage) as the pa
 ## Notes
 
 - Keep the view in the URL (?view=grid, replace, not push) when people share it, or per person (localStorage) when it is a taste.
-- On phones it moves into FilterPanel's children or the settings button of PhoneFilterBar.
+- On phones a list usually has one layout; else it moves into the children of a FilterSheet or FilterPanel the page owns.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/view-switch/ and the types in src/ -->
 
@@ -12098,11 +12102,11 @@ Where the actions appear: the right end of the page header row.
 
 # Page layouts
 
-Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush, padding 16 / 24), reading (centred max 1536px inside 16px card padding, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).
+Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush; margins 16 on phones, 24 from sm, 64 from 1920px, in every layout), reading (article pages: centred max 1536px, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).
 
 ## When to use
 
-- Every page inside AppShell: lists and workspaces (work), settings / explore / articles (reading), areas with sub-pages or mailbox folders (two-column).
+- Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading, centred), areas with sub-pages or mailbox folders (two-column).
 - Shared page slots (title, actions, tabs, intro, toolbar, content, footer) so pages set no margins between blocks.
 
 ## Use something else when
@@ -12160,32 +12164,19 @@ export default function PageWorkExample() {
 ```tsx
 "use client";
 
-import { Card, Page, PageGrid, PageSection } from "@semi/ui";
-
-const ITEMS = [
-  { title: "Nhựa PLA+", detail: "Dễ in, ít cong vênh cho mô hình trưng bày." },
-  { title: "Nhựa PETG", detail: "Chịu nhiệt tốt hơn, phù hợp vỏ thiết bị." },
-  { title: "Nhựa ABS", detail: "Bền cơ học cao, cần buồng in kín." },
-];
+import { Page, Prose } from "@semi/ui";
 
 export default function PageReadingExample() {
   return (
-    <Page
-      layout="reading"
-      title="Thư viện vật liệu"
-      titleVariant="reading"
-      intro="Chọn đúng vật liệu giúp bản in bền và ổn định kích thước ngay từ lần đầu."
-    >
-      <PageSection title="Vật liệu phổ biến" editorial>
-        <PageGrid columns={3}>
-          {ITEMS.map((item) => (
-            <Card key={item.title} className="flex flex-col gap-2">
-              <h3 className="text-lead font-medium text-strong">{item.title}</h3>
-              <p className="text-ui text-muted">{item.detail}</p>
-            </Card>
-          ))}
-        </PageGrid>
-      </PageSection>
+    <Page layout="reading" title="Chọn vật liệu cho bản in" titleVariant="reading" intro="Vật liệu đúng giúp bản in bền và ổn định kích thước ngay từ lần đầu.">
+      <Prose>
+        <h2>Nhựa PLA+</h2>
+        <p>Dễ in, ít cong vênh: hợp với mô hình trưng bày.</p>
+        <h2>Nhựa PETG</h2>
+        <p>Chịu nhiệt tốt hơn PLA, hợp với vỏ thiết bị.</p>
+        <h2>Nhựa ABS</h2>
+        <p>Bền cơ học cao, cần buồng in kín.</p>
+      </Prose>
     </Page>
   );
 }
@@ -12246,16 +12237,19 @@ export default function PageTwoColumnExample() {
 ### Page
 
 Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
-- `layout="work"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`), 16 / 16 with two or more panels in a row as the body's direct child (`data-panels`).
-- `layout="reading"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding.
-- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24, 16 with panels in a row); stacks below `md`.
+The side margins of every layout follow the screen width: 16px on phones, 24px from `sm`, 64px from 1920px; they are
+the content's alone (headers above are unaffected).
+- `layout="work"` (default): flush, no centred max-width, 16 with two or more panels in a row as the body's direct child (`data-panels`).
+- `layout="reading"`, article pages only: centred at max 1536px (`max-w-screen-2xl`) inside 16 / 24 side margins,
+  64px bottom padding. Every other page, settings included, is left aligned.
+- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 16 / 24, 16 with panels in a row); stacks below `md`.
 
 Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16px card padding, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
+| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16 / 24 margins, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
 | `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
 | `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
 | `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
@@ -13950,12 +13944,12 @@ One action (and no `menu`) is its own round button; more than one are all in a s
 
 ## Notes
 
-- **Same row on wide screens (#380, #429; product-agnostic).** From 1024px (`lg`) the filter slot sits beside the search, which is then 16rem, exactly while everything on both is fully visible; as soon as something would be cut the slot takes its own row and the search fills the first. A `FilterChipRow` needs the same width filtered, idle and selecting, so none of these changes the number of rows: a `multi` or `single` chip is 160px (a longer value ends in "…", in full in its `title`) and the sort trigger too; "Xoá lọc" is an icon button that keeps its place while no filter is on; the bulk action shows its `icon` alone (name and `title` kept; give it one, without it the action keeps its text) and the selection bar takes the place of sort, "Chọn" and `trailing`. Where the selection bar is wider than those (a page with only "Chọn", a bulk action without an icon) the room is kept while idle too. Options that load late change no width. What the app puts on the row counts as it is: `leading` views, `switch` and `action` chip labels, and every choice of an `inline` filter (its row count settles when those options arrive). On its own row and still too narrow, the chips scroll. Any other slot (a select, a `SegmentedControl`) sits beside the search when it has 16rem. CSS only: nothing is measured, nothing jumps on load. `StickyContextBar` does it for its children (the search first, then one filters slot: `FilterChipRow`, a select, or the inline choices of a one-filter page, #385); the stuck bar keeps the same layout, and the pinned actions share the search's 16rem, so the filters do not move. Below 1024px they stack; below 640px the pill has `config` (one round filters-and-sort button), the filter slot is `max-sm:hidden` (except a `FilterChipRow` with `inline` in effect, which stays, §4d). A search alone stays full width. Test: `tests/same-row.spec.ts`.
+- **Same row on wide screens (#380, #429; product-agnostic).** From 1024px (`lg`) the filter slot sits beside the search, which is then 16rem, exactly while everything on both is fully visible; as soon as something would be cut the slot takes its own row and the search fills the first. A `FilterChipRow` needs the same width filtered, idle and selecting, so none of these changes the number of rows: every control hugs its content (a `multi` or `single` chip up to 160px, a longer value ends in "…", in full in its `title`) and reserved room is free space of the row, never a widened control; "Xoá lọc" is an icon button; the bulk action shows its `icon` alone (name and `title` kept; give it one, without it the action keeps its text) and the selection bar lies over the end of the row, adding no width. Options that load late change no width. What the app puts on the row counts as it is: `leading` views, `switch` and `action` chip labels, and every choice of an `inline` filter (its row count settles when those options arrive). On its own row and still too narrow, the chips scroll. Any other slot (a select, a `SegmentedControl`) sits beside the search when it has 16rem. CSS only: nothing is measured, nothing jumps on load. `StickyContextBar` does it for its children (the search first, then one filters slot: `FilterChipRow`, a select, or the inline choices of a one-filter page, #385); the stuck bar keeps the same layout, and the pinned actions share the search's 16rem, so the filters do not move. Below 1024px they stack; below 640px the pill has `config` (one round filters-and-sort button), the filter slot is `max-sm:hidden` (except a `FilterChipRow` with `inline` in effect, which stays, §4d). A search alone stays full width. Test: `tests/same-row.spec.ts`.
 - One per page, right under the page heading: PageTitle with `actions` (the page's one `inverse` or `primary` action + `•••` / RefreshButton) or TextTabs. Pass `<BarActions actions={…} menu={…} />` in SearchPill's `actions` prop so the page actions appear at the right of the pill, outside it, when the title row scrolls out of view: one action is a round button, several are one round `•••` menu (primary first). On phones give SearchPill `config` (one round filters-and-sort button in the pill that opens FilterSheet, badge = filter groups with a selection + 1 when the sort is not the default) instead of a PhoneFilterBar row.
-- 1.0 list pages have no result-count row: the list sits 16px under the filter row, and `sort` + `selection` ("Chọn", managed with `useListSelection`) live on FilterChipRow / PhoneFilterBar.
-- Desktop and iPad show FilterChipRow (max-sm:hidden), phones SearchPill `config` + FilterSheet: same filters, same state. With FilterChipRow `inline` (one short filter) the row stays on phones too (no max-sm:hidden). Only a page with views or selection shows PhoneFilterBar (md:hidden) instead, its FilterChipRow then max-md:hidden.
-- The page's views (Đang mở · Đã đóng · Tất cả) are `SegmentedControl` in FilterChipRow `leading` on md+ and PhoneFilterBar `typeItems` (radio items) on phones: same state, usually a plain param (?view=) written with useFilterParams().setParams. The default view may be other than “all”; leave it out of the URL.
-- Phone chrome: at most 2 rows (search + PhoneFilterBar), under 25% of the viewport (P1); with SearchPill `config` the bar is one row.
+- 1.0 list pages have no result-count row: the list sits 16px under the filter row, and `sort` + `selection` (managed with `useListSelection`) live on FilterChipRow. Lists show checkboxes by default, no "Select" button; on phones selection starts with a long press.
+- Desktop and iPad show FilterChipRow (max-sm:hidden), phones SearchPill `config` + FilterSheet: same filters, same state. With FilterChipRow `inline` (one short filter) the row stays on phones too (no max-sm:hidden). Views and selection change nothing: views are a row of the sheet, the selection bar lies over the search.
+- The page's views (Đang mở · Đã đóng · Tất cả) are `SegmentedControl` in FilterChipRow `leading` from sm and `config.views` on phones: same state, usually a plain param (?view=) written with useFilterParams().setParams. The default view may be other than “all”; leave it out of the URL.
+- Phone chrome: with SearchPill `config` the bar is one row.
 - Under a sticky RouteHeader in the document scroller, the frame sets `--semi-bar-top` (the header's height: 56px, 60 from lg, so `style={{ "--semi-bar-top": "var(--bar)" }}` with `className="[--bar:3.5rem] lg:[--bar:3.75rem]"`) in its style attribute, and the bar sticks under the header (1.5.0+). Nothing set: at the top. Not needed in AppShell.
 - **One filter with at most 10 options (#385):** show them all in the filter slot with `<FilterChipRow inline>` (segmented or chips) and keep that row on phones; see Filter chip row.
 
@@ -16097,11 +16091,11 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 | `defaultSort` | `DataTableSort` |  |  |
 | `onSortChange` | `(sort: DataTableSort \| null) => void` |  |  |
 | `onResultsChange` | `(rows: T[]) => void` |  | Called with the searched + sorted rows (all pages) whenever the result order changes, so a DetailOverlay's ‹ › walks the table's exact order. |
-| `selectable` | `boolean` | `false` | Add a checkbox column. |
+| `selectable` | `boolean` |  | The checkbox column. Default: shown when the app takes the selection (`selected`, `onSelectedChange` or `bulkActions`); `false` hides it. On phones (below 640px) it is hidden until a row is long-pressed (as `Item`). |
 | `selected` | `string[]` |  |  |
 | `onSelectedChange` | `(ids: string[]) => void` |  |  |
 | `activeRowId` | `null \| string` |  | ID of the currently open record (`useDetailParam().openId`): paints that row `bg-item-selected` (`aria-current="true"`), distinct from checked rows (`bg-item-checked`). |
-| `bulkActions` | `(ids: string[]) => ReactNode` |  | Shown above the table while rows are selected: buttons that act on the selection. On 1.0 list pages (#149), prefer `FilterChipRow` / `PhoneFilterBar` `selection` instead so checking a row never pushes the list down. |
+| `bulkActions` | `(ids: string[]) => ReactNode` |  | Shown above the table while rows are selected: buttons that act on the selection. On 1.0 list pages (#149), prefer the filter row's `selection` (`FilterChipRow`) instead so checking a row never pushes the list down. |
 | `pageSize` | `number` | `0` | Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. |
 | `loading` | `boolean` | `false` |  |
 | `empty` | `React.ReactNode` |  | Shown when there are no rows (or none match the search). |
@@ -16128,6 +16122,7 @@ A two-line cell: a title and one secondary line (12px, muted).
 
 ## Notes
 
+- The checkbox column shows by default once the app takes the selection (`selected`, `onSelectedChange` or `bulkActions`), with no "Select" button; bulk actions follow the ticks. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.
 - Folding is measured on the table's own box (not the viewport), from each column's one-line width: a table in a split view or next to the rail folds as soon as it is too narrow. Folding happens after hydration: the server HTML shows every column, so a table with priorities may shift once on first load at tablet width.
 - The order the table shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (or read it from `onResultsChange`): use it to step through the results in a DetailOverlay (‹ ›, “n / N”), see the detail-overlay docs.
 - A new `search`, sort or `pageSize` starts at page 1. When rows go away and no longer reach the current page (deleted, filtered by the app), the table shows the last page that has some; a list emptied for a moment (a reload) keeps its page.
@@ -16346,7 +16341,7 @@ export default function IconRoles() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `name` * | `IconName` |  |  |
-| `filled` | `boolean` | `false` | Draw the filled twin (status, selection, tab bar, swipe action) when the name has one; else the outline. |
+| `filled` | `boolean` | `false` | Draw the filled twin. Every name has one; which icon marks a state is the app's choice. |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'md-control'` |  | Its role: `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` (nav, button, menu) · `md-control` beside `text-control` · `lg` icon-only bar button, tab bar · `xl` empty state. The size follows the text size of the app (12 / 14 / 16 / 16 / 20 / 24px without one). A `w-* h-*` or `size-*` class wins. Without `size` and `className` the icon is 16px. |
 | `className` | `string` |  |  |
 | `strokeWidth` | `number` |  | In the 24 box. Default: 1.75, or the role's own under a text size. |
@@ -16467,7 +16462,7 @@ export default function ItemLocked() {
 | `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). |
 | `href` | `string` |  | Make the whole row a link (next/link). |
 | `onClick` | `() => void` |  | Make the whole row a button. |
-| `selectable` | `boolean` | `false` | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). |
+| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes of an `ItemGroup` are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. |
 | `checked` | `boolean` | `false` | Checked state in selection mode (`bg-item-checked`). |
 | `onCheckedChange` | `(checked: boolean) => void` |  | Called when the selection checkbox changes. |
 | `selectLabel` | `string` |  | Accessible name for the selection checkbox (defaults to `"Chọn <title>"` when `title` is text). |
@@ -16493,6 +16488,10 @@ Rows in a card with dividers; `label` names the list for screen readers (and sho
 - A linked row is one link (the whole row is clickable through a stretched link); actions stay separate buttons; ItemGroup is a labelled section.
 - aria-label gives the row's link or button one clear name instead of its title, description and meta read in one go; start it with the visible title.
 - aria-disabled: the row stays in the tab order and is announced as unavailable; click, Enter and Space do nothing, and a link has no target. selectable and actions keep working.
+
+## Notes
+
+- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/item/ and the types in src/ -->
 
@@ -18419,7 +18418,7 @@ it will do, then Cho phép / Từ chối; once decided, the outcome replaces the
 
 # AI chat
 
-AIChat is the ready-made assistant panel: ChatPanel (side panel or full screen, resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.
+AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.
 
 ## When to use
 
@@ -18516,7 +18515,7 @@ export default function AIChatWorkspace() {
 
 ### Over a modal
 
-placement="screen" opens the assistant as a dialog over everything; Escape closes only the chat.
+The floating window rises from the bottom, over the modal it was opened from; Escape closes only the chat.
 
 ```tsx
 "use client";
@@ -18534,7 +18533,7 @@ export default function AIChatOverModal() {
         Mở lỗi máy in
       </Button>
       <Modal open={modal} onClose={() => setModal(false)} title="Lỗi máy in: HMS 0300-0100" description="Mở trợ lý AI ngay trên modal">
-        <p className="text-ui text-body">placement=&quot;screen&quot; phủ cả trang: Esc chỉ đóng trợ lý, modal bên dưới vẫn giữ.</p>
+        <p className="text-ui text-body">Trợ lý là cửa sổ nổi từ dưới lên: Esc chỉ đóng trợ lý, modal bên dưới vẫn giữ.</p>
         <Button variant="primary" icon="sparkles" onClick={() => setChat(true)}>
           Hỏi AI về lỗi này
         </Button>
@@ -18573,6 +18572,9 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 | `placement` | `'workspace' \| 'screen'` |  |  |
 | `shown` | `boolean` |  |  |
 | `onClose` * | `() => void` |  |  |
+| `scope` | `string` |  | See ChatPanel. |
+| `minimized` | `boolean` |  |  |
+| `onMinimizedChange` | `(minimized: boolean) => void` |  |  |
 | `loading` | `boolean` | `false` |  |
 | `setup` | `React.ReactNode` |  |  |
 | `messages` * | `M[]` |  |  |
@@ -18595,16 +18597,24 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 
 ### ChatPanel
 
-The side panel an AI conversation opens in. `placement="workspace"`: inside the nearest positioned parent, beside
-the content (a tool's canvas, the page). `"screen"`: over the whole page as a dialog, also above an open Modal.
-Phones always get the full screen. Resizable from `sm` (remembered per `widthKey`); Escape and × close it.
-Keep it mounted with `shown={false}` while it slides out, then unmount.
+The panel an AI conversation is in. `placement="screen"` (default): a floating chat window at the bottom right, over
+no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be
+minimised and closed, and stands clear of bottom bars and toasts. `"workspace"`: docked inside the nearest positioned
+parent, beside the content (a tool's canvas). Phones get the full screen (minimised: a bar at the bottom).
+Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it.
+
+Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on
+every page with its messages. A page's own panel is mounted by that page, or with `scope="/orders/"` anywhere above
+it: it shows on that route and its child routes, and closes (`onClose`) when the app navigates elsewhere.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `title` * | `string` |  |  |
-| `icon` | `IconName` | `"sparkles"` |  |
-| `placement` | `'workspace' \| 'screen'` | `"workspace"` |  |
+| `icon` | `IconName` |  |  |
+| `placement` | `'workspace' \| 'screen'` | `"screen"` |  |
+| `scope` | `string` |  | The route this panel belongs to (e.g. `"/orders/"`): shown there and on its child routes, closed on leaving. |
+| `minimized` | `boolean` |  | Floating window only: minimised to its title bar (controlled; leave out to let the panel keep it). |
+| `onMinimizedChange` | `(minimized: boolean) => void` |  |  |
 | `shown` | `boolean` | `true` | false while the panel animates out. |
 | `onClose` * | `() => void` |  |  |
 | `onNewChat` | `() => void` |  | Shows the "new chat" button (pass it only once there is a conversation). |
@@ -18632,10 +18642,11 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 
 ## Accessibility
 
-- The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; placement="screen" is a dialog where Escape closes only the chat.
+- The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; The floating window is a non-modal dialog: no focus trap, the page stays usable, Escape inside it closes only the chat.
 
 ## Notes
 
+- The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/ai-chat/ and the types in src/ -->
@@ -19660,7 +19671,7 @@ export default function DashboardPage() {
 
 # List page
 
-A 1.0 records page on Page layout="work": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort, Chọn and in-place selection mode on the filter row; PhoneFilterBar on phones; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.
+A 1.0 records page on Page layout="work": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.
 
 ## When to use
 
@@ -19688,12 +19699,10 @@ import {
   DataTable,
   DetailOverlay,
   FilterChipRow,
-  FilterPanel,
   Item,
   ItemGroup,
   Page,
   PageGrid,
-  PhoneFilterBar,
   RefreshButton,
   SearchPill,
   SegmentedControl,
@@ -19752,7 +19761,6 @@ export default function ListPage() {
   const f = useFilterParams(SPECS);
   const detail = useDetailParam();
   const sel = useListSelection();
-  const [panel, setPanel] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
   const [mode, setMode] = useState<"list" | "grid">("list");
   const q = f.params.get("q") ?? "";
@@ -19821,9 +19829,23 @@ export default function ListPage() {
       }
       toolbar={
         <StickyContextBar label="Tìm và lọc đơn hàng">
-          <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm đơn hàng" placeholder="Tìm mã đơn, khách hàng…" focusKey="/" />
+          <SearchPill
+            value={q}
+            onChange={(v) => f.setParams({ q: v || null }, "replace")}
+            label="Tìm đơn hàng"
+            placeholder="Tìm mã đơn, khách hàng…"
+            focusKey="/"
+            config={{
+              filters: f.filters,
+              onChange: f.onChange,
+              onClear: f.onClear,
+              sort: sortDef,
+              views: { label: "Trạng thái đơn", value: view, onChange: (v) => setView(v as View), options: VIEWS.map((v) => ({ value: v.key, label: v.label })) },
+              resultCount: rows.length,
+            }}
+          />
           <FilterChipRow
-            className="max-md:hidden"
+            className="max-sm:hidden"
             leading={<SegmentedControl label="Trạng thái đơn" value={view} onChange={setView} options={VIEWS} />}
             filters={f.filters}
             onChange={f.onChange}
@@ -19831,16 +19853,6 @@ export default function ListPage() {
             sort={sortDef}
             selection={selection}
             trailing={<ViewSwitch view={mode} onViewChange={setMode} />}
-          />
-          <PhoneFilterBar
-            className="md:hidden"
-            typeLabel={VIEWS.find((v) => v.key === view)?.label}
-            typeItems={VIEWS.map((v) => ({ label: v.label, radio: true, checked: v.key === view, onSelect: () => setView(v.key) }))}
-            activeCount={f.activeCount}
-            onOpenFilters={() => setPanel(true)}
-            filtersOpen={panel}
-            sort={sortDef}
-            selection={selection}
           />
         </StickyContextBar>
       }
@@ -19853,7 +19865,6 @@ export default function ListPage() {
             rows={rows}
             columns={COLUMNS}
             getRowId={(o) => o.id}
-            selectable
             selected={sel.selected}
             onSelectedChange={sel.setSelected}
             activeRowId={detail.openId}
@@ -19893,7 +19904,6 @@ export default function ListPage() {
             title={o.id}
             description={o.customer}
             meta={`${o.total.toLocaleString("vi-VN")} ₫`}
-            selectable={sel.active}
             checked={sel.isChecked(o.id)}
             onCheckedChange={(on) => sel.toggle(o.id, on)}
             selected={detail.openId === o.id}
@@ -19901,8 +19911,6 @@ export default function ListPage() {
           />
         ))}
       </ItemGroup>
-
-      <FilterPanel open={panel} onClose={() => setPanel(false)} filters={f.filters} onChange={f.onChange} onClear={f.onClear} sort={sortDef} resultCount={rows.length} />
 
       <DetailOverlay
         open={openOrder !== null}
@@ -19930,7 +19938,7 @@ export default function ListPage() {
 ## Accessibility
 
 - The title row is the page h1 with its action; the bar under it is a search landmark named for the page; the table has a caption; bulk actions appear as a labelled region.
-- Views are a radiogroup (SegmentedControl) on md+ and radio items of a menu on phones; a single-choice filter chip opens a menu of radio items.
+- Views are a radiogroup (SegmentedControl) from sm and a row of the config sheet on phones; a single-choice filter chip opens a menu of radio items.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/list-page/ and the types in src/ -->
 
@@ -19941,7 +19949,7 @@ export default function ListPage() {
 
 # Settings page
 
-A 1.0 settings page on Page layout="reading" (centred max 1536px inside 16px card padding, 64px bottom) with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`.
+A 1.0 settings page, left aligned on Page layout="work" (sections max-w-2xl), with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`.
 
 ## When to use
 
@@ -19992,13 +20000,12 @@ export default function SettingsPage() {
 
   return (
     <Page
-      layout="reading"
       title="Cấu hình"
       tabs={<PillTabs label="Mục cấu hình" value={section} onChange={setSection} items={SECTIONS} />}
       intro="Thiết lập chung cho không gian làm việc, thông báo và tích hợp."
     >
       {section === "general" && (
-        <PageSection title="Không gian làm việc">
+        <PageSection className="max-w-2xl" title="Không gian làm việc">
           <Card className="flex flex-col gap-4">
             <div className="grid gap-4 @2xl:grid-cols-2">
               <Field label="Tên" required error={error}>
@@ -20026,7 +20033,7 @@ export default function SettingsPage() {
       )}
 
       {section === "notifications" && (
-        <PageSection title="Thông báo">
+        <PageSection className="max-w-2xl" title="Thông báo">
           <ItemGroup label="Thông báo">
             <Item
               icon="bell"
@@ -20045,7 +20052,7 @@ export default function SettingsPage() {
       )}
 
       {section === "integrations" && (
-        <PageSection title="Tích hợp">
+        <PageSection className="max-w-2xl" title="Tích hợp">
           <Card className="flex flex-col gap-4">
             <Field label="Webhook nhận sự kiện" kind="url">
               <Input value={webhook} onChange={(e) => setWebhook(e.target.value)} />
@@ -20060,7 +20067,7 @@ export default function SettingsPage() {
       )}
 
       {section === "danger" && (
-        <PageSection title="Vùng nguy hiểm">
+        <PageSection className="max-w-2xl" title="Vùng nguy hiểm">
           <Card className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-lead font-medium text-strong">Xoá không gian làm việc</h3>

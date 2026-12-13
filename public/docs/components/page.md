@@ -1,10 +1,10 @@
 # Page layouts
 
-Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush, padding 16 / 24), reading (centred max 1536px inside 16px card padding, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).
+Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush; margins 16 on phones, 24 from sm, 64 from 1920px, in every layout), reading (article pages: centred max 1536px, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).
 
 ## When to use
 
-- Every page inside AppShell: lists and workspaces (work), settings / explore / articles (reading), areas with sub-pages or mailbox folders (two-column).
+- Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading, centred), areas with sub-pages or mailbox folders (two-column).
 - Shared page slots (title, actions, tabs, intro, toolbar, content, footer) so pages set no margins between blocks.
 
 ## Use something else when
@@ -62,32 +62,19 @@ export default function PageWorkExample() {
 ```tsx
 "use client";
 
-import { Card, Page, PageGrid, PageSection } from "@semi/ui";
-
-const ITEMS = [
-  { title: "Nhựa PLA+", detail: "Dễ in, ít cong vênh cho mô hình trưng bày." },
-  { title: "Nhựa PETG", detail: "Chịu nhiệt tốt hơn, phù hợp vỏ thiết bị." },
-  { title: "Nhựa ABS", detail: "Bền cơ học cao, cần buồng in kín." },
-];
+import { Page, Prose } from "@semi/ui";
 
 export default function PageReadingExample() {
   return (
-    <Page
-      layout="reading"
-      title="Thư viện vật liệu"
-      titleVariant="reading"
-      intro="Chọn đúng vật liệu giúp bản in bền và ổn định kích thước ngay từ lần đầu."
-    >
-      <PageSection title="Vật liệu phổ biến" editorial>
-        <PageGrid columns={3}>
-          {ITEMS.map((item) => (
-            <Card key={item.title} className="flex flex-col gap-2">
-              <h3 className="text-lead font-medium text-strong">{item.title}</h3>
-              <p className="text-ui text-muted">{item.detail}</p>
-            </Card>
-          ))}
-        </PageGrid>
-      </PageSection>
+    <Page layout="reading" title="Chọn vật liệu cho bản in" titleVariant="reading" intro="Vật liệu đúng giúp bản in bền và ổn định kích thước ngay từ lần đầu.">
+      <Prose>
+        <h2>Nhựa PLA+</h2>
+        <p>Dễ in, ít cong vênh: hợp với mô hình trưng bày.</p>
+        <h2>Nhựa PETG</h2>
+        <p>Chịu nhiệt tốt hơn PLA, hợp với vỏ thiết bị.</p>
+        <h2>Nhựa ABS</h2>
+        <p>Bền cơ học cao, cần buồng in kín.</p>
+      </Prose>
     </Page>
   );
 }
@@ -148,16 +135,19 @@ export default function PageTwoColumnExample() {
 ### Page
 
 Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
-- `layout="work"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`), 16 / 16 with two or more panels in a row as the body's direct child (`data-panels`).
-- `layout="reading"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding.
-- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24, 16 with panels in a row); stacks below `md`.
+The side margins of every layout follow the screen width: 16px on phones, 24px from `sm`, 64px from 1920px; they are
+the content's alone (headers above are unaffected).
+- `layout="work"` (default): flush, no centred max-width, 16 with two or more panels in a row as the body's direct child (`data-panels`).
+- `layout="reading"`, article pages only: centred at max 1536px (`max-w-screen-2xl`) inside 16 / 24 side margins,
+  64px bottom padding. Every other page, settings included, is left aligned.
+- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 16 / 24, 16 with panels in a row); stacks below `md`.
 
 Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16px card padding, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
+| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16 / 24 margins, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
 | `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
 | `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
 | `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |

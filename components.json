@@ -1046,13 +1046,16 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The side panel an AI conversation opens in. `placement=\"workspace\"`: inside the nearest positioned parent, beside the content (a tool's canvas, the page). `\"screen\"`: over the whole page as a dialog, also above an open Modal. Phones always get the full screen. Resizable from `sm` (remembered per `widthKey`); Escape and × close it. Keep it mounted with `shown={false}` while it slides out, then unmount.",
+      "summary": "The panel an AI conversation is in. `placement=\"screen\"` (default): a floating chat window at the bottom right, over no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be minimised and closed, and stands clear of bottom bars and toasts. `\"workspace\"`: docked inside the nearest positioned parent, beside the content (a tool's canvas). Phones get the full screen (minimised: a bar at the bottom). Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it. Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on every page with its messages. A page's own panel is mounted by that page, or with `scope=\"/orders/\"` anywhere above it: it shows on that route and its child routes, and closes (`onClose`) when the app navigates elsewhere.",
       "props": [
         "title",
         "icon",
         "placement",
         "shown",
         "onClose",
+        "scope",
+        "minimized",
+        "onMinimizedChange",
         "onNewChat",
         "newChatDisabled",
         "actions",
@@ -1088,6 +1091,9 @@
         "placement",
         "shown",
         "onClose",
+        "scope",
+        "minimized",
+        "onMinimizedChange",
         "loading",
         "setup",
         "messages",
@@ -1761,7 +1767,7 @@
       "kind": "component",
       "module": "src/FilterChipRow.tsx",
       "client": true,
-      "summary": "The filter chips of a list page on one line. When they overflow, the row scrolls sideways and ‹ › buttons appear (hidden from screen readers and the tab order: every chip is reachable by Tab, which scrolls it into view). \"Xoá lọc\" shows while a filter is on; `leading` (the page's views as SegmentedControl) sits before the chips; `sort`, `selection` (\"Chọn\" → in-place `\"n đã chọn\"` + bulk actions at the same height) and `trailing` (`ViewSwitch`) sit at the right end. In a `StickyContextBar`, from lg, the row needs the same width filtered, idle or selecting, so the bar never changes its number of rows: chips and the sort have a fixed width, \"Xoá lọc\" is an icon button that keeps its place, the bulk action shows its icon alone (without an `icon` it keeps its text) and the selection bar takes the place of sort, \"Chọn\" and `trailing` (where it is wider than them, that room is kept while idle too; so is the room of a 5-digit count). There `className` cannot set the row's width from lg.",
+      "summary": "The filter chips of a list page on one line. When they overflow, the row scrolls sideways and ‹ › buttons appear (hidden from screen readers and the tab order: every chip is reachable by Tab, which scrolls it into view). \"Xoá lọc\" shows while a filter is on; `leading` (the page's views as SegmentedControl) sits before the chips; `sort`, `selection` (while rows are ticked, `\"n đã chọn\"` + bulk actions in place, at the same height) and `trailing` (`ViewSwitch`) sit at the right end. In a `StickyContextBar`, from lg, the row needs the same width filtered, idle or selecting, so the bar never changes its number of rows. Every control hugs its content (a chip and the sort up to a cap); what they could still grow by, and \"Xoá lọc\" (an icon button there), is free space the row holds. The bulk action shows its icon alone (without an `icon` it keeps its text) and the selection bar lies over the end of the row, adding no width. There `className` cannot set the row's width from lg. On phones (below 640px) a list page hides this row (`max-sm:hidden`) behind `SearchPill config`; while rows are ticked its selection bar lies over the search.",
       "props": [
         "controlSize",
         "filters",
@@ -1782,7 +1788,7 @@
       "kind": "component",
       "module": "src/FilterPanel.tsx",
       "client": true,
-      "summary": "The filter controls of a phone list page in one row: an optional type menu (the page's views), \"Bộ lọc\" with the active count (opens FilterPanel), optional `sort` menu, optional `selection` (\"Chọn\" → replaces the row at the same height, `h-11` or the taller row a two-line label makes on touch under a text size, with `\"n đã chọn\"`, •••, one bulk button and `\"Xong\"`), and optional settings. Show below `md` in place of `FilterChipRow` (`md:hidden` / `max-md:hidden`).",
+      "summary": "Phone filter controls in one row, for a page without a `SearchPill` (with one, `SearchPill config` holds them): an optional type menu (the page's views), \"Bộ lọc\" with the active count (opens FilterPanel), optional `sort` menu, optional `selection` (while rows are ticked, `\"n đã chọn\"`, •••, one bulk button and `\"Xong\"` replace the row at the same height, `h-11` or the taller row a two-line label makes on touch under a text size), and optional settings. Show below `md` in place of `FilterChipRow` (`md:hidden` / `max-md:hidden`).",
       "props": [
         "typeLabel",
         "typeItems",
@@ -1830,6 +1836,7 @@
         "onChange",
         "onClear",
         "sort",
+        "views",
         "resultCount",
         "title",
         "children"
@@ -2408,7 +2415,7 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): - `layout=\"work\"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`), 16 / 16 with two or more panels in a row as the body's direct child (`data-panels`). - `layout=\"reading\"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding. - `layout=\"two-column\"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24, 16 with panels in a row); stacks below `md`. Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
+      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): The side margins of every layout follow the screen width: 16px on phones, 24px from `sm`, 64px from 1920px; they are the content's alone (headers above are unaffected). - `layout=\"work\"` (default): flush, no centred max-width, 16 with two or more panels in a row as the body's direct child (`data-panels`). - `layout=\"reading\"`, article pages only: centred at max 1536px (`max-w-screen-2xl`) inside 16 / 24 side margins, 64px bottom padding. Every other page, settings included, is left aligned. - `layout=\"two-column\"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 16 / 24, 16 with panels in a row); stacks below `md`. Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
       "props": [
         "layout",
         "fixed",
@@ -3593,7 +3600,7 @@
       "kind": "hook",
       "module": "src/FilterChipRow.tsx",
       "client": true,
-      "summary": "Local selection-mode state for list pages (table, card grid or phone `Item` rows): wire `active`, `selected`, `onEnter` and `onExit` to `FilterChipRow` / `PhoneFilterBar` `selection`, and `toggle` / `isChecked` to rows or cards."
+      "summary": "The selection of a list page (table, card grid or phone `Item` rows). Checkboxes show by default and the bulk actions follow the ticks (on phones a long press on a row starts, see `Item`); `{ checkboxes: false }` hides them until a \"Chọn\" button (`ListSelection.enterButton`). Wire `active`, `selected`, `onEnter` and `onExit` to `FilterChipRow` / `PhoneFilterBar` `selection`, and `toggle` / `isChecked` to rows or cards."
     },
     {
       "name": "useFilterParams",
@@ -3771,6 +3778,13 @@
       "module": "src/DetailOverlay.tsx",
       "client": true,
       "summary": "Open an item of the DetailOverlay on this route from anywhere (a CommandPalette item, a notification): a new history entry with `?<key>=<id>`, read at once by useDetailParam. Use it instead of `router.push(\"?open=…\")` to the same route: without the Navigation API (Firefox, Safari < 26) the hook cannot hear Next's own same-route navigation unless the list re-renders. For another route, navigate there with the param in the URL (the hook reads it on mount)."
+    },
+    {
+      "name": "isSelecting",
+      "kind": "function",
+      "module": "src/FilterChipRow.tsx",
+      "client": true,
+      "summary": "The bulk actions replace the filter controls: while something is ticked (or, with `enterButton`, after \"Chọn\")."
     },
     {
       "name": "pageWindow",

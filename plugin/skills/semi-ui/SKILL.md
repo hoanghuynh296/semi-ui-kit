@@ -37,7 +37,9 @@ If neither works (`semi_status` answers, or `npx semi` is missing), the app has 
    (`KpiCard featured` for the main number); plain sections and white space next to cards (`DESIGN_SYSTEM.md` §19).
 4. **A part:** copy the closest example and adapt it. Examples import from `@semi/ui` only and type-check, so keep
    their props and structure; change data, labels and handlers.
-5. **AI and agents:** also `FileTree`, `Citation` and `ContextMeter`; the *Agent workspace* block shows them together.
+5. **AI and agents:** also `FileTree`, `Citation` and `ContextMeter`; the *Agent workspace* block shows them together. A
+   chat or assistant panel is a floating window that never blocks the page (`AIChat`, default `placement`): the app's
+   chat goes once in the shell and stays everywhere, a page's chat in that page (or `scope`) and leaves with it.
 6. **Check** as the AGENTS block says (`semi a11y` checks contrast, field edges, names, focus rings and target size in
    both themes), fix every hit, and report what you used and any gap you filed.
 
@@ -71,11 +73,11 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   one record, `ToggleGroup` for a mode; `useTabParam` for `?tab=` URL state. `Menu` for actions, `NavigationMenu` for
   site links, `Menubar` for tool commands.
 - **Which layout** (`DESIGN_SYSTEM.md` §4a; `Page`, `SubNav`, `ListReaderLayout`, `ReaderHeader`): **work** for lists,
-  tables and workspaces (flush, no centred max-width, padding 16 / 24); **reading** for settings, explore and articles
-  (one column centred at 1536px, 16px padding + 64px bottom); **two-column** for an area with sub-pages (240px `SubNav`
-  card + 4px gap + main card, padding 24, stacking below `md`); **list + reader** for mail, tickets and chat
+  tables, workspaces, settings and catalogues (flush, left aligned); **reading** for article pages only (one column
+  centred at 1536px + 64px bottom); **two-column** for an area with sub-pages (240px `SubNav`
+  card + 4px gap + main card, stacking below `md`); **list + reader** for mail, tickets and chat
   (`hideList` / `Page hideSubNav` when people need the room of a pane, 1.5.0+, never a hide button of your own). Rhythm
-  32 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). A work page's `PageTitle` is 22 / 500 on the row of its main action;
+  32 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). `Page` sets the content margins by screen width: add none. A work page's `PageTitle` is 22 / 500 on the row of its main action;
   `variant="reading"` (44 / 500 display) only on reading pages. `font-display` only for the hero, a reading page's
   title, big tabs, editorial heads.
 - **Actions** (`DESIGN_SYSTEM.md` §9, G1–G12): other ways to start the main job go under it in a `SplitButton`
@@ -99,13 +101,16 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `useFormValidation` + `FormErrorSummary` (error on blur then change, never a toast), page forms `max-w-2xl`
   (`npx semi example form-actions`).
 - **List pages** (`DESIGN_SYSTEM.md` §4d): a list people search and filter opens with `StickyContextBar` (`SearchPill`
-  with `BarActions` in `actions`, `FilterChipRow` with `sort` and `selection` from `sm`, on phones the pill's `config`
-  button opening `FilterSheet`, `PhoneFilterBar` only with views or selection), no `ResultLine`, filter and sort state in the URL (`useFilterParams`), chips on one line,
-  never wrapped rows; from 1024px `StickyContextBar` puts filters and sort on the search's row by itself (the search shrinks), so never lay them out by hand; the filter bar is the one sticky layer (a table's `stickyHeader` and a tab bar's `sticky` only when
-  nothing else holds the top); bulk actions swap in place on the filter row at the same height (`useListSelection`).
+  with `BarActions` in `actions`, `FilterChipRow` with `sort` and `selection` from `sm`; on phones filters, sort and
+  views sit behind the one `config` button in the search field), no `ResultLine`, filter and sort state in the URL
+  (`useFilterParams`), chips on one line, never wrapped rows; from 1024px `StickyContextBar` puts filters and sort on the
+  search's row by itself (the search shrinks), so never lay them out by hand; the filter bar is the one sticky layer (a
+  table's `stickyHeader` and a tab bar's `sticky` only when nothing else holds the top). Checkboxes show by default, no
+  "Select" button: bulk actions swap in place on the filter row as rows are ticked (`useListSelection`); on phones a long
+  press on a row starts.
   **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>`, on phones too
-  (no `max-sm:hidden`, no `PhoneFilterBar`; the sort goes to `config` + `OptionSheet`; rows keep their checkboxes, the
-  selection bar replaces the choices on the same line), unless the labels do not fit one row.
+  (no `max-sm:hidden`; the sort goes to `config` + `OptionSheet`; the selection bar replaces the choices on the same
+  line), unless the labels do not fit one row.
 - **Shape and size** (`DESIGN_SYSTEM.md` §4): heights by size tier, 34px regular (44 on touch); SegmentedControl, PillTabs, Slider, Switch and chips are always capsules, Button, Toggle and ToggleGroup only at touch size, and SearchPill and the banner search field are always capsules; ordinary fields and containers are rounded rectangles; an inner shape is the outer radius minus its inset (`rounded-in-card-2`); one focus outline (`FOCUS_RING`), never `ring-*`.
 - **Density budgets** (`DESIGN_SYSTEM.md` §4c, measured by `semi density`): at most three frames inside each other, four
   text sizes and three colours (brand + status) in one box, text 12px from a box's sides and 8px from its top and
@@ -131,13 +136,13 @@ sheen, also on a register / sign-up page), error (`error.tsx` →
 
 | Page | Desktop (1280) | Phone (375) |
 |---|---|---|
-| **List** (`semi add list-page`) | `Page layout="work"` (`enter`) · `PageTitle` + `actions` (title, `RefreshButton`, the one main action: `inverse` or `primary`, rest in `•••`) · `StickyContextBar` (`SearchPill` with `BarActions` in `actions` for pinned actions (outside the pill) and `config` for phones, `FilterChipRow` with `SegmentedControl` views in `leading`, `sort` and zero-shift `selection` via `useListSelection`, no `ResultLine`) · `DataTable` (`activeRowId`) or `Card` / `Item` rows · a record opens in `DetailOverlay` (`useDetailParam`) | title row wraps its actions when out of width · `SearchPill config` + `FilterSheet` (`PhoneFilterBar` + `FilterPanel` only with views or selection) · rows as `Item`s or the table scrolling sideways · `DetailOverlay` full screen |
+| **List** (`semi add list-page`) | `Page layout="work"` (`enter`) · `PageTitle` + `actions` (title, `RefreshButton`, the one main action: `inverse` or `primary`, rest in `•••`) · `StickyContextBar` (`SearchPill` with `BarActions` in `actions` for pinned actions (outside the pill) and `config` for phones, `FilterChipRow` with `SegmentedControl` views in `leading`, `sort` and zero-shift `selection` via `useListSelection`, `max-sm:hidden`, no `ResultLine`) · `DataTable` (`activeRowId`) or `Card` / `Item` rows · a record opens in `DetailOverlay` (`useDetailParam`) | title row wraps its actions when out of width · filters, sort and views behind `SearchPill config` (`FilterSheet`) · a long press selects · rows as `Item`s or the table scrolling sideways · `DetailOverlay` full screen |
 | **Detail** | `MinimalHeader` (no `left` under `AppShell`: the route header has the breadcrumb; one action) or the overlay above · facts as label / value rows in a `Card` · one main action (`SplitButton` when it has variants) + ⋯ `Menu` · related lists below | one column · actions in the header's ⋯ · `Menu` opens as a bottom sheet |
 | **Dashboard** (`semi add dashboard`) | `Page layout="work"` · `PageTitle` · one `KpiCard featured` bigger than the rest · a chart · the latest records | KPIs stack, the featured one first · charts full width |
-| **Settings** (`semi add settings-page`) | `Page layout="reading"` (with `PillTabs`) or `layout="two-column"` (240px `SubNav` card + main card) · sections with `PageSection` (`text-section` heads) · rows with `Switch` (applies at once) and links · one save action (`FormActions`) for a form · a danger zone last | `SubNav` stacks above the content · `FormActions` sticky at the bottom |
+| **Settings** (`semi add settings-page`) | `Page layout="work"`, left aligned, sections `max-w-2xl` (with `PillTabs`), or `layout="two-column"` (240px `SubNav` card + main card) · sections with `PageSection` (`text-section` heads) · rows with `Switch` (applies at once) and links · one save action (`FormActions`) for a form · a danger zone last | `SubNav` stacks above the content · `FormActions` sticky at the bottom |
 | **Form** (`npx semi example form-actions`) | `Field` + `Input` / `CustomSelect` / `CustomCombobox` / `MultiCombobox` / `OptionCards` / `DatePicker` … in `FORM_PAGE` (max-w-2xl) · `text-overline` section labels for groups · `FormActions` (Huỷ, then Lưu / Tạo) · `useUnsavedGuard`, `useFormValidation` | one column · fields 16px · `FormActions` sticky above the keyboard |
 | **List + reader** | `ListReaderLayout` + sticky `ReaderHeader` inside `Page fixed` / `AppShell page="fixed"` (list card + reader card, independent scrollers, `?open=` via `useDetailParam`, `useRecordCrumb`) · `ReaderHeader`: wrapping title left, `[•••]` and one main action (Trả lời) right | the list; opening a record swaps to the reader with a Back button |
-| **Reading page** | `Page layout="reading"` (`titleVariant="reading"` → `font-display text-title-xl font-medium`) · `Prose` / `Markdown` · `PageSection` (`text-section` heads) | one column, the title at its phone size |
+| **Article page** | `Page layout="reading"` (`titleVariant="reading"` → `font-display text-title-xl font-medium`) · `Prose` / `Markdown` · `PageSection` (`text-section` heads) | one column, the title at its phone size |
 | **Empty state** | `EmptyState` `first-use` (one sentence, the action that fills the page; hide the title row's main action while it shows) or `no-results` (with "Xoá lọc") · `GuidedEmptyState` when the first use needs steps | compact, at most 40% of the screen |
 
 **Boring defaults** (do these without being asked): a status is a `<Badge tone>` from one status → tone mapping for the

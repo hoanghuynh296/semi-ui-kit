@@ -25,7 +25,7 @@
   ],
   "notes": [
     "Keep the view in the URL (?view=grid, replace, not push) when people share it, or per person (localStorage) when it is a taste.",
-    "On phones it moves into FilterPanel's children or the settings button of PhoneFilterBar."
+    "On phones a list usually has one layout; else it moves into the children of a FilterSheet or FilterPanel the page owns."
   ],
   "examples": [
     {

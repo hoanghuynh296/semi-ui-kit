@@ -1,7 +1,7 @@
 {
   "title": "Settings page",
   "group": "Blocks",
-  "description": "A 1.0 settings page on Page layout=\"reading\" (centred max 1536px inside 16px card padding, 64px bottom) with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`.",
+  "description": "A 1.0 settings page, left aligned on Page layout=\"work\" (sections max-w-2xl), with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`.",
   "components": [],
   "when": [
     "Account, workspace or device settings."

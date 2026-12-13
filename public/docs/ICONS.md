@@ -10,7 +10,7 @@ Mọi dự án web thuộc Semi (bao gồm `3D Noobs Studio`, `auton`, `iot`, `b
 1. **Một component duy nhất:** Sử dụng `<Icon name="..." />` hoặc `<IconTile name="..." tone="..." />` từ `@semi/ui`.
 2. **Không dùng inline SVG:** Không được copy `<svg><path ... /></svg>` vào file giao diện.
 3. **Không dùng Unicode Glyphs:** Không dùng `✓`, `✕`, `✗`, `⚠`, `☑`, `☒` — luôn dùng `check`, `close`, `alert`.
-4. **Chuẩn đồ hoạ:** ViewBox `0 0 24 24`, `stroke="currentColor"`, `fill="none"`. Mặc định là nét viền (outline); bản tô đặc (`filled`) để nhấn, chỉ khi icon nói một trạng thái: trạng thái, lựa chọn / bật tắt, mục điều hướng đang chọn, hành động vuốt, điều khiển phát (bảng ở `DESIGN_SYSTEM.md` §15, danh sách ở trang `/icons/`). Icon không có bản tô đặc thì vẫn vẽ nét viền. Nét đi cùng độ đậm của chữ bên cạnh (token): 2 khi `data-text-size="legacy"`; dưới một cỡ chữ là 1.75 đến 2.4 tuỳ vai trò (`icon-xs` 2.4 · `icon-sm` 2.1 · `icon-md`, `icon-md-control` 2 · `icon-lg` 1.8 · `icon-xl` 1.75; `docs/TOKENS.md`, "Icon sizes"). Không tự đặt `strokeWidth` (`thick-stroke`).
+4. **Chuẩn đồ hoạ:** ViewBox `0 0 24 24`, `stroke="currentColor"`, `fill="none"`. Mặc định là nét viền (outline). Icon nào cũng có bản tô đặc (`filled`, xem ở trang `/icons/`); icon nào đánh dấu một trạng thái (đang chọn, đang bật, mục hiện tại…) là do dự án chọn: chọn một quy ước và giữ nguyên. Nét đi cùng độ đậm của chữ bên cạnh (token): 2 khi `data-text-size="legacy"`; dưới một cỡ chữ là 1.75 đến 2.4 tuỳ vai trò (`icon-xs` 2.4 · `icon-sm` 2.1 · `icon-md`, `icon-md-control` 2 · `icon-lg` 1.8 · `icon-xl` 1.75; `docs/TOKENS.md`, "Icon sizes"). Không tự đặt `strokeWidth` (`thick-stroke`).
 5. **Cỡ theo vai trò (1.5.0+):** `<Icon size="xs|sm|md|md-control|lg|xl">`, chọn theo chỗ đứng: trong tag, dấu chọn `xs` · mũi tên, nút đóng, trong ô nhập, meta `sm` · cạnh chữ `text-ui` `md` · cạnh chữ `text-control` `md-control` · nút chỉ có icon trên một thanh, thanh tab `lg` · trạng thái rỗng `xl`. Thao tác trong nội dung (⋯ của thẻ, nút copy của tin nhắn) là `md`. Không viết `w-* h-* size-*` lên icon: class đó thắng vai trò nên icon không còn theo chữ (`icon-size` cảnh báo trong app có `textSize`).
 6. **Dùng đúng ngữ nghĩa (Semantic consistency):** Mỗi icon được chỉ định rõ ràng cho một mục đích cụ thể. Không dùng sai ngữ cảnh (ví dụ: dùng `close` để xoá dữ liệu là vi phạm nghiêm trọng).
 
@@ -539,7 +539,7 @@ Nếu một dự án mới thực sự cần một icon mới chưa có trong da
 2. Mở repo `@semi/ui` (`semi-ui-kit`).
 3. Lấy path SVG chuẩn Lucide (kích thước viewBox `0 0 24 24`).
 4. Thêm key vào `ICONS` trong [`src/Icon.tsx`](../src/Icon.tsx).
-5. Đăng ký metadata vào `ICON_CATALOG` trong [`src/iconCatalog.ts`](../src/iconCatalog.ts) và cập nhật file [`docs/ICONS.md`](ICONS.md) này.
+5. Vẽ bản tô đặc trong [`src/iconFilled.ts`](../src/iconFilled.ts) (tên nào cũng phải có) và đăng ký metadata vào `ICON_CATALOG` trong [`src/iconCatalog.ts`](../src/iconCatalog.ts) và cập nhật file [`docs/ICONS.md`](ICONS.md) này.
 6. Chạy `npm run check`, nâng version và tạo tag release mới. Mọi app khác chỉ cần chạy `/semi-sync` là nhận được icon mới.
 
 ---

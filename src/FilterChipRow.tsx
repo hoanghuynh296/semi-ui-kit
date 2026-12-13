@@ -54,7 +54,7 @@ export interface BulkAction {
 }
 
 /**
- * Selection mode state and bulk actions shared by `FilterChipRow` (md+) and `PhoneFilterBar` (< md).
+ * Selection state and bulk actions of `FilterChipRow` and `PhoneFilterBar`.
  * When `active` is true or `selected.length > 0`, the right side of the filter row swaps in place (same height, zero
  * layout shift) to `"n đã chọn"` (600), optional `•••` menu, at most one filled bulk button, and `"Xong"`.
  */
@@ -89,7 +89,9 @@ export const isSelecting = (selection: ListSelection | undefined) =>
   Boolean(selection && (selection.selected.length > 0 || (selection.enterButton && selection.active)));
 
 /**
- * Local selection-mode state for list pages (table, card grid or phone `Item` rows): wire `active`, `selected`,
+ * The selection of a list page (table, card grid or phone `Item` rows). Checkboxes show by default and the bulk actions
+ * follow the ticks (on phones a long press on a row starts, see `Item`); `{ checkboxes: false }` hides them until a
+ * "Chọn" button (`ListSelection.enterButton`). Wire `active`, `selected`,
  * `onEnter` and `onExit` to `FilterChipRow` / `PhoneFilterBar` `selection`, and `toggle` / `isChecked` to rows or cards.
  */
 export function useListSelection(
@@ -448,14 +450,17 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
  * The filter chips of a list page on one line. When they overflow, the row scrolls sideways and ‹ › buttons appear
  * (hidden from screen readers and the tab order: every chip is reachable by Tab, which scrolls it into view).
  * "Xoá lọc" shows while a filter is on; `leading` (the page's views as SegmentedControl) sits before the chips; `sort`,
- * `selection` ("Chọn" → in-place `"n đã chọn"` + bulk actions at the same height) and `trailing` (`ViewSwitch`) sit
+ * `selection` (while rows are ticked, `"n đã chọn"` + bulk actions in place, at the same height) and `trailing` (`ViewSwitch`) sit
  * at the right end.
  *
  * In a `StickyContextBar`, from lg, the row needs the same width filtered, idle or selecting, so the bar never changes its
- * number of rows: chips and the sort have a fixed width, "Xoá lọc" is an icon button that keeps its place, the bulk
- * action shows its icon alone (without an `icon` it keeps its text) and the selection bar takes the place of sort, "Chọn"
- * and `trailing` (where it is wider than them, that room is kept while idle too; so is the room of a 5-digit count).
- * There `className` cannot set the row's width from lg.
+ * number of rows. Every control hugs its content (a chip and the sort up to a cap); what they could still grow by, and
+ * "Xoá lọc" (an icon button there), is free space the row holds. The bulk action shows its icon alone (without an `icon`
+ * it keeps its text) and the selection bar lies over the end of the row, adding no width. There `className` cannot set
+ * the row's width from lg.
+ *
+ * On phones (below 640px) a list page hides this row (`max-sm:hidden`) behind `SearchPill config`; while rows are ticked
+ * its selection bar lies over the search.
  */
 export function FilterChipRow({
   controlSize,
@@ -475,19 +480,19 @@ export function FilterChipRow({
   /** Clears every filter; the "Xoá lọc" button shows while one is on. */
   onClear?: () => void;
   /**
-   * Before the chips: the page's views (`<SegmentedControl>`: Đang mở · Đã đóng · Tất cả), the md+ twin of PhoneFilterBar's
+   * Before the chips: the page's views (`<SegmentedControl>`: Đang mở · Đã đóng · Tất cả), on phones `SearchPill config.views`; twin of PhoneFilterBar's
    * `typeItems`. A view is not a filter: "Xoá lọc" leaves it alone. Keep it short (2–5 views); it does not scroll.
    */
   leading?: React.ReactNode;
   /**
    * Extra tools at the end of the row (e.g. `ViewSwitch`). Replaced in place while `selection` is active; in a
-   * `StickyContextBar` they stay mounted meanwhile (hidden and inert, like sort and "Chọn"), so their state and effects
+   * `StickyContextBar` they stay mounted meanwhile (hidden and inert, like the sort), so their state and effects
    * live on.
    */
   trailing?: React.ReactNode;
   /** Sort menu at the right end of the filter row. */
   sort?: SortDef;
-  /** Selection mode ("Chọn") and bulk actions replacing the right side at the same height (zero list shift). */
+  /** Bulk actions replacing the right side at the same height while rows are ticked (zero list shift). */
   selection?: ListSelection;
   /** Accessible name of the chip group (default "Bộ lọc"; with `inline` in effect, the filter's label). */
   label?: string;
@@ -501,7 +506,7 @@ export function FilterChipRow({
    * when a load failed or came back empty, pass `inline={false}` (the usual chip, disabled for a single filter) or leave
    * the row out, else its place stays blank. Leave it off where the labels are too
    * long for one row. While in effect, keep the row on phones (no `max-sm:hidden`, no PhoneFilterBar): it scrolls
-   * sideways; below 640px `sort`, "Chọn" and `trailing` are hidden (the sort goes to SearchPill `config`), and so is
+   * sideways; below 640px `sort` and `trailing` are hidden (the sort goes to SearchPill `config`), and so is
    * "Xoá lọc" beside a SegmentedControl ("All" does it). A `selection` is then entered by ticking a row (keep the rows'
    * checkboxes shown), and its bar takes the place of the choices on the same line.
    * @default false

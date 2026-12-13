@@ -290,8 +290,11 @@ function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentPro
 
 /**
  * Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
- * - `layout="work"` (default): flush, no centred max-width, side margins 16 / 24 (`px-4 sm:px-6`, every layout), 16 with two or more panels in a row as the body's direct child (`data-panels`).
- * - `layout="reading"`: centred at max 1536px (`max-w-screen-2xl`) inside 16 / 24 side margins, 64px bottom padding.
+ * The side margins of every layout follow the screen width: 16px on phones, 24px from `sm`, 64px from 1920px; they are
+ * the content's alone (headers above are unaffected).
+ * - `layout="work"` (default): flush, no centred max-width, 16 with two or more panels in a row as the body's direct child (`data-panels`).
+ * - `layout="reading"`, article pages only: centred at max 1536px (`max-w-screen-2xl`) inside 16 / 24 side margins,
+ *   64px bottom padding. Every other page, settings included, is left aligned.
  * - `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 16 / 24, 16 with panels in a row); stacks below `md`.
  *
  * Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,

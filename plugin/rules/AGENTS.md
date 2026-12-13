@@ -1,9 +1,9 @@
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` (also run after each edit) checks what it can; these rules are mostly the rest.
+Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` (also run after each edit) checks what it can; these are mostly the rest.
 
-**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`: shell, layouts, buttons, tabs, forms, recipes). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`. Details: `node_modules/@semi/ui/docs/`.
+**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`. Details: `node_modules/@semi/ui/docs/`.
 
 ## Compose
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a company's logo is `<Logo>`.
@@ -12,7 +12,8 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 ## Principles (they beat habit; judge each case from the project)
 - As little text as possible: an icon, image or chart where it says it (with an accessible name). A good screen is understood at a glance.
 - A list or table shows only what is needed to find, compare and act on a row; sensitive or unneeded data stays in the detail view (show presence, not the value).
-- A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need (no mark column without a selection).
+- A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need (no mark column in an instant menu).
+- Controls hug content; held room is the parent's, never a wider control.
 - One scroll; at most one sticky layer. Group by space and alignment before boxes and lines; truncate last.
 
 ## Screens
@@ -30,7 +31,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 - Content (rows, labels, fields, buttons, menus, sentences) is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta (time, count, hint) `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold (`text-lead` titles and `TextTabs` come with Semi's weight); titles `font-title`, big numbers `font-figure`. One `h1` per page. Numbers `tabular-nums`. Sentence case; `text-overline` only on a group or section label.
 - `p-card` inside cards, popovers and panel sections, `gap-stack` within, `gap-group` between cards, `gap-section` between sections; `gap-1`, `gap-2`, `px-2`, `py-1` only inside one control or row.
 - `rounded-chip|control|card|panel`, `h-control` / `h-field` (28/34/40 by tier; 44 touch), never a pixel height; layers by the `z-*` names, never `z-10`…`z-50`.
-- Icons by role (`<Icon size>`, the table is in `TOKENS.md`), never `w-*` / `h-*`: outline by default, filled for status, selection and tabs.
+- Icons by role (`<Icon size>`, `TOKENS.md`), never `w-*` / `h-*`: outline; all have `filled`, you pick what marks a state.
 - Your own `truncate` / `line-clamp-*` adds `pt-[0.12em] -mt-[0.12em]` (stacked capitals Ẫ, Ổ).
 - Controls carry their own hover and press: add no `active:scale-*`, `duration-*`, `transition-*` or `ring-*` focus.
 - Density, type scale and text size are product settings: never tune paddings or text sizes by hand for them.

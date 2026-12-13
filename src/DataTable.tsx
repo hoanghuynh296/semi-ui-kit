@@ -114,7 +114,7 @@ export function DataTable<T>({
   activeRowId?: string | null;
   /**
    * Shown above the table while rows are selected: buttons that act on the selection.
-   * On 1.0 list pages (#149), prefer `FilterChipRow` / `PhoneFilterBar` `selection` instead so checking a row never pushes the list down.
+   * On 1.0 list pages (#149), prefer the filter row's `selection` (`FilterChipRow`) instead so checking a row never pushes the list down.
    */
   bulkActions?: (ids: string[]) => React.ReactNode;
   /** Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. */

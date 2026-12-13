@@ -38,13 +38,12 @@ export default function SettingsPage() {
 
   return (
     <Page
-      layout="reading"
       title="Cấu hình"
       tabs={<PillTabs label="Mục cấu hình" value={section} onChange={setSection} items={SECTIONS} />}
       intro="Thiết lập chung cho không gian làm việc, thông báo và tích hợp."
     >
       {section === "general" && (
-        <PageSection title="Không gian làm việc">
+        <PageSection className="max-w-2xl" title="Không gian làm việc">
           <Card className="flex flex-col gap-4">
             <div className="grid gap-4 @2xl:grid-cols-2">
               <Field label="Tên" required error={error}>
@@ -72,7 +71,7 @@ export default function SettingsPage() {
       )}
 
       {section === "notifications" && (
-        <PageSection title="Thông báo">
+        <PageSection className="max-w-2xl" title="Thông báo">
           <ItemGroup label="Thông báo">
             <Item
               icon="bell"
@@ -91,7 +90,7 @@ export default function SettingsPage() {
       )}
 
       {section === "integrations" && (
-        <PageSection title="Tích hợp">
+        <PageSection className="max-w-2xl" title="Tích hợp">
           <Card className="flex flex-col gap-4">
             <Field label="Webhook nhận sự kiện" kind="url">
               <Input value={webhook} onChange={(e) => setWebhook(e.target.value)} />
@@ -106,7 +105,7 @@ export default function SettingsPage() {
       )}
 
       {section === "danger" && (
-        <PageSection title="Vùng nguy hiểm">
+        <PageSection className="max-w-2xl" title="Vùng nguy hiểm">
           <Card className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-lead font-medium text-strong">Xoá không gian làm việc</h3>

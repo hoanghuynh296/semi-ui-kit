@@ -1,7 +1,7 @@
 {
   "title": "List page",
   "group": "Blocks",
-  "description": "A 1.0 records page on Page layout=\"work\": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort, Chọn and in-place selection mode on the filter row; PhoneFilterBar on phones; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.",
+  "description": "A 1.0 records page on Page layout=\"work\": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.",
   "components": [],
   "when": [
     "Orders, customers, products, jobs: any page whose job is to find and act on records."
@@ -18,7 +18,7 @@
   ],
   "a11y": [
     "The title row is the page h1 with its action; the bar under it is a search landmark named for the page; the table has a caption; bulk actions appear as a labelled region.",
-    "Views are a radiogroup (SegmentedControl) on md+ and radio items of a menu on phones; a single-choice filter chip opens a menu of radio items."
+    "Views are a radiogroup (SegmentedControl) from sm and a row of the config sheet on phones; a single-choice filter chip opens a menu of radio items."
   ],
   "examples": [
     {

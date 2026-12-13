@@ -1,7 +1,7 @@
 {
   "title": "AI chat",
   "group": "AI",
-  "description": "AIChat is the ready-made assistant panel: ChatPanel (side panel or full screen, resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.",
+  "description": "AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.",
   "components": [
     "AIChat",
     "ChatPanel",
@@ -20,9 +20,10 @@
     }
   ],
   "a11y": [
-    "The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; placement=\"screen\" is a dialog where Escape closes only the chat."
+    "The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; The floating window is a non-modal dialog: no focus trap, the page stays usable, Escape inside it closes only the chat."
   ],
   "notes": [
+    "The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.",
     "The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data."
   ],
   "examples": [
@@ -34,7 +35,7 @@
     {
       "file": "over-modal",
       "title": "Over a modal",
-      "description": "placement=\"screen\" opens the assistant as a dialog over everything; Escape closes only the chat."
+      "description": "The floating window rises from the bottom, over the modal it was opened from; Escape closes only the chat."
     }
   ]
 }

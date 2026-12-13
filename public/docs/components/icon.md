@@ -94,7 +94,7 @@ export default function IconRoles() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `name` * | `IconName` |  |  |
-| `filled` | `boolean` | `false` | Draw the filled twin (status, selection, tab bar, swipe action) when the name has one; else the outline. |
+| `filled` | `boolean` | `false` | Draw the filled twin. Every name has one; which icon marks a state is the app's choice. |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'md-control'` |  | Its role: `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` (nav, button, menu) · `md-control` beside `text-control` · `lg` icon-only bar button, tab bar · `xl` empty state. The size follows the text size of the app (12 / 14 / 16 / 16 / 20 / 24px without one). A `w-* h-*` or `size-*` class wins. Without `size` and `className` the icon is 16px. |
 | `className` | `string` |  |  |
 | `strokeWidth` | `number` |  | In the 24 box. Default: 1.75, or the role's own under a text size. |

@@ -319,10 +319,11 @@ html[data-shell-screen] body {
   border-bottom: var(--semi-sheet-inset) solid transparent;
 }
 
-/* Large screens (a 4K monitor): one more step of side margin, from 1920px. --semi-page-x is what the page layouts, their
-   sticky bars and the route header above them read; unset, they keep 16px on phones and 24px from sm. */
+/* Large screens (a 4K monitor): one more step of side margin, from 1920px. --semi-page-x is what the page layouts and
+   their sticky bars read; unset, they keep 16px on phones and 24px from sm. The margin is the content's alone: the route
+   header above keeps its own. */
 @media (width >= 120rem) {
-  :where([data-page-layout], [data-shell-container], [data-semi="RouteHeader"]) {
+  :where([data-page-layout], [data-shell-container]) {
     --semi-page-x: calc(var(--semi-spacing) * 16);
   }
 }

@@ -229,8 +229,8 @@ export function SearchPill({
   trailing?: React.ReactNode;
   /**
    * The one round button at the right end of the pill, below 640px only, that opens the page's config panel (filters and
-   * sort together; there is no search field in the panel, the pill is the search). Wider screens show the filter row
-   * instead. The page keeps its panel open state and its filters; the button shows how many are on. Exception:
+   * sort together, also on a page with views or selection; there is no search field in the panel, the pill is the
+   * search). Wider screens show the filter row instead. The page keeps its panel open state and its filters; the button shows how many are on. Exception:
    * `FilterChipRow inline` stays on phones, and `config` holds only the sort (an `OptionSheet`).
    * Give it the filters (`PillFilters`) and the pill owns the sheet (`FilterSheet`) and the badge; or `onClick` for a
    * panel of the page's own.

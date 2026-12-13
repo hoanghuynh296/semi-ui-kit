@@ -1,6 +1,6 @@
 # AI chat
 
-AIChat is the ready-made assistant panel: ChatPanel (side panel or full screen, resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.
+AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.
 
 ## When to use
 
@@ -97,7 +97,7 @@ export default function AIChatWorkspace() {
 
 ### Over a modal
 
-placement="screen" opens the assistant as a dialog over everything; Escape closes only the chat.
+The floating window rises from the bottom, over the modal it was opened from; Escape closes only the chat.
 
 ```tsx
 "use client";
@@ -115,7 +115,7 @@ export default function AIChatOverModal() {
         Mở lỗi máy in
       </Button>
       <Modal open={modal} onClose={() => setModal(false)} title="Lỗi máy in: HMS 0300-0100" description="Mở trợ lý AI ngay trên modal">
-        <p className="text-ui text-body">placement=&quot;screen&quot; phủ cả trang: Esc chỉ đóng trợ lý, modal bên dưới vẫn giữ.</p>
+        <p className="text-ui text-body">Trợ lý là cửa sổ nổi từ dưới lên: Esc chỉ đóng trợ lý, modal bên dưới vẫn giữ.</p>
         <Button variant="primary" icon="sparkles" onClick={() => setChat(true)}>
           Hỏi AI về lỗi này
         </Button>
@@ -154,6 +154,9 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 | `placement` | `'workspace' \| 'screen'` |  |  |
 | `shown` | `boolean` |  |  |
 | `onClose` * | `() => void` |  |  |
+| `scope` | `string` |  | See ChatPanel. |
+| `minimized` | `boolean` |  |  |
+| `onMinimizedChange` | `(minimized: boolean) => void` |  |  |
 | `loading` | `boolean` | `false` |  |
 | `setup` | `React.ReactNode` |  |  |
 | `messages` * | `M[]` |  |  |
@@ -176,16 +179,24 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 
 ### ChatPanel
 
-The side panel an AI conversation opens in. `placement="workspace"`: inside the nearest positioned parent, beside
-the content (a tool's canvas, the page). `"screen"`: over the whole page as a dialog, also above an open Modal.
-Phones always get the full screen. Resizable from `sm` (remembered per `widthKey`); Escape and × close it.
-Keep it mounted with `shown={false}` while it slides out, then unmount.
+The panel an AI conversation is in. `placement="screen"` (default): a floating chat window at the bottom right, over
+no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be
+minimised and closed, and stands clear of bottom bars and toasts. `"workspace"`: docked inside the nearest positioned
+parent, beside the content (a tool's canvas). Phones get the full screen (minimised: a bar at the bottom).
+Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it.
+
+Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on
+every page with its messages. A page's own panel is mounted by that page, or with `scope="/orders/"` anywhere above
+it: it shows on that route and its child routes, and closes (`onClose`) when the app navigates elsewhere.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `title` * | `string` |  |  |
-| `icon` | `IconName` | `"sparkles"` |  |
-| `placement` | `'workspace' \| 'screen'` | `"workspace"` |  |
+| `icon` | `IconName` |  |  |
+| `placement` | `'workspace' \| 'screen'` | `"screen"` |  |
+| `scope` | `string` |  | The route this panel belongs to (e.g. `"/orders/"`): shown there and on its child routes, closed on leaving. |
+| `minimized` | `boolean` |  | Floating window only: minimised to its title bar (controlled; leave out to let the panel keep it). |
+| `onMinimizedChange` | `(minimized: boolean) => void` |  |  |
 | `shown` | `boolean` | `true` | false while the panel animates out. |
 | `onClose` * | `() => void` |  |  |
 | `onNewChat` | `() => void` |  | Shows the "new chat" button (pass it only once there is a conversation). |
@@ -213,10 +224,11 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 
 ## Accessibility
 
-- The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; placement="screen" is a dialog where Escape closes only the chat.
+- The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; The floating window is a non-modal dialog: no focus trap, the page stays usable, Escape inside it closes only the chat.
 
 ## Notes
 
+- The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/ai-chat/ and the types in src/ -->

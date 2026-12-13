@@ -26,9 +26,10 @@ const SEG =
   "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer";
 
 /**
- * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
- * active count (opens FilterPanel), optional `sort` menu, optional `selection` ("Chọn" → replaces the row at the same
- * height, `h-11` or the taller row a two-line label makes on touch under a text size, with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
+ * Phone filter controls in one row, for a page without a `SearchPill` (with one, `SearchPill config` holds them): an optional type menu (the page's views), "Bộ lọc" with the
+ * active count (opens FilterPanel), optional `sort` menu, optional `selection` (while rows are ticked, `"n đã chọn"`,
+ * •••, one bulk button and `"Xong"` replace the row at the same height, `h-11` or the taller row a two-line label makes
+ * on touch under a text size), and optional settings. Show below `md` in place
  * of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
  */
 export function PhoneFilterBar({
@@ -53,7 +54,7 @@ export function PhoneFilterBar({
   filtersOpen?: boolean;
   /** Sort menu right on the phone filter row (radio items). */
   sort?: SortDef;
-  /** Selection mode ("Chọn") and bulk actions replacing the row at the same height (zero list shift). */
+  /** Bulk actions replacing the row at the same height while rows are ticked (zero list shift). */
   selection?: ListSelection;
   /** Opens the sort and view settings; the button shows when given. */
   onOpenSettings?: () => void;

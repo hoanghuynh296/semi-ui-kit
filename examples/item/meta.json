@@ -25,6 +25,9 @@
     "aria-label gives the row's link or button one clear name instead of its title, description and meta read in one go; start it with the visible title.",
     "aria-disabled: the row stays in the tab order and is announced as unavailable; click, Enter and Space do nothing, and a link has no target. selectable and actions keep working."
   ],
+  "notes": [
+    "A list shows checkboxes by default once `onCheckedChange` is given, with no \"Select\" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves."
+  ],
   "examples": [
     {
       "file": "settings",

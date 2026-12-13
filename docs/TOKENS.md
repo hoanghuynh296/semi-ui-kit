@@ -272,7 +272,7 @@ Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites the
 
 An icon is sized by the text beside it (Apple's rule). `<Icon size="…">` takes a role; the same class on an `<svg>` of your
 own does the same. Under `legacy` every role draws what it drew before (its own size, or the call site's) with stroke
-2 (1.12.0: stroke matches the weight of the text beside it; outline by default, `filled` for status and selection). Under a text size (nothing set included), in px, stroke in the 24 box:
+2 (1.12.0: stroke matches the weight of the text beside it; outline by default; every name has a `filled` twin). Under a text size (nothing set included), in px, stroke in the 24 box:
 
 | Role | For | `legacy` | Desktop | Touch, dense | Touch, standard | Stroke |
 |---|---|---|---|---|---|---|
