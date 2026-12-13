@@ -1,0 +1,293 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CustomSelect,
+  Field,
+  FormActions,
+  Input,
+  Item,
+  ItemGroup,
+  Menu,
+  Modal,
+  Page,
+  PageSection,
+  SubNav,
+  Switch,
+  Textarea,
+  ThemeSwitcher,
+  confirmDialog,
+  toast,
+  useFormValidation,
+  useTabParam,
+  useUnsavedGuard,
+  type SubNavSection,
+} from "@semi/ui";
+
+type Key = "shop" | "sales" | "team" | "profile" | "alerts" | "look";
+
+const SECTIONS: SubNavSection[] = [
+  {
+    label: "Cửa hàng",
+    items: [
+      { id: "shop", label: "Thông tin", icon: "store" },
+      { id: "sales", label: "Giao hàng và thanh toán", icon: "truck" },
+      { id: "team", label: "Nhân viên", icon: "users" },
+    ],
+  },
+  {
+    label: "Của tôi",
+    items: [
+      { id: "profile", label: "Hồ sơ", icon: "user" },
+      { id: "alerts", label: "Thông báo", icon: "bell" },
+      { id: "look", label: "Giao diện", icon: "palette" },
+    ],
+  },
+];
+const KEYS = ["shop", "sales", "team", "profile", "alerts", "look"] as const;
+const TITLE: Record<Key, string> = { shop: "Thông tin cửa hàng", sales: "Giao hàng và thanh toán", team: "Nhân viên", profile: "Hồ sơ của tôi", alerts: "Thông báo", look: "Giao diện" };
+
+/** A form that knows what is saved: Huỷ goes back to it, Lưu keeps it, leaving with changes asks. */
+function useSaved<T extends Record<string, string>>(initial: T) {
+  const [saved, setSaved] = useState(initial);
+  const [values, setValues] = useState(initial);
+  const dirty = JSON.stringify(values) !== JSON.stringify(saved);
+  return {
+    values,
+    dirty,
+    set: (key: keyof T, value: string) => setValues((v) => ({ ...v, [key]: value })),
+    reset: () => setValues(saved),
+    save: () => {
+      setSaved(values);
+      toast.success("Đã lưu");
+    },
+  };
+}
+
+export default function SettingsPage() {
+  const [section, setSection] = useTabParam<Key>("shop", { param: "section", values: KEYS });
+  const shop = useSaved({ name: "Gốm Mộc", phone: "0917 225 880", email: "chao@gommoc.example.com", address: "Xóm 3, Bát Tràng, Gia Lâm, Hà Nội" });
+  const profile = useSaved({ name: "Nguyễn Hoài An", email: "an@gommoc.example.com", signature: "Hoài An, Gốm Mộc" });
+  const sales = useSaved({ fee: "30.000", free: "800.000", bank: "MB Bank", account: "0680 1122 8899" });
+  const [on, setOn] = useState({ cod: true, bank: true, wallet: true, pickup: false, newOrder: true, mail: true, stock: true, report: false });
+  const [members, setMembers] = useState([
+    { email: "an@gommoc.example.com", name: "Nguyễn Hoài An", role: "owner" },
+    { email: "linh@gommoc.example.com", name: "Vũ Khánh Linh", role: "staff" },
+    { email: "tung@gommoc.example.com", name: "Đặng Thanh Tùng", role: "packer" },
+  ]);
+  const [invite, setInvite] = useState<string | null>(null);
+
+  const dirty = shop.dirty || profile.dirty || sales.dirty;
+  useUnsavedGuard(dirty);
+
+  const form = useFormValidation(shop.values, {
+    name: (v) => (v.trim() ? undefined : "Nhập tên cửa hàng."),
+    email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? undefined : "Email chưa đúng, ví dụ ten@cuahang.vn."),
+  });
+
+  const flip = (key: keyof typeof on, label: string, description?: string) => (
+    <Item
+      title={label}
+      description={description}
+      actions={
+        <Switch
+          checked={on[key]}
+          onChange={(v) => {
+            setOn((s) => ({ ...s, [key]: v }));
+            toast.success(v ? `Đã bật: ${label}` : `Đã tắt: ${label}`);
+          }}
+          aria-label={label}
+        />
+      }
+    />
+  );
+
+  const removeMember = (email: string) => {
+    const before = members;
+    const who = members.find((m) => m.email === email)!;
+    void confirmDialog({ title: `Gỡ ${who.name}?`, message: "Người này không đăng nhập được vào cửa hàng nữa.", confirmLabel: "Gỡ", tone: "danger" }).then((ok) => {
+      if (!ok) return;
+      setMembers((ms) => ms.filter((m) => m.email !== email));
+      toast.undo(`Đã gỡ ${who.name}`, () => setMembers(before));
+    });
+  };
+
+  const inviteOk = invite !== null && /^\S+@\S+\.\S+$/.test(invite);
+
+  return (
+    <Page
+      layout="two-column"
+      title={TITLE[section]}
+      subNav={<SubNav label="Mục cài đặt" sections={SECTIONS} activeId={section} onSelect={(id) => setSection(id as Key)} />}
+      actions={
+        section === "team" ? (
+          <Button variant="inverse" icon="plus" onClick={() => setInvite("")}>
+            Mời người
+          </Button>
+        ) : undefined
+      }
+    >
+      <div className="flex w-full max-w-2xl flex-col gap-section">
+        {section === "shop" && (
+          <form
+            noValidate
+            className="flex flex-col gap-stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (form.validate()) shop.save();
+            }}
+          >
+            <Field label="Tên cửa hàng" required error={form.errors.name}>
+              <Input value={shop.values.name} onChange={(e) => shop.set("name", e.target.value)} onBlur={form.blur("name")} />
+            </Field>
+            <div className="grid gap-stack sm:grid-cols-2">
+              <Field label="Số điện thoại" kind="tel">
+                <Input value={shop.values.phone} onChange={(e) => shop.set("phone", e.target.value)} />
+              </Field>
+              <Field label="Email nhận thư khách" kind="email" required error={form.errors.email}>
+                <Input value={shop.values.email} onChange={(e) => shop.set("email", e.target.value)} onBlur={form.blur("email")} />
+              </Field>
+            </div>
+            <Field label="Địa chỉ lấy hàng">
+              <Textarea rows={2} value={shop.values.address} onChange={(e) => shop.set("address", e.target.value)} />
+            </Field>
+            {shop.dirty && <FormActions onCancel={shop.reset} />}
+          </form>
+        )}
+
+        {section === "sales" && (
+          <>
+            <form
+              className="flex flex-col gap-stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                sales.save();
+              }}
+            >
+              <div className="grid gap-stack sm:grid-cols-2">
+                <Field label="Phí giao (₫)" kind="money">
+                  <Input value={sales.values.fee} onChange={(e) => sales.set("fee", e.target.value)} />
+                </Field>
+                <Field label="Miễn phí giao từ (₫)" kind="money">
+                  <Input value={sales.values.free} onChange={(e) => sales.set("free", e.target.value)} />
+                </Field>
+                <Field label="Ngân hàng">
+                  <Input value={sales.values.bank} onChange={(e) => sales.set("bank", e.target.value)} />
+                </Field>
+                <Field label="Số tài khoản nhận tiền">
+                  <Input inputMode="numeric" value={sales.values.account} onChange={(e) => sales.set("account", e.target.value)} />
+                </Field>
+              </div>
+              {sales.dirty && <FormActions onCancel={sales.reset} />}
+            </form>
+            <ItemGroup label="Khách được chọn" showLabel>
+              {flip("cod", "Thu khi giao (COD)")}
+              {flip("bank", "Chuyển khoản")}
+              {flip("wallet", "Ví điện tử")}
+              {flip("pickup", "Đến xưởng lấy hàng")}
+            </ItemGroup>
+          </>
+        )}
+
+        {section === "team" && (
+          <ItemGroup label="Nhân viên">
+            {members.map((m) => (
+              <Item
+                key={m.email}
+                media={<Avatar name={m.name} size="sm" />}
+                title={m.name}
+                description={m.email}
+                meta={m.role === "owner" ? <Badge>Chủ cửa hàng</Badge> : undefined}
+                actions={
+                  m.role === "owner" ? undefined : (
+                    <>
+                      <CustomSelect
+                        aria-label={`Vai trò của ${m.name}`}
+                        value={m.role}
+                        onChange={(role) => {
+                          setMembers((ms) => ms.map((x) => (x.email === m.email ? { ...x, role } : x)));
+                          toast.success(`Đã đổi vai trò của ${m.name}`);
+                        }}
+                        options={[
+                          { value: "staff", label: "Bán hàng" },
+                          { value: "packer", label: "Đóng gói" },
+                        ]}
+                        align="right"
+                      />
+                      <Menu label={`Thao tác với ${m.name}`} items={[{ label: "Gỡ khỏi cửa hàng", icon: "trash", danger: true, onSelect: () => removeMember(m.email) }]} />
+                    </>
+                  )
+                }
+              />
+            ))}
+          </ItemGroup>
+        )}
+
+        {section === "profile" && (
+          <form
+            className="flex flex-col gap-stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              profile.save();
+            }}
+          >
+            <Field label="Họ tên">
+              <Input value={profile.values.name} onChange={(e) => profile.set("name", e.target.value)} />
+            </Field>
+            <Field label="Email đăng nhập" kind="email">
+              <Input value={profile.values.email} onChange={(e) => profile.set("email", e.target.value)} />
+            </Field>
+            <Field label="Chữ ký cuối thư">
+              <Textarea rows={2} value={profile.values.signature} onChange={(e) => profile.set("signature", e.target.value)} />
+            </Field>
+            {profile.dirty && <FormActions onCancel={profile.reset} />}
+          </form>
+        )}
+
+        {section === "alerts" && (
+          <ItemGroup label="Báo cho tôi khi">
+            {flip("newOrder", "Có đơn mới")}
+            {flip("mail", "Khách gửi thư")}
+            {flip("stock", "Hàng sắp hết")}
+            {flip("report", "Tổng kết ngày", "Gửi qua email lúc 20:00")}
+          </ItemGroup>
+        )}
+
+        {section === "look" && (
+          <PageSection title="Sáng hoặc tối">
+            <Card className="flex justify-start">
+              <ThemeSwitcher />
+            </Card>
+          </PageSection>
+        )}
+      </div>
+
+      <Modal
+        open={invite !== null}
+        onClose={() => setInvite(null)}
+        title="Mời người vào cửa hàng"
+        footer={
+          <FormActions
+            placement="modal"
+            create
+            submitLabel="Gửi lời mời"
+            disabled={!inviteOk}
+            onCancel={() => setInvite(null)}
+            onSubmit={() => {
+              toast.success(`Đã gửi lời mời tới ${invite}`);
+              setInvite(null);
+            }}
+          />
+        }
+      >
+        <Field label="Email" kind="email">
+          <Input data-autofocus value={invite ?? ""} onChange={(e) => setInvite(e.target.value)} />
+        </Field>
+      </Modal>
+    </Page>
+  );
+}
