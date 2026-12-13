@@ -10,6 +10,8 @@ export const vi = {
   confirm: "Xác nhận",
   ok: "Đồng ý",
   cancel: "Huỷ",
+  /** The dismiss button of a dialog whose action is itself "Huỷ …" (cancel an order): never two "Huỷ". */
+  keep: "Giữ lại",
   undo: "Hoàn tác",
   stillWorking: "Vẫn đang xử lý…",
   delete: "Xoá",
@@ -240,6 +242,7 @@ export const en: SemiStrings = {
   confirm: "Confirm",
   ok: "OK",
   cancel: "Cancel",
+  keep: "Keep",
   undo: "Undo",
   stillWorking: "Still working…",
   delete: "Delete",

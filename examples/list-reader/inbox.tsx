@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { Item, ListReaderLayout, ReaderHeader, toast, useDetailParam } from "@semi/ui";
+import { EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam } from "@semi/ui";
 
 type Thread = { id: string; subject: string; from: string; time: string; preview: string; paragraphs: string[] };
 
@@ -23,9 +22,8 @@ const THREADS: Thread[] = Array.from({ length: 12 }, (_, i) => ({
 
 export default function ListReaderInboxExample() {
   const detail = useDetailParam("mail");
-  const [fallbackId, setFallbackId] = useState<string | null>(THREADS[0].id);
-  const openId = detail.openId ?? fallbackId;
-  const active = THREADS.find((t) => t.id === openId) ?? null;
+  // only what the person picked (?mail=): a preselected first item would open a phone straight on the reader
+  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
 
   return (
     <div className="h-[440px] flex flex-col min-h-0">
@@ -33,10 +31,8 @@ export default function ListReaderInboxExample() {
         open={active !== null}
         openKey={active?.id}
         recordTitle={active?.subject}
-        onClose={() => {
-          setFallbackId(null);
-          if (detail.openId) detail.close();
-        }}
+        onClose={detail.close}
+        empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
         listLabel="Danh sách thư"
         readerLabel="Nội dung thư"
         list={THREADS.map((item) => (
@@ -46,10 +42,7 @@ export default function ListReaderInboxExample() {
             description={`${item.from} · ${item.preview}`}
             meta={item.time}
             selected={active?.id === item.id}
-            onClick={() => {
-              setFallbackId(item.id);
-              detail.open(item.id);
-            }}
+            onClick={() => detail.open(item.id)}
           />
         ))}
         reader={

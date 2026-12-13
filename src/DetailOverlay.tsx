@@ -2,7 +2,8 @@
 
 // An item of a list opens over the list (L9) instead of on its own page: its own URL (`?open=<id>`), ‹ › (and ← →)
 // through the current result set with "n / N", close / Esc / Back returns to the list at the same scroll position
-// (the list never unmounts). The side panel holds the actions (SplitButton + an icon row + ⋯). Existing detail routes
+// (the list never unmounts). `actions` (SplitButton + an icon row + ⋯) top the side column from 1024px and are a bar
+// pinned at the bottom below it, so the main one is always on screen; `side` holds the facts. Existing detail routes
 // stay as deep-link targets.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -106,6 +107,15 @@ export function useDetailParam(key = "open"): DetailParamState {
   return { openId, open, show, close };
 }
 
+/** Where the side column starts (`lg`): from here `actions` are in it, below in the bar at the bottom. */
+const WIDE = "(min-width: 64rem)";
+function subscribeWide(onChange: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+
 /** The round icon button of the header (close, copy link, ‹ ›). */
 const NAV =
   "w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
@@ -130,6 +140,7 @@ export function DetailOverlay({
   largeTitle = false,
   barTitle,
   children,
+  actions,
   side,
   related,
 }: {
@@ -163,7 +174,13 @@ export function DetailOverlay({
   barTitle?: string;
   /** The item itself. */
   children: React.ReactNode;
-  /** The action panel: a SplitButton, a row of icon buttons, a ⋯ Menu, then facts. Right column from `lg`, below the content before. */
+  /**
+   * The record's actions: one main `Button` or `SplitButton` first, then a row of icon buttons and a ⋯ `Menu`. From
+   * 1024px they top the side column; below it they are a bar pinned at the bottom of the dialog (the first one takes the
+   * room left), so the main action is on screen whatever the record's length. Never also in `side` or `children`.
+   */
+  actions?: React.ReactNode;
+  /** Facts beside the record. Right column from `lg`, below the content before. */
   side?: React.ReactNode;
   /** Related items, under the main content. */
   related?: React.ReactNode;
@@ -180,6 +197,7 @@ export function DetailOverlay({
   // collapsed again for another item or a new opening
   const clamp = useClampToggle<HTMLHeadingElement>(`${shown}:${index ?? ""}:${typeof title === "string" ? title : ""}`);
   useDialog(ref, shown, onClose);
+  const wide = useWide();
   // the overlay's own bar: not the scope of the page behind, and not one for a title inside `children`
   const [store] = useState(() => new LargeTitleStore());
   const large = useLargeTitleOn(largeTitle);
@@ -322,12 +340,27 @@ export function DetailOverlay({
             {children}
             {related}
           </div>
-          {side && (
-            <aside ref={scrollFade} data-detail-scroll aria-label={t.actions} className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 lg:bg-panel-4 flex flex-col gap-5 max-lg:border-t max-lg:border-divider">
+          {(side || (actions && wide)) && (
+            <aside ref={scrollFade} data-detail-scroll aria-label={actions ? undefined : t.actions} className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 lg:bg-panel-4 flex flex-col gap-5 max-lg:border-t max-lg:border-divider">
+              {actions && wide && (
+                <div role="group" aria-label={t.actions} data-detail-actions="" className="flex flex-col gap-3">
+                  {actions}
+                </div>
+              )}
               {side}
             </aside>
           )}
         </div>
+        {actions && !wide && (
+          <div
+            role="group"
+            aria-label={t.actions}
+            data-detail-actions=""
+            className="shrink-0 flex flex-wrap items-center gap-2 border-t border-divider px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] *:first:flex-1"
+          >
+            {actions}
+          </div>
+        )}
       </div>
     </div>,
     document.body,

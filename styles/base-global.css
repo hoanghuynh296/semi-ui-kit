@@ -333,6 +333,12 @@ html[data-shell-screen] body {
 [data-page-layout="reading"]:has(> [data-page-body] > [data-panels]) {
   padding-bottom: var(--spacing-group);
 }
+/* A card inside a card (also an ItemGroup, or a card in a list + reader pane) has the same fill as what it sits on and
+   would not be seen: it takes the next step. A bordered card, a selected or checked one keep their own. */
+:where([data-semi="Card"], [data-reader-list], [data-reader-pane], [data-semi="ItemGroup"] > .bg-card) .bg-card.rounded-card {
+  background-color: var(--color-card-field);
+}
+
 /* A record open in place of its list (ListReaderLayout narrower than its split, ListReader.tsx SPLIT): the page's header,
    sub-nav trigger, search and filters leave the screen, the record has it. Back brings them with the list. Only for a
    layout that is a direct child of the Page body. */

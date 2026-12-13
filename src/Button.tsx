@@ -3,6 +3,7 @@
 // Button and Spinner: the component form of BTN_* / MODAL_BTN_* (docs/DESIGN_SYSTEM.md §9).
 // Icon-only buttons must carry an aria-label (the type requires it); loading keeps the width and blocks clicks.
 import React from "react";
+import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { buttonClass, type ButtonSizeName, type ButtonVariantName } from "../styles/buttons";
 import { CountBadge } from "./CountBadge";
@@ -70,6 +71,18 @@ type Base = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
    * @default "default"
    */
   shape?: "default" | "round";
+  /**
+   * A link that looks like a button: draws `next/link` with the same look. For going somewhere (another page, a new
+   * record's form, a file), never for an action; an `onClick` still runs. While `disabled` or `loading` it is a disabled
+   * button (a link cannot be disabled). `ref` then holds the anchor.
+   */
+  href?: string;
+  /** With `href`: `"_blank"` opens a new tab (`rel` is then `noopener noreferrer` unless given). */
+  target?: string;
+  /** With `href`. */
+  rel?: string;
+  /** With `href`: download instead of navigating. */
+  download?: string | boolean;
 };
 
 export type ButtonProps =
@@ -94,6 +107,10 @@ export function Button({
   disabled,
   className,
   children,
+  href,
+  target,
+  rel,
+  download,
   ...rest
 }: ButtonProps) {
   // its role: icon-sm in a 24px button, beside text-control in a 28px one (also icon-only), else icon-lg alone, icon-md with text
@@ -101,21 +118,37 @@ export function Button({
     size === "xs" || size === "pill" ? "icon-sm icon-unset-3" : size === "sm" ? "icon-md-control icon-unset-3.5" : cn(iconOnly ? "icon-lg" : "icon-md", size === "modal" || size === "lg" ? "icon-unset-4" : "icon-unset-3.5");
   // the count follows text the button draws; over an icon, and where a label may be hidden, it stays on the corner
   const inline = !iconOnly && showsText(children);
-  return (
-    <button data-semi="Button"
-      ref={ref}
-      type={type}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      title={iconOnly ? rest["aria-label"] : undefined}
-      className={buttonClass(variant, size, { iconOnly, round: shape === "round", fullWidth, className })}
-      {...rest}
-    >
+  const look = buttonClass(variant, size, { iconOnly, round: shape === "round", fullWidth, className });
+  const content = (
+    <>
       {loading ? <Spinner className={iconCls} /> : icon && <Icon name={icon} className={iconCls} />}
       {!iconOnly && children}
       {badge ? (inline ? <CountBadge count={badge} tone={SOLID.includes(variant) ? "neutral" : undefined} className="shrink-0" aria-hidden /> : <CountBadge count={badge} corner aria-hidden />) : null}
       {/* No aria-label to carry the count: screen readers get it from here (the drawn badge is aria-hidden). */}
       {badge && badge > 0 && !rest["aria-label"] && !rest["aria-labelledby"] ? <span className="sr-only">{` (${badge > 99 ? "99+" : badge})`}</span> : null}
+    </>
+  );
+  const title = iconOnly ? rest["aria-label"] : undefined;
+  if (href !== undefined && !disabled && !loading) {
+    return (
+      <Link
+        data-semi="Button"
+        {...(rest as unknown as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        ref={ref as unknown as React.Ref<HTMLAnchorElement>}
+        href={href}
+        target={target}
+        rel={rel ?? (target === "_blank" ? "noopener noreferrer" : undefined)}
+        download={download}
+        title={rest.title ?? title}
+        className={look}
+      >
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <button data-semi="Button" ref={ref} type={type} disabled={disabled || loading} aria-busy={loading || undefined} title={title} className={look} {...rest}>
+      {content}
     </button>
   );
 }

@@ -1,7 +1,7 @@
 {
   "title": "Confirm dialog",
   "group": "Overlays",
-  "description": "confirmDialog() asks one yes / no question and resolves to true or false; confirmDelete({ name }) is the delete form (names the object, red Xoá). Mount ConfirmHost once in the root layout. Never window.confirm.",
+  "description": "confirmDialog() asks one yes / no question and resolves to true or false; confirmDelete({ name }) is the delete form (names the object, red Xoá). Cancelling something (an order, a booking) is confirmDialog with the verb, not confirmDelete. Mount ConfirmHost once in the root layout. Never window.confirm.",
   "components": [
     "ConfirmHost"
   ],
@@ -25,6 +25,10 @@
     {
       "need": "A normal action that can be taken back",
       "use": "toast.undo() alone"
+    },
+    {
+      "need": "Cancel an order, a booking, a subscription (the record stays)",
+      "use": "confirmDialog({ confirmLabel: \"Huỷ đơn\", cancelLabel: \"Giữ đơn\", tone: \"danger\" }), not confirmDelete"
     }
   ],
   "a11y": [
@@ -42,6 +46,11 @@
       "description": "confirmDelete: the title names the object, the button is red and says Xoá."
     },
     {
+      "file": "cancel",
+      "title": "Cancel, not delete",
+      "description": "confirmDialog with the verb in the title and on the red button, and a dismiss label that says what stays."
+    },
+    {
       "file": "long-message",
       "title": "Long message",
       "description": "The panel stays inside the screen (92dvh): the message scrolls with a soft edge, the title and the buttons always show."
@@ -49,6 +58,7 @@
   ],
   "notes": [
     "<ConfirmHost /> goes once in the root layout (see Theme › Root layout); confirmDialog() works from any event handler.",
-    "confirmDelete takes deleteTitle(name), deleteMessage (empty by default) and delete from the locale provider around ConfirmHost. Pass `message` to say what else goes, or that it cannot be undone when no undo follows."
+    "confirmDelete takes deleteTitle(name), deleteMessage (empty by default) and delete from the locale provider around ConfirmHost. Pass `message` to say what else goes, or that it cannot be undone when no undo follows.",
+    "A `confirmLabel` that starts with the locale's cancel word (\"Huỷ đơn\", \"Cancel order\") turns the default dismiss button into the locale's `keep` (\"Giữ lại\"), so two buttons never read \"Huỷ\". Say what stays with `cancelLabel` (\"Giữ đơn\")."
   ]
 }

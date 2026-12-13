@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AppShell, Button, Item, ListReaderLayout, Page, ReaderHeader, SubNav, Textarea, toast, type SubNavSection } from "@semi/ui";
+import { AppShell, Button, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, SubNav, Textarea, toast, type SubNavSection } from "@semi/ui";
 
 const THREADS = Array.from({ length: 24 }, (_, i) => ({
   id: `m-${i + 1}`,
@@ -30,7 +30,7 @@ const SECTIONS: SubNavSection[] = [
 
 /** A long mail gets the room: hideList and hideSubNav add a toggle each (Alt / ⌥ + \ and Alt / ⌥ + [). */
 export default function ListReaderHidePanes() {
-  const [openId, setOpenId] = useState<string | null>(THREADS[0].id);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [folder, setFolder] = useState("inbox");
   const active = THREADS.find((t) => t.id === openId) ?? null;
 
@@ -67,6 +67,7 @@ export default function ListReaderHidePanes() {
           openKey={active?.id}
           onClose={() => setOpenId(null)}
           hideList
+          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
           listLabel="Danh sách thư"
           readerLabel="Nội dung thư"
           list={THREADS.map((item) => (

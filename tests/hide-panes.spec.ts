@@ -36,6 +36,8 @@ async function open(page: Page, path: string, width = 1440, height = 900) {
   await page.setViewportSize({ width, height });
   await page.goto(path);
   await hydrated(page);
+  // nothing is preselected (the list-reader rule): pick the first thread of the demo
+  if (path === DEMO) await list(page).getByRole("button").first().click();
   // the key in the title comes after mount: the shortcut is bound from then on
   if (width >= 1180 && path !== `${BASE}/panes/server`) await expect(toggle(page, "subnav")).toHaveAttribute("title", /\[/);
 }
@@ -268,6 +270,7 @@ for (const theme of ["dark", "light"] as const)
       await page.addInitScript((t) => localStorage.setItem("semi-theme", t), theme);
       await page.goto(DEMO);
       await hydrated(page);
+      await list(page).getByRole("button").first().click();
       await page.waitForTimeout(800); // the breadcrumb fade
       for (const hide of [false, true]) {
         if (hide) for (const kind of ["list", "subnav"] as const) if (await toggle(page, kind).count()) await toggle(page, kind).click();

@@ -1,7 +1,7 @@
 {
   "title": "List + reader",
   "group": "Navigation & layout",
-  "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button.",
+  "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.",
   "components": [
     "ListReaderLayout",
     "ReaderHeader"
@@ -26,6 +26,8 @@
   ],
   "notes": [
     "General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.",
+    "Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.",
+    "A reply box is the last child of the reader: `<form className=\"sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card\">` with a `Textarea autoGrow` and the send button (the reply example). With a reply box the header has no \"Trả lời\" action: one way to start one job.",
     "Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.",
     "A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (a sheet trigger) before the reader replaces the list.",
     "`hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \\ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.",
@@ -35,6 +37,12 @@
     {
       "file": "inbox",
       "title": "Mail inbox (list + reader)",
+      "preview": "frame"
+    },
+    {
+      "file": "reply",
+      "title": "A thread with a reply box",
+      "description": "Messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.",
       "preview": "frame"
     },
     {
