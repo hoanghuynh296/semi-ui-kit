@@ -591,7 +591,12 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   phones the config button's sheet.
 - **1.0 list calm & selection (#149, #173):** no result-count row: the list sits
   16px under the filter row. Sort (`sort`) and the bulk actions (`selection`, managed with `useListSelection`) sit on the
-  filter row (`FilterChipRow` trailing; phones: the sort is behind the `config` button). **Selection:** a list whose rows
+  filter row (`FilterChipRow` trailing; phones: the sort is behind the `config` button). **One sort state** (in the URL,
+  `useFilterParams({ sort })`): the row's menu, the phone sheet and `DataTable`'s sortable headers read and write it, so
+  they cannot disagree; a header sort that is not a menu choice leaves the menu named "Sắp xếp", and on the default
+  sort's own column (`defaultSort`) the header only reverses. **Every row is reachable** in every view of a list, on a
+  phone too: a pager (`DataTable pageSize`, `Pagination` under `Item` rows or cards) or a load-more, never a `slice` of
+  the first few. **Selection:** a list whose rows
   can be acted on in bulk shows checkboxes by default, with no "Select" button: the actions follow the ticks. While
   something is ticked, `"n đã chọn"` (600), the bulk actions (at most one filled button, the rest in `•••`) and `"Xong"`
   lie on the filter row at the same height (on phones over the search): nothing pushes the list down, and in a

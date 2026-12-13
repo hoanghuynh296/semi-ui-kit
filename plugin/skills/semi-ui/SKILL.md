@@ -111,7 +111,9 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   search's row by itself (the search shrinks), so never lay them out by hand; the filter bar is the one sticky layer (a
   table's `stickyHeader` and a tab bar's `sticky` only when nothing else holds the top). Checkboxes show by default, no
   "Select" button: bulk actions swap in place on the filter row as rows are ticked (`useListSelection`); on phones a long
-  press on a row starts.
+  press on a row starts. One sort: `useFilterParams`' `sort` gives `sortDef` (row and `config`) and `sort` / `setSort`
+  for `DataTable` (with `defaultSort`), so menu and headers show one state; never a second. Every view of the list,
+  phones included, reaches every row (`pageSize`, or `Pagination` under `Item`s and cards): never a bare `slice`.
   **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>`, on phones too
   (no `max-sm:hidden`; the sort goes to `config` + `OptionSheet`; the selection bar replaces the choices on the same
   line), unless the labels do not fit one row.

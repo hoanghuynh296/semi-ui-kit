@@ -647,7 +647,8 @@ export function FilterChipRow({
   // in the bar both layers stay mounted: the `key` of each menu closes one left open across a change of `selecting`
   const sortAndSelect = (
     <>
-      {sort && currentSort && (
+      {/* a sort from a table header that is not one of the choices: the menu stays, named "Sort" */}
+      {sort && (
         <Menu
           key={String(selecting)}
           label={t.sort}
@@ -658,8 +659,8 @@ export function FilterChipRow({
             onSelect: () => sort.onChange(o.value),
           }))}
           trigger={
-            <Button variant="ghost" size="sm" icon="sliders" aria-label={`${t.sort}: ${currentSort.label}`}>
-              <span title={inBar ? currentSort.label : undefined} className="max-w-36 truncate semi-marks">{currentSort.label}</span>
+            <Button variant="ghost" size="sm" icon="sliders" aria-label={currentSort ? `${t.sort}: ${currentSort.label}` : t.sort}>
+              <span title={inBar ? currentSort?.label : undefined} className="max-w-36 truncate semi-marks">{currentSort?.label ?? t.sort}</span>
               <Icon name="chevronDown" size="sm" className="text-muted shrink-0" />
             </Button>
           }

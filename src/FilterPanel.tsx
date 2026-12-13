@@ -120,7 +120,7 @@ export function PhoneFilterBar({
           </span>
         )}
       </button>
-      {sort && currentSort && (
+      {sort && (
         <div className="shrink-0 flex">
           <Menu
             label={t.sort}
@@ -131,9 +131,9 @@ export function PhoneFilterBar({
               onSelect: () => sort.onChange(o.value),
             }))}
             trigger={
-              <button type="button" aria-label={`${t.sort}: ${currentSort.label}`} title={currentSort.label} className={cn(SEG, "px-3", iconSort && "semi-touch:px-[calc(--spacing(3)-(var(--semi-icon-lg)-var(--semi-icon-md))/2)]")}>
+              <button type="button" aria-label={currentSort ? `${t.sort}: ${currentSort.label}` : t.sort} title={currentSort?.label ?? t.sort} className={cn(SEG, "px-3", iconSort && "semi-touch:px-[calc(--spacing(3)-(var(--semi-icon-lg)-var(--semi-icon-md))/2)]")}>
                 <Icon name="sliders" size={iconSort ? "lg" : "md"} className="icon-unset-4 shrink-0" />
-                {!iconSort && <span className="max-w-24 semi-touch:max-w-[7rem] truncate semi-marks">{currentSort.label}</span>}
+                {!iconSort && <span className="max-w-24 semi-touch:max-w-[7rem] truncate semi-marks">{currentSort?.label ?? t.sort}</span>}
               </button>
             }
           />

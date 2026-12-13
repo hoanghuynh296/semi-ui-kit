@@ -3119,3 +3119,29 @@ test("a two-column page on a phone: the SubNav is a trigger under the title, and
   await expect(page.getByRole("dialog").locator("[data-subnav]")).toBeVisible();
   await page.close();
 });
+
+test("List page block: the headers and the sort menu are one sort, and every row is reachable on a phone", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await open(page, "/components/list-page/", "dark");
+  const ex = example(page, "list-page/page");
+  const date = ex.locator("thead th", { hasText: "Ngày" });
+  await expect(date).toHaveAttribute("aria-sort", "descending"); // the default
+  await date.getByRole("button").click();
+  await expect(date).toHaveAttribute("aria-sort", "ascending"); // it reverses: "no sort" would read back as descending
+  // not a menu choice: the menu stays, named "Sort"
+  await expect(ex.getByRole("button", { name: "Sắp xếp", exact: true }).filter({ visible: true })).toBeVisible();
+  await ex.locator("thead th", { hasText: "Tổng" }).getByRole("button").click();
+  await ex.locator("thead th", { hasText: "Tổng" }).getByRole("button").click();
+  await expect(ex.getByRole("button", { name: "Sắp xếp: Giá trị cao" }).filter({ visible: true })).toBeVisible();
+  await page.close();
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await open(phone, "/components/list-page/", "dark");
+  const list = example(phone, "list-page/page");
+  const rows = list.getByText(/^SO-\d+$/).filter({ visible: true });
+  await expect(rows).toHaveCount(10);
+  const first = await rows.first().textContent();
+  await list.getByRole("button", { name: "Trang sau" }).filter({ visible: true }).click();
+  await expect(rows.first()).not.toHaveText(first!);
+  await phone.close();
+});

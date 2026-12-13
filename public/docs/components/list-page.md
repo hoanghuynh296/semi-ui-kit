@@ -32,6 +32,7 @@ import {
   ItemGroup,
   Page,
   PageGrid,
+  Pagination,
   RefreshButton,
   SearchPill,
   SegmentedControl,
@@ -40,11 +41,11 @@ import {
   toast,
   useDetailParam,
   useFilterParams,
+  sortRows,
   useListSelection,
   type DataTableColumn,
   type FilterSpec,
   type ListSelection,
-  type SortDef,
 } from "@semi/ui";
 
 type Order = { id: string; customer: string; status: "pending" | "paid" | "refunded"; channel: "web" | "shopee" | "store"; branch: "hcm" | "hn"; total: number; date: string };
@@ -86,25 +87,25 @@ const COLUMNS: DataTableColumn<Order>[] = [
   { key: "total", header: "Tổng", sortable: true, numeric: true, cell: (o) => `${o.total.toLocaleString("vi-VN")} ₫` },
 ];
 
+const PAGE_SIZE = 10;
+// one sort, in the URL: the filter row's menu, the phone sheet and the table's headers all read and write it
+const SORT = {
+  defaultSort: { key: "date", dir: "desc" } as const,
+  options: [
+    { value: "date.desc", label: "Mới nhất" },
+    { value: "total.desc", label: "Giá trị cao" },
+    { value: "customer.asc", label: "Tên khách" },
+  ],
+};
+
 export default function ListPage() {
-  const f = useFilterParams(SPECS);
+  const f = useFilterParams(SPECS, { sort: SORT });
   const detail = useDetailParam();
   const sel = useListSelection();
-  const [sortBy, setSortBy] = useState("newest");
   const [mode, setMode] = useState<"list" | "grid">("list");
   const q = f.params.get("q") ?? "";
   const view = (VIEWS.find((v) => v.key === f.params.get("view"))?.key ?? "open") as View;
   const setView = (v: View) => f.setParams({ view: v === "open" ? null : v });
-
-  const sortDef: SortDef = {
-    value: sortBy,
-    onChange: setSortBy,
-    options: [
-      { value: "newest", label: "Mới nhất" },
-      { value: "total-desc", label: "Giá trị cao" },
-      { value: "customer", label: "Tên khách" },
-    ],
-  };
 
   const selection: ListSelection = {
     active: sel.active,
@@ -136,10 +137,16 @@ export default function ListPage() {
         (branch === "all" || o.branch === branch) &&
         (!f.values.big.length || o.total > 1_000_000),
     );
-    return [...list].sort((a, b) =>
-      sortBy === "total-desc" ? b.total - a.total : sortBy === "customer" ? a.customer.localeCompare(b.customer, "vi") : b.date.localeCompare(a.date),
-    );
-  }, [q, view, f.values, sortBy]);
+    return sortRows(list, COLUMNS, f.sort);
+  }, [q, view, f.values, f.sort]);
+
+  // Cards and phone rows page too (the table pages itself): every row can be reached. A new result starts at page 1.
+  const result = JSON.stringify([q, view, f.values, f.sort]);
+  const [paging, setPaging] = useState({ result, page: 1 });
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = paging.result === result ? Math.min(paging.page, pages) : 1;
+  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pager = <Pagination page={page} pages={pages} onChange={(p) => setPaging({ result, page: p })} className="justify-end" />;
 
   const openIndex = detail.openId ? rows.findIndex((r) => r.id === detail.openId) : -1;
   const openOrder = openIndex >= 0 ? rows[openIndex] : null;
@@ -168,7 +175,7 @@ export default function ListPage() {
               filters: f.filters,
               onChange: f.onChange,
               onClear: f.onClear,
-              sort: sortDef,
+              sort: f.sortDef,
               views: { label: "Trạng thái đơn", value: view, onChange: (v) => setView(v as View), options: VIEWS.map((v) => ({ value: v.key, label: v.label })) },
               resultCount: rows.length,
             }}
@@ -179,7 +186,7 @@ export default function ListPage() {
             filters={f.filters}
             onChange={f.onChange}
             onClear={f.onClear}
-            sort={sortDef}
+            sort={f.sortDef}
             selection={selection}
             trailing={<ViewSwitch view={mode} onViewChange={setMode} />}
           />
@@ -196,50 +203,59 @@ export default function ListPage() {
             getRowId={(o) => o.id}
             selected={sel.selected}
             onSelectedChange={sel.setSelected}
+            sort={f.sort}
+            defaultSort={SORT.defaultSort}
+            onSortChange={f.setSort}
             activeRowId={detail.openId}
             onRowClick={(o) => detail.open(o.id)}
-            pageSize={10}
+            pageSize={PAGE_SIZE}
           />
         ) : (
-          <PageGrid columns={3}>
-            {rows.slice(0, 9).map((o) => (
-              <Card
-                key={o.id}
-                selectable={sel.active}
-                checked={sel.isChecked(o.id)}
-                onCheckedChange={(on) => sel.toggle(o.id, on)}
-                selected={detail.openId === o.id}
-                label={`${o.id} · ${o.customer}`}
-                onClick={() => detail.open(o.id)}
-                className="flex flex-col gap-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-lead font-medium text-strong">{o.id}</span>
-                  <Badge tone={STATUS[o.status][0]}>{STATUS[o.status][1]}</Badge>
-                </div>
-                <span className="text-ui text-body">{o.customer}</span>
-                <span className="text-chrome text-muted tabular-nums">{o.total.toLocaleString("vi-VN")} ₫ · {o.date}</span>
-              </Card>
-            ))}
-          </PageGrid>
+          <div className="flex flex-col gap-3">
+            <PageGrid columns={3}>
+              {shown.map((o) => (
+                <Card
+                  key={o.id}
+                  selectable={sel.active}
+                  checked={sel.isChecked(o.id)}
+                  onCheckedChange={(on) => sel.toggle(o.id, on)}
+                  selected={detail.openId === o.id}
+                  label={`${o.id} · ${o.customer}`}
+                  onClick={() => detail.open(o.id)}
+                  className="flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-lead font-medium text-strong">{o.id}</span>
+                    <Badge tone={STATUS[o.status][0]}>{STATUS[o.status][1]}</Badge>
+                  </div>
+                  <span className="text-ui text-body">{o.customer}</span>
+                  <span className="text-chrome text-muted tabular-nums">{o.total.toLocaleString("vi-VN")} ₫ · {o.date}</span>
+                </Card>
+              ))}
+            </PageGrid>
+            {pager}
+          </div>
         )}
       </div>
 
       {/* Phones: Item rows sharing the exact same non-nested selection model */}
-      <ItemGroup label="Danh sách đơn hàng" className="md:hidden">
-        {rows.slice(0, 10).map((o) => (
-          <Item
-            key={o.id}
-            title={o.id}
-            description={o.customer}
-            meta={`${o.total.toLocaleString("vi-VN")} ₫`}
-            checked={sel.isChecked(o.id)}
-            onCheckedChange={(on) => sel.toggle(o.id, on)}
-            selected={detail.openId === o.id}
-            onClick={() => detail.open(o.id)}
-          />
-        ))}
-      </ItemGroup>
+      <div className="md:hidden flex flex-col gap-3">
+        <ItemGroup label="Danh sách đơn hàng">
+          {shown.map((o) => (
+            <Item
+              key={o.id}
+              title={o.id}
+              description={o.customer}
+              meta={`${o.total.toLocaleString("vi-VN")} ₫`}
+              checked={sel.isChecked(o.id)}
+              onCheckedChange={(on) => sel.toggle(o.id, on)}
+              selected={detail.openId === o.id}
+              onClick={() => detail.open(o.id)}
+            />
+          ))}
+        </ItemGroup>
+        {pager}
+      </div>
 
       <DetailOverlay
         open={openOrder !== null}

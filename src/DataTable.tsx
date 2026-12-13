@@ -314,7 +314,10 @@ export function DataTable<T>({
         }
       : { className: undefined, style: undefined };
   const toggleSort = (key: string) => {
-    const next: DataTableSort | null = !sort || sort.key !== key ? { key, dir: "asc" } : sort.dir === "asc" ? { key, dir: "desc" } : null;
+    let next: DataTableSort | null = !sort || sort.key !== key ? { key, dir: "asc" } : sort.dir === "asc" ? { key, dir: "desc" } : null;
+    // Controlled (URL state), "no sort" reads back as the default: on the default's own column it would change nothing,
+    // so that header only reverses.
+    if (!next && sortProp !== undefined && defaultSort?.key === key) next = { key, dir: "asc" };
     if (sortProp === undefined) setOwnSort(next);
     onSortChange?.(next);
   };
