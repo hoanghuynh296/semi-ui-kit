@@ -2884,6 +2884,9 @@ test("List + reader: sticky ReaderHeader with matching button heights, independe
   await expect(listPane).toBeVisible();
 
   const header = readerPane.locator("[data-reader-header]");
+  // nothing is preselected: the person picks a mail
+  await expect(header).toHaveCount(0);
+  await listPane.getByRole("button").first().click();
   await expect(header).toBeVisible();
   const moreBtn = header.getByRole("button", { name: "Thao tác khác" });
   const mainBtn = header.getByRole("button", { name: "Trả lời" });
@@ -2908,6 +2911,10 @@ test("List + reader: sticky ReaderHeader with matching button heights, independe
     const nex = example(narrow, "list-reader/inbox");
     const nList = nex.locator("[data-reader-list]");
     const nReader = nex.locator("[data-reader-pane]");
+    // a phone starts on the list, not on a preselected mail
+    await expect(nList).toBeVisible();
+    await expect(nReader).toBeHidden();
+    await nList.getByRole("button").first().click();
     await expect(nReader).toBeVisible();
     await expect(nList).toBeHidden();
     await nReader.getByRole("button", { name: "Về danh sách" }).click();
@@ -2960,7 +2967,7 @@ test("WorkspaceLayout action bar, SplitButton fullWidth, PageSkeleton workspace,
 
   // 5. ListReaderLayout inside AppShell page="fixed" (/demo/list-reader/): card never scrolls, list & reader scroll independently
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, "/demo/list-reader/", "dark");
+  await open(page, "/demo/list-reader/?open=m-1", "dark");
   const listPane = page.locator("[data-reader-list]");
   const readerPane = page.locator("[data-reader-pane]");
   const header = readerPane.locator("[data-reader-header]");
