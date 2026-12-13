@@ -889,10 +889,42 @@ export function ChatPanel({
     (field ?? root).focus({ preventScroll: true });
   }, [screen, mounted, visible, minimized]);
 
+  // the floating window slides down before the app hears of the close, so it may unmount the chat at once
+  const [leaving, setLeaving] = useState(false);
+  const closed = useRef(onClose);
+  closed.current = onClose;
   const close = () => {
-    if (screen && panelRef.current?.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
-    onClose();
+    if (!screen) return onClose();
+    if (panelRef.current?.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
+    setLeaving(true);
   };
+  useEffect(() => {
+    if (!leaving) return;
+    let live = true;
+    void Promise.allSettled((panelRef.current?.getAnimations() ?? []).map((a) => a.finished)).then(() => {
+      if (!live) return;
+      closed.current();
+      setLeaving(false);
+    });
+    return () => {
+      live = false;
+    };
+  }, [leaving]);
+  // minimise and expand: the window grows out of its title bar and drops back into it, from the box it had before
+  const box = useRef({ minimized, top: 0, left: 0, width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!screen || !el) return;
+    const before = box.current;
+    const read = () => ({ top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight });
+    if (before.minimized !== minimized && before.height && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const frame = (r: ReturnType<typeof read>) => ({ top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, right: "auto", bottom: "auto" });
+      const [length, ...curve] = getComputedStyle(el).getPropertyValue("--motion-disclosure").trim().split(" ");
+      const ms = parseFloat(length) * (length.endsWith("ms") ? 1 : 1000); // built CSS says .3s
+      el.animate?.([frame(before), frame(read())], { duration: ms || 0, easing: curve.join(" ") || "linear" });
+    }
+    box.current = { minimized, ...read() };
+  });
   const onScope = (now: boolean) => {
     setInside(now);
     if (!now) onClose();
@@ -913,7 +945,7 @@ export function ChatPanel({
   const panel = (
     <aside data-semi={semi}
       ref={panelRef}
-      inert={!visible}
+      inert={!visible || leaving}
       tabIndex={screen ? -1 : undefined}
       role={screen ? "dialog" : "complementary"}
       data-minimized={minimized ? "" : undefined}
@@ -932,7 +964,8 @@ export function ChatPanel({
         screen && cn("fixed", raised ? "z-dialog" : "z-drawer"),
         screen && !minimized && "max-sm:inset-x-0 max-sm:top-0 max-sm:bottom-0 max-sm:pt-[env(safe-area-inset-top)] sm:right-[min(var(--semi-chat-right),calc(100vw-var(--semi-chat-w)-0.5rem))] sm:bottom-(--semi-chat-bottom) sm:w-(--semi-chat-w) sm:h-[min(36rem,calc(100dvh-var(--semi-chat-bottom)-4rem))] sm:border sm:rounded-panel",
         screen && minimized && "right-(--semi-chat-right) bottom-(--semi-chat-bottom) w-(--semi-chat-bar) border rounded-panel",
-        visible ? "slide-panel-in" : "slide-panel-out pointer-events-none",
+        // the window comes up from the bottom edge; the docked panel from its side
+        visible && !leaving ? (screen ? "semi-chat-in" : "slide-panel-in") : cn(screen ? "semi-chat-out" : "slide-panel-out", "pointer-events-none"),
       )}
     >
       {resizable && !minimized && (

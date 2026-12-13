@@ -29,6 +29,7 @@ import {
   type ListSelection,
   type SortDef,
 } from "@semi/ui";
+import { ChatOpening, useModelPicker } from "../chat";
 import { useShowcase } from "../context";
 import { CHANNEL, day, money, STATUS, type Order } from "../data";
 import { Region } from "../Region";
@@ -51,6 +52,12 @@ const SORTS = [
   { value: "customer", label: "Tên khách" },
 ];
 
+const ASK = [
+  { icon: "truck", text: "Còn bao nhiêu đơn chờ giao?" },
+  { icon: "banknote", text: "Tổng tiền các đơn chờ giao" },
+  { icon: "chart", text: "Đơn chờ giao lớn nhất" },
+] as const;
+
 const badge = (o: Order) => <Badge tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Badge>;
 const COLUMNS: DataTableColumn<Order>[] = [
   { key: "id", header: "Mã đơn", cell: (o) => <span className="font-medium text-strong">{o.id}</span> },
@@ -70,6 +77,7 @@ export default function ShowcaseOrders() {
   const setView = (v: View) => f.setParams({ view: v === "open" ? null : v });
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState<ChatItem[]>([]);
+  const modelPicker = useModelPicker();
   const [sortBy, setSortBy] = useState("newest");
   const [more, setMore] = useState({ key: "", count: 10 });
   const sortDef: SortDef = { value: sortBy, onChange: setSortBy, options: SORTS };
@@ -93,6 +101,18 @@ export default function ShowcaseOrders() {
     { key: "done", label: "Đã xử lý" },
     { key: "all", label: "Tất cả" },
   ];
+
+  const ask = (text: string) => {
+    const open = orders.filter(canShip);
+    const top = [...open].sort((a, b) => b.total - a.total)[0];
+    const answer =
+      text === ASK[1].text
+        ? `${open.length} đơn chờ giao, tổng ${money(open.reduce((n, o) => n + o.total, 0))}.`
+        : text === ASK[2].text && top
+          ? `Lớn nhất là ${top.id} của ${top.customer}: ${money(top.total)}.`
+          : `Đang có ${open.length} đơn chờ giao.`;
+    setAsked((list) => [...list, { id: list.length, role: "user", content: text }, { id: list.length + 1, role: "assistant", content: answer }]);
+  };
 
   const openIndex = detail.openId ? rows.findIndex((r) => r.id === detail.openId) : -1;
   // a record linked from elsewhere (overview, palette) opens even when the current view hides it
@@ -228,9 +248,14 @@ export default function ShowcaseOrders() {
           widthKey={null}
           messages={asked}
           busy={false}
-          onSend={(text) =>
-            setAsked((list) => [...list, { id: list.length, role: "user", content: text }, { id: list.length + 1, role: "assistant", content: `Đang có ${orders.filter(canShip).length} đơn chờ giao.` }])
+          toolbar={modelPicker}
+          empty={
+            <ChatOpening title="Hỏi gì về đơn hàng?" suggestions={[...ASK]} onPick={ask}>
+              Tôi đọc danh sách đơn đang mở trên trang này.
+            </ChatOpening>
           }
+          onSend={ask}
+          onNewChat={() => setAsked([])}
           onClose={() => setAsking(false)}
         />
       )}

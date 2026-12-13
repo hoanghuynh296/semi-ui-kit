@@ -59,7 +59,7 @@ export default function ShowcaseSettings() {
   };
 
   return (
-    <Page layout="reading" className="[&>[data-page-column]]:max-w-2xl" title="Cấu hình" tabs={<PillTabs label="Mục cấu hình" value={tab} onChange={setTab} items={[...TABS]} />}>
+    <Page className="[&_[data-page-body]]:max-w-2xl [&_[data-form-actions]]:!mx-0 [&_[data-form-actions]]:!px-0" title="Cấu hình" tabs={<PillTabs label="Mục cấu hình" value={tab} onChange={setTab} items={[...TABS]} />}>
       {tab === "general" && (
         <Region n={4}>
           <form

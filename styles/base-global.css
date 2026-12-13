@@ -151,6 +151,12 @@
 .slide-panel-in { animation: slide-panel-in var(--motion-disclosure) both; }
 .slide-panel-out { animation: slide-panel-out var(--motion-disclosure-close) both; }
 
+/* The floating chat window (ChatPanel placement="screen"): up from the bottom edge, down again on close. */
+@keyframes semi-chat-in { from { transform: translateY(100%); opacity: 0; } }
+@keyframes semi-chat-out { to { transform: translateY(100%); opacity: 0; } }
+.semi-chat-in { animation: semi-chat-in var(--motion-disclosure) both; }
+.semi-chat-out { animation: semi-chat-out var(--motion-disclosure-close) both; }
+
 /* Drawer side="bottom" with detents, below sm only (#247): resting heights, the drag, the keyboard. Closing is a
    transition, not an animation, so reopening turns round from where the sheet is. */
 @keyframes slide-sheet-in { from { transform: translateY(100%); } }
@@ -206,6 +212,7 @@
   .animate-crumb-in,
   .animate-tooltip-in,
   .slide-panel-in,
+  .semi-chat-in,
   [data-motion-enter="active"] > :not([data-page-layout]),
   [data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer]),
   [data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(-n + 10) {
@@ -221,7 +228,8 @@
   .semi-chart-sweep {
     animation: none;
   }
-  .slide-panel-out {
+  .slide-panel-out,
+  .semi-chat-out {
     animation-name: semi-fade-out;
   }
   .semi-disclosure {
@@ -311,6 +319,14 @@ html[data-shell-screen] body {
   border-bottom: var(--semi-sheet-inset) solid transparent;
 }
 
+/* Large screens (a 4K monitor): one more step of side margin, from 1920px. --semi-page-x is what the page layouts, their
+   sticky bars and the route header above them read; unset, they keep 16px on phones and 24px from sm. */
+@media (width >= 120rem) {
+  :where([data-page-layout], [data-shell-container], [data-semi="RouteHeader"]) {
+    --semi-page-x: calc(var(--semi-spacing) * 16);
+  }
+}
+
 /* A page whose body has two or more panels in a row as a direct child (ListReaderLayout, horizontal ResizablePanels with 2+
    panels: they mark themselves with data-panels) keeps 16px to its sides and bottom, the gap between the panels, instead of
    the page's 24px: a workspace spends its width on the panels. One rule for every such page; the 32px above the header and
@@ -319,6 +335,7 @@ html[data-shell-screen] body {
 [data-page-main]:has(> [data-page-body] > [data-panels]),
 [data-page-layout="work"]:has(> [data-page-body] > [data-panels]),
 [data-page-layout="reading"]:has(> [data-page-column] > [data-page-body] > [data-panels]) {
+  --semi-page-x: var(--spacing-group);
   padding-inline: var(--spacing-group);
   padding-bottom: var(--spacing-group);
 }

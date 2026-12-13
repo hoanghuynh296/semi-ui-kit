@@ -486,7 +486,7 @@ export function Page({
         data-semi="Page"
         data-page-layout="reading"
         data-page-fixed={fixed ? "" : undefined}
-        className={cn("@container w-full min-w-0 flex-1 flex flex-col px-4 sm:px-6 pt-4 pb-16", fixed && "h-full min-h-0", className)}
+        className={cn("@container w-full min-w-0 flex-1 flex flex-col px-4 sm:px-[var(--semi-page-x,--spacing(6))] pt-4 pb-16", fixed && "h-full min-h-0", className)}
       >
         <div
           data-page-column=""
@@ -547,7 +547,7 @@ export function Page({
           data-page-main=""
           ref={columnRef}
           className={cn(
-            "@container flex-1 min-w-0 flex flex-col bg-panel sm:rounded-panel [--semi-app:var(--semi-panel)] p-4 sm:p-6 [&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4",
+            "@container flex-1 min-w-0 flex flex-col bg-panel sm:rounded-panel [--semi-app:var(--semi-panel)] p-4 sm:py-6 sm:px-[var(--semi-page-x,--spacing(6))] [&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4",
             hasHeader && "pt-8",
             fixed && "min-h-0 overflow-hidden",
           )}
@@ -574,7 +574,7 @@ export function Page({
       data-page-fixed={fixed ? "" : undefined}
       ref={columnRef}
       className={cn(
-        "@container w-full min-w-0 flex-1 flex flex-col px-4 sm:px-6 pt-4 sm:pt-6 pb-4 sm:pb-6",
+        "@container w-full min-w-0 flex-1 flex flex-col px-4 sm:px-[var(--semi-page-x,--spacing(6))] pt-4 sm:pt-6 pb-4 sm:pb-6",
         hasHeader && "!pt-8",
         fixed && "h-full min-h-0",
         className,

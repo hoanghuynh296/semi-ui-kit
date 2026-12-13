@@ -130,12 +130,13 @@ const selectionKey = (selected: string[]) => [...selected].sort().join("\n");
 // "Xoá lọc", the text button of the row
 const CLEAR =
   "shrink-0 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-control font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer max-sm:data-segmented:hidden";
-// in a StickyContextBar from lg (#429): a chip is 160px whatever it shows, and its text takes what the icons leave
-const BAR_CHIP = "lg:w-40";
-const BAR_CHIP_TEXT = "lg:flex-1 lg:min-w-0 lg:max-w-none lg:text-left";
-// there, the idle controls and the selection bar share one grid cell, so the right group is as wide as the wider of the
-// two in both states; below lg only the active one is shown
-const BAR_LAYER = "contents lg:col-start-1 lg:row-start-1 lg:flex lg:items-center lg:justify-end lg:gap-1.5";
+// in a StickyContextBar from lg (#429): a chip hugs its content up to 160px. No control is widened to hold a place:
+// the row keeps what a chip or the sort could still grow by as free space before the right group.
+const BAR_CHIP = "lg:max-w-40";
+const BAR_CHIP_TEXT = "lg:min-w-0 lg:max-w-none";
+const BAR_LAYER = "contents lg:flex lg:items-center lg:gap-1.5";
+/** From lg the selection bar is out of flow, over the end of the row, so it never adds to the row's width. */
+const BAR_SELECTION = "contents lg:flex lg:items-center lg:gap-1.5 lg:absolute lg:right-0 lg:top-1/2 lg:-translate-y-1/2 lg:h-control lg:w-max lg:z-10 lg:bg-app lg:pl-2 lg:border-l lg:border-divider";
 const BAR_LAYER_OFF = "max-lg:hidden lg:invisible";
 
 // `inline` (#385): the most options shown in full, and the most shown as a segmented control ("All" not counted)
@@ -595,10 +596,8 @@ export function FilterChipRow({
   const yields = selecting && Boolean(inlineDef || inBar);
   const selectionBar = selection && (
     <>
-      <span className={cn("text-ui font-semibold text-strong tabular-nums whitespace-nowrap px-1", yields && "max-sm:mr-auto max-sm:shrink-0", inBar && "lg:grid lg:justify-items-end")}>
-        <span role="status" aria-live="polite" aria-atomic="true" className={cn(inBar && "lg:col-start-1 lg:row-start-1")}>{selecting && t.nSelected(selection.selected.length)}</span>
-        {/* in the bar from lg the widest count gives the width, so no count and no font can change it; outside the live region */}
-        {inBar && <span aria-hidden className="hidden lg:block lg:invisible lg:col-start-1 lg:row-start-1">{t.nSelected(99999)}</span>}
+      <span className={cn("text-ui font-semibold text-strong tabular-nums whitespace-nowrap px-1", yields && "max-sm:mr-auto max-sm:shrink-0")}>
+        <span role="status" aria-live="polite" aria-atomic="true">{selecting && t.nSelected(selection.selected.length)}</span>
       </span>
       {showMore && (
         <Menu
@@ -641,7 +640,7 @@ export function FilterChipRow({
     </>
   );
   // in the bar both layers stay mounted: the `key` of each menu closes one left open across a change of `selecting`
-  const idle = (
+  const sortAndSelect = (
     <>
       {sort && currentSort && (
         <Menu
@@ -654,8 +653,8 @@ export function FilterChipRow({
             onSelect: () => sort.onChange(o.value),
           }))}
           trigger={
-            <Button variant="ghost" size="sm" icon="sliders" aria-label={`${t.sort}: ${currentSort.label}`} className={inBar ? "lg:w-40 lg:justify-end" : undefined}>
-              <span title={inBar ? currentSort.label : undefined} className={cn("max-w-36 truncate semi-marks", inBar && "lg:min-w-0 lg:max-w-none")}>{currentSort.label}</span>
+            <Button variant="ghost" size="sm" icon="sliders" aria-label={`${t.sort}: ${currentSort.label}`}>
+              <span title={inBar ? currentSort.label : undefined} className="max-w-36 truncate semi-marks">{currentSort.label}</span>
               <Icon name="chevronDown" size="sm" className="text-muted shrink-0" />
             </Button>
           }
@@ -674,6 +673,11 @@ export function FilterChipRow({
           {t.selectMode}
         </Button>
       )}
+    </>
+  );
+  const idle = (
+    <>
+      {sortAndSelect}
       {trailing}
     </>
   );
@@ -714,6 +718,23 @@ export function FilterChipRow({
           )}
         </div>
         {cue.next}
+        {inBar && !inlineDef && (
+          <div aria-hidden className="hidden lg:flex invisible h-0 overflow-hidden gap-2">
+            {filters.map((f) =>
+              // switch and action chips never change width: they hold their own
+              f.kind === "switch" || f.kind === "action" ? (
+                <span key={f.key} className={cn(CHIP, "!h-0 !min-h-0")}>
+                  {f.icon && <Icon name={f.icon} size="md" className="icon-unset-3.5 shrink-0" />}
+                  {f.label}
+                  {f.kind === "action" && <Icon name="chevronDown" size="sm" className="shrink-0" />}
+                </span>
+              ) : (
+                <span key={f.key} className="w-40 shrink-0" />
+              ),
+            )}
+            {onClear && <span className="w-control shrink-0" />}
+          </div>
+        )}
       </div>
       {hasRight && (
         <div
@@ -724,7 +745,7 @@ export function FilterChipRow({
           aria-label={selecting ? t.bulkActions : undefined}
           className={cn(
             "shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider semi-touch:data-wrapped:border-transparent semi-touch:data-wrapped:-ml-2 semi-touch:data-wrapped:mr-2",
-            inBar && "lg:grid",
+            inBar && "lg:relative lg:border-l-0 lg:pl-0",
             yields && "max-sm:shrink max-sm:flex-1 max-sm:min-w-0 max-sm:pl-0 max-sm:border-l-0",
             inlineDef && !selecting && "max-sm:hidden",
           )}
@@ -732,10 +753,33 @@ export function FilterChipRow({
           {inBar ? (
             <>
               <div inert={selecting} className={cn(BAR_LAYER, selecting && BAR_LAYER_OFF)}>
-                {idle}
+                {/* the sort's room is the parent's: the widest label, unseen, so the free space is left of the divider */}
+                <div className="contents lg:grid lg:justify-items-end">
+                  {sort && (
+                    <div aria-hidden inert className="hidden lg:flex lg:col-start-1 lg:row-start-1 invisible h-0 overflow-hidden gap-1.5 pl-2 border-l">
+                      <Button variant="ghost" size="sm" icon="sliders" tabIndex={-1}>
+                        <span className="grid">
+                          {sort.options.map((o) => (
+                            <span key={o.value} className="col-start-1 row-start-1 max-w-36 truncate semi-marks">
+                              {o.label}
+                            </span>
+                          ))}
+                        </span>
+                        <Icon name="chevronDown" size="sm" className="shrink-0" />
+                      </Button>
+                      {selection?.enterButton && (
+                        <Button variant="ghost" size="sm" tabIndex={-1}>
+                          {t.selectMode}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  <div className={cn("contents lg:flex lg:col-start-1 lg:row-start-1 lg:items-center lg:gap-1.5", (sort || selection?.enterButton) && "lg:pl-2 lg:border-l lg:border-divider")}>{sortAndSelect}</div>
+                </div>
+                {trailing}
               </div>
               {selectionBar && (
-                <div inert={!selecting} className={cn(BAR_LAYER, !selecting && BAR_LAYER_OFF)}>
+                <div inert={!selecting} className={cn(BAR_SELECTION, !selecting && BAR_LAYER_OFF)}>
                   {selectionBar}
                 </div>
               )}
