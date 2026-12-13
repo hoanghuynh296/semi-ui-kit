@@ -110,11 +110,11 @@ export function useDetailParam(key = "open"): DetailParamState {
 /** Where the side column starts (`lg`): from here `actions` are in it, below in the bar at the bottom. */
 const WIDE = "(min-width: 64rem)";
 function subscribeWide(onChange: () => void) {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+  const query = window.matchMedia?.(WIDE); // not in a test DOM
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
 }
-const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+const useWide = () => useSyncExternalStore(subscribeWide, () => !!window.matchMedia?.(WIDE).matches, () => false);
 
 /** The round icon button of the header (close, copy link, ‹ ›). */
 const NAV =
