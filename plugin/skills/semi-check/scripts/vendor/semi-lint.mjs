@@ -392,6 +392,8 @@ export const WARN = [
   ["text-chrome-pressed", "This app has a text size (dense unless \"textSize\" in semi-lint.json says otherwise; \"legacy\" turns this off), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
   // Icon sizes (#248): stays a warning, also in a major release.
   ["icon-size", "This app has a text size (dense unless \"textSize\" in semi-lint.json says otherwise; \"legacy\" turns this off): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."],
+  // One container for every page (§4a): a warning, an error from the next major release (C-021).
+  ["page-narrowed", "A page never narrows itself (§4a): it sits in Semi's one container, so titles line up on every page. No max-w-* on <Page>, on its body, on a box around it or on AppShell containerClassName; make only the form column or the section inside the page narrow (max-w-2xl, without mx-auto)."],
   ["logo-hotlink", "A company's logo is not hotlinked from a logo service: <Logo name> from @semi/ui/logos (find it with `npx semi logos search`, copy its file with `npx semi logos add`, docs/LOGOS.md)."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
@@ -446,7 +448,7 @@ export function warnHits(src, { css = false } = {}) {
   rows.forEach((raw, i) => {
     if (raw.trim() && !isComment(raw) && GRADIENT_FORM.test(raw)) out.push(["gradient-form", i + 1]);
   });
-  return [...out, ...patternHits(code), ...v1Hits(src, code)];
+  return [...out, ...pageNarrowHits(code), ...patternHits(code), ...v1Hits(src, code)];
 }
 
 // ---- The #94 patterns (#107): lists that load, filter chips, round icon buttons, DetailOverlay, text-overline ----
@@ -555,6 +557,40 @@ function ownAttrIndex(tag, name) {
   return -1;
 }
 const hasOwnAttr = (tag, name) => ownAttrIndex(tag, name) >= 0;
+
+// ---- page-narrowed: the page itself (not a column or section inside it) given a max width ----
+/** A max width of the box itself: plain or under a breakpoint / child variant; max-w-full and max-w-none are none. */
+const NARROW_CLASS = /(?<![^\s"'`{(,])(?:(?:sm|md|lg|xl|2xl|max-[\w-]+|min-\[[^\]]*\]|@[^\s:"'`]+|\*|\[&>\*\]):)*!?max-w-(?!full(?![\w-])|none(?![\w-]))[\w[(]/;
+/** A selector from anywhere onto Page's own boxes: [&_[data-page-body]]:max-w-2xl. */
+const NARROW_PAGE_PART = /data-page-(?:body|column|header|layout)[^\s"'`]*:!?max-w-(?!full(?![\w-])|none(?![\w-]))/g;
+const SEMI_PAGE_IMPORT = /\bimport\s*\{[^}]*(?<![\w$])Page(?![\w$])[^}]*\}\s*from\s*["']@semi\/ui["']/;
+/** The index in the tag of its own attribute `name` when that attribute's value narrows, else -1. */
+const narrowingAttr = (tag, name) => {
+  const at = ownAttrIndex(tag, name);
+  return at >= 0 && NARROW_CLASS.test(` ${attrValue(tag.slice(at), name) ?? ""}`) ? at : -1;
+};
+function pageNarrowHits(code) {
+  const hits = new Set();
+  const push = (index) => hits.add(lineOf(code, index));
+  for (const m of code.matchAll(NARROW_PAGE_PART)) push(m.index);
+  for (const m of code.matchAll(/<AppShell(?![\w.])/g)) {
+    const at = narrowingAttr(tagFrom(code, m.index).text, "containerClassName");
+    if (at >= 0) push(m.index + at + 1);
+  }
+  if (SEMI_PAGE_IMPORT.test(code)) {
+    for (const m of code.matchAll(/<Page(?![\w.])/g)) {
+      const at = narrowingAttr(tagFrom(code, m.index).text, "className");
+      if (at >= 0) push(m.index + at + 1);
+      // a native box around the page
+      for (const e of openStack(code.slice(0, m.index))) {
+        if (!/^(?:div|main|section|article)$/.test(e.name)) continue;
+        const outer = narrowingAttr(e.attrs, "className");
+        if (outer >= 0) push(e.index + outer + 1);
+      }
+    }
+  }
+  return [...hits].map((line) => ["page-narrowed", line]);
+}
 
 const ALPHA = String.raw`(?:\/(?:\d+|\[[\d.]+\]))?`;
 const ROUND_FILL = new RegExp(String.raw`(?<![\w-])(?:[\w-]+:)*bg-(?:(?:tint|field|raised|card(?:-field)?|panel(?:-\d)?|app|canvas)${ALPHA}|(?:black|white)\/(?:\d+|\[[\d.]+\]))(?![\w-])`);

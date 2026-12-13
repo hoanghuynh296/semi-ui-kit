@@ -237,3 +237,26 @@ test("overline-place (1.0): allows form/detail section labels (including <legend
   assert.equal(warn(`<label className="text-overline">Email</label>`, "overline-place").length, 1);
   assert.equal(warn(`<Field label="Email" labelClassName="text-overline"><Input /></Field>`, "overline-place").length, 1);
 });
+
+test("page-narrowed: the page is never narrowed; a form column or a section inside it may be", () => {
+  const head = 'import { AppShell, Page, PageSection, Card } from "@semi/ui";\n';
+  const hits = (body) => warn(head + body, "page-narrowed").map((w) => w.line);
+  for (const bad of [
+    '<Page className="max-w-3xl" title="A" />',
+    '<Page actions={<Card />} className={cn("sm:max-w-2xl", x)} title="A" />',
+    '<Page className="[&_[data-page-body]]:max-w-2xl" title="A" />',
+    '<Page className="*:max-w-[800px]" title="A" />',
+    '<div className="mx-auto max-w-2xl">\n<Page title="A" />\n</div>',
+    '<AppShell containerClassName="max-w-5xl" />',
+  ]) assert.equal(hits(bad).length, 1, bad);
+  for (const good of [
+    '<Page title="A"><PageSection className="max-w-2xl" /></Page>',
+    '<Page title="A"><form className="max-w-2xl" /></Page>',
+    '<Page actions={<Card className="max-w-xs" />} title="A" />',
+    '<Page className="[&_form]:max-w-2xl max-w-full" title="A" />',
+    '<div className="max-w-md">x</div>\n<Page title="A" />',
+    '<div className="flex min-w-0">\n<Page title="A" />\n</div>',
+  ]) assert.deepEqual(hits(good), [], good);
+  // another library's <Page> (a PDF viewer) is not Semi's
+  assert.deepEqual(warn('import { Page } from "react-pdf";\n<Page className="max-w-md" />', "page-narrowed"), []);
+});

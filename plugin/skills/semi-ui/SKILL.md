@@ -78,7 +78,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   (`hideList` / `Page hideSubNav` when people need the room of a pane, 1.5.0+, never a hide button of your own). Rhythm
   24 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). Every layout sits in one centred container (max 1440px) with
   the content left aligned, so titles line up; `Page` owns its width and margins. **A page never narrows itself**
-  (no `max-w-*` on `Page` or its body): only a form column or a section inside it may (`max-w-2xl`). A work page's `PageTitle` is 22 / 500 on the row of its main action;
+  (no `max-w-*` on `Page`, its body or a box around it, no container of your own, no margin above the title): only a
+  form column or a section inside it may (`max-w-2xl`, never `mx-auto`). Lint: `page-narrowed`. A work page's `PageTitle` is 22 / 500 on the row of its main action;
   `variant="reading"` (44 / 500 display) only on reading pages. `font-display` only for the hero, a reading page's
   title, big tabs, editorial heads.
 - **Actions** (`DESIGN_SYSTEM.md` §9, G1–G12): other ways to start the main job go under it in a `SplitButton`
