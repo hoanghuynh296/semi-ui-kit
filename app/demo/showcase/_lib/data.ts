@@ -42,7 +42,7 @@ export const STATUS: Record<Status, { label: string; tone: "amber" | "sky" | "pu
   new: { label: "Chờ xác nhận", tone: "amber", icon: "clock" },
   packing: { label: "Chờ đóng gói", tone: "sky", icon: "package" },
   shipping: { label: "Đang giao", tone: "purple", icon: "truck" },
-  done: { label: "Đã giao", tone: "emerald", icon: "checkCircle" },
+  done: { label: "Đã giao", tone: "emerald", icon: "packageCheck" },
   cancelled: { label: "Đã huỷ", tone: "rose", icon: "close" },
 };
 
@@ -50,7 +50,7 @@ export const STATUS: Record<Status, { label: string; tone: "amber" | "sky" | "pu
 export const NEXT: Partial<Record<Status, { to: Status; label: string; icon: IconName }>> = {
   new: { to: "packing", label: "Xác nhận đơn", icon: "check" },
   packing: { to: "shipping", label: "Giao vận chuyển", icon: "truck" },
-  shipping: { to: "done", label: "Đã giao xong", icon: "checkCircle" },
+  shipping: { to: "done", label: "Đã giao xong", icon: "packageCheck" },
 };
 
 export const CHANNEL: Record<Channel, string> = { web: "Website", shopee: "Shopee", facebook: "Facebook" };
