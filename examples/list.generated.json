@@ -516,7 +516,7 @@
     "id": "page",
     "title": "Page layouts",
     "group": "Navigation & layout",
-    "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush; margins 16 on phones, 24 from sm, 64 from 1920px, in every layout), reading (article pages: centred max 1536px, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).",
+    "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).",
     "components": [
       "Page",
       "PageEnter",

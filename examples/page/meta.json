@@ -1,7 +1,7 @@
 {
   "title": "Page layouts",
   "group": "Navigation & layout",
-  "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush; margins 16 on phones, 24 from sm, 64 from 1920px, in every layout), reading (article pages: centred max 1536px, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).",
+  "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).",
   "components": [
     "Page",
     "PageEnter",
@@ -10,7 +10,7 @@
     "PageGrid"
   ],
   "when": [
-    "Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading, centred), areas with sub-pages or mailbox folders (two-column).",
+    "Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading), areas with sub-pages or mailbox folders (two-column).",
     "Shared page slots (title, actions, tabs, intro, toolbar, content, footer) so pages set no margins between blocks."
   ],
   "instead": [
@@ -33,7 +33,8 @@
     "Inside AppShell every route view is a Page: do not mix PageTitle / SubpageToolbar with plain divs (no Page, no card padding rules; /semi-check warns, check `page-wrapper`). With Next 16 cacheComponents / React Activity the previous route stays mounted with display: none; a hidden Page beside the visible view no longer changes the shell padding (1.10.1, #343), but keep one Page per route view.",
     "Inside AppShell, a direct-child Page automatically overrides the default 1440px container and switches two-column / fixed modes in CSS without remounting AppShell (also works when wrapped in PageEnter).",
     "Wrap AppShell children in PageEnter (or pass enter on Page) to run motion-enter + motion-stagger on top blocks and the first ~10 rows / cards once per route. PageEnter renders display: contents so fixed-height chains and inner scrollers keep working; filter, search, sort and ?tab= changes never replay it.",
-    "Vertical rhythm from the card top: 32px to the header block, 28px title/tabs to intro or toolbar, 16px toolbar to list, 32px between blocks, 16px heading to content (PageSection), 8px inside grids (PageGrid).",
+    "A page never narrows itself (no max-w-* on Page or its body): only a form column or a section inside it may (max-w-2xl).",
+    "Vertical rhythm from the card top: 16px on phones / 24px from sm to the header block, 28px title/tabs to intro or toolbar, 16px toolbar to list, 32px between blocks, 16px heading to content (PageSection), 8px inside grids (PageGrid).",
     "two-column + ListReaderLayout (#196): where list + reader + SubNav do not fit (page narrower than 956 / 1020 / 1068px for listWidth sm / md / lg), the SubNav card hides and a trigger naming the active item opens it in a left Drawer; at 1024 with the rail, list and reader then sit side by side. Only a <SubNav> element collapses; pages without a ListReaderLayout keep the card.",
     "`hideSubNav` (1.5.0+, off by default) on two-column pages that need the width: Alt / ⌥ + [ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while the SubNav sits beside the main card: stacked below md and as the sheet trigger it is as without the prop. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once.",
     "`largeTitle` / `barTitle` (1.5.0+, off by default): on touch the title is large and collapses into the route header (see Page title). A `fixed` page ignores it."
@@ -41,12 +42,12 @@
   "examples": [
     {
       "file": "work",
-      "title": "Work layout (flush)",
+      "title": "Work layout",
       "preview": "frame"
     },
     {
       "file": "reading",
-      "title": "Reading layout (centred 1536px + 44px title)",
+      "title": "Reading layout (article, 44px title)",
       "preview": "frame"
     },
     {

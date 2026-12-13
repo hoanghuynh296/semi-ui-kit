@@ -73,11 +73,12 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   one record, `ToggleGroup` for a mode; `useTabParam` for `?tab=` URL state. `Menu` for actions, `NavigationMenu` for
   site links, `Menubar` for tool commands.
 - **Which layout** (`DESIGN_SYSTEM.md` §4a; `Page`, `SubNav`, `ListReaderLayout`, `ReaderHeader`): **work** for lists,
-  tables, workspaces, settings and catalogues (flush, left aligned); **reading** for article pages only (one column
-  centred at 1536px + 64px bottom); **two-column** for an area with sub-pages (240px `SubNav`
+  tables, workspaces, settings and catalogues; **reading** for article pages only (the display title); **two-column** for an area with sub-pages (240px `SubNav`
   card + 4px gap + main card, stacking below `md`); **list + reader** for mail, tickets and chat
   (`hideList` / `Page hideSubNav` when people need the room of a pane, 1.5.0+, never a hide button of your own). Rhythm
-  32 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). `Page` sets the content margins by screen width: add none. A work page's `PageTitle` is 22 / 500 on the row of its main action;
+  24 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). Every layout sits in one centred container (max 1440px) with
+  the content left aligned, so titles line up; `Page` owns its width and margins. **A page never narrows itself**
+  (no `max-w-*` on `Page` or its body): only a form column or a section inside it may (`max-w-2xl`). A work page's `PageTitle` is 22 / 500 on the row of its main action;
   `variant="reading"` (44 / 500 display) only on reading pages. `font-display` only for the hero, a reading page's
   title, big tabs, editorial heads.
 - **Actions** (`DESIGN_SYSTEM.md` §9, G1–G12): other ways to start the main job go under it in a `SplitButton`

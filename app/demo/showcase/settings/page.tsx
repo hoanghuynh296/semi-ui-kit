@@ -7,7 +7,6 @@ import {
   confirmDelete,
   CustomSelect,
   Field,
-  FORM_PAGE,
   FormActions,
   FormErrorSummary,
   Input,
@@ -60,12 +59,12 @@ export default function ShowcaseSettings() {
   };
 
   return (
-    <Page title="Cấu hình" tabs={<PillTabs label="Mục cấu hình" value={tab} onChange={setTab} items={[...TABS]} />}>
+    <Page className="[&_[data-page-body]]:max-w-2xl [&_[data-form-actions]]:!mx-0 [&_[data-form-actions]]:!px-0" title="Cấu hình" tabs={<PillTabs label="Mục cấu hình" value={tab} onChange={setTab} items={[...TABS]} />}>
       {tab === "general" && (
         <Region n={4}>
           <form
             noValidate
-            className={`${FORM_PAGE} [&_[data-form-actions]]:!mx-0 [&_[data-form-actions]]:!px-0`}
+            className="flex flex-col gap-stack"
             onSubmit={(e) => {
               e.preventDefault();
               if (!form.validate()) return;
@@ -104,7 +103,7 @@ export default function ShowcaseSettings() {
         </Region>
       )}
       {tab === "notifications" && (
-        <PageSection className="max-w-2xl" title="Thông báo">
+        <PageSection title="Thông báo">
           <ItemGroup label="Thông báo">
             <Item icon="alert" title="Hàng sắp hết" description="Gửi ngay khi dưới mức tối thiểu" actions={<Switch checked={notify} onChange={setNotify} aria-label="Hàng sắp hết" />} />
             <Item icon="fileText" title="Báo cáo tuần" description="Thứ Hai, 8:00" actions={<Switch checked={digest} onChange={setDigest} aria-label="Báo cáo tuần" />} />
@@ -113,7 +112,7 @@ export default function ShowcaseSettings() {
       )}
       {tab === "data" && (
         <Region n={5}>
-          <Card className="max-w-2xl flex flex-wrap items-center justify-between gap-3">
+          <Card className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-ui font-medium text-strong">Dữ liệu đơn hàng mẫu</span>
             <span className="flex gap-2">
               <Button icon="download" onClick={() => toast.info("Bản mẫu: không tạo tệp CSV")}>

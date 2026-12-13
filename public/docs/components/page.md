@@ -1,10 +1,10 @@
 # Page layouts
 
-Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush; margins 16 on phones, 24 from sm, 64 from 1920px, in every layout), reading (article pages: centred max 1536px, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).
+Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).
 
 ## When to use
 
-- Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading, centred), areas with sub-pages or mailbox folders (two-column).
+- Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading), areas with sub-pages or mailbox folders (two-column).
 - Shared page slots (title, actions, tabs, intro, toolbar, content, footer) so pages set no margins between blocks.
 
 ## Use something else when
@@ -22,7 +22,7 @@ import { Page, PageEnter, SubNav, PageSection, PageGrid } from "@semi/ui";
 
 ## Examples
 
-### Work layout (flush)
+### Work layout
 
 ```tsx
 "use client";
@@ -57,7 +57,7 @@ export default function PageWorkExample() {
 }
 ```
 
-### Reading layout (centred 1536px + 44px title)
+### Reading layout (article, 44px title)
 
 ```tsx
 "use client";
@@ -135,19 +135,21 @@ export default function PageTwoColumnExample() {
 ### Page
 
 Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
-The side margins of every layout follow the screen width: 16px on phones, 24px from `sm`, 64px from 1920px; they are
-the content's alone (headers above are unaffected).
-- `layout="work"` (default): flush, no centred max-width, 16 with two or more panels in a row as the body's direct child (`data-panels`).
-- `layout="reading"`, article pages only: centred at max 1536px (`max-w-screen-2xl`) inside 16 / 24 side margins,
-  64px bottom padding. Every other page, settings included, is left aligned.
-- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 16 / 24, 16 with panels in a row); stacks below `md`.
+Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on
+phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place
+on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`).
+- `layout="work"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the
+  body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels.
+- `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
+- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card, the container inside the main card (so
+  its title sits right of the sub-nav); stacks below `md`.
 
-Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,
+Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16 / 24 margins, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
+| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (the shell container: centred max 1440px, content left aligned), `"reading"` (the same, for article pages), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
 | `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
 | `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
 | `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
@@ -163,7 +165,7 @@ Owns the vertical rhythm from the card top (32px to the header block, 28px from 
 | `toolbar` | `React.ReactNode` |  | Optional sticky toolbar / filter row (`StickyContextBar`, `SubpageToolbar`); content sits 16px below it. |
 | `children` * | `React.ReactNode` |  | Page blocks (spaced 32px apart; in `fixed` mode, fills the remaining height). |
 | `footer` | `React.ReactNode` |  | Optional page footer (`Pagination`, `FormActions`). |
-| `className` | `string` |  |  |
+| `className` | `string` |  | Placement and classes of the page. Never a width: a page does not narrow itself (narrow a form column inside it). |
 
 ### PageEnter
 
@@ -233,7 +235,8 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 - Inside AppShell every route view is a Page: do not mix PageTitle / SubpageToolbar with plain divs (no Page, no card padding rules; /semi-check warns, check `page-wrapper`). With Next 16 cacheComponents / React Activity the previous route stays mounted with display: none; a hidden Page beside the visible view no longer changes the shell padding (1.10.1, #343), but keep one Page per route view.
 - Inside AppShell, a direct-child Page automatically overrides the default 1440px container and switches two-column / fixed modes in CSS without remounting AppShell (also works when wrapped in PageEnter).
 - Wrap AppShell children in PageEnter (or pass enter on Page) to run motion-enter + motion-stagger on top blocks and the first ~10 rows / cards once per route. PageEnter renders display: contents so fixed-height chains and inner scrollers keep working; filter, search, sort and ?tab= changes never replay it.
-- Vertical rhythm from the card top: 32px to the header block, 28px title/tabs to intro or toolbar, 16px toolbar to list, 32px between blocks, 16px heading to content (PageSection), 8px inside grids (PageGrid).
+- A page never narrows itself (no max-w-* on Page or its body): only a form column or a section inside it may (max-w-2xl).
+- Vertical rhythm from the card top: 16px on phones / 24px from sm to the header block, 28px title/tabs to intro or toolbar, 16px toolbar to list, 32px between blocks, 16px heading to content (PageSection), 8px inside grids (PageGrid).
 - two-column + ListReaderLayout (#196): where list + reader + SubNav do not fit (page narrower than 956 / 1020 / 1068px for listWidth sm / md / lg), the SubNav card hides and a trigger naming the active item opens it in a left Drawer; at 1024 with the rail, list and reader then sit side by side. Only a <SubNav> element collapses; pages without a ListReaderLayout keep the card.
 - `hideSubNav` (1.5.0+, off by default) on two-column pages that need the width: Alt / ⌥ + [ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while the SubNav sits beside the main card: stacked below md and as the sheet trigger it is as without the prop. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once.
 - `largeTitle` / `barTitle` (1.5.0+, off by default): on touch the title is large and collapses into the route header (see Page title). A `fixed` page ignores it.
