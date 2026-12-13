@@ -3145,3 +3145,22 @@ test("List page block: the headers and the sort menu are one sort, and every row
   await expect(rows.first()).not.toHaveText(first!);
   await phone.close();
 });
+
+test("AI chat kept mounted: hidden until shown, over the modal that opened it, hidden again after closing", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/components/ai-chat/", "dark");
+  const ex = example(page, "ai-chat/over-modal");
+  const chat = page.getByRole("dialog", { name: "Trợ lý AI" });
+  await expect(chat).toHaveCount(0); // never shown: not in the accessibility tree
+  await ex.getByRole("button", { name: "Mở lỗi máy in" }).click();
+  const opener = page.getByRole("button", { name: "Hỏi AI về lỗi này" });
+  await opener.click();
+  await expect(chat).toBeVisible();
+  const field = chat.getByRole("textbox");
+  await field.fill("nháp");
+  await chat.getByRole("button", { name: "Đóng", exact: true }).click();
+  await expect(chat).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(field).toHaveValue("nháp");
+});

@@ -18,21 +18,20 @@ export default function AIChatOverModal() {
           Hỏi AI về lỗi này
         </Button>
       </Modal>
-      {chat && (
-        <AIChat
-          title="Trợ lý AI"
-          placement="screen"
-          shown={chat}
-          onClose={() => setChat(false)}
-          messages={messages}
-          busy={false}
-          onSend={(text) => setMessages((ms) => [...ms, { id: Date.now(), role: "user", content: text }])}
-          onStop={() => undefined}
-          onRetry={() => undefined}
-          onNewChat={() => setMessages([])}
-          widthKey={null}
-        />
-      )}
+      {/* mounted once and only shown or hidden: the draft, the scroll and a streaming answer live on */}
+      <AIChat
+        title="Trợ lý AI"
+        placement="screen"
+        shown={chat}
+        onClose={() => setChat(false)}
+        messages={messages}
+        busy={false}
+        onSend={(text) => setMessages((ms) => [...ms, { id: Date.now(), role: "user", content: text }])}
+        onStop={() => undefined}
+        onRetry={() => undefined}
+        onNewChat={() => setMessages([])}
+        widthKey={null}
+      />
     </>
   );
 }

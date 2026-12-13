@@ -1174,7 +1174,10 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   everywhere; a page's chat is mounted by that page (or given `scope="/orders/"`) and leaves with the page, child routes
   keeping it. Resizable from `sm` by dragging or ←/→ on the edge (320–900px, double click = 380px, remembered per
   `widthKey`). The head is the `Drawer` head: title (optional `icon`), "new chat" (only once there is a message),
-  minimise, close. Keep it mounted with `shown={false}` while it slides out.
+  minimise, close. Mount it once and pass `shown={open}`: the draft, the scroll and a streaming answer live on, and a
+  hidden chat is out of sight, of the tab order and of assistive tech; opened over a modal, it rises above it each
+  time. Mounting it only while open also works for its own close button and Escape (they slide out before `onClose`),
+  and loses the draft.
 - **Inside:** `ChatView` (skeleton while settings load, `setup` in place of the chat, e.g. an `EmptyState` "AI is not
   set up" + settings button) > `ChatList` + `ChatComposer`. Messages: `UserMessage` (right, neutral tint; `failed`
   dimmed), `AssistantMessage` (left behind `ChatAvatar`, actions such as `ChatCopyButton` once done), `ChatThinking`

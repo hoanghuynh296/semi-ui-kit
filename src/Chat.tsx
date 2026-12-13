@@ -857,6 +857,9 @@ export function ChatPanel({
   };
   const [inside, setInside] = useState(true);
   const visible = shown && inside;
+  // kept mounted and never shown yet: nothing to slide out, only hidden
+  const [wasShown, setWasShown] = useState(visible);
+  if (visible && !wasShown) setWasShown(true);
   const wide = useSyncExternalStore(subscribeWide, isWide, () => true);
   const floating = screen && mounted && visible;
   const barWidth = minimized ? (wide ? MIN_BAR.wide : MIN_BAR.phone) : width;
@@ -867,16 +870,22 @@ export function ChatPanel({
   const [raised, setRaised] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
 
+  // each time it comes on screen (a chat kept mounted too): over the modal it is opened from, and where focus returns.
+  // `onScreen` follows `visible` by a render, so the focus moves in only once the panel is raised (a modal would take
+  // it back from a panel it still covers).
+  const [onScreen, setOnScreen] = useState(false);
   useEffect(() => {
+    setMounted(true);
+    setOnScreen(visible);
+    if (!visible) return;
     setRaised(dialogStack.some((d) => d.modal()));
     opener.current = document.activeElement as HTMLElement | null;
-    setMounted(true);
-  }, []);
+  }, [visible]);
 
   // focus goes to the field when the window opens or comes back (not on touch: that would pop up the keyboard)
   const wasMinimized = useRef(minimized);
   useEffect(() => {
-    if (!screen || !mounted || !visible) return;
+    if (!screen || !mounted || !visible || !onScreen) return;
     const came = wasMinimized.current;
     wasMinimized.current = minimized;
     const root = panelRef.current;
@@ -887,7 +896,7 @@ export function ChatPanel({
     }
     const field = window.matchMedia("(pointer: fine)").matches ? root.querySelector<HTMLElement>("[data-autofocus]") : null;
     (field ?? root).focus({ preventScroll: true });
-  }, [screen, mounted, visible, minimized]);
+  }, [screen, mounted, visible, onScreen, minimized]);
 
   // the floating window slides down before the app hears of the close, so it may unmount the chat at once
   const [leaving, setLeaving] = useState(false);
@@ -965,7 +974,9 @@ export function ChatPanel({
         screen && !minimized && "max-sm:inset-x-0 max-sm:top-0 max-sm:bottom-0 max-sm:pt-[env(safe-area-inset-top)] sm:right-[min(var(--semi-chat-right),calc(100vw-var(--semi-chat-w)-0.5rem))] sm:bottom-(--semi-chat-bottom) sm:w-(--semi-chat-w) sm:h-[min(36rem,calc(100dvh-var(--semi-chat-bottom)-4rem))] sm:border sm:rounded-panel",
         screen && minimized && "right-(--semi-chat-right) bottom-(--semi-chat-bottom) w-(--semi-chat-bar) border rounded-panel",
         // the window comes up from the bottom edge; the docked panel from its side
-        visible && !leaving ? (screen ? "semi-chat-in" : "slide-panel-in") : cn(screen ? "semi-chat-out" : "slide-panel-out", "pointer-events-none"),
+        visible && !leaving ? (screen ? "semi-chat-in" : "slide-panel-in") : cn(wasShown && (screen ? "semi-chat-out" : "slide-panel-out"), "pointer-events-none"),
+        // hidden once it is out (not only transparent): off assistive tech, find-in-page and tests; with or without motion
+        !visible && cn("invisible", wasShown && "[transition:visibility_0s_linear_300ms]"),
       )}
     >
       {resizable && !minimized && (
