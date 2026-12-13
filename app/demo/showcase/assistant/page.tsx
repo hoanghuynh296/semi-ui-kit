@@ -34,10 +34,9 @@ export default function ShowcaseAssistant() {
 
   return (
     <Page fixed title="Trợ lý">
-      {/* a workspace: the assistant docks beside the work (placement="workspace", the whole screen on phones) */}
+      {/* the assistant opens over the page as a side sheet, like every Drawer (the whole screen on phones) */}
       <Region n={3} className="relative min-h-0 flex-1">
-        {/* room for the 380px chat panel, which lies over the workspace from sm up */}
-        <div className="max-w-sm sm:max-w-[min(24rem,calc(100%-396px))]">
+        <div className="max-w-sm">
           <ItemGroup label="Đơn đang chờ" showLabel>
             {orders
               .filter((o) => o.status === "pending")
@@ -49,7 +48,7 @@ export default function ShowcaseAssistant() {
         </div>
         <AIChat
         title="Trợ lý kho"
-        placement="workspace"
+        placement="screen"
         widthKey={null}
         messages={messages}
         busy={false}

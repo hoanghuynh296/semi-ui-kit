@@ -10,7 +10,7 @@ import { BAR_ICON } from "./barIcon";
 import { Icon } from "./Icon";
 import { Menu, type MenuItem } from "./Overlay";
 import { RadioGroup, Switch } from "./Choice";
-import { FilterOptions, type ListSelection } from "./FilterChipRow";
+import { FilterOptions, isSelecting, type ListSelection } from "./FilterChipRow";
 import { composing, NoResults, PANEL_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
 import { useDialog } from "./a11y";
 import { useHistoryLayer } from "./historyLayer";
@@ -63,7 +63,7 @@ export function PhoneFilterBar({
   const enterRef = useRef<HTMLButtonElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
-  const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
+  const selecting = isSelecting(selection);
 
   useEffect(() => {
     if (pendingFocus.current === "exit" && selecting) {
@@ -138,7 +138,7 @@ export function PhoneFilterBar({
           />
         </div>
       )}
-      {selection && (
+      {selection?.enterButton && (
         <button
           ref={enterRef}
           type="button"
@@ -162,7 +162,7 @@ export function PhoneFilterBar({
   if (selecting && selection) {
     const moreItems = typeof selection.moreActions === "function" ? selection.moreActions(selection.selected) : selection.moreActions;
     return (
-      <div data-semi="PhoneFilterBar" data-filter-row="" data-selection-bar="" role="region" aria-label={t.bulkActions} className={cn("grid min-w-0", className)}>
+      <div data-semi="PhoneFilterBar" data-filter-row="" data-selection-bar="" role="region" aria-label={t.bulkActions} className={cn("grid min-w-0 max-sm:[[data-phone-selecting]~&]:hidden", className)}>
         {idleRow(true)}
         <div className="[grid-area:1/1] min-h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 semi-touch:gap-1 semi-touch:pr-1 rounded-full bg-tint min-w-0">
           <span role="status" aria-live="polite" aria-atomic="true" className={cn("text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto", WRAP_TOUCH)}>

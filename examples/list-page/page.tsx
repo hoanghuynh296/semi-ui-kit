@@ -8,12 +8,10 @@ import {
   DataTable,
   DetailOverlay,
   FilterChipRow,
-  FilterPanel,
   Item,
   ItemGroup,
   Page,
   PageGrid,
-  PhoneFilterBar,
   RefreshButton,
   SearchPill,
   SegmentedControl,
@@ -72,7 +70,6 @@ export default function ListPage() {
   const f = useFilterParams(SPECS);
   const detail = useDetailParam();
   const sel = useListSelection();
-  const [panel, setPanel] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
   const [mode, setMode] = useState<"list" | "grid">("list");
   const q = f.params.get("q") ?? "";
@@ -141,9 +138,23 @@ export default function ListPage() {
       }
       toolbar={
         <StickyContextBar label="Tìm và lọc đơn hàng">
-          <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm đơn hàng" placeholder="Tìm mã đơn, khách hàng…" focusKey="/" />
+          <SearchPill
+            value={q}
+            onChange={(v) => f.setParams({ q: v || null }, "replace")}
+            label="Tìm đơn hàng"
+            placeholder="Tìm mã đơn, khách hàng…"
+            focusKey="/"
+            config={{
+              filters: f.filters,
+              onChange: f.onChange,
+              onClear: f.onClear,
+              sort: sortDef,
+              views: { label: "Trạng thái đơn", value: view, onChange: (v) => setView(v as View), options: VIEWS.map((v) => ({ value: v.key, label: v.label })) },
+              resultCount: rows.length,
+            }}
+          />
           <FilterChipRow
-            className="max-md:hidden"
+            className="max-sm:hidden"
             leading={<SegmentedControl label="Trạng thái đơn" value={view} onChange={setView} options={VIEWS} />}
             filters={f.filters}
             onChange={f.onChange}
@@ -151,16 +162,6 @@ export default function ListPage() {
             sort={sortDef}
             selection={selection}
             trailing={<ViewSwitch view={mode} onViewChange={setMode} />}
-          />
-          <PhoneFilterBar
-            className="md:hidden"
-            typeLabel={VIEWS.find((v) => v.key === view)?.label}
-            typeItems={VIEWS.map((v) => ({ label: v.label, radio: true, checked: v.key === view, onSelect: () => setView(v.key) }))}
-            activeCount={f.activeCount}
-            onOpenFilters={() => setPanel(true)}
-            filtersOpen={panel}
-            sort={sortDef}
-            selection={selection}
           />
         </StickyContextBar>
       }
@@ -173,7 +174,6 @@ export default function ListPage() {
             rows={rows}
             columns={COLUMNS}
             getRowId={(o) => o.id}
-            selectable
             selected={sel.selected}
             onSelectedChange={sel.setSelected}
             activeRowId={detail.openId}
@@ -213,7 +213,6 @@ export default function ListPage() {
             title={o.id}
             description={o.customer}
             meta={`${o.total.toLocaleString("vi-VN")} ₫`}
-            selectable={sel.active}
             checked={sel.isChecked(o.id)}
             onCheckedChange={(on) => sel.toggle(o.id, on)}
             selected={detail.openId === o.id}
@@ -221,8 +220,6 @@ export default function ListPage() {
           />
         ))}
       </ItemGroup>
-
-      <FilterPanel open={panel} onClose={() => setPanel(false)} filters={f.filters} onChange={f.onChange} onClear={f.onClear} sort={sortDef} resultCount={rows.length} />
 
       <DetailOverlay
         open={openOrder !== null}

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Checkbox } from "./Choice";
 import { Icon, type IconName } from "./Icon";
 import { useSemiLocale } from "./locale";
+import { useLongPress } from "./useLongPress";
 import { CARD } from "../styles/surfaces";
 import { FOCUS_RING, cn, TOUCH_ROW } from "../styles/utils";
 
@@ -21,7 +22,7 @@ export function Item({
   actions,
   href,
   onClick,
-  selectable = false,
+  selectable: selectableProp,
   checked = false,
   onCheckedChange,
   selectLabel,
@@ -44,7 +45,12 @@ export function Item({
   href?: string;
   /** Make the whole row a button. */
   onClick?: () => void;
-  /** Show a leading selection checkbox as a sibling control (never nested inside the row link / button). */
+  /**
+   * Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown
+   * when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes of an `ItemGroup` are hidden
+   * until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the
+   * tab order and show when focused, the keyboard and screen-reader way in.
+   */
   selectable?: boolean;
   /** Checked state in selection mode (`bg-item-checked`). */
   checked?: boolean;
@@ -63,6 +69,9 @@ export function Item({
   disabledReason?: React.ReactNode;
   className?: string;
 }) {
+  const selectable = selectableProp ?? onCheckedChange !== undefined;
+  const press = useLongPress();
+  const inSelection = (row: HTMLElement) => Boolean((row.closest("[data-item-list]") ?? row).querySelector("[data-item-check] input:checked"));
   const t = useSemiLocale();
   const reasonId = useId();
   const rowActs = Boolean(href || onClick);
@@ -109,9 +118,16 @@ export function Item({
   // Without an aria-label the reason is already part of the name: describing the row with it would read it twice.
   const lock = { "aria-disabled": true, "aria-describedby": reason && ariaLabel ? reasonId : undefined } as const;
   return (
-    <div data-semi="Item" data-motion-item="" className={cn("relative flex items-center gap-3 px-4 py-3 transition-hover", bgCls, className)}>
+    <div
+      data-semi="Item"
+      data-motion-item=""
+      {...(selectable && onCheckedChange
+        ? press({ onLongPress: () => onCheckedChange(true), onTap: (row) => inSelection(row) && (onCheckedChange(!checked), true), ignore: "[data-item-check],[data-item-actions]" })
+        : undefined)}
+      className={cn("relative flex items-center gap-3 px-4 py-3 transition-hover", selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]", bgCls, className)}
+    >
       {selectable && (
-        <div className="relative z-10 flex shrink-0 items-center">
+        <div data-item-check="" className="relative z-10 flex shrink-0 items-center max-sm:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only">
           <Checkbox checked={checked} onChange={(on) => onCheckedChange?.(on)} aria-label={checkboxName} />
         </div>
       )}
@@ -131,7 +147,7 @@ export function Item({
       ) : (
         <div className={rowCls}>{main}</div>
       )}
-      {actions && <div className={cn("relative z-10 flex shrink-0 items-center gap-2", TOUCH_ROW)}>{actions}</div>}
+      {actions && <div data-item-actions="" className={cn("relative z-10 flex shrink-0 items-center gap-2", TOUCH_ROW)}>{actions}</div>}
     </div>
   );
 }
@@ -139,7 +155,7 @@ export function Item({
 /** Rows in a card with dividers; `label` names the list for screen readers (and shows above it when visible). */
 export function ItemGroup({ label, showLabel = false, className, children }: { label: string; showLabel?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <section data-semi="ItemGroup" aria-label={label} className={cn("space-y-2", className)}>
+    <section data-semi="ItemGroup" data-item-list="" aria-label={label} className={cn("space-y-2", className)}>
       {showLabel && <h3 className="px-4 text-ui font-medium text-muted">{label}</h3>}
       <div className={cn(CARD, "divide-y divide-divider overflow-hidden")}>{children}</div>
     </section>

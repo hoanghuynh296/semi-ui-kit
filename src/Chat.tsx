@@ -17,7 +17,7 @@ import { Skeleton } from "./Skeleton";
 import { STATUS_ICON } from "./Toast";
 import { useDialog, type SemiName } from "./a11y";
 import { useSemiLocale } from "./locale";
-import { MODAL_CLOSE } from "../styles/surfaces";
+import { MODAL_CLOSE, MODAL_HEAD, MODAL_TITLE } from "../styles/surfaces";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 // ─── Classes ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ const SMALL_ACTION = cn("w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-c
 /** Small sparkles tile in front of every AI answer (pulses while it streams). */
 export function ChatAvatar({ busy = false, icon = "sparkles" }: { busy?: boolean; icon?: IconName }) {
   return (
-    <span data-semi="ChatAvatar" className={cn("w-6 h-6 rounded-control bg-item-selected text-strong flex items-center justify-center shrink-0", busy && "motion-safe:animate-pulse")}>
+    <span data-semi="ChatAvatar" className={cn("w-6 h-6 rounded-full bg-item-selected text-strong flex items-center justify-center shrink-0", busy && "motion-safe:animate-pulse")}>
       <Icon name={icon} size="sm" />
     </span>
   );
@@ -695,7 +695,7 @@ function usePanelWidth(panelRef: React.RefObject<HTMLElement | null>, defaultWid
 export function ChatPanel({
   "data-semi": semi = "ChatPanel",
   title,
-  icon = "sparkles",
+  icon,
   placement = "workspace",
   shown = true,
   onClose,
@@ -781,13 +781,18 @@ export function ChatPanel({
           </div>
         </div>
       )}
-      <div className={cn("relative px-4 pt-3 pb-2.5 flex items-center gap-2.5 border-b border-divider shrink-0", TOUCH_ROW)}>
-        <IconTile name={icon} tone="green" size="sm" />
-        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-semibold text-strong tracking-tight break-words line-clamp-2 semi-marks">
+      {/* the head of Drawer and Modal: title, then round controls */}
+      <div className={cn(MODAL_HEAD, "relative !items-center border-b border-divider [&_button]:rounded-full", TOUCH_ROW)}>
+        {icon && <Icon name={icon} size="md" className="text-muted shrink-0" />}
+        <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 line-clamp-2 semi-marks")}>
           {title}
         </h2>
         {actions}
-        {onNewChat && <Button iconOnly icon="plus" aria-label={t.chatNewChat} onClick={onNewChat} disabled={newChatDisabled} />}
+        {onNewChat && (
+          <button type="button" onClick={onNewChat} disabled={newChatDisabled} className={cn(MODAL_CLOSE, "disabled:opacity-40 disabled:pointer-events-none")} title={t.chatNewChat} aria-label={t.chatNewChat}>
+            <Icon name="plus" size="sm" className="icon-unset-4" />
+          </button>
+        )}
         <button type="button" onClick={onClose} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
           <Icon name="close" size="sm" className="icon-unset-4" />
         </button>
@@ -803,7 +808,7 @@ export function ChatPanel({
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return createPortal(
     <div data-semi={semi} data-control-size="regular" role="presentation" onClick={stop} onMouseDown={stop} onPointerDown={stop} onTouchStart={stop} onKeyDown={stop}>
-      <div className={cn("fixed inset-0 z-dialog bg-overlay", !shown && "opacity-0 pointer-events-none transition-opacity")} aria-hidden />
+      <div className={cn("fixed inset-0 z-dialog bg-overlay backdrop-blur-sm", !shown && "opacity-0 pointer-events-none transition-opacity")} aria-hidden />
       {panel}
     </div>,
     document.body,

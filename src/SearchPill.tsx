@@ -7,6 +7,8 @@ import { Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import { Menu, Tooltip } from "./Overlay";
 import { useSemiLocale } from "./locale";
+import { FilterSheet } from "./FilterSheet";
+import type { FilterDef } from "./filterParams";
 import { OneRowBarContext } from "./oneRowBar";
 import { useStickyBarPin } from "./stickyBar";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
@@ -18,6 +20,27 @@ export interface SortDef {
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
+}
+
+/** The page's views in the phone config sheet; the first option is the default. */
+export interface ViewDef {
+  /** Names the row and its sheet ("Trạng thái"). */
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}
+
+/** What `SearchPill config` needs to own the phone sheet itself: the `useFilterParams` result and the page's sort and views. */
+export interface PillFilters {
+  filters: FilterDef[];
+  onChange: (key: string, selected: string[], mode?: "push" | "replace") => void;
+  onClear: () => void;
+  /** The first option is the default (it does not count on the badge). */
+  sort?: SortDef;
+  views?: ViewDef;
+  /** Rows matching now, on the sheet's button. */
+  resultCount?: number;
 }
 
 /** One page action shown by `BarActions` at the right of `SearchPill` while `StickyContextBar` is pinned. */
@@ -209,8 +232,10 @@ export function SearchPill({
    * sort together; there is no search field in the panel, the pill is the search). Wider screens show the filter row
    * instead. The page keeps its panel open state and its filters; the button shows how many are on. Exception:
    * `FilterChipRow inline` stays on phones, and `config` holds only the sort (an `OptionSheet`).
+   * Give it the filters (`PillFilters`) and the pill owns the sheet (`FilterSheet`) and the badge; or `onClick` for a
+   * panel of the page's own.
    */
-  config?: {
+  config?: PillFilters | {
     onClick: () => void;
     /** Filter groups with a selection, plus 1 when the sort is not the default. 0 hides the badge. */
     badge?: number;
@@ -290,6 +315,12 @@ export function SearchPill({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [focusKey]);
+  const [sheet, setSheet] = useState(false);
+  const own = config && "filters" in config ? config : undefined;
+  const custom = config && !("filters" in config) ? config : undefined;
+  const changed = (d: SortDef | ViewDef | undefined) => Number(Boolean(d && d.options[0] && d.value !== d.options[0].value));
+  const badge = own ? own.filters.filter((f) => f.selected.length > 0).length + changed(own.sort) + changed(own.views) : custom?.badge;
+  const expanded = own ? sheet : (custom?.open ?? false);
   const hint = shortcut ?? focusKey;
   const clear = () => {
     setText("");
@@ -345,18 +376,19 @@ export function SearchPill({
           shape="round"
           iconOnly
           icon="sliders"
-          badge={config.badge}
-          aria-label={config.label ?? t.filtersAndSort(config.badge ?? 0)}
+          badge={badge}
+          aria-label={custom?.label ?? t.filtersAndSort(badge ?? 0)}
           aria-haspopup="dialog"
-          aria-expanded={config.open ?? false}
+          aria-expanded={expanded}
           data-pill-config=""
-          onClick={config.onClick}
+          onClick={custom ? custom.onClick : () => setSheet(true)}
           // a 36px circle inside the 42px of the pill (the 1px border and 3px around it); the touch size is an invisible area
           // (HIT_AREA), not the drawn size, so the button never grows out of the pill (#355)
           className={cn("!size-9 !min-h-0 !min-w-0 pointer-coarse:max-sm:!min-h-0 pointer-coarse:max-sm:!min-w-0 semi-touch:!min-h-0 semi-touch:!min-w-0 [&>svg]:icon-unset-5 shrink-0 sm:hidden", HIT_AREA)}
         />
       )}
       {trailing}
+      {own && <FilterSheet {...own} open={sheet} onClose={() => setSheet(false)} />}
     </div>
   );
   if (!actions) return pill;

@@ -59,8 +59,13 @@ export interface BulkAction {
  * layout shift) to `"n đã chọn"` (600), optional `•••` menu, at most one filled bulk button, and `"Xong"`.
  */
 export interface ListSelection {
-  /** Whether selection mode is open (via "Chọn", or automatically active while `selected.length > 0`). */
+  /** Whether rows can be ticked (checkboxes shown). Always true with `useListSelection()` unless it hides them. */
   active: boolean;
+  /**
+   * Show the "Chọn" button, for a list that hides its checkboxes until asked (`useListSelection([], { checkboxes: false })`).
+   * By default there is none: the bulk actions show while something is ticked and go when nothing is.
+   */
+  enterButton?: boolean;
   /** Currently checked item IDs. */
   selected: string[];
   /** Enter selection mode ("Chọn"). */
@@ -79,40 +84,38 @@ export interface ListSelection {
   moreActions?: MenuItem[] | ((selectedIds: string[]) => MenuItem[]);
 }
 
+/** The bulk actions replace the filter controls: while something is ticked (or, with `enterButton`, after "Chọn"). */
+export const isSelecting = (selection: ListSelection | undefined) =>
+  Boolean(selection && (selection.selected.length > 0 || (selection.enterButton && selection.active)));
+
 /**
  * Local selection-mode state for list pages (table, card grid or phone `Item` rows): wire `active`, `selected`,
  * `onEnter` and `onExit` to `FilterChipRow` / `PhoneFilterBar` `selection`, and `toggle` / `isChecked` to rows or cards.
  */
-export function useListSelection(initial: string[] = []) {
-  const [state, setState] = useState<{ active: boolean; selected: string[] }>(() => ({
-    active: initial.length > 0,
-    selected: initial,
-  }));
-  const setSelected = useCallback((ids: string[]) => {
-    setState((prev) => ({
-      active: ids.length > 0 ? true : prev.active,
-      selected: ids,
-    }));
-  }, []);
-  const enter = useCallback(() => {
-    setState((prev) => (prev.active ? prev : { ...prev, active: true }));
-  }, []);
-  const exit = useCallback(() => {
-    setState({ active: false, selected: [] });
-  }, []);
+export function useListSelection(
+  initial: string[] = [],
+  {
+    checkboxes = true,
+  }: {
+    /** `false`: no checkboxes until `enter()` (the "Chọn" button, `ListSelection.enterButton`). @default true */
+    checkboxes?: boolean;
+  } = {},
+) {
+  const [state, setState] = useState<{ entered: boolean; selected: string[] }>(() => ({ entered: false, selected: initial }));
+  const setSelected = useCallback((ids: string[]) => setState((prev) => ({ ...prev, selected: ids })), []);
+  const enter = useCallback(() => setState((prev) => (prev.entered ? prev : { ...prev, entered: true })), []);
+  const exit = useCallback(() => setState({ entered: false, selected: [] }), []);
   const toggle = useCallback((id: string, checked?: boolean) => {
     setState((prev) => {
       const has = prev.selected.includes(id);
       const nextOn = checked === undefined ? !has : checked;
       const next = nextOn ? (has ? prev.selected : [...prev.selected, id]) : prev.selected.filter((x) => x !== id);
-      return {
-        active: next.length > 0 ? true : prev.active,
-        selected: next,
-      };
+      return { ...prev, selected: next };
     });
   }, []);
   const isChecked = useCallback((id: string) => state.selected.includes(id), [state.selected]);
-  return { active: state.active, selected: state.selected, enter, exit, toggle, setSelected, isChecked };
+  const active = checkboxes || state.entered || state.selected.length > 0;
+  return { active, selected: state.selected, enter, exit, toggle, setSelected, isChecked, enterButton: !checkboxes };
 }
 
 const CHIP =
@@ -515,9 +518,9 @@ export function FilterChipRow({
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
   const rightRef = useRef<HTMLDivElement>(null);
   const [wrapped, setWrapped] = useState(false);
-  const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
+  const selecting = isSelecting(selection);
 
-  const hasRight = Boolean(sort || selection || trailing);
+  const hasRight = Boolean(sort || trailing || selecting || selection?.enterButton || (inBar && selection));
 
   const inlineDef = inline && !leading ? inlineFilter(filters) : undefined;
   // what this row last asked for: such a change never scrolls it, the user is already where they tapped
@@ -586,9 +589,13 @@ export function FilterChipRow({
   const bulkIconOnly = inBar && Boolean(bulk?.icon);
   // in the bar ••• keeps its place while `moreActions` has nothing for the ticked rows yet
   const showMore = inBar ? selection?.moreActions !== undefined : Boolean(moreItems?.length);
+  // selecting on a phone, in a list page's bar: the selection bar lies over the search (also with `max-sm:hidden`)
+  const phoneBar = selecting && inBar && !inlineDef;
+  // the choices give the line to the selection bar (`inline`, and the phone bar)
+  const yields = selecting && Boolean(inlineDef || inBar);
   const selectionBar = selection && (
     <>
-      <span className={cn("text-ui font-semibold text-strong tabular-nums whitespace-nowrap px-1", inlineDef && "max-sm:mr-auto max-sm:shrink-0", inBar && "lg:grid lg:justify-items-end")}>
+      <span className={cn("text-ui font-semibold text-strong tabular-nums whitespace-nowrap px-1", yields && "max-sm:mr-auto max-sm:shrink-0", inBar && "lg:grid lg:justify-items-end")}>
         <span role="status" aria-live="polite" aria-atomic="true" className={cn(inBar && "lg:col-start-1 lg:row-start-1")}>{selecting && t.nSelected(selection.selected.length)}</span>
         {/* in the bar from lg the widest count gives the width, so no count and no font can change it; outside the live region */}
         {inBar && <span aria-hidden className="hidden lg:block lg:invisible lg:col-start-1 lg:row-start-1">{t.nSelected(99999)}</span>}
@@ -611,10 +618,10 @@ export function FilterChipRow({
           title={inBar ? bulk.label : undefined}
           disabled={bulk.disabled || selection.selected.length === 0}
           onClick={() => bulk.onClick(selection.selected)}
-          className={cn(inlineDef && "max-sm:shrink max-sm:min-w-0", bulkIconOnly && "lg:!w-control-sm lg:!px-0")}
+          className={cn(yields && "max-sm:shrink max-sm:min-w-0", bulkIconOnly && "lg:!w-control-sm lg:!px-0")}
         >
           {inBar || inlineDef ? (
-            <span className={cn(inlineDef && "max-sm:truncate semi-marks", inBar && (bulkIconOnly ? "lg:sr-only" : "lg:max-w-40 lg:truncate semi-marks"))}>{bulk.label}</span>
+            <span className={cn(yields && "max-sm:truncate semi-marks", inBar && (bulkIconOnly ? "lg:sr-only" : "lg:max-w-40 lg:truncate semi-marks"))}>{bulk.label}</span>
           ) : (
             bulk.label
           )}
@@ -654,7 +661,7 @@ export function FilterChipRow({
           }
         />
       )}
-      {selection && (
+      {selection?.enterButton && (
         <Button
           ref={enterRef}
           variant="ghost"
@@ -671,10 +678,10 @@ export function FilterChipRow({
     </>
   );
   return (
-    <div data-semi="FilterChipRow" data-control-size={controlSize} data-filter-row="" className={cn("min-h-control flex semi-touch:flex-wrap items-center gap-2 min-w-0", className)}>
-      {leading && <div data-filter-leading="" className="shrink-0 flex items-center gap-1 pr-2 border-r border-divider">{leading}</div>}
+    <div data-semi="FilterChipRow" data-control-size={controlSize} data-filter-row="" data-phone-selecting={phoneBar ? "" : undefined} className={cn("min-h-control flex semi-touch:flex-wrap items-center gap-2 min-w-0", className, phoneBar && "max-sm:flex! max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:bg-app max-sm:px-4 max-sm:flex-nowrap")}>
+      {leading && <div data-filter-leading="" className={cn("shrink-0 flex items-center gap-1 pr-2 border-r border-divider", phoneBar && "max-sm:hidden")}>{leading}</div>}
       {/* `inline` while selecting, on a phone: the selection bar takes the choices' place; they keep the row's height */}
-      <div data-filter-chips="" className={cn("relative flex-1 min-w-0 semi-touch:min-w-40", inlineDef && selecting && "max-sm:invisible max-sm:flex-none max-sm:w-0 max-sm:!min-w-0 max-sm:-mr-2 max-sm:overflow-hidden")}>
+      <div data-filter-chips="" className={cn("relative flex-1 min-w-0 semi-touch:min-w-40", yields && "max-sm:invisible max-sm:flex-none max-sm:w-0 max-sm:!min-w-0 max-sm:-mr-2 max-sm:overflow-hidden")}>
         {cue.prev}
         <div ref={ref} role="group" aria-label={label ?? inlineDef?.label ?? t.filters} style={cue.style} className="flex items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
           {inlineDef ? (
@@ -718,7 +725,8 @@ export function FilterChipRow({
           className={cn(
             "shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider semi-touch:data-wrapped:border-transparent semi-touch:data-wrapped:-ml-2 semi-touch:data-wrapped:mr-2",
             inBar && "lg:grid",
-            inlineDef && (selecting ? "max-sm:shrink max-sm:flex-1 max-sm:min-w-0 max-sm:pl-0 max-sm:border-l-0" : "max-sm:hidden"),
+            yields && "max-sm:shrink max-sm:flex-1 max-sm:min-w-0 max-sm:pl-0 max-sm:border-l-0",
+            inlineDef && !selecting && "max-sm:hidden",
           )}
         >
           {inBar ? (

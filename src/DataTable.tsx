@@ -13,6 +13,7 @@ import { TABLE, TBody, TD, TH, THead, TR } from "./Table";
 import { foldColumns, rowCells, type FoldSpan } from "./dataTableFold";
 import { searchRows, sortRows } from "./listQuery";
 import { useSemiLocale } from "./locale";
+import { useLongPress } from "./useLongPress";
 import { FOCUS_RING, HIT_AREA, cn, TOUCH_ROW } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
 
@@ -77,7 +78,7 @@ export function DataTable<T>({
   defaultSort,
   onSortChange,
   onResultsChange,
-  selectable = false,
+  selectable: selectableProp,
   selected: selectedProp,
   onSelectedChange,
   activeRowId,
@@ -102,7 +103,10 @@ export function DataTable<T>({
   onSortChange?: (sort: DataTableSort | null) => void;
   /** Called with the searched + sorted rows (all pages) whenever the result order changes, so a DetailOverlay's ‹ › walks the table's exact order. */
   onResultsChange?: (rows: T[]) => void;
-  /** Add a checkbox column. */
+  /**
+   * The checkbox column. Default: shown when the app takes the selection (`selected`, `onSelectedChange` or
+   * `bulkActions`); `false` hides it. On phones (below 640px) it is hidden until a row is long-pressed (as `Item`).
+   */
   selectable?: boolean;
   selected?: string[];
   onSelectedChange?: (ids: string[]) => void;
@@ -135,6 +139,8 @@ export function DataTable<T>({
   controlSize?: "small" | "regular" | "large";
   className?: string;
 }) {
+  const selectable = selectableProp ?? (selectedProp !== undefined || onSelectedChange !== undefined || bulkActions !== undefined);
+  const press = useLongPress();
   const t = useSemiLocale();
   const [ownSort, setOwnSort] = useState<DataTableSort | null>(defaultSort ?? null);
   const sort = sortProp === undefined ? ownSort : sortProp;
@@ -315,6 +321,11 @@ export function DataTable<T>({
   const toggleRow = (id: string, on: boolean) => setSelected(on ? [...selected, id] : selected.filter((x) => x !== id));
   const togglePage = (on: boolean) => setSelected(on ? [...new Set([...selected, ...visibleIds])] : selected.filter((id) => !visibleIds.includes(id)));
 
+  // phones: the checkbox column takes no room until something is ticked; a focused box still shows (keyboard way in)
+  const phoneHidden = selected.length === 0;
+  const checkCell = phoneHidden && "max-sm:not-focus-within:w-0! max-sm:not-focus-within:p-0!";
+  const checkBox = phoneHidden && "max-sm:[td:not(:focus-within)>&]:sr-only max-sm:[th:not(:focus-within)>&]:sr-only";
+
   return (
     <div data-semi="DataTable" data-control-size={controlSize} className={cn("space-y-3", className)}>
       {selectable && selected.length > 0 && bulkActions && (
@@ -342,8 +353,9 @@ export function DataTable<T>({
             <THead className={stickyHeader && !edges.scrolls ? cn("[&>tr>th]:sticky [&>tr>th]:top-(--semi-sticky-head,0px) [&>tr>th]:z-sticky", stickyFirstColumn ? "[&>tr>th]:bg-card" : "[&>tr>th]:bg-app") : undefined}>
               <TR>
                 {selectable && (
-                  <TH data-check="" {...pinned(false, 0)} className={cn("w-10 max-sm:any-pointer-coarse:h-11 semi-touch:h-(--semi-touch-target)", pinned(false, 0).className)}>
+                  <TH data-check="" {...pinned(false, 0)} className={cn("w-10 max-sm:any-pointer-coarse:h-11 semi-touch:h-(--semi-touch-target)", checkCell, pinned(false, 0).className)}>
                     <Checkbox
+                      className={cn(checkBox)}
                       checked={onPage > 0 && onPage === visibleIds.length}
                       indeterminate={onPage > 0 && onPage < visibleIds.length}
                       onChange={togglePage}
@@ -413,14 +425,17 @@ export function DataTable<T>({
                       <TR
                         key={id}
                         onClick={onRowClick ? () => onRowClick(row) : undefined}
+                        {...(selectable
+                          ? press({ onLongPress: () => !isSel && toggleRow(id, true), onTap: () => selected.length > 0 && (toggleRow(id, !isSel), true), ignore: "[data-check]" })
+                          : undefined)}
                         aria-selected={selectable ? isSel : undefined}
                         aria-current={isOpen ? "true" : undefined}
-                        className="group/row"
+                        className={cn("group/row", selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]")}
                       >
                         {selectable && (
-                          <TD onClick={(e) => e.stopPropagation()} {...pinned(false, 0)}>
+                          <TD data-check="" onClick={(e) => e.stopPropagation()} {...pinned(false, 0)} className={cn(checkCell, pinned(false, 0).className)}>
                             {/* a block, not an inline box: on the text baseline the font's metrics would add to the row's height */}
-                            <Checkbox className="flex! w-fit" checked={isSel} onChange={(on) => toggleRow(id, on)} aria-label={t.selectRow} />
+                            <Checkbox className={cn("flex! w-fit", checkBox)} checked={isSel} onChange={(on) => toggleRow(id, on)} aria-label={t.selectRow} />
                           </TD>
                         )}
                         {cells.shown.map(({ column: c, keys, span }, ci) => {

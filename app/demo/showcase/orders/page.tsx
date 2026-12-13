@@ -11,12 +11,10 @@ import {
   DetailOverlay,
   EmptyState,
   FilterChipRow,
-  FilterPanel,
   Item,
   ItemGroup,
   Menu,
   Page,
-  PhoneFilterBar,
   SearchPill,
   SegmentedControl,
   StickyContextBar,
@@ -65,7 +63,6 @@ export default function ShowcaseOrders() {
   const f = useFilterParams(SPECS);
   const detail = useDetailParam();
   const sel = useListSelection();
-  const [panel, setPanel] = useState(false);
   const q = f.params.get("q") ?? "";
   const view: View = (["done", "all"] as const).find((v) => v === f.params.get("view")) ?? "open";
   const setView = (v: View) => f.setParams({ view: v === "open" ? null : v });
@@ -145,23 +142,27 @@ export default function ShowcaseOrders() {
       title="Đơn hàng"
       toolbar={
         <StickyContextBar label="Tìm và lọc đơn hàng">
-          <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm đơn hàng" placeholder="Tìm mã đơn, khách hàng…" focusKey="/" />
+          <SearchPill
+            value={q}
+            onChange={(v) => f.setParams({ q: v || null }, "replace")}
+            label="Tìm đơn hàng"
+            placeholder="Tìm mã đơn, khách hàng…"
+            focusKey="/"
+            config={{
+              filters: f.filters,
+              onChange: f.onChange,
+              onClear: f.onClear,
+              sort: sortDef,
+              views: { label: "Trạng thái đơn", value: view, onChange: (v) => setView(v as View), options: views.map((v) => ({ value: v.key, label: v.label })) },
+              resultCount: rows.length,
+            }}
+          />
           <FilterChipRow
-            className="max-md:hidden"
+            className="max-sm:hidden"
             leading={<SegmentedControl label="Trạng thái đơn" value={view} onChange={setView} options={views} />}
             filters={f.filters}
             onChange={f.onChange}
             onClear={f.onClear}
-            sort={sortDef}
-            selection={selection}
-          />
-          <PhoneFilterBar
-            className="md:hidden"
-            typeLabel={views.find((v) => v.key === view)?.label}
-            typeItems={views.map((v) => ({ label: v.label, radio: true, checked: v.key === view, onSelect: () => setView(v.key) }))}
-            activeCount={f.activeCount}
-            onOpenFilters={() => setPanel(true)}
-            filtersOpen={panel}
             sort={sortDef}
             selection={selection}
           />
@@ -179,7 +180,6 @@ export default function ShowcaseOrders() {
                 rows={rows}
                 columns={COLUMNS}
                 getRowId={(o) => o.id}
-                selectable={sel.active}
                 selected={sel.selected}
                 onSelectedChange={sel.setSelected}
                 activeRowId={detail.openId}
@@ -195,8 +195,7 @@ export default function ShowcaseOrders() {
                   description={o.customer}
                   meta={money(o.total)}
                   actions={<Badge tone={STATUS[o.status].tone} size="sm">{STATUS[o.status].label}</Badge>}
-                  selectable={sel.active}
-                  checked={sel.isChecked(o.id)}
+                    checked={sel.isChecked(o.id)}
                   onCheckedChange={(on) => sel.toggle(o.id, on)}
                   selected={detail.openId === o.id}
                   onClick={() => detail.open(o.id)}
@@ -211,8 +210,6 @@ export default function ShowcaseOrders() {
           </>
         )}
       </Region>
-
-      <FilterPanel open={panel} onClose={() => setPanel(false)} filters={f.filters} onChange={f.onChange} onClear={f.onClear} sort={sortDef} resultCount={rows.length} />
 
       <DetailOverlay
         open={openOrder !== null}
