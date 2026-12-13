@@ -66,3 +66,4 @@ test("both scripts' no-network path (--help) prints the usage and exits 0", () =
     assert.match(out, name === "propose" ? /Semi Propose CLI/ : /Semi Triage CLI/);
   }
 });
+// ci-387 throwaway
