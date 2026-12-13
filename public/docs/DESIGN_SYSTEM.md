@@ -885,7 +885,7 @@ state toggles (power) are round: `w-20 h-20 sm:w-24 sm:h-24 rounded-full`, flat 
 `bg-field` when off. A running action shows a spinner inside its own button only.
 
 **A link that looks like a button** is `<Button href="…">` (`next/link`, with `target`, `rel`, `download`), in any
-variant and size: never an `<a>` styled by hand, never `onClick={() => router.push(…)}`. `disabled` or `loading` draws a
+variant and size (an `http(s)://` address is drawn with `ExternalLink`, so it opens a new tab): never an `<a>` styled by hand, never `onClick={() => router.push(…)}`. `disabled` or `loading` draws a
 button. For a link component of the app's own, `buttonClass()` gives the classes.
 
 ### Grouping actions (G1–G12, C-025 / C-026)
