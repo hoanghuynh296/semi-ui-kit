@@ -673,12 +673,15 @@ function useBottomClearance(ref: React.RefObject<HTMLElement | null>, active: bo
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const box = ref.current?.getBoundingClientRect();
-      if (!box) return;
+      const panel = ref.current;
+      if (!panel) return;
+      // offset*, not the client rect: the slide-in's transform must not move it
+      const left = panel.offsetLeft;
+      const right = left + panel.offsetWidth;
       let top = window.innerHeight;
       for (const el of document.querySelectorAll(BOTTOM_BARS)) {
         const r = el.getBoundingClientRect();
-        if (!r.height || r.right <= box.left || r.left >= box.right || r.bottom < window.innerHeight - 96) continue;
+        if (!r.height || r.right <= left || r.left >= right || r.bottom < window.innerHeight - 96) continue;
         top = Math.min(top, r.top);
       }
       setClear(Math.max(0, Math.round(window.innerHeight - top)));
@@ -958,7 +961,7 @@ export function ChatPanel({
       {/* the head of Drawer and Modal: title, then round controls */}
       <div className={cn(MODAL_HEAD, "relative !items-center [&_button]:rounded-full", minimized ? "!p-2 !gap-1" : "border-b border-divider", TOUCH_ROW)}>
         {icon && <Icon name={icon} size="md" className="text-muted shrink-0" />}
-        <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 line-clamp-2 semi-marks")}>
+        <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 min-w-0 semi-marks", minimized ? "truncate pl-2" : "line-clamp-2")}>
           {title}
         </h2>
         {!minimized && actions}
