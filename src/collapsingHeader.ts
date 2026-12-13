@@ -40,7 +40,8 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
   useEffect(() => {
     const column = columnRef.current;
     if (!enabled || !column) return;
-    const body = column.querySelector<HTMLElement>(":scope > [data-page-body]");
+    // two-column: the row of SubNav + content is the body (what is above it goes away)
+    const body = column.querySelector<HTMLElement>(":scope > [data-page-body], :scope > [data-page-columns]");
     if (!body) return;
     // everything above the body in its column goes away together (read when needed: the page may re-render them)
     const aboveEls = () =>

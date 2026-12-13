@@ -5,8 +5,8 @@
 //   its content left aligned: a page title is at the same place on every page. A page never narrows itself.
 // - `layout="work"` (default): the container, card padding and nothing else.
 // - `layout="reading"`: the same, for article pages: opts into the display title (`titleVariant`).
-// - `layout="two-column"`: 240px (`md:w-60`) sub-nav card (padding 20 / 10) + 4px gap + main card (the container inside
-//   it); below `md` the sub-nav stacks above the content.
+// - `layout="two-column"`: the same container and header; under them a 240px (`md:w-60`) sub-nav card beside the content
+//   (16px gap), so the title is where every page's is. Below `md` the sub-nav is a sheet trigger under the title.
 // - Vertical rhythm owned by the layout: 16 / 24px from the card top to the header block, 28px from the title or tabs to
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
@@ -58,7 +58,7 @@ const isActionArray = (a: unknown): a is SubNavAction[] => Array.isArray(a);
 
 /**
  * The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
- * padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
+ * a `bg-card` card, padding 8, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
  * faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
  * `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
  * `bg-item-selected text-strong`).
@@ -89,7 +89,7 @@ export function SubNav({
     <aside ref={scrollFade} data-semi="SubNav"
       aria-label={label ?? t.subNav}
       data-subnav=""
-      className={cn("w-full bg-panel sm:rounded-panel py-5 px-2.5 flex flex-col", className)}
+      className={cn("w-full bg-card border-card rounded-card shadow-card p-2 flex flex-col", className)}
     >
       {header && <div data-subnav-header="" className="shrink-0 mb-4">{header}</div>}
       {sections.map((section, idx) => {
@@ -236,15 +236,14 @@ export function PageGrid({
 
 export type PageLayout = "work" | "reading" | "two-column";
 
-// #196: a two-column page that holds a ListReaderLayout gives the list and the reader the room first. While the page
-// is narrower than the SubNav (240px) + 4px gap + the main card's 48px padding + the layout's side-by-side width
-// (664 / 728 / 776px for listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger at the top of the
-// main card opens it in a sheet. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
+// #196: a two-column page that holds a ListReaderLayout gives the list and the reader the room first. While the page's
+// content box is narrower than the SubNav (240px) + 16px gap + the layout's side-by-side width (664 / 728 / 776px for
+// listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger under the title opens it in a sheet. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
 // the server HTML is exact. Literal classes for Tailwind.
 // Below md (phones) every two-column page does the same: a stacked SubNav of a few items fills the whole screen.
 const SUBNAV_COLLAPSE = {
-  hide: "max-md:hidden @max-[59.75rem]/page:group-has-[[data-list-width=sm]]/page:hidden @max-[63.75rem]/page:group-has-[[data-list-width=md]]/page:hidden @max-[66.75rem]/page:group-has-[[data-list-width=lg]]/page:hidden",
-  show: "max-md:flex @max-[59.75rem]/page:group-has-[[data-list-width=sm]]/page:flex @max-[63.75rem]/page:group-has-[[data-list-width=md]]/page:flex @max-[66.75rem]/page:group-has-[[data-list-width=lg]]/page:flex",
+  hide: "max-md:hidden @max-[57.5rem]/page:group-has-[[data-list-width=sm]]/page:hidden @max-[61.5rem]/page:group-has-[[data-list-width=md]]/page:hidden @max-[64.5rem]/page:group-has-[[data-list-width=lg]]/page:hidden",
+  show: "max-md:flex @max-[57.5rem]/page:group-has-[[data-list-width=sm]]/page:flex @max-[61.5rem]/page:group-has-[[data-list-width=md]]/page:flex @max-[64.5rem]/page:group-has-[[data-list-width=lg]]/page:flex",
 } as const;
 
 /** The SubNav in a sheet, behind a select-like trigger naming the active item (#196), under the page title. */
@@ -299,9 +298,13 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
  * - `layout="work"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the
  *   body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels.
  * - `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
- * - `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card, the container inside the main card (so
- *   its title sits right of the sub-nav). Below `md`, and beside a `ListReaderLayout` that needs the room, the `SubNav`
- *   is a trigger under the title that opens it in a sheet (a custom `subNav` stacks above instead).
+ * - `layout="two-column"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both
+ *   columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
+ *   Below `md`, and beside a `ListReaderLayout` that needs the room, the `SubNav` is a trigger under the title that opens
+ *   it in a sheet (a custom `subNav` stacks above the content instead).
+ *
+ * On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
+ * list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen.
  *
  * Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
  * 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
@@ -327,7 +330,8 @@ export function Page({
 }: {
   /**
    * Page layout inside the content card: `"work"` (the shell container: centred max 1440px, content left aligned),
-   * `"reading"` (the same, for article pages), or `"two-column"` (240px sub-nav card + 4px gap + main card).
+   * `"reading"` (the same, for article pages), or `"two-column"` (the same, with a 240px sub-nav card beside the content
+   * under the header).
    * @default "work"
    */
   layout?: PageLayout;
@@ -354,13 +358,13 @@ export function Page({
   enter?: boolean | string;
   /**
    * Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). With a `ListReaderLayout`
-   * in the page, it turns into a sheet trigger at the top of the main card while list + reader + SubNav do not fit
-   * (956 / 1020 / 1068px of page for `listWidth` sm / md / lg, #196).
+   * in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit
+   * (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196).
    */
   subNav?: React.ReactNode;
   /**
-   * Lets people hide the `subNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the
-   * title (in a row of its own without a title) and Alt / ⌥ + `[`. Where the sub-nav stacks or becomes a sheet trigger
+   * Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title
+   * row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. Where the sub-nav stacks or becomes a sheet trigger
    * nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off.
    * @default false
    */
@@ -406,9 +410,13 @@ export function Page({
   const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
   const rowActions = headTabs ? null : actions;
   const hasTitle = !headTabs && title !== undefined && title !== null && title !== false;
-  const beside = pane.enabled && (hasTitle || Boolean(rowActions));
-  // only while the SubNav sits beside the main card: not stacked (below md), not the sheet trigger (#196)
-  const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0 -ml-1.5", beside && "self-start mr-2", SUBNAV_COLLAPSE.hide)} /> : null;
+  // only while the SubNav sits beside the content: not stacked (below md), not the sheet trigger (#196)
+  const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0", SUBNAV_COLLAPSE.hide)} /> : null;
+  // it ends the title row (or the big tabs' row), before the actions: the title and it never move when the SubNav hides
+  const rowEnd = (node: React.ReactNode) => (paneToggle || node ? <>{paneToggle}{node}</> : undefined);
+  const titleEnd = headTabs ? undefined : pane.enabled ? rowEnd(rowActions) : rowActions;
+  const tabsEnd = !headTabs ? undefined : pane.enabled ? rowEnd(actions) : actions;
+  const looseToggle = paneToggle && !hasTitle && !rowActions && !headTabs;
   const hasTabs = tabs !== undefined && tabs !== null && tabs !== false;
   const hasIntro = intro !== undefined && intro !== null && intro !== false;
   const hasToolbar = toolbar !== undefined && toolbar !== null && toolbar !== false;
@@ -423,58 +431,41 @@ export function Page({
   const large = { largeTitle: largeTitle && !fixed, barTitle };
 
   const tabsNode = stickyAsked
-    ? React.cloneElement(tabs as React.ReactElement<{ sticky?: boolean; actions?: React.ReactNode }>, { sticky: false, ...(headTabs && actions ? { actions } : {}) })
-    : headTabs && actions
-      ? React.cloneElement(headTabs, { actions })
+    ? React.cloneElement(tabs as React.ReactElement<{ sticky?: boolean; actions?: React.ReactNode }>, { sticky: false, ...(tabsEnd ? { actions: tabsEnd } : {}) })
+    : headTabs && tabsEnd
+      ? React.cloneElement(headTabs, { actions: tabsEnd })
       : tabs;
 
   // by its props, not its type: a <SubNav> written in a server page arrives as a lazy reference with the same props
   const isSubNav = layout === "two-column" && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && Array.isArray(subNav.props.sections) && typeof subNav.props.activeId === "string";
-  const sheet = isSubNav ? <SubNavSheet key="subnav" subNav={subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>} className={hasHeader ? (beside ? "col-span-full" : undefined) : "mb-4"} /> : null;
-  const tabsInHeader = hasTabs && !liftTabs ? <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabsNode}</div> : null;
+  const sheet = isSubNav ? <SubNavSheet key="subnav" subNav={subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>} className={hasHeader ? undefined : "mb-4"} /> : null;
+  const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 
   const headerNode = hasHeader ? (
-    <header
-      data-page-header=""
-      className={cn(
-        // the toggle beside the title without a box around the two: the title stays mounted when hideSubNav changes
-        beside ? "shrink-0 grid grid-cols-[auto_minmax(0,1fr)] gap-y-7 min-w-0" : "shrink-0 flex flex-col gap-7 min-w-0",
-        hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8",
-      )}
-    >
-      {(hasTitle || rowActions) &&
-        (paneToggle ? (
-          <>
-            {/* at the start of the row: it keeps its place when the title's lines change with the width */}
-            <React.Fragment key="toggle">{paneToggle}</React.Fragment>
-            <PageTitle key="title" title={title ?? ""} actions={rowActions} variant={resolvedVariant} {...large} className="!mb-0 col-start-2 self-center" />
-          </>
-        ) : (
-          <>
-            <PageTitle key="title" title={title ?? ""} actions={rowActions} variant={resolvedVariant} {...large} className="!mb-0" />
-          </>
-        ))}
+    <header data-page-header="" className={cn("shrink-0 flex flex-col gap-7 min-w-0", hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8")}>
+      {(hasTitle || titleEnd) && <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />}
       {headTabs && tabsInHeader}
       {sheet}
       {!headTabs && tabsInHeader}
-      {hasIntro && <div data-page-intro="" className={cn(beside && "col-span-full", "text-lead text-muted max-w-3xl")}>{intro}</div>}
+      {hasIntro && <div data-page-intro="" className="text-lead text-muted max-w-3xl">{intro}</div>}
     </header>
   ) : null;
 
+  // hidden until the header collapses (the hook shows it): the way back for a keyboard or screen reader user
+  const reveal = collapses && hasHeader && (
+    <button
+      type="button"
+      data-page-reveal=""
+      hidden
+      aria-expanded="false"
+      className={cn("sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-sticky focus:h-control focus:px-3 rounded-control bg-card text-strong text-control font-medium focus:shadow-float cursor-pointer", FOCUS_RING)}
+    >
+      {t.showHeader}
+    </button>
+  );
   const bodyNode = fixed ? (
     <div data-page-body="" className="flex-1 min-h-0 min-w-0 flex flex-col">
-      {collapses && hasHeader && (
-        // hidden until the header collapses (the hook shows it): the way back for a keyboard or screen reader user
-        <button
-          type="button"
-          data-page-reveal=""
-          hidden
-          aria-expanded="false"
-          className={cn("sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-sticky focus:h-control focus:px-3 rounded-control bg-card text-strong text-control font-medium focus:shadow-float cursor-pointer", FOCUS_RING)}
-        >
-          {t.showHeader}
-        </button>
-      )}
+      {layout !== "two-column" && reveal}
       {children}
     </div>
   ) : (
@@ -483,14 +474,13 @@ export function Page({
     </div>
   );
 
-  // StickyContextBar / FormActions must stay direct children of the column so CSS position: sticky spans the full page.
-  const flow = (
+  const footerNode = hasFooter && <div data-page-footer="" className={cn("shrink-0 min-w-0", !fixed && "mt-8")}>{footer}</div>;
+  // StickyContextBar / FormActions must stay direct children of a tall column so CSS position: sticky spans the page.
+  const above = (
     <>
       {headerNode}
       {liftTabs && <div data-sticky-tabs="" className={cn(STICKY_TABS, "mb-6 min-w-0 *:!mb-0")}>{tabsNode}</div>}
       {toolbar}
-      {bodyNode}
-      {hasFooter && <div data-page-footer="" className={cn("shrink-0 min-w-0", !fixed && "mt-8")}>{footer}</div>}
     </>
   );
 
@@ -509,42 +499,46 @@ export function Page({
           })
         : subNav;
     return wrap(
+      // the shell container every page sits in, the header above both columns: the title is where every page's is
       <div
         data-semi="Page"
         data-page-layout="two-column"
+        data-page-column=""
         data-page-fixed={fixed ? "" : undefined}
+        ref={columnRef}
         className={cn(
-          "w-full min-w-0 flex-1 flex flex-col md:flex-row gap-1",
+          "@container",
           isSubNav && "group/page @container/page",
-          fixed && "h-full min-h-0",
+          SHELL_CONTAINER,
+          "[&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4",
+          fixed && "h-full min-h-0 overflow-hidden",
           className,
         )}
       >
-        {subNav && (
-          <div
-            data-page-subnav=""
-            ref={pane.ref}
-            id={pane.id}
-            className={cn(
-              "shrink-0 w-full md:w-60 flex flex-col",
-              fixed ? "md:min-h-0" : "md:sticky md:top-0 md:self-start",
-              isSubNav && SUBNAV_COLLAPSE.hide,
-              pane.hidden && "md:hidden",
-            )}
-          >
-            {subNavEnhanced}
-          </div>
-        )}
-        <div data-page-main="" className={cn("flex-1 min-w-0 flex flex-col bg-panel sm:rounded-panel [--semi-app:var(--semi-panel)]", fixed && "min-h-0 overflow-hidden")}>
-          {/* the shell container inside the card: the title sits as far from the card's edges as on every other page */}
-          <div
-            data-page-column=""
-            ref={columnRef}
-            className={cn("@container", SHELL_CONTAINER, "[&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4", fixed && "min-h-0")}
-          >
-            {!hasHeader && sheet}
-            {paneToggle && !hasTitle && !rowActions ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
-            {flow}
+        {!hasHeader && sheet}
+        {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
+        {above}
+        <div data-page-columns="" className={cn("flex-1 min-w-0 flex flex-col md:flex-row gap-4", fixed && "min-h-0")}>
+          {reveal}
+          {subNav && (
+            <div
+              data-page-subnav=""
+              ref={pane.ref}
+              id={pane.id}
+              className={cn(
+                "shrink-0 w-full md:w-60 flex flex-col",
+                // under a stuck bar, never behind it; sticky tabs are the one sticky layer
+                fixed ? "md:min-h-0" : cn("md:self-start", !liftTabs && "md:sticky md:top-[calc(var(--semi-sticky-head,var(--semi-bar-top,0px))+var(--spacing)*4)]"),
+                isSubNav && SUBNAV_COLLAPSE.hide,
+                pane.hidden && "md:hidden",
+              )}
+            >
+              {subNavEnhanced}
+            </div>
+          )}
+          <div data-page-main="" className={cn("@container flex-1 min-w-0 flex flex-col", fixed && "min-h-0")}>
+            {bodyNode}
+            {footerNode}
           </div>
         </div>
       </div>,
@@ -559,7 +553,9 @@ export function Page({
       ref={columnRef}
       className={cn("@container", SHELL_CONTAINER, fixed && "h-full min-h-0", className)}
     >
-      {flow}
+      {above}
+      {bodyNode}
+      {footerNode}
     </div>,
   );
 }
