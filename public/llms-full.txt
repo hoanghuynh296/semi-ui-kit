@@ -10689,8 +10689,14 @@ import {
 const SECTIONS: ShellNavSection[] = [
   {
     items: [
-      // something is new, how much does not matter: a dot
-      { id: "inbox", label: "Hộp thư", icon: "inbox", dot: true },
+      // something is new, how much does not matter: a dot. `right` is for a control, never a number
+      {
+        id: "inbox",
+        label: "Hộp thư",
+        icon: "inbox",
+        dot: true,
+        right: <Button variant="ghost" size="sm" iconOnly icon="plus" aria-label="Soạn thư" />,
+      },
       {
         id: "orders",
         label: "Đơn hàng",
