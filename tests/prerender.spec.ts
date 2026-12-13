@@ -705,3 +705,21 @@ test("the showcase under Next's App Router (#371): every screen is prerendered; 
   await expect(page.getByRole("dialog", { name: "Luật trên màn hình này" })).toContainText("Bảo vệ theo rủi ro");
   expect(errors).toEqual([]);
 });
+
+test("a page title is at the same place with and without Page: the one shell container, at 390, 1440 and 2560", async ({ page }) => {
+  const at = async (path: string, selector: string) => {
+    await page.goto(`${BASE}/${path}`);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(300);
+    return (await page.locator(selector).first().boundingBox())!;
+  };
+  for (const width of [390, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const plain = await at("shell-plain-view", "[data-testid=plain-view]");
+    const title = await at("shell-visible-page", "#main h1");
+    expect(title.x, `x at ${width}`).toBeCloseTo(plain.x, 0);
+    // the title's line takes the control height: it starts (control - line) / 2 under the container's top
+    expect(title.y - plain.y, `y at ${width}`).toBeGreaterThanOrEqual(0);
+    expect(title.y - plain.y, `y at ${width}`).toBeLessThanOrEqual(8);
+  }
+});

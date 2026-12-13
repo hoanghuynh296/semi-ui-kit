@@ -17,14 +17,16 @@ import {
 const SECTIONS: ShellNavSection[] = [
   {
     items: [
-      { id: "inbox", label: "Hộp thư", icon: "inbox", right: <span className="px-1 text-chrome text-muted tabular-nums">3</span> },
+      // something is new, how much does not matter: a dot
+      { id: "inbox", label: "Hộp thư", icon: "inbox", dot: true },
       {
         id: "orders",
         label: "Đơn hàng",
         icon: "bag",
         href: "#orders",
         children: [
-          { id: "orders-open", label: "Đang xử lý" },
+          // how many orders wait changes what the person does next: a count (the closed parent shows a dot)
+          { id: "orders-open", label: "Đang xử lý", count: 5 },
           { id: "orders-done", label: "Đã giao" },
         ],
       },
@@ -61,7 +63,7 @@ const SECTIONS: ShellNavSection[] = [
 const PINNED = {
   label: "Đã ghim",
   items: [
-    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock" },
+    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", count: 2 },
     { id: "pin-vip", label: "Khách VIP", icon: "star" },
   ] satisfies ShellNavItem[],
 };

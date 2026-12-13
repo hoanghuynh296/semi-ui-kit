@@ -26,7 +26,7 @@ import { AppShell, RouteHeader, AccountMenu, MobileTabBar } from "@semi/ui";
 
 ### Main action, tools, header, account menu
 
-The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state and the account avatar menu.
+The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a count and a dot on nav items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state and the account avatar menu.
 
 ```tsx
 "use client";
@@ -48,14 +48,16 @@ import {
 const SECTIONS: ShellNavSection[] = [
   {
     items: [
-      { id: "inbox", label: "Hộp thư", icon: "inbox", right: <span className="px-1 text-chrome text-muted tabular-nums">3</span> },
+      // something is new, how much does not matter: a dot
+      { id: "inbox", label: "Hộp thư", icon: "inbox", dot: true },
       {
         id: "orders",
         label: "Đơn hàng",
         icon: "bag",
         href: "#orders",
         children: [
-          { id: "orders-open", label: "Đang xử lý" },
+          // how many orders wait changes what the person does next: a count (the closed parent shows a dot)
+          { id: "orders-open", label: "Đang xử lý", count: 5 },
           { id: "orders-done", label: "Đã giao" },
         ],
       },
@@ -92,7 +94,7 @@ const SECTIONS: ShellNavSection[] = [
 const PINNED = {
   label: "Đã ghim",
   items: [
-    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock" },
+    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", count: 2 },
     { id: "pin-vip", label: "Khách VIP", icon: "star" },
   ] satisfies ShellNavItem[],
 };
@@ -488,6 +490,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 | `moreOpen` | `boolean` | `false` | When the app has more routes than fit on the bottom bar, show a final "Menu" tab that opens a sheet. |
 | `onToggleMore` | `() => void` |  |  |
 | `moreLabel` | `string` | `"Menu"` |  |
+| `moreDot` | `boolean` | `false` | A route behind the "Menu" tab has something new: a dot on it. |
 
 ## Accessibility
 
@@ -517,6 +520,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - Pinned items in the rail: give each a distinct icon, or none so the rail shows its initials (shortLabel to choose them).
 - Shortcut hints in a CommandPalette: shortcut: useAppShell().shortcuts[id] inside the shell, or navShortcutKeys(n) outside it.
 - The nav's stored choice is set on <html> (data-semi-nav) by an inline script before paint: give <html> suppressHydrationWarning, as ThemeScript already asks. A slot main action is not repeated in the phone drawer (one instance): give phones its action elsewhere, or pass the data form.
+- Nav marks: `count` only when how many changes what the person does next, else `dot` (something new), else nothing. Semi draws them in the nav, rail, tab bar and drawer and names them; never a number of your own in `right`. In tab-bar mode the shell draws no mainAction on phones: the page carries it as its title-row action.
 - Two levels at most in the nav: an area and its sub-items (children have no children). What is deeper belongs to the page: a list page when people look for one of many records, a SubNav (Page layout="two-column") for a fixed set of places. One area has either sub-items or a SubNav, not both.
 - A page with `largeTitle` (1.5.0+, touch) collapses into the route header: the title takes the current crumb's place; actions, your own `left` and the banner keep theirs (see Page title).
 

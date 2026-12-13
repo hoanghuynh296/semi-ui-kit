@@ -2710,7 +2710,7 @@ for (const size of ["legacy"] as const)
       };
     });
     expect(wm.padX, `work padX at ${width}`).toBe(width < 768 ? 16 : 24);
-    expect(wm.padTop, `work padTop at ${width}`).toBe(32);
+    expect(wm.padTop, `work padTop at ${width}`).toBe(width < 640 ? 16 : 24);
     expect(wm.headerToBody, `work header->body at ${width}`).toBe(32);
     expect(wm.h1Size).toBe(22); // text-page-title, under every text size
     expect(wm.h1Weight).toBe(500);
@@ -2720,34 +2720,27 @@ for (const size of ["legacy"] as const)
     await reading.scrollIntoViewIfNeeded();
     const rm = await reading.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const col = el.querySelector("[data-page-column]") as HTMLElement;
-      const colCs = getComputedStyle(col);
       const h1 = el.querySelector("h1") as HTMLElement;
       const h1Cs = getComputedStyle(h1);
       const intro = el.querySelector("[data-page-intro]") as HTMLElement;
-      const sections = Array.from(el.querySelectorAll("[data-page-section]")) as HTMLElement[];
-      const s1Heading = sections[0].querySelector("h2") as HTMLElement;
-      const grid = sections[0].querySelector("[data-page-grid]") as HTMLElement;
-      const gridCs = getComputedStyle(grid);
       return {
         padX: parseFloat(cs.paddingLeft),
+        padTop: parseFloat(cs.paddingTop),
         padBottom: parseFloat(cs.paddingBottom),
-        maxW: parseFloat(colCs.maxWidth),
+        maxW: parseFloat(cs.maxWidth),
         h1Size: parseFloat(h1Cs.fontSize),
         h1Weight: parseInt(h1Cs.fontWeight, 10),
         titleToIntro: Math.round(intro.getBoundingClientRect().top - h1.getBoundingClientRect().bottom),
-        headingToGrid: Math.round(grid.getBoundingClientRect().top - s1Heading.getBoundingClientRect().bottom),
-        gridGap: parseFloat(gridCs.columnGap || gridCs.gap),
       };
     });
-    expect(rm.padX).toBe(16);
-    expect(rm.padBottom).toBe(64);
-    expect(rm.maxW).toBe(1536);
+    // the reading example's frame is the container: the same margins as every layout
+    expect(rm.padX, `reading padX at ${width}`).toBe(width < 640 ? 16 : 24);
+    expect(rm.padTop).toBe(width < 640 ? 16 : 24);
+    expect(rm.padBottom).toBe(width < 640 ? 32 : 40);
+    expect(rm.maxW).toBe(1440);
     expect(rm.h1Size).toBe(44);
     expect(rm.h1Weight).toBe(500);
     expect(rm.titleToIntro).toBe(28);
-    expect(rm.headingToGrid).toBe(16);
-    expect(rm.gridGap).toBe(8);
 
     // 3. Two-column layout
     const two = example(page, "page/two-column").locator('[data-page-layout="two-column"]');
@@ -2756,13 +2749,14 @@ for (const size of ["legacy"] as const)
       const subWrap = el.querySelector("[data-page-subnav]") as HTMLElement;
       const nav = el.querySelector("[data-subnav]") as HTMLElement;
       const main = el.querySelector("[data-page-main]") as HTMLElement;
+      const column = el.querySelector("[data-page-column]") as HTMLElement;
       const groupLabel = nav.querySelector(".text-nav-label") as HTMLElement;
       const groupRow = groupLabel.parentElement as HTMLElement;
       const items = Array.from(nav.querySelectorAll("nav button, nav a")) as HTMLElement[];
       const subR = subWrap.getBoundingClientRect();
       const mainR = main.getBoundingClientRect();
       const navCs = getComputedStyle(nav);
-      const mainCs = getComputedStyle(main);
+      const mainCs = getComputedStyle(column);
       const glCs = getComputedStyle(groupLabel);
       const itemCs = getComputedStyle(items[0]);
       return {
@@ -2951,10 +2945,10 @@ test("WorkspaceLayout action bar, SplitButton fullWidth, PageSkeleton workspace,
   await expect(ws).toBeVisible();
   expect(await ws.locator(":scope > div").count()).toBe(2);
 
-  // 4. Settings page uses PillTabs on Page layout="reading"
+  // 4. Settings page uses PillTabs on Page layout="work" (left aligned)
   await open(page, "/components/settings-page/", "dark");
   const sp = example(page, "settings-page/page");
-  await expect(sp.locator('[data-page-layout="reading"]')).toBeVisible();
+  await expect(sp.locator('[data-page-layout="work"]')).toBeVisible();
   await expect(sp.getByRole("tablist", { name: "Mục cấu hình" })).toBeVisible();
 
   // 5. ListReaderLayout inside AppShell page="fixed" (/demo/list-reader/): card never scrolls, list & reader scroll independently
@@ -3019,36 +3013,36 @@ test("search fields are capsules (#357): SearchPill and the RouteHeaderBanner fi
   expect(await banner.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(9999);
 });
 
-test("a page with panels in a row (data-panels) keeps 16px to its sides and bottom, one without keeps 24px (#368)", async ({ browser }) => {
+test("a page with panels in a row (data-panels) keeps 16px under them and every page's sides (#368)", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   await open(page, "/demo/list-reader/", "light");
   await expect(page.locator("[data-list-reader][data-panels]")).toBeVisible();
-  const pad = () => page.locator("[data-page-main]").evaluate((el) => {
+  const pad = () => page.locator("[data-page-column]").evaluate((el) => {
     const cs = getComputedStyle(el);
     return { l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight), b: parseFloat(cs.paddingBottom), t: parseFloat(cs.paddingTop) };
   });
   const withPanels = await pad();
-  expect([withPanels.l, withPanels.r, withPanels.b]).toEqual([16, 16, 16]);
-  // the same page without the mark falls back to the page's own 24px; the top is untouched by the rule
+  expect([withPanels.l, withPanels.r, withPanels.b]).toEqual([24, 24, 16]);
+  // the same page without the mark falls back to the container's own bottom; sides and top are untouched by the rule
   await page.locator("[data-list-reader]").evaluate((el) => el.removeAttribute("data-panels"));
   const without = await pad();
-  expect([without.l, without.r, without.b]).toEqual([24, 24, 24]);
+  expect([without.l, without.r, without.b]).toEqual([24, 24, 40]);
   expect(without.t).toBe(withPanels.t);
   await page.context().close();
 });
 
-test("panels in a row: stays 16px in one pane and on a phone, nothing bleeds past the viewport (#368)", async ({ browser }) => {
+test("panels in a row: the same in one pane and on a phone, nothing bleeds past the viewport (#368)", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 700, height: 900 } })).newPage();
   await open(page, "/demo/list-reader/", "light");
   await expect(page.locator("[data-list-reader][data-panels]")).toBeAttached();
   for (const width of [700, 430]) {
     await page.setViewportSize({ width, height: 900 });
-    const sides = await page.locator("[data-page-main]").evaluate((el) => {
+    const sides = await page.locator("[data-page-column]").evaluate((el) => {
       const cs = getComputedStyle(el);
       return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight), parseFloat(cs.paddingBottom)];
     });
-    expect(sides).toEqual([16, 16, 16]);
-    // nothing bleeds past the viewport (a search row's negative margin follows the 16px)
+    expect(sides).toEqual(width < 640 ? [16, 16, 16] : [24, 24, 16]);
+    // nothing bleeds past the viewport (a search row's negative margin follows the phone's 16px)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   await page.close();
@@ -3060,4 +3054,47 @@ test("logos gallery: the build copies the logo files, and they load (#420)", asy
   await expect.poll(loaded).toBeGreaterThan(0);
   await page.getByRole("radio", { name: "Thương hiệu" }).click();
   await expect.poll(loaded).toBeGreaterThan(0);
+});
+
+test("a title with actions beside it and one without are at the same place (component doc, icons)", async ({ page }) => {
+  for (const width of [390, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const at = async (path: string) => {
+      await open(page, path, "dark");
+      const box = (await page.locator("#main h1").first().boundingBox())!;
+      return [Math.round(box.x), Math.round(box.y)];
+    };
+    expect(await at("/icons/"), `at ${width}`).toEqual(await at("/components/breadcrumb/"));
+  }
+});
+
+test("nav marks: a count and a dot in the nav, the rail and the phone drawer, part of the item's name", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await open(page, "/demo/app-shell/", "dark");
+  const nav = page.locator("aside");
+  await expect(nav.getByRole("button", { name: "Hộp thư Có mới" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Đang xử lý 5" })).toBeVisible(); // the open sub-item's own
+  const orders = nav.getByRole("link", { name: /^Đơn hàng/ });
+  await expect(orders.locator("[data-nav-mark]")).toBeHidden(); // open: its sub-items speak for themselves
+  await nav.getByRole("button", { name: "Khách hàng" }).click();
+  await expect(nav.getByRole("link", { name: "Đơn hàng Có mới" })).toBeVisible(); // closed: a dot, not the count
+  // the rail: the mark sits on the icon's corner and the name keeps it
+  await page.setViewportSize({ width: 900, height: 900 });
+  const inbox = nav.getByRole("button", { name: "Hộp thư Có mới" });
+  const [item, dot] = [(await inbox.boundingBox())!, (await inbox.locator("[data-nav-mark=dot]").boundingBox())!];
+  expect(dot.x + dot.width / 2).toBeGreaterThan(item.x + item.width / 2);
+  expect(dot.y).toBeLessThan(item.y + item.height / 2);
+  await expect(nav.getByRole("button", { name: "Đơn trễ hạn 2" })).toBeVisible();
+  await page.close();
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await open(phone, "/demo/app-shell/", "dark");
+  await phone.locator("header").getByRole("button", { name: "Mở menu" }).click();
+  const drawer = phone.getByRole("dialog", { name: "Sales Hub" });
+  await expect(drawer.getByRole("button", { name: "Hộp thư Có mới" })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Đơn hàng Có mới" })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Đơn trễ hạn 2" })).toBeVisible();
+  await drawer.getByRole("button", { name: "Đơn hàng Có mới" }).click();
+  await expect(drawer.getByRole("button", { name: "Đang xử lý 5" })).toBeVisible();
+  await phone.close();
 });

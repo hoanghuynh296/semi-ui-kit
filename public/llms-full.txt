@@ -220,7 +220,7 @@ drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, w
 
 **Logos:** a bank, merchant or tech product is `<Logo name>` from `@semi/ui/logos` (id from `semi logos search`, files from `semi logos add`, `docs/LOGOS.md`); never drawn or hotlinked.
 
-**Colour:** neutral everywhere; the brand fill (Semi default `#00AE42`; a product gets its own from its brand kit, never in its own CSS) only on the main button and attention marks (`bg-primary`). Status tokens carry meaning only: success = online/done · warning = busy/paused · danger = error/destructive · info = news/cost. Category tints on tags, tiles and dots: `<Badge tone>`, `TONAL_SURFACE`, `text-tone-<hue>` (§3). Nav menu: grey 16px icons, no count badges on items, active = `bg-item-selected text-strong`.
+**Colour:** neutral everywhere; the brand fill (Semi default `#00AE42`; a product gets its own from its brand kit, never in its own CSS) only on the main button and attention marks (`bg-primary`). Status tokens carry meaning only: success = online/done · warning = busy/paused · danger = error/destructive · info = news/cost. Category tints on tags, tiles and dots: `<Badge tone>`, `TONAL_SURFACE`, `text-tone-<hue>` (§3). Nav menu: grey 16px icons; a nav item's `count` only when how many changes what the person does next, else `dot` for something new (both drawn by Semi: nav, rail, tab bar, drawer), active = `bg-item-selected text-strong`.
 Chips (`Chip`, `chipClass(active)`): `rounded-full h-control px-3.5`, no border; off = `bg-subtle-button`, on = `bg-raised` (or the tone's tint) + a leading check (`CHIP_CHECK`); 44px on a phone. Tags (`TAG`, `<Badge>`) have no border; `<Badge tone="overlay">` only on images / video. Colour only on a
 leading dot or icon (`TONE_DOT`, `chipIconClass(tone)`). Card tiles keep their area tint. No gradients but the edge fade that signals more content, no glow
 blobs, no `shadow-[0_0_…]` (status dots and power buttons too). Active card = `CARD_ACTIVE` (`border-outline-line`).
@@ -461,7 +461,7 @@ The brand primary (`bg-primary` + `text-on-primary`) and the optional brand seco
    asked for that case (say so in a comment).
 2. **The nav's one main action** (`mainAction` of `AppShell`).
 3. **The active underline of big text tabs** (`decoration-primary`).
-4. **Attention marks:** count badges that ask for action (unread, to approve) and "Mới" tags.
+4. **Attention marks:** count badges and dots (on nav items: "Nav marks", §4) and "Mới" tags.
 5. **A case the app's owner asks for** (say so in a comment where it is used).
 
 Nothing else. Links, check marks, active tabs, selection, focus rings, toggles, charts' first series, icons and
@@ -857,6 +857,14 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   contenteditable, and when the app already took the key; `shortcuts={false}` turns them off. The keys are in the
   expanded nav's titles, the rail tooltips, `useAppShell().shortcuts` and `navShortcutKeys(n)` (for a CommandPalette
   item's `shortcut`).
+- **Nav marks** (`count` / `dot` on a nav item, a sub-item, a `MobileTabItem`): an item shows a **count** only when how
+  many changes what the person does next; when it only matters that there is something new, a **dot**; otherwise
+  nothing. Judge it from the product: who opens this nav, and would they act differently at 2 than at 20? The mark goes
+  away once it is seen or done. Semi draws it (brand fill, "99+", nothing at 0; a count wins over a dot) in the nav, on
+  the icon's corner in the rail and the tab bar, and in the phone drawer, and puts it in the item's accessible name
+  ("Đơn hàng 3", "Hộp thư Có mới"); never a number or a dot of your own in `right`. What is not on screen is a dot,
+  never a sum: on a parent whose sub-items are closed or cannot show, on a collapsed group's heading, on the tab bar's
+  "Menu" tab.
 - **Mega menu:** a nav item with `mega` opens a `MegaMenu` flyout beside the sidebar: 2–4 category columns headed by
   `text-overline`, links with a grey icon, a hint and a "Mới" badge, and a "Xem tất cả" link.
 - **Phones (`< md`):** the route header's menu button opens a full-screen drawer with the same groups:
@@ -864,7 +872,9 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   drill-down level with a back row; a parent with its own page is the level's first row, "Tất cả …"), the pinned
   group, and the tools (with their counts and the ••• menu as a level) at the bottom. The drawer is the default when the app sets neither `mobileNav` nor
   `mobileTabIds`; `mobileNav="tabs"` keeps the bottom tab bar (`MobileTabBar`) with the items named in `mobileTabIds`
-  (the first ones without it). `mobileTabIds` alone still keeps the tab bar (C-034) but warns in development.
+  (the first ones without it). `mobileTabIds` alone still keeps the tab bar (C-034) but warns in development. With a tab
+  bar the shell draws no `mainAction`, `tools` or `pinned` group on phones: the page where that job starts carries it as
+  its title-row action.
 
 Also:
 
@@ -873,7 +883,8 @@ Also:
   (`onSelect` only reports the click; never `onSelect` + `router.push`: `shell-nav-href`). The session check runs once,
   in the layout (best on the server); loading is §13b.
 - **Sub-menus:** a nav item may carry one level of sub-items (`children`: mailbox folders, saved views), closed by
-  default and open only while the parent or a sub-item is active; no colour dot, no count. The rail, widths below `lg`
+  default and open only while the parent or a sub-item is active; no colour dot (`count` / `dot` are attention marks,
+  "Nav marks"). The rail, widths below `lg`
   and phones never show them: pages read `useAppShell().submenuVisible` and offer the same choice in their own toolbar
   when it is false.
 - **Depth, two levels at most (#250):** the nav holds an area and its sub-items, nothing under them (`ShellNavChild` has
@@ -2016,7 +2027,8 @@ has it) also fails when the baseline, a
 - `AppShell` in a page or in a component a page imports (`app-shell-in-page`); a shell gated behind a page skeleton (`shell-gate`); sidebar routing through `onSelect` + `router.push` instead of item `href` (`shell-nav-href`); `BootLoader` in a page, a `loading.tsx` or shell content (`boot-loader-place`).
 - "Đang tải…" text or a page spinner instead of a skeleton (`loading-text`). A step label of a progress bar (`Progress label`, a call with a `fraction` / `value`), text in a `role="status"` / `role="progressbar"` element and a `TaskHost` label are fine.
 - A Home button in an app header; subtitles under page titles.
-- Coloured nav icons or count badges on nav items (only the nav's bottom-row `tools` carry attention badges); the brand fill anywhere the brand colour rule (§0) does not list; chips or tags with different background colours.
+- Coloured nav icons; a count on a nav item when the number changes nothing (a dot, or nothing), or a count or dot drawn
+  by hand (`count` / `dot`, "Nav marks"); the brand fill anywhere the brand colour rule (§0) does not list; chips or tags with different background colours.
 - Narrow `max-w-5xl` page containers that waste horizontal space (a page never narrows itself; only a form column or a section inside it may, §4a) (`narrow-container`; a dialog or drawer with `MODAL_PANEL`, `Modal`, `Drawer` or `role="dialog"` keeps its max width).
 - Copies of `@semi/ui/styles` class strings (app chrome) instead of the constants; `window.open` / bare external links.
 
@@ -10627,7 +10639,7 @@ import { AppShell, RouteHeader, AccountMenu, MobileTabBar } from "@semi/ui";
 
 ### Main action, tools, header, account menu
 
-The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state and the account avatar menu.
+The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a count and a dot on nav items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state and the account avatar menu.
 
 ```tsx
 "use client";
@@ -10649,14 +10661,16 @@ import {
 const SECTIONS: ShellNavSection[] = [
   {
     items: [
-      { id: "inbox", label: "Hộp thư", icon: "inbox", right: <span className="px-1 text-chrome text-muted tabular-nums">3</span> },
+      // something is new, how much does not matter: a dot
+      { id: "inbox", label: "Hộp thư", icon: "inbox", dot: true },
       {
         id: "orders",
         label: "Đơn hàng",
         icon: "bag",
         href: "#orders",
         children: [
-          { id: "orders-open", label: "Đang xử lý" },
+          // how many orders wait changes what the person does next: a count (the closed parent shows a dot)
+          { id: "orders-open", label: "Đang xử lý", count: 5 },
           { id: "orders-done", label: "Đã giao" },
         ],
       },
@@ -10693,7 +10707,7 @@ const SECTIONS: ShellNavSection[] = [
 const PINNED = {
   label: "Đã ghim",
   items: [
-    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock" },
+    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", count: 2 },
     { id: "pin-vip", label: "Khách VIP", icon: "star" },
   ] satisfies ShellNavItem[],
 };
@@ -11089,6 +11103,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 | `moreOpen` | `boolean` | `false` | When the app has more routes than fit on the bottom bar, show a final "Menu" tab that opens a sheet. |
 | `onToggleMore` | `() => void` |  |  |
 | `moreLabel` | `string` | `"Menu"` |  |
+| `moreDot` | `boolean` | `false` | A route behind the "Menu" tab has something new: a dot on it. |
 
 ## Accessibility
 
@@ -11118,6 +11133,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - Pinned items in the rail: give each a distinct icon, or none so the rail shows its initials (shortLabel to choose them).
 - Shortcut hints in a CommandPalette: shortcut: useAppShell().shortcuts[id] inside the shell, or navShortcutKeys(n) outside it.
 - The nav's stored choice is set on <html> (data-semi-nav) by an inline script before paint: give <html> suppressHydrationWarning, as ThemeScript already asks. A slot main action is not repeated in the phone drawer (one instance): give phones its action elsewhere, or pass the data form.
+- Nav marks: `count` only when how many changes what the person does next, else `dot` (something new), else nothing. Semi draws them in the nav, rail, tab bar and drawer and names them; never a number of your own in `right`. In tab-bar mode the shell draws no mainAction on phones: the page carries it as its title-row action.
 - Two levels at most in the nav: an area and its sub-items (children have no children). What is deeper belongs to the page: a list page when people look for one of many records, a SubNav (Page layout="two-column") for a fixed set of places. One area has either sub-items or a SubNav, not both.
 - A page with `largeTitle` (1.5.0+, touch) collapses into the route header: the title takes the current crumb's place; actions, your own `left` and the banner keep theirs (see Page title).
 

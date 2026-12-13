@@ -19,6 +19,7 @@ import { useSemiLocale } from "./locale";
 import { Icon, type IconName } from "./Icon";
 import { MegaMenu, type MegaMenuContent } from "./MegaMenu";
 import { MobileTabBar, TAB_BAR_PAD, type MobileTabItem } from "./MobileTabBar";
+import { NavMark, navMark } from "./navMark";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
@@ -35,10 +36,14 @@ import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
 import { scrollFade } from "./scrollFade";
 
-/** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu: no colour, no count (§4). */
+/** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu (§4); `count` / `dot` as an item's. */
 export interface ShellNavChild {
   id: string;
   label: string;
+  /** See ShellNavItem.count. */
+  count?: number;
+  /** See ShellNavItem.dot. */
+  dot?: boolean;
   href?: string;
   /** Optional grey icon before the label; give all sub-items of a parent one, or none. */
   icon?: IconName;
@@ -57,7 +62,15 @@ export interface ShellNavItem {
   iconHidden?: boolean;
   href?: string;
   external?: boolean;
-  /** Small trailing content in the expanded nav (a count, a button). Hidden in the rail. */
+  /**
+   * Attention count, only when how many changes what the person does next (else `dot`). A brand-filled badge in the
+   * nav, the rail, the phone tab bar and the phone drawer, "99+" above 99, nothing at 0; part of the item's accessible
+   * name. A sub-item's count shows as a dot on its parent while the sub-items are not on screen (never a sum).
+   */
+  count?: number;
+  /** Something is new here, with no number: a dot in the same places as `count`, which wins over it. */
+  dot?: boolean;
+  /** Small trailing control in the expanded nav (a button). Hidden in the rail. Never a hand-drawn count: `count` / `dot`. */
   right?: React.ReactNode;
   /**
    * Sub-items. Closed by default; they open under the item while the item or one of them is the `activeId`, and
@@ -580,6 +593,13 @@ export function AppShell({
           </span>
         )}
         <span className={navLabelClass}>{item.label}</span>
+        {/* rail: on the icon's corner, out of the way of a shortcut number while it shows */}
+        <NavMark
+          mark={navMark(item, open ? [] : item.children)}
+          className={cn("ml-auto @max-[120px]/nav:absolute @max-[120px]/nav:-top-1 @max-[120px]/nav:-right-1 @max-[120px]/nav:ml-0", keysShown && n && "@max-[120px]/nav:opacity-0")}
+        />
+        {/* an open parent: its sub-items carry their own marks; the rail hides them, so the dot comes back there */}
+        {open && !navMark(item) && <NavMark mark={navMark({}, item.children)} className={cn("hidden absolute -top-1 -right-1", `@max-[120px]/nav:block`)} />}
         {(hasChildren || item.mega) && !item.right && (
           <Icon name={open ? "chevronDown" : "chevron"} size="sm" className={cn("shrink-0 text-muted", `@max-[120px]/nav:hidden`)} />
         )}
@@ -694,11 +714,13 @@ export function AppShell({
                 <Link href={child.href} onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
                   {child.icon && <Icon name={child.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
                   <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{child.label}</span>
+                  <NavMark mark={navMark(child)} className="ml-auto" />
                 </Link>
               ) : (
                 <button type="button" onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
                   {child.icon && <Icon name={child.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
                   <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{child.label}</span>
+                  <NavMark mark={navMark(child)} className="ml-auto" />
                 </button>
               )}
             </li>
@@ -722,7 +744,7 @@ export function AppShell({
     label: string,
     icon?: IconName,
     right?: React.ReactNode,
-    collapse?: { open: boolean; controlsId: string; onToggle: () => void },
+    collapse?: { open: boolean; controlsId: string; onToggle: () => void; items: ShellNavItem[] },
   ) =>
     collapse ? (
       <div className={cn("shrink-0 h-control semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-1 select-none", `@max-[120px]/nav:hidden`)}>
@@ -740,6 +762,7 @@ export function AppShell({
             {icon && <Icon name={icon} size="sm" className="shrink-0" />}
             <span className={cn("truncate semi-marks text-left", WRAP_TOUCH)}>{label}</span>
           </span>
+          {!collapse.open && <NavMark mark={navMark({}, collapse.items.flatMap((i) => [i, ...(i.children ?? [])]))} className="ml-auto" />}
           <Icon name={collapse.open ? "chevronDown" : "chevron"} size="sm" className="shrink-0" />
         </button>
         {right && <span className="flex items-center gap-1 shrink-0 pr-1 text-muted">{right}</span>}
@@ -884,7 +907,9 @@ export function AppShell({
       : navItems.slice(0, navItems.length > 6 ? 5 : 6)
     : [];
   const hasMoreSheet = tabs && navItems.length > pinnedItems.length;
-  const mobileTabs: MobileTabItem[] = pinnedItems.map((i) => ({ id: i.id, icon: i.icon ?? "box", title: i.label, shortTitle: i.shortLabel, href: i.href }));
+  // the tab bar has no sub-items on screen: a tab shows a dot for theirs, the "Menu" tab one for the routes behind it
+  const mobileTabs: MobileTabItem[] = pinnedItems.map((i) => ({ id: i.id, icon: i.icon ?? "box", title: i.label, shortTitle: i.shortLabel, href: i.href, ...navMark(i, i.children) }));
+  const moreHasMark = allItems.some((i) => !pinnedItems.includes(i) && navMark(i, i.children));
 
   const headerConf = header || {};
   const accountSlot = headerConf.account;
@@ -988,7 +1013,7 @@ export function AppShell({
                           section.label,
                           section.icon,
                           section.right,
-                          section.collapsible ? { open, controlsId: navId, onToggle: () => toggleSection(section, idx) } : undefined,
+                          section.collapsible ? { open, controlsId: navId, onToggle: () => toggleSection(section, idx), items: section.items } : undefined,
                         )}
                       <nav
                         id={section.collapsible ? navId : undefined}
@@ -1188,11 +1213,13 @@ export function AppShell({
                         <Link key={item.id} href={item.href} onClick={pick} className={cls}>
                           {item.icon && <Icon name={item.icon} size="md" className="text-muted shrink-0" />}
                           <span className="truncate semi-marks">{item.label}</span>
+                          <NavMark mark={navMark(item, item.children)} className="ml-auto" />
                         </Link>
                       ) : (
                         <button key={item.id} type="button" onClick={pick} className={cls}>
                           {item.icon && <Icon name={item.icon} size="md" className="text-muted shrink-0" />}
                           <span className="truncate semi-marks">{item.label}</span>
+                          <NavMark mark={navMark(item, item.children)} className="ml-auto" />
                         </button>
                       );
                     })}
@@ -1208,6 +1235,7 @@ export function AppShell({
                 onSelect={onSelect}
                 moreOpen={moreOpen}
                 onToggleMore={hasMoreSheet ? () => setMoreOpen((v) => !v) : undefined}
+                moreDot={moreHasMark}
               />
             )}
           </div>
@@ -1218,7 +1246,7 @@ export function AppShell({
   );
 }
 
-type DrillRow = { id: string; label: React.ReactNode; href?: string; icon?: IconName; external?: boolean; onSelect?: () => void; disabled?: boolean; checked?: boolean };
+type DrillRow = { id: string; label: React.ReactNode; href?: string; icon?: IconName; external?: boolean; onSelect?: () => void; disabled?: boolean; checked?: boolean; count?: number; dot?: boolean };
 
 /** A `menu` as drawer rows (hidden items left out). */
 const menuRows = (id: string, items: MenuItem[], icon?: IconName): DrillRow[] =>
@@ -1321,12 +1349,15 @@ function PhoneDrawer({
     const on = activeTopId === it.id;
     const drill = levelOf(it);
     const icon = it.icon && <Icon name={it.icon} size="md" className={cn("icon-unset-5 text-muted shrink-0", it.iconHidden && "opacity-0")} />;
+    // the drawer's root shows no sub-items: an item speaks for theirs
+    const mark = <NavMark mark={navMark(it, it.children)} />;
     return (
       <li key={it.id}>
         {drill ? (
           <button type="button" data-drawer-row={it.id} className={cn(row, on && "bg-item-selected")} onClick={() => open(drill)} aria-current={on ? "page" : undefined}>
             {icon}
             <span className="flex-1 min-w-0 truncate semi-marks text-left">{it.label}</span>
+            {mark}
             <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />
           </button>
         ) : it.href ? (
@@ -1340,6 +1371,7 @@ function PhoneDrawer({
           >
             {icon}
             <span className="flex-1 min-w-0 truncate semi-marks">{it.label}</span>
+            {mark}
           </Link>
         ) : (
           <button
@@ -1350,6 +1382,7 @@ function PhoneDrawer({
           >
             {icon}
             <span className="flex-1 min-w-0 truncate semi-marks text-left">{it.label}</span>
+            {mark}
           </button>
         )}
       </li>
@@ -1394,6 +1427,7 @@ function PhoneDrawer({
                 <>
                   {c.icon && <Icon name={c.icon} size="md" className="icon-unset-5 text-muted shrink-0" />}
                   <span className="flex-1 min-w-0 truncate semi-marks text-left">{c.label}</span>
+                  <NavMark mark={navMark(c)} />
                   {c.checked && <Icon name="check" size="xs" className="icon-unset-4 text-strong shrink-0" />}
                 </>
               );

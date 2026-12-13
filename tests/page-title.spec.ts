@@ -195,9 +195,13 @@ for (const [w, h, touch] of [
         const now = section(page, id);
         const was = page.locator(`[data-was="${id}"]`);
         // 1.12.0: the work title is 22 / 500; every other class of the old h1 stays
+        // the title's line takes the control height (page-title-line), in its flow-root row when it has no actions
         await was.locator("h1").evaluate((h1) => {
           h1.classList.replace("text-figure", "text-page-title");
           h1.classList.replace("font-normal", "font-medium");
+          h1.classList.add("page-title-line");
+          const row = h1.parentElement!;
+          if (!row.classList.contains("flex")) row.classList.add("flow-root");
         });
         expect(await drawing(now), id).toEqual(await drawing(was));
         if (size === "legacy") {

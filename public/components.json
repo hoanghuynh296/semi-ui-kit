@@ -2171,7 +2171,8 @@
         "onSelect",
         "moreOpen",
         "onToggleMore",
-        "moreLabel"
+        "moreLabel",
+        "moreDot"
       ],
       "doc": "docs/components/app-shell.md"
     },
