@@ -17,6 +17,7 @@ export function Item({
   icon,
   media,
   title,
+  badge,
   description,
   meta,
   actions,
@@ -36,6 +37,10 @@ export function Item({
   icon?: IconName;
   media?: React.ReactNode;
   title: React.ReactNode;
+  /** One small mark after the title, on its first line (`<Badge size="sm">`: "Mới", a count). Never inside `title`,
+   *  where it wraps to a line of its own in a narrow list. */
+  badge?: React.ReactNode;
+  /** The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. */
   description?: React.ReactNode;
   /**
    * Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a
@@ -91,9 +96,18 @@ export function Item({
     <>
       {media ?? (icon && <Icon name={icon} size="md" className="text-muted shrink-0" />)}
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-      <span className="min-w-0 flex-1 basis-40">
-        <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
-        {description && <span className="block text-chrome text-muted break-words">{description}</span>}
+      {/* 112px before `meta` drops under: a time or a short value stays beside the title in a narrow list column */}
+      <span className="min-w-0 flex-1 basis-28">
+        {badge ? (
+          <span className="flex items-start gap-2 min-w-0">
+            <span className={cn("block min-w-0 text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
+            <span data-item-badge="" className="flex shrink-0 text-ui">{badge}</span>
+          </span>
+        ) : (
+          <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
+        )}
+        {/* a Badge in the line takes the text's height, so a row with a status is as tall as one without */}
+        {description && <span className="block text-chrome text-muted break-words [&_[data-semi=Badge]]:h-auto [&_[data-semi=Badge]]:align-bottom">{description}</span>}
         {reason && (
           <span id={reasonId} className="block text-chrome text-muted">
             {reason}

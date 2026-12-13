@@ -690,11 +690,11 @@ export function FilterChipRow({
     </>
   );
   return (
-    <div data-semi="FilterChipRow" data-control-size={controlSize} data-filter-row="" data-phone-selecting={phoneBar ? "" : undefined} className={cn("min-h-control flex semi-touch:flex-wrap items-center gap-2 min-w-0", leading && "sm:max-lg:flex-wrap", className, phoneBar && "max-sm:flex! max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:bg-app max-sm:px-4 max-sm:flex-nowrap")}>
+    <div data-semi="FilterChipRow" data-control-size={controlSize} data-filter-row="" data-phone-selecting={phoneBar ? "" : undefined} className={cn("min-h-control flex semi-touch:flex-wrap items-center gap-2 min-w-0", Boolean(leading) && "sm:max-lg:flex-wrap", className, phoneBar && "max-sm:flex! max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:bg-app max-sm:px-4 max-sm:flex-nowrap")}>
       {/* 640-1023px: page views take most of the row, so the chips take a line of their own rather than a sliver */}
       {leading && <div data-filter-leading="" className={cn("shrink-0 flex items-center gap-1 pr-2 border-r border-divider", phoneBar && "max-sm:hidden")}>{leading}</div>}
       {/* `inline` while selecting, on a phone: the selection bar takes the choices' place; they keep the row's height */}
-      <div data-filter-chips="" className={cn("relative flex-1 min-w-0 semi-touch:min-w-40", leading && "sm:max-lg:min-w-60", yields && "max-sm:invisible max-sm:flex-none max-sm:w-0 max-sm:!min-w-0 max-sm:-mr-2 max-sm:overflow-hidden")}>
+      <div data-filter-chips="" className={cn("relative flex-1 min-w-0 semi-touch:min-w-40", Boolean(leading) && "sm:max-lg:min-w-60", yields && "max-sm:invisible max-sm:flex-none max-sm:w-0 max-sm:!min-w-0 max-sm:-mr-2 max-sm:overflow-hidden")}>
         {cue.prev}
         <div ref={ref} role="group" aria-label={label ?? inlineDef?.label ?? t.filters} style={cue.style} className="flex items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
           {inlineDef ? (

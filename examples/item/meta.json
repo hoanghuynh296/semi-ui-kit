@@ -26,7 +26,9 @@
     "aria-disabled: the row stays in the tab order and is announced as unavailable; click, Enter and Space do nothing, and a link has no target. selectable and actions keep working."
   ],
   "notes": [
-    "A list shows checkboxes by default once `onCheckedChange` is given, with no \"Select\" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves."
+    "A list shows checkboxes by default once `onCheckedChange` is given, with no \"Select\" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.",
+    "A mark beside the title (\"Mới\", a count) goes in `badge`, never inside `title`.",
+    "A status in `description` is a `<Badge size=\"sm\">` (filled icon + short text), never bare text: `description={<><Badge tone=\"amber\" size=\"sm\">Chờ xử lý</Badge> · Nguyễn An</>}`."
   ],
   "examples": [
     {
