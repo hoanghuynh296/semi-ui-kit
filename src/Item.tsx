@@ -174,10 +174,14 @@ export function ItemGroup({
   return (
     <section data-semi="ItemGroup" data-item-list="" aria-label={label} className={cn("space-y-2", className)}>
       {showLabel === true && <h3 className="px-4 text-ui font-medium text-muted">{label}</h3>}
-      <div className={cn(CARD, "overflow-hidden")}>
-        {showLabel === "inside" && <h2 className="px-4 pt-4 pb-1 text-lead font-medium text-strong">{label}</h2>}
-        <div className="divide-y divide-divider">{children}</div>
-      </div>
+      {showLabel === "inside" ? (
+        <div className={cn(CARD, "overflow-hidden")}>
+          <h2 className="px-4 pt-4 pb-1 text-lead font-medium text-strong">{label}</h2>
+          <div className="divide-y divide-divider">{children}</div>
+        </div>
+      ) : (
+        <div className={cn(CARD, "divide-y divide-divider overflow-hidden")}>{children}</div>
+      )}
     </section>
   );
 }
