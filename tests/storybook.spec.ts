@@ -3095,6 +3095,7 @@ test("nav marks: a count and a dot in the nav, the rail and the phone drawer, pa
   await expect(drawer.getByRole("button", { name: "Đơn hàng Có mới" })).toBeVisible();
   await expect(drawer.getByRole("button", { name: "Đơn trễ hạn 2" })).toBeVisible();
   await drawer.getByRole("button", { name: "Đơn hàng Có mới" }).click();
-  await expect(drawer.getByRole("button", { name: "Đang xử lý 5" })).toBeVisible();
+  // the level is the dialog now, named by the item
+  await expect(phone.getByRole("dialog", { name: "Đơn hàng" }).getByRole("button", { name: "Đang xử lý 5" })).toBeVisible();
   await phone.close();
 });
