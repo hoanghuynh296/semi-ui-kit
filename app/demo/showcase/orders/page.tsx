@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import {
+  AIChat,
+  type ChatItem,
   Badge,
   Button,
   confirmDelete,
@@ -66,6 +68,8 @@ export default function ShowcaseOrders() {
   const q = f.params.get("q") ?? "";
   const view: View = (["done", "all"] as const).find((v) => v === f.params.get("view")) ?? "open";
   const setView = (v: View) => f.setParams({ view: v === "open" ? null : v });
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState<ChatItem[]>([]);
   const [sortBy, setSortBy] = useState("newest");
   const [more, setMore] = useState({ key: "", count: 10 });
   const sortDef: SortDef = { value: sortBy, onChange: setSortBy, options: SORTS };
@@ -140,6 +144,11 @@ export default function ShowcaseOrders() {
   return (
     <Page
       title="Đơn hàng"
+      actions={
+        <Button variant="ghost" icon="sparkles" onClick={() => setAsking(true)}>
+          Hỏi về đơn
+        </Button>
+      }
       toolbar={
         <StickyContextBar label="Tìm và lọc đơn hàng">
           <SearchPill
@@ -210,6 +219,21 @@ export default function ShowcaseOrders() {
           </>
         )}
       </Region>
+
+      {/* this page's own assistant: it closes on leaving the orders pages */}
+      {asking && (
+        <AIChat
+          title="Hỏi về đơn hàng"
+          scope="/demo/showcase/orders/"
+          widthKey={null}
+          messages={asked}
+          busy={false}
+          onSend={(text) =>
+            setAsked((list) => [...list, { id: list.length, role: "user", content: text }, { id: list.length + 1, role: "assistant", content: `Đang có ${orders.filter(canShip).length} đơn chờ giao.` }])
+          }
+          onClose={() => setAsking(false)}
+        />
+      )}
 
       <DetailOverlay
         open={openOrder !== null}

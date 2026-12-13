@@ -98,7 +98,7 @@ export function InsetLab({ mode }: { mode: string }) {
   ) : is("dock") ? (
     <div className="relative flex-1 min-h-0">
       {openers}
-      <ChatPanel title="Trợ lý" onClose={() => {}} resizable={false}>
+      <ChatPanel placement="workspace" title="Trợ lý" onClose={() => {}} resizable={false}>
         <Input aria-label="Tin nhắn" />
       </ChatPanel>
     </div>

@@ -1,19 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { ActionConfirmation, AIChat, AssistantMessage, ChatSuggestion, Item, ItemGroup, Page, ToolCall, type ChatItem } from "@semi/ui";
-import { useShowcase } from "../context";
-import { money } from "../data";
-import { Region } from "../Region";
+import { ActionConfirmation, AIChat, AssistantMessage, ChatSuggestion, ToolCall, type ChatItem } from "@semi/ui";
+import { useShowcase } from "./context";
 
 type Answer = "pending" | "approved" | "rejected";
 /** What one answer of the assistant found and what the person said to it: each message asks for itself. */
 type Turn = { count: number; answer: Answer };
 const SHOP = "Tiệm Lá Xanh";
 
-export default function ShowcaseAssistant() {
-  const router = useRouter();
+/** The app-wide assistant: mounted once in the shell (no `scope`), so it stays on every page with its messages. */
+export function Assistant({ open, onClose, minimized, onMinimizedChange }: { open: boolean; onClose: () => void; minimized: boolean; onMinimizedChange: (v: boolean) => void }) {
   const { orders } = useShowcase();
   const [messages, setMessages] = useState<ChatItem[]>([]);
   const [draft, setDraft] = useState("");
@@ -32,24 +29,15 @@ export default function ShowcaseAssistant() {
     setTurns({});
   };
 
+  // closed, the conversation stays here
+  if (!open) return null;
   return (
-    <Page fixed title="Trợ lý">
-      {/* the assistant opens over the page as a side sheet, like every Drawer (the whole screen on phones) */}
-      <Region n={3} className="relative min-h-0 flex-1">
-        <div className="max-w-sm">
-          <ItemGroup label="Đơn đang chờ" showLabel>
-            {orders
-              .filter((o) => o.status === "pending")
-              .slice(0, 5)
-              .map((o) => (
-                <Item key={o.id} title={o.id} description={o.customer} meta={money(o.total)} href={`/demo/showcase/orders/?open=${o.id}`} />
-              ))}
-          </ItemGroup>
-        </div>
-        <AIChat
+      <AIChat
         title="Trợ lý kho"
-        placement="screen"
         widthKey={null}
+        onClose={onClose}
+        minimized={minimized}
+        onMinimizedChange={onMinimizedChange}
         messages={messages}
         busy={false}
         value={draft}
@@ -57,7 +45,6 @@ export default function ShowcaseAssistant() {
         onSend={send}
         onStop={() => undefined}
         onRetry={() => undefined}
-        onClose={() => router.push("/demo/showcase/")}
         onNewChat={messages.length ? reset : undefined}
         empty={<ChatSuggestion onClick={() => send("Báo lịch giao cho Tiệm Lá Xanh")}>Báo lịch giao cho Tiệm Lá Xanh</ChatSuggestion>}
         renderAnswer={(m) => {
@@ -68,7 +55,6 @@ export default function ShowcaseAssistant() {
                 <ToolCall name="search_orders" title="Tìm đơn đang chờ" icon="search" status="done" output={`${turn?.count ?? 0} đơn`} />
                 <p className="text-ui text-body">{m.content}</p>
                 {turn && turn.count > 0 && (
-                  <Region n={4}>
                     <ActionConfirmation
                       title={`Gửi tin cho ${SHOP}?`}
                       icon="send"
@@ -79,14 +65,11 @@ export default function ShowcaseAssistant() {
                     >
                       “{turn.count} đơn của bạn sẽ được giao sáng thứ Ba.”
                     </ActionConfirmation>
-                  </Region>
                 )}
               </div>
             </AssistantMessage>
           );
         }}
       />
-      </Region>
-    </Page>
   );
 }

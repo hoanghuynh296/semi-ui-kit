@@ -2,7 +2,7 @@
 
 // 1.0 page layouts, sub-nav card and vertical rhythm (#149, docs/DESIGN_SYSTEM.md §4a):
 // - `layout="work"` (default): flush, no centred max-width, card padding 16 / 24.
-// - `layout="reading"`: one column centred at max 1536px inside 16px card padding, 64px bottom padding.
+// - `layout="reading"`: one column centred at max 1536px inside 16 / 24 side margins, 64px bottom padding.
 // - `layout="two-column"`: 240px (`md:w-60`) sub-nav card (padding 20 / 10) + 4px gap + main card (padding 24);
 //   below `md` the sub-nav stacks above the content.
 // - Vertical rhythm owned by the layout: 32px from the card top to the header block, 28px from the title or tabs to
@@ -290,9 +290,9 @@ function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentPro
 
 /**
  * Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
- * - `layout="work"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`), 16 / 16 with two or more panels in a row as the body's direct child (`data-panels`).
- * - `layout="reading"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding.
- * - `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24, 16 with panels in a row); stacks below `md`.
+ * - `layout="work"` (default): flush, no centred max-width, side margins 16 / 24 (`px-4 sm:px-6`, every layout), 16 with two or more panels in a row as the body's direct child (`data-panels`).
+ * - `layout="reading"`: centred at max 1536px (`max-w-screen-2xl`) inside 16 / 24 side margins, 64px bottom padding.
+ * - `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 16 / 24, 16 with panels in a row); stacks below `md`.
  *
  * Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,
  * 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
@@ -317,8 +317,8 @@ export function Page({
   className,
 }: {
   /**
-   * Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16px card
-   * padding, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card).
+   * Page layout inside the content card: `"work"` (flush, 16 / 24), `"reading"` (centred max 1536px inside 16 / 24
+   * margins, 64px bottom), or `"two-column"` (240px sub-nav card + 4px gap + main card).
    * @default "work"
    */
   layout?: PageLayout;
@@ -486,7 +486,7 @@ export function Page({
         data-semi="Page"
         data-page-layout="reading"
         data-page-fixed={fixed ? "" : undefined}
-        className={cn("@container w-full min-w-0 flex-1 flex flex-col px-4 pt-4 pb-16", fixed && "h-full min-h-0", className)}
+        className={cn("@container w-full min-w-0 flex-1 flex flex-col px-4 sm:px-6 pt-4 pb-16", fixed && "h-full min-h-0", className)}
       >
         <div
           data-page-column=""
@@ -547,7 +547,7 @@ export function Page({
           data-page-main=""
           ref={columnRef}
           className={cn(
-            "@container flex-1 min-w-0 flex flex-col bg-panel sm:rounded-panel [--semi-app:var(--semi-panel)] p-6 [&>[role=search]]:max-sm:-mx-6 [&>[role=search]]:max-sm:px-6",
+            "@container flex-1 min-w-0 flex flex-col bg-panel sm:rounded-panel [--semi-app:var(--semi-panel)] p-4 sm:p-6 [&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4",
             hasHeader && "pt-8",
             fixed && "min-h-0 overflow-hidden",
           )}

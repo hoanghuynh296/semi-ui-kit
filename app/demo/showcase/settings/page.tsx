@@ -59,9 +59,9 @@ export default function ShowcaseSettings() {
   };
 
   return (
-    <Page layout="reading" title="Cấu hình" tabs={<PillTabs label="Mục cấu hình" value={tab} onChange={setTab} items={[...TABS]} />}>
+    <Page layout="reading" className="[&>[data-page-column]]:max-w-2xl" title="Cấu hình" tabs={<PillTabs label="Mục cấu hình" value={tab} onChange={setTab} items={[...TABS]} />}>
       {tab === "general" && (
-        <Region n={4} className="max-w-2xl">
+        <Region n={4}>
           <form
             noValidate
             className="flex flex-col gap-stack"
@@ -111,7 +111,7 @@ export default function ShowcaseSettings() {
         </PageSection>
       )}
       {tab === "data" && (
-        <Region n={5} className="max-w-2xl">
+        <Region n={5}>
           <Card className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-ui font-medium text-strong">Dữ liệu đơn hàng mẫu</span>
             <span className="flex gap-2">

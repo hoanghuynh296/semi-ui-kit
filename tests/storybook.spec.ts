@@ -9,7 +9,7 @@ import { a11yHits, lowContrast } from "./contrast";
 import { densityAudit } from "../lint/density.mjs";
 
 const DOC_PAGES = docs.map((d) => `/components/${d.id}/`);
-const PAGES = ["/", "/components/", "/foundations/", "/foundations/text-size/", "/icons/", "/logos/", "/demo/app-shell/", ...["", "orders/", "inbox/", "settings/", "assistant/"].map((r) => `/demo/showcase/${r}`), ...DOC_PAGES];
+const PAGES = ["/", "/components/", "/foundations/", "/foundations/text-size/", "/icons/", "/logos/", "/demo/app-shell/", ...["", "orders/", "inbox/", "settings/"].map((r) => `/demo/showcase/${r}`), ...DOC_PAGES];
 /** Pages checked at phone width: the gallery shows one example of every doc. */
 const THEMES = ["dark", "light"] as const;
 const example = (page: Page, id: string) => page.locator(`[data-example="${id}"]`);

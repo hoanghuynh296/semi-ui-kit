@@ -4,6 +4,7 @@ import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppShell, Button, toast, useRegisterCommands, type CommandItem, type ShellNavSection, type UnsavedGuard } from "@semi/ui";
 import { CreateOrder } from "./CreateOrder";
+import { Assistant } from "./Assistant";
 import { ShowcaseContext } from "./context";
 import { ORDERS } from "./data";
 import { Legend } from "./Legend";
@@ -14,7 +15,6 @@ const PLACES = [
   { id: "overview", label: "Tổng quan", shortLabel: "Tổng", icon: "grid", href: ROOT },
   { id: "orders", label: "Đơn hàng", shortLabel: "Đơn", icon: "bag", href: `${ROOT}orders/` },
   { id: "inbox", label: "Hộp thư", shortLabel: "Thư", icon: "inbox", href: `${ROOT}inbox/` },
-  { id: "assistant", label: "Trợ lý", shortLabel: "AI", icon: "sparkles", href: `${ROOT}assistant/` },
   { id: "settings", label: "Cấu hình", shortLabel: "Cài đặt", icon: "settings", href: `${ROOT}settings/` },
 ] as const;
 const SECTIONS: ShellNavSection[] = [{ items: [...PLACES] }];
@@ -38,6 +38,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     [router],
   );
   const [creating, setCreating] = useState(false);
+  const [assistant, setAssistant] = useState({ open: false, minimized: false });
+  const openAssistant = useCallback(() => setAssistant({ open: true, minimized: false }), []);
   const [legend, setLegend] = useState(false);
   const [marks, setMarks] = useState(true);
   const place = [...PLACES].reverse().find((p) => route.startsWith(p.href)) ?? PLACES[0];
@@ -47,17 +49,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
     () => [
       { id: "new-order", label: "Tạo đơn", group: "Hành động", icon: "plus", tone: "emerald", onSelect: () => setCreating(true) },
       { id: "rules", label: "Xem luật trên màn hình này", group: "Hành động", icon: "fileText", onSelect: () => setLegend(true) },
+      { id: "assistant", label: "Mở trợ lý kho", group: "Hành động", icon: "sparkles", onSelect: openAssistant },
       ...PLACES.map((p) => ({ id: p.id, label: p.label, group: "Đi tới", icon: p.icon, href: p.href, onSelect: () => go(p.href) })),
     ],
-    [go],
+    [go, openAssistant],
   );
   useRegisterCommands(commands);
 
   return (
     <ShowcaseContext.Provider value={value}>
       <AppShell
-        // only the mailbox and the assistant workspace fill the screen; every other page scrolls as one (§0 Core 10)
-        page={place.id === "inbox" || place.id === "assistant" ? "fixed" : "scroll"}
+        // only the mailbox workspace fills the screen; every other page scrolls as one (§0 Core 10)
+        page={place.id === "inbox" ? "fixed" : "scroll"}
         productName="Kho Mây"
         logoIcon="package"
         sections={SECTIONS}
@@ -78,9 +81,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ]}
         header={{
           actions: (
-            <Button variant="ghost" icon="fileText" onClick={() => setLegend(true)}>
-              Luật
-            </Button>
+            <>
+              <Button variant="ghost" icon="sparkles" onClick={openAssistant}>
+                Trợ lý
+              </Button>
+              <Button variant="ghost" icon="fileText" onClick={() => setLegend(true)}>
+                Luật
+              </Button>
+            </>
           ),
           account: {
             name: "Người Dùng Mẫu",
@@ -93,6 +101,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {/* the pages read the query string (filters, ?open=, ?tab=) */}
         <Suspense>{children}</Suspense>
       </AppShell>
+      <Assistant
+        open={assistant.open}
+        minimized={assistant.minimized}
+        onMinimizedChange={(minimized) => setAssistant((a) => ({ ...a, minimized }))}
+        onClose={() => setAssistant({ open: false, minimized: false })}
+      />
       <Legend open={legend} onClose={() => setLegend(false)} route={route} marks={marks} onMarks={setMarks} />
       <CreateOrder
         open={creating}

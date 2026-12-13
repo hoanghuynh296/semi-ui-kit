@@ -6,6 +6,7 @@ export type Rule = { n: number; title: string; text: string; section: string; he
 export const SHELL_RULES: Rule[] = [
   { n: 1, title: "Khung và điều hướng", text: "AppShell trong layout; mục nav có href; đúng một mainAction tô màu brand; avatar giữ giao diện sáng/tối.", section: "§4, §0 Brand colour" },
   { n: 2, title: "Bảng lệnh ⌘K", text: "Một CommandPalette cho cả app: đi tới mọi màn hình, tạo đơn, mở bảng luật này.", section: "§4, §17" },
+  { n: 3, title: "Trợ lý cửa sổ nổi", text: "Trợ lý của cả app gắn ở khung: không che trang, thu nhỏ được, đi trang nào cũng còn. Trợ lý riêng của một trang (Đơn hàng) đóng khi rời trang.", section: "§14b", here: false },
 ];
 
 export const PAGE_RULES: Record<string, Rule[]> = {
@@ -31,10 +32,6 @@ export const PAGE_RULES: Record<string, Rule[]> = {
     { n: 3, title: "Trang đọc", text: "layout=reading, PillTabs có icon, tab nằm trên URL.", section: "§4a, §4h" },
     { n: 4, title: "Biểu mẫu trang", text: "Field đặt tên cho ô, gợi ý và lỗi dưới ô; rời trang khi chưa lưu sẽ hỏi.", section: "§9b" },
     { n: 5, title: "Vùng nguy hiểm", text: "Hành động phá huỷ đứng riêng, hỏi và nói rõ không hoàn tác được.", section: "§14c" },
-  ],
-  "/demo/showcase/assistant/": [
-    { n: 3, title: "Trò chuyện AI", text: "Mọi hội thoại AI là AIChat; bong bóng, ô soạn và gợi ý đều của Semi.", section: "§14b" },
-    { n: 4, title: "Việc ra ngoài phải duyệt", text: "Gửi tin cho khách chờ ActionConfirmation; bước đã làm hiện trong ToolCall.", section: "§14b" },
   ],
 };
 

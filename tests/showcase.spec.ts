@@ -43,7 +43,8 @@ test("showcase: Undo brings back its own order only, not what changed afterwards
 });
 
 test("showcase: approving one assistant answer leaves the next one waiting", async ({ page }) => {
-  await open(page, "assistant/");
+  await open(page, "");
+  await page.getByRole("button", { name: "Trợ lý", exact: true }).click();
   await page.getByRole("button", { name: "Báo lịch giao cho Tiệm Lá Xanh" }).click();
   const send = page.getByRole("button", { name: "Gửi tin", exact: true });
   await send.click();

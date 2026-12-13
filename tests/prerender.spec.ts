@@ -685,7 +685,7 @@ test("Page collapseHeader (#367): server HTML is the open page with a hidden sho
 });
 
 test("the showcase under Next's App Router (#371): every screen is prerendered; ⌘K lists its commands; delete asks first and Hoàn tác restores across screens", async ({ page, request }) => {
-  for (const route of ["", "/orders", "/inbox", "/settings", "/assistant"]) expect((await request.get(`${BASE}/demo/showcase${route}`)).ok(), route).toBe(true);
+  for (const route of ["", "/orders", "/inbox", "/settings"]) expect((await request.get(`${BASE}/demo/showcase${route}`)).ok(), route).toBe(true);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 900 });

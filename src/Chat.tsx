@@ -6,8 +6,9 @@
 //     onSend={ask} onStop={abort} onRetry={retry} onNewChat={reset} empty={<ChatIntro title="…">…</ChatIntro>} />
 // Or compose the parts: ChatPanel (side panel) > ChatView (loading / setup / list) > ChatList + ChatComposer, with
 // UserMessage, AssistantMessage, ChatError, ChatThinking, ChatIntro, ChatSuggestion inside.
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import { Icon, IconTile, type IconName } from "./Icon";
 import { Button } from "./Button";
 import { CustomSelect, type CustomSelectOption } from "./CustomSelect";
@@ -15,7 +16,8 @@ import { ExternalLink } from "./ExternalLink";
 import { Markdown } from "./Markdown";
 import { Skeleton } from "./Skeleton";
 import { STATUS_ICON } from "./Toast";
-import { useDialog, type SemiName } from "./a11y";
+import { type SemiName } from "./a11y";
+import { dialogStack } from "./dialogStack";
 import { useSemiLocale } from "./locale";
 import { MODAL_CLOSE, MODAL_HEAD, MODAL_TITLE } from "../styles/surfaces";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
@@ -585,6 +587,13 @@ export function ChatView({
   );
 }
 
+const subscribeWide = (cb: () => void) => {
+  const q = window.matchMedia("(min-width: 40rem)");
+  q.addEventListener("change", cb);
+  return () => q.removeEventListener("change", cb);
+};
+const isWide = () => window.matchMedia("(min-width: 40rem)").matches;
+
 /** Height of the on-screen keyboard: iOS does not resize the layout viewport, so the panel lifts its bottom edge
  *  above the keyboard to keep the field in view instead of scrolling the page. */
 function useKeyboardInset(active: boolean): number {
@@ -607,6 +616,99 @@ function useKeyboardInset(active: boolean): number {
 }
 
 export const CHAT_PANEL_WIDTH = 380;
+/** Width of a minimised floating chat (phones: two fit side by side). */
+const MIN_BAR = { phone: 184, wide: 256 };
+/** Between floating chats and the screen's edge (8px on phones). */
+const DOCK_GAP = 16;
+
+// The floating chats side by side, the first opened at the right edge. From `sm` their total width is published as
+// `--semi-chat-dock` on <html>, so the toasts (bottom right) stand beside them.
+let dock: { id: string; width: number }[] = [];
+const dockListeners = new Set<() => void>();
+const dockSubscribe = (cb: () => void) => {
+  dockListeners.add(cb);
+  return () => void dockListeners.delete(cb);
+};
+function setDock(next: typeof dock) {
+  dock = next;
+  const root = document.documentElement.style;
+  if (dock.length && window.matchMedia("(min-width: 40rem)").matches) root.setProperty("--semi-chat-dock", `${dock.reduce((n, s) => n + s.width + 8, DOCK_GAP - 8)}px`);
+  else root.removeProperty("--semi-chat-dock");
+  dockListeners.forEach((cb) => cb());
+}
+
+/** Takes a place in the row of floating chats; returns the width of those to its right. */
+function useDockSlot(active: boolean, width: number): number {
+  const id = useId();
+  useEffect(() => {
+    if (!active) return;
+    return () => setDock(dock.filter((s) => s.id !== id));
+  }, [active, id]);
+  useEffect(() => {
+    if (!active) return;
+    setDock(dock.some((s) => s.id === id) ? dock.map((s) => (s.id === id ? { id, width } : s)) : [...dock, { id, width }]);
+  }, [active, id, width]);
+  return useSyncExternalStore(
+    dockSubscribe,
+    () => {
+      let before = 0;
+      for (const s of dock) {
+        if (s.id === id) break;
+        before += s.width + 8;
+      }
+      return before;
+    },
+    () => 0,
+  );
+}
+
+/** What stays docked at the bottom of a page; an app marks its own with `data-semi-bottom-bar`. */
+const BOTTOM_BARS = '[data-semi="MobileTabBar"],[data-form-actions],[data-workspace-action],[data-semi-bottom-bar]';
+
+/** How far up from the bottom of the screen the page's own bottom bars reach, under the floating chat. */
+function useBottomClearance(ref: React.RefObject<HTMLElement | null>, active: boolean): number {
+  const [clear, setClear] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const box = ref.current?.getBoundingClientRect();
+      if (!box) return;
+      let top = window.innerHeight;
+      for (const el of document.querySelectorAll(BOTTOM_BARS)) {
+        const r = el.getBoundingClientRect();
+        if (!r.height || r.right <= box.left || r.left >= box.right || r.bottom < window.innerHeight - 96) continue;
+        top = Math.min(top, r.top);
+      }
+      setClear(Math.max(0, Math.round(window.innerHeight - top)));
+    };
+    const soon = () => {
+      frame ||= requestAnimationFrame(measure);
+    };
+    soon();
+    const mo = new MutationObserver(soon);
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", soon);
+    window.addEventListener("scroll", soon, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      mo.disconnect();
+      window.removeEventListener("resize", soon);
+      window.removeEventListener("scroll", soon, true);
+    };
+  }, [ref, active]);
+  return clear;
+}
+
+/** Tells a panel that belongs to the route `scope` whether the app is still on it or on one of its child routes. */
+function ScopeWatch({ scope, onChange }: { scope: string; onChange: (inside: boolean) => void }) {
+  const path = (usePathname() ?? "").replace(/\/+$/, "");
+  const root = scope.replace(/\/+$/, "");
+  const inside = path === root || path.startsWith(`${root}/`);
+  useEffect(() => onChange(inside), [inside]);
+  return null;
+}
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 900;
 /** Room left for what is beside the panel (the workspace, the page under a modal). */
@@ -687,18 +789,26 @@ function usePanelWidth(panelRef: React.RefObject<HTMLElement | null>, defaultWid
 }
 
 /**
- * The side panel an AI conversation opens in. `placement="workspace"`: inside the nearest positioned parent, beside
- * the content (a tool's canvas, the page). `"screen"`: over the whole page as a dialog, also above an open Modal.
- * Phones always get the full screen. Resizable from `sm` (remembered per `widthKey`); Escape and × close it.
- * Keep it mounted with `shown={false}` while it slides out, then unmount.
+ * The panel an AI conversation is in. `placement="screen"` (default): a floating chat window at the bottom right, over
+ * no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be
+ * minimised and closed, and stands clear of bottom bars and toasts. `"workspace"`: docked inside the nearest positioned
+ * parent, beside the content (a tool's canvas). Phones get the full screen (minimised: a bar at the bottom).
+ * Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it.
+ *
+ * Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on
+ * every page with its messages. A page's own panel is mounted by that page, or with `scope="/orders/"` anywhere above
+ * it: it shows on that route and its child routes, and closes (`onClose`) when the app navigates elsewhere.
  */
 export function ChatPanel({
   "data-semi": semi = "ChatPanel",
   title,
   icon,
-  placement = "workspace",
+  placement = "screen",
   shown = true,
   onClose,
+  scope,
+  minimized: minimizedProp,
+  onMinimizedChange,
   onNewChat,
   newChatDisabled = false,
   actions,
@@ -710,6 +820,11 @@ export function ChatPanel({
   title: string;
   icon?: IconName;
   placement?: "workspace" | "screen";
+  /** The route this panel belongs to (e.g. `"/orders/"`): shown there and on its child routes, closed on leaving. */
+  scope?: string;
+  /** Floating window only: minimised to its title bar (controlled; leave out to let the panel keep it). */
+  minimized?: boolean;
+  onMinimizedChange?: (minimized: boolean) => void;
   /** false while the panel animates out. */
   shown?: boolean;
   onClose: () => void;
@@ -728,37 +843,96 @@ export function ChatPanel({
   const t = useSemiLocale();
   const screen = placement === "screen";
   const panelRef = useRef<HTMLElement>(null);
+  const titleId = useId();
   const [mounted, setMounted] = useState(false);
   const [width, resizeHandle] = usePanelWidth(panelRef, defaultWidth, widthKey);
-  const keyboardInset = useKeyboardInset(shown);
-  const { titleId } = useDialog(panelRef, screen && shown && mounted, onClose);
+  const [ownMinimized, setOwnMinimized] = useState(false);
+  const minimized = screen && (minimizedProp ?? ownMinimized);
+  const setMinimized = (v: boolean) => {
+    setOwnMinimized(v);
+    onMinimizedChange?.(v);
+  };
+  const [inside, setInside] = useState(true);
+  const visible = shown && inside;
+  const wide = useSyncExternalStore(subscribeWide, isWide, () => true);
+  const floating = screen && mounted && visible;
+  const barWidth = minimized ? (wide ? MIN_BAR.wide : MIN_BAR.phone) : width;
+  const beside = useDockSlot(floating, barWidth);
+  const clear = useBottomClearance(panelRef, floating);
+  const keyboardInset = useKeyboardInset(visible && !minimized);
+  // opened from inside a modal: over it and usable there; a modal opened later covers the chat like the rest of the page
+  const [raised, setRaised] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setRaised(dialogStack.some((d) => d.modal()));
+    opener.current = document.activeElement as HTMLElement | null;
+    setMounted(true);
+  }, []);
+
+  // focus goes to the field when the window opens or comes back (not on touch: that would pop up the keyboard)
+  const wasMinimized = useRef(minimized);
+  useEffect(() => {
+    if (!screen || !mounted || !visible) return;
+    const came = wasMinimized.current;
+    wasMinimized.current = minimized;
+    const root = panelRef.current;
+    if (!root) return;
+    if (minimized) {
+      if (!came && root.contains(document.activeElement)) root.querySelector<HTMLElement>("[data-chat-expand]")?.focus();
+      return;
+    }
+    const field = window.matchMedia("(pointer: fine)").matches ? root.querySelector<HTMLElement>("[data-autofocus]") : null;
+    (field ?? root).focus({ preventScroll: true });
+  }, [screen, mounted, visible, minimized]);
+
+  const close = () => {
+    if (screen && panelRef.current?.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
+    onClose();
+  };
+  const onScope = (now: boolean) => {
+    setInside(now);
+    if (!now) onClose();
+  };
+
+  // phones: the whole screen, or the bar above the page's bottom bars; from `sm`: a window at the bottom right
+  const place: React.CSSProperties = screen
+    ? ({
+        "--semi-chat-right": `${(wide ? DOCK_GAP : 8) + beside}px`,
+        "--semi-chat-bottom": keyboardInset
+          ? `${keyboardInset}px`
+          : `calc(max(${clear}px, var(--semi-sheet-inset, 0px)) + ${wide ? DOCK_GAP : 8}px)`,
+      } as React.CSSProperties)
+    : keyboardInset
+      ? { bottom: `max(0px, ${keyboardInset}px - var(--semi-shell-inset, 0px))` }
+      : {};
 
   const panel = (
     <aside data-semi={semi}
       ref={panelRef}
-      inert={!shown}
+      inert={!visible}
+      tabIndex={screen ? -1 : undefined}
       role={screen ? "dialog" : "complementary"}
-      aria-modal={screen || undefined}
+      data-minimized={minimized ? "" : undefined}
       aria-labelledby={titleId}
-      // Escape closes the chat here in both placements: over a modal the portal wrapper stops key events (so none
-      // reach the modal), which the focus trap's document listener would not see either. A layer inside that handled
-      // Escape first (preventDefault) keeps the chat open.
+      // Escape with focus inside closes the chat; a layer inside that handled it first (preventDefault) keeps it open
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return;
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        close();
       }}
-      style={{ "--semi-chat-w": `${width}px`, ...(keyboardInset ? { bottom: `max(0px, ${keyboardInset}px - var(--semi-shell-inset, 0px))` } : {}) } as React.CSSProperties}
+      style={{ "--semi-chat-w": `${width}px`, "--semi-chat-bar": `${barWidth}px`, ...place } as React.CSSProperties}
       className={cn(
-        screen ? "fixed z-dialog max-sm:pt-[env(safe-area-inset-top)]" : "absolute z-drawer sm:z-sticky",
-        "top-0 right-0 bottom-0 w-full sm:w-(--semi-chat-w) bg-panel sm:border-l border-line flex flex-col min-h-0 shadow-overlay overflow-hidden",
-        shown ? "slide-panel-in" : "slide-panel-out pointer-events-none",
+        "flex flex-col min-h-0 bg-panel border-line shadow-overlay overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid",
+        !screen && "absolute z-drawer sm:z-sticky top-0 right-0 bottom-0 w-full sm:w-(--semi-chat-w) sm:border-l",
+        screen && cn("fixed", raised ? "z-dialog" : "z-drawer"),
+        screen && !minimized && "max-sm:inset-x-0 max-sm:top-0 max-sm:bottom-0 max-sm:pt-[env(safe-area-inset-top)] sm:right-[min(var(--semi-chat-right),calc(100vw-var(--semi-chat-w)-0.5rem))] sm:bottom-(--semi-chat-bottom) sm:w-(--semi-chat-w) sm:h-[min(36rem,calc(100dvh-var(--semi-chat-bottom)-4rem))] sm:border sm:rounded-panel",
+        screen && minimized && "right-(--semi-chat-right) bottom-(--semi-chat-bottom) w-(--semi-chat-bar) border rounded-panel",
+        visible ? "slide-panel-in" : "slide-panel-out pointer-events-none",
       )}
     >
-      {resizable && (
+      {resizable && !minimized && (
         <div
           {...resizeHandle}
           role="separator"
@@ -782,36 +956,58 @@ export function ChatPanel({
         </div>
       )}
       {/* the head of Drawer and Modal: title, then round controls */}
-      <div className={cn(MODAL_HEAD, "relative !items-center border-b border-divider [&_button]:rounded-full", TOUCH_ROW)}>
+      <div className={cn(MODAL_HEAD, "relative !items-center [&_button]:rounded-full", minimized ? "!p-2 !gap-1" : "border-b border-divider", TOUCH_ROW)}>
         {icon && <Icon name={icon} size="md" className="text-muted shrink-0" />}
         <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 line-clamp-2 semi-marks")}>
           {title}
         </h2>
-        {actions}
-        {onNewChat && (
+        {!minimized && actions}
+        {!minimized && onNewChat && (
           <button type="button" onClick={onNewChat} disabled={newChatDisabled} className={cn(MODAL_CLOSE, "disabled:opacity-40 disabled:pointer-events-none")} title={t.chatNewChat} aria-label={t.chatNewChat}>
             <Icon name="plus" size="sm" className="icon-unset-4" />
           </button>
         )}
-        <button type="button" onClick={onClose} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
+        {screen && (
+          <button type="button" data-chat-expand="" onClick={() => setMinimized(!minimized)} className={MODAL_CLOSE} aria-expanded={!minimized} title={minimized ? t.chatExpand : t.chatMinimize} aria-label={minimized ? t.chatExpand : t.chatMinimize}>
+            <Icon name={minimized ? "chevronUp" : "minus"} size="sm" className="icon-unset-4" />
+          </button>
+        )}
+        <button type="button" onClick={close} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
           <Icon name="close" size="sm" className="icon-unset-4" />
         </button>
       </div>
-      {children}
+      {/* kept while minimised: the draft, the scroll position and a streaming answer live on */}
+      <div className={minimized ? "hidden" : "contents"}>{children}</div>
     </aside>
   );
 
-  if (!screen) return panel;
-  if (!mounted) return null;
-  // Over a modal: on <body> (a backdrop-filter of the modal would otherwise be the panel's containing block), and no
-  // event goes on to the modal: React still bubbles portal events to it, and its backdrop closes on any click.
-  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-  return createPortal(
-    <div data-semi={semi} data-control-size="regular" role="presentation" onClick={stop} onMouseDown={stop} onPointerDown={stop} onTouchStart={stop} onKeyDown={stop}>
-      <div className={cn("fixed inset-0 z-dialog bg-overlay backdrop-blur-sm", !shown && "opacity-0 pointer-events-none transition-opacity")} aria-hidden />
-      {panel}
-    </div>,
-    document.body,
+  const watch = scope !== undefined && (
+    <Suspense fallback={null}>
+      <ScopeWatch scope={scope} onChange={onScope} />
+    </Suspense>
+  );
+  if (!screen)
+    return (
+      <>
+        {watch}
+        {inside && panel}
+      </>
+    );
+  if (!mounted) return watch || null;
+  // On <body> (a backdrop-filter above would otherwise be its containing block). Over a modal no event goes on to it:
+  // React still bubbles portal events there, and its backdrop closes on any click.
+  const stop = raised ? (e: React.SyntheticEvent) => e.stopPropagation() : undefined;
+  return (
+    <>
+      {watch}
+      {inside &&
+        createPortal(
+          <div data-semi={semi} data-control-size="regular" data-semi-floating={raised ? "" : undefined} role="presentation" onClick={stop} onMouseDown={stop} onPointerDown={stop} onTouchStart={stop} onKeyDown={stop}>
+            {panel}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -851,6 +1047,9 @@ export function AIChat<M extends ChatItem>({
   placement,
   shown,
   onClose,
+  scope,
+  minimized,
+  onMinimizedChange,
   loading = false,
   setup,
   messages,
@@ -876,6 +1075,10 @@ export function AIChat<M extends ChatItem>({
   placement?: "workspace" | "screen";
   shown?: boolean;
   onClose: () => void;
+  /** See ChatPanel. */
+  scope?: string;
+  minimized?: boolean;
+  onMinimizedChange?: (minimized: boolean) => void;
   loading?: boolean;
   setup?: React.ReactNode;
   messages: M[];
@@ -915,6 +1118,9 @@ export function AIChat<M extends ChatItem>({
       placement={placement}
       shown={shown}
       onClose={onClose}
+      scope={scope}
+      minimized={minimized}
+      onMinimizedChange={onMinimizedChange}
       actions={actions}
       onNewChat={chatShown && composer && onNewChat && messages.length > 0 ? onNewChat : undefined}
       newChatDisabled={busy}
