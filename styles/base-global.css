@@ -334,9 +334,9 @@ html[data-shell-screen] body {
   padding-bottom: var(--spacing-group);
 }
 /* A card inside a card (also an ItemGroup, or a card in a list + reader pane) has the same fill as what it sits on and
-   would not be seen: it takes the next step. A bordered card, a selected or checked one keep their own, and so does the
-   SubNav (its faint group labels do not reach AA on that step). */
-:where(.bg-card.rounded-card, [data-reader-list], [data-reader-pane]) .bg-card.rounded-card:not([data-subnav]) {
+   would not be seen: it takes the next step. A bordered card, a selected or checked one keep their own; so do the two
+   panes themselves and the SubNav (its faint group labels do not reach AA on that step). */
+:where(.bg-card.rounded-card:not(.bg-canvas), [data-reader-list], [data-reader-pane]) .bg-card.rounded-card:not([data-subnav], [data-reader-list], [data-reader-pane]) {
   background-color: var(--color-card-field);
 }
 
