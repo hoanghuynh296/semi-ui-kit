@@ -21,7 +21,6 @@ import {
   confirmDialog,
   toast,
   useFormValidation,
-  useTabParam,
   useUnsavedGuard,
   type SubNavSection,
 } from "@semi/ui";
@@ -46,7 +45,6 @@ const SECTIONS: SubNavSection[] = [
     ],
   },
 ];
-const KEYS = ["shop", "sales", "team", "profile", "alerts"] as const;
 /** Banks the shop can be paid into: shown with their logo, so the right one is found at a glance. */
 const BANKS: { id: LogoName; name: string }[] = [
   { id: "mbb", name: "MB Bank" },
@@ -78,8 +76,8 @@ function useSaved<T extends Record<string, string>>(initial: T) {
 }
 
 export default function SettingsPage() {
-  // the phone's screen is the page's own `?sub=`; this keeps the section over a reload on wide screens
-  const [section, setSection] = useTabParam<Key>("shop", { param: "section", values: KEYS });
+  // the URL (`?sub=`) is the page's: it calls `onSelect` for a shared link, a reload and Back
+  const [section, setSection] = useState<Key>("shop");
   const shop = useSaved({ name: "Gốm Mộc", phone: "0917 225 880", email: "chao@gommoc.example.com", address: "Xóm 3, Bát Tràng, Gia Lâm, Hà Nội" });
   const profile = useSaved({ name: "Nguyễn Hoài An", email: "an@gommoc.example.com", signature: "Hoài An, Gốm Mộc" });
   const sales = useSaved({ fee: "30.000", free: "800.000", bank: "mbb", account: "0680 1122 8899" });

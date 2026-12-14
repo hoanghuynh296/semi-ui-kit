@@ -72,7 +72,8 @@ export default function EmailPage() {
   const f = useFilterParams(SPECS);
   const sel = useListSelection();
   const q = f.params.get("q") ?? "";
-  const view = ((f.params.get("folder") ?? "inbox") in VIEWS ? f.params.get("folder") ?? "inbox" : "inbox") as View;
+  // the folder; the URL (`?sub=`) is the page's
+  const [view, setFolder] = useState<View>("inbox");
 
   const all = demo === "empty" ? [] : demo === "many" ? [...box.conversations, ...MANY] : box.conversations;
   const drafts = demo === "empty" ? [] : box.drafts;
@@ -109,11 +110,10 @@ export default function EmailPage() {
     if (openId) markRead([openId]);
   }, [openId, markRead]);
 
+  // the open mail stays in the reader: closing it here steps back in history, to the old folder
   const setView = (v: View) => {
     sel.exit();
-    detail.close();
-    // replace: on a phone the page pushes its own `?sub=` entry, so Back takes one step
-    f.setParams({ folder: v === "inbox" ? null : v }, "replace");
+    setFolder(v);
   };
   const clearFilters = () => {
     f.onClear();

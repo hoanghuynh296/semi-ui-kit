@@ -79,13 +79,8 @@ export default function MailPage() {
   const [gone, setGone] = useState<string[]>([]);
   const q = f.params.get("q") ?? "";
   const box = f.values.box[0] ?? "all";
-  // the inbox people look at: one source or all of them
-  const src = (SOURCES.find((x) => x === f.params.get("src")) ?? "all") as Source | "all";
-  const setSrc = (v: string) => {
-    detail.close();
-    // replace: on a phone the page pushes its own `?sub=` entry, so Back takes one step
-    f.setParams({ src: v === "all" ? null : v }, "replace");
-  };
+  // the inbox people look at: one source or all of them; the URL (`?sub=`) is the page's
+  const [src, setSrc] = useState<Source | "all">("all");
   const [writing, setWriting] = useState(false);
   // kept while the dialog is closed: typed work is never lost
   const [newMessage, setNewMessage] = useState(EMPTY_NEW);
@@ -153,8 +148,8 @@ export default function MailPage() {
       setNewMessage((m) => ({ ...m, text }));
     });
     setNewMessage(EMPTY_NEW);
-    // the list follows the message: on a phone's source screen, the screen does too
-    if (src !== "all" && src !== to.source) f.setParams({ src: to.source, sub: f.params.get("sub") ? to.source : null }, "replace");
+    // the list follows the message
+    if (src !== "all") setSrc(to.source);
     detail.open(id);
   };
 
@@ -164,7 +159,7 @@ export default function MailPage() {
         layout="two-column"
         fixed
         title="Thư khách"
-        subNav={<SubNav sections={sections} activeId={src} onSelect={setSrc} label="Nguồn thư" />}
+        subNav={<SubNav sections={sections} activeId={src} onSelect={(id) => setSrc(id as Source | "all")} label="Nguồn thư" />}
         actions={
           <Button variant="inverse" icon="plus" onClick={() => setWriting(true)}>
             Tin nhắn mới
