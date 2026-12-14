@@ -29,7 +29,10 @@ export interface ShellAccount {
   detail?: string;
   /** A photo in place of the letter. */
   avatarSrc?: string;
-  /** The app's own items (Tài khoản, Cài đặt…), between the theme choices and sign-out. */
+  /**
+   * The app's own items (Hồ sơ, Cài đặt…), between the theme choices and sign-out. On a phone with the tab bar the menu is
+   * the row on top of Settings: there an item whose `href` is in Settings is left out (the list under the row has it).
+   */
   items?: MenuItem[];
   /** Adds the last item, "Đăng xuất" (locale `signOut`), after a divider. */
   onSignOut?: () => void;

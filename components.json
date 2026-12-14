@@ -3630,6 +3630,13 @@
       "summary": "True on devices with a touch screen (phones, tablets). Re-evaluated on change. Not just `(pointer: coarse)`: an iPad with a Magic Keyboard / trackpad (typically landscape) reports a fine primary pointer, and iPadOS \"desktop website\" mode looks like a Mac; both still have a touch screen (`any-pointer: coarse`, `maxTouchPoints`). Macs report 0 touch points."
     },
     {
+      "name": "useSubScreen",
+      "kind": "hook",
+      "module": "src/Page.tsx",
+      "client": true,
+      "summary": "Which of a two-column page's two phone screens shows: `\"list\"` (the SubNav's items; the page's content is mounted but hidden) or `\"item\"` (one item's content). `null` on a wide screen (both show), outside such a page, and before mount. Read it inside the `Page`, e.g. to hold a hotkey or a \"mark as read\" back while the content is not on screen."
+    },
+    {
       "name": "useRecordCrumb",
       "kind": "hook",
       "module": "src/RouteHeader.tsx",

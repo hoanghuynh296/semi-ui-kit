@@ -273,8 +273,8 @@ export interface AppShellProps {
    * in its title row (`md:hidden`).
    *
    * With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions`
-   * (or `right`) are in the title row of the home screen (`homeId`), the account is a row on top of Settings
-   * (`settingsId`), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
+   * (or `right`) are in the title row of the home screen (`homeId`; on a line of their own above the title when that row
+   * also has the page's `actions`), the account menu is a row on top of Settings (`settingsId`), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
    * shown there. From md, and with the drawer, the route header is as ever.
    */
   mobileNav?: "drawer" | "tabs";
@@ -287,8 +287,9 @@ export interface AppShellProps {
    */
   homeId?: string | false;
   /**
-   * With the tab bar, on phones: the nav item that is Settings; the account is a row on top of it. With no such item the
-   * account sits with the header's actions on the home screen.
+   * With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way
+   * to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row).
+   * With no such item the account sits with the header's actions on the home screen.
    * @default "settings"
    */
   settingsId?: string;

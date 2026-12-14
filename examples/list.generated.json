@@ -521,6 +521,7 @@
       "Page",
       "PageEnter",
       "SubNav",
+      "useSubScreen",
       "PageSection",
       "PageGrid"
     ]

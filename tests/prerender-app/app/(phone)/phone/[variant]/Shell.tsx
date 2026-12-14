@@ -28,7 +28,19 @@ export function Shell({ variant, children }: { variant: string; children: React.
       activeId={record ? section : activeId}
       header={{
         actions: <Assistant />,
-        account: variant === "slot" ? <OwnAccount /> : { name: "Lan Anh", detail: "lan@semi.vn", onSignOut: () => {} },
+        account:
+          variant === "slot" ? (
+            <OwnAccount />
+          ) : {
+            name: "Lan Anh",
+            detail: "lan@semi.vn",
+            // the first is a Settings screen: the account row on Settings leaves it out, the list under it has it
+            items: [
+              { label: "Hồ sơ của tôi", href: `${base}/settings?sub=profile` },
+              { label: "Trợ giúp", href: `${base}/report` },
+            ],
+            onSignOut: () => {},
+          },
       }}
       sections={[
         {
