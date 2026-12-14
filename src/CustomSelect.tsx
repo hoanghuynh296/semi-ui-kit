@@ -47,7 +47,7 @@ interface CustomSelectProps {
    *  followed by the value it shows, so speech users can say what they see. */
   "aria-label"?: string;
   title?: string;
-  /** Below 640px the list is a bottom sheet (OptionSheet: check rows, a search above 5 options, "Bỏ chọn" · "Xong"); from there up, the popover. `false` keeps the popover on phones too. @default true */
+  /** Below 640px the list is a bottom sheet (OptionSheet: check rows, a search above 5 options, "Bỏ chọn" · "Xong"; its heading is `aria-label`, else the `Field` label, else the placeholder); from there up, the popover. `false` keeps the popover on phones too. @default true */
   sheet?: boolean;
 }
 
@@ -226,7 +226,7 @@ export function CustomSelect({
             setOpen(false);
             btnRef.current?.focus();
           }}
-          title={ariaLabel ?? placeholder}
+          title={ariaLabel ?? field?.label ?? placeholder}
           options={options.map(({ value: v, label, group, disabled: off, title: tip, icon }) => ({ value: v, label, group, disabled: off, title: tip, leading: iconsInList ? icon : undefined }))}
           selected={selected ? [value] : []}
           onChange={(s) => s[0] !== undefined && onChange(s[0])}
@@ -243,7 +243,7 @@ export function CustomSelect({
             ref={popRef}
             id={listId}
             role="listbox"
-            aria-label={ariaLabel ?? placeholder}
+            aria-label={ariaLabel ?? field?.label ?? placeholder}
             style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.minWidth, maxHeight: pos.maxHeight }}
             className="fixed z-popover max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay p-1 flex flex-col gap-0.5"
           >

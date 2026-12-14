@@ -24,11 +24,22 @@ export interface FieldState {
   describedBy?: string;
   invalid: boolean;
   required: boolean;
+  /** The label's text (its strings), for a control that titles something else with it (CustomSelect's phone sheet). */
+  label?: string;
   /** The Field's `kind`: Input and NumberInput take their type, inputMode, autoComplete and enterKeyHint from it. */
   kind?: FieldKind;
 }
 
 const FieldContext = createContext<FieldState | null>(null);
+
+/** The text of a label node: its strings and numbers, through elements' children. */
+function textOf(node: React.ReactNode): string {
+  if (node === null || node === undefined || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) return textOf(node.props.children);
+  return "";
+}
 
 /** The surrounding Field's ids and state (null outside a Field). */
 export const useField = () => useContext(FieldContext);
@@ -64,7 +75,7 @@ export function Field({
   const hintId = hint && !error ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const labelId = `${id}-label`;
-  const state: FieldState = { id, labelId, describedBy: errorId ?? hintId, invalid: !!error, required, kind };
+  const state: FieldState = { id, labelId, label: textOf(label) || undefined, describedBy: errorId ?? hintId, invalid: !!error, required, kind };
   return (
     <FieldContext.Provider value={state}>
       <div data-semi="Field" className={cn("min-w-0", className)}>

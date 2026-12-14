@@ -8162,7 +8162,7 @@ export default function SelectToolbar() {
 | `id` | `string` |  |  |
 | `aria-label` | `string` |  | What the select chooses (e.g. "Sắp xếp") when no visible label names it. The button is announced as this name followed by the value it shows, so speech users can say what they see. |
 | `title` | `string` |  |  |
-| `sheet` | `boolean` | `true` | Below 640px the list is a bottom sheet (OptionSheet: check rows, a search above 5 options, "Bỏ chọn" · "Xong"); from there up, the popover. `false` keeps the popover on phones too. |
+| `sheet` | `boolean` | `true` | Below 640px the list is a bottom sheet (OptionSheet: check rows, a search above 5 options, "Bỏ chọn" · "Xong"; its heading is `aria-label`, else the `Field` label, else the placeholder); from there up, the popover. `false` keeps the popover on phones too. |
 
 ## Accessibility
 

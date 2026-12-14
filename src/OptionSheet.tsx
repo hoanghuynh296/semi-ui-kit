@@ -140,7 +140,8 @@ export function OptionSheet({
         className="-mx-5 -my-5"
       >
         {searching && (
-          <div className="sticky top-0 z-10 bg-panel px-5 pt-4 pb-2">
+          // sticky inside the body's 20px padding (the content box), so -top-5: at top-0 it sat 20px low over the first row
+          <div className="sticky -top-5 z-10 bg-panel px-5 pt-4 pb-2">
             <SearchField
               label={title}
               value={query}
