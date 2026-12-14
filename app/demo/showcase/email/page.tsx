@@ -2,18 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Attachment,
   Avatar,
   Button,
-  ChatComposer,
   EmptyState,
   ErrorState,
   FilterChipRow,
   Icon,
   Item,
-  ItemGroup,
   ListReaderLayout,
-  MessageThread,
   NewTag,
   Page,
   Pagination,
@@ -22,7 +18,6 @@ import {
   SkeletonList,
   StickyContextBar,
   SubNav,
-  ThreadMessage,
   confirmDelete,
   normalizeSearch,
   toast,
@@ -39,22 +34,19 @@ import { Logo } from "@semi/ui/logos";
 import {
   IN_VIEW,
   MANY,
-  SHOP,
   VIEWS,
   contact,
   counterpart,
-  fileSize,
-  isEmail,
   last,
   nameOf,
   whenLong,
   whenShort,
   type Conversation,
-  type Mail,
   type View,
 } from "../_lib/email";
-import { replyFields, useMailbox } from "../_lib/mailbox";
+import { useMailbox } from "../_lib/mailbox";
 import { useDemoState } from "../_lib/store";
+import { DraftNote, MailBlock } from "../_components/MailBlock";
 
 const SPECS: (FilterSpec & { key: "unread" | "files" })[] = [
   { key: "unread", label: "Chưa đọc", icon: "mail", kind: "switch" },
@@ -170,16 +162,9 @@ export default function EmailPage() {
     },
   ];
 
-  /* Spam and trash have no reply box: the way out of there is the main action instead. */
+  /* Spam and trash are not answered: the way out of there is the main action instead. */
   const answerable = (c: Conversation) => c.folder !== "spam" && c.folder !== "trash";
-  const replyDraft = open ? box.drafts.find((d) => d.conversationId === open.id) : undefined;
-  const replyTo = open ? replyDraft?.to ?? replyFields(open, "reply").to : [];
-  const reply = () => {
-    if (!open || !replyDraft) return;
-    // an address left wrong in the full form is fixed there
-    if (!replyDraft.to.length || ![...replyDraft.to, ...replyDraft.cc].every(isEmail)) return box.openDraft(replyDraft.id);
-    box.send(replyDraft.id, true);
-  };
+  const hasDraft = open ? box.drafts.some((d) => d.conversationId === open.id) : false;
 
   const more = (c: Conversation): MenuItem[] => [
     { label: "Trả lời tất cả", icon: "replyAll", onSelect: () => box.compose({ conversationId: c.id, mode: "all" }) },
@@ -307,59 +292,35 @@ export default function EmailPage() {
               <>
                 <ReaderHeader
                   title={open.subject}
-                  // names and times are on the messages: here the address, which tells who it really is
-                  meta={open.mails.length > 1 ? `${counterpart(open)} · ${open.mails.length} thư` : counterpart(open)}
-                  action={answerable(open) ? undefined : { label: "Về hộp thư đến", icon: "inbox", onClick: () => toInbox([open.id]) }}
+                  meta={open.mails.length > 1 ? `${nameOf(counterpart(open))} · ${open.mails.length} thư` : `${nameOf(last(open).from)} · ${whenLong(last(open).at)}`}
+                  action={
+                    answerable(open)
+                      ? { label: "Trả lời", icon: "reply", onClick: () => box.compose({ conversationId: open.id, mode: "reply" }) }
+                      : { label: "Về hộp thư đến", icon: "inbox", onClick: () => toInbox([open.id]) }
+                  }
                   moreActions={more(open)}
                 />
-                <MessageThread key={open.id} label={open.subject}>
+                <div className="divide-y divide-line">
                   {open.mails.map((m) => (
-                    <MailMessage key={m.id} mail={m} other={counterpart(open)} onRetry={() => box.retry(open.id, m.id)} />
+                    <MailBlock
+                      key={m.id}
+                      heading={open.mails.length > 1 ? `${nameOf(m.from)} · ${whenLong(m.at)}` : undefined}
+                      from={m.from}
+                      to={names(m.to)}
+                      cc={m.cc.length ? names(m.cc) : undefined}
+                      text={m.text}
+                      files={m.attachments}
+                      status={m.failed ? "failed" : m.sending ? "sending" : undefined}
+                      onRetry={() => box.retry(open.id, m.id)}
+                    />
                   ))}
-                </MessageThread>
-                {answerable(open) && (
-                  <ChatComposer
-                    key={open.id}
-                    sticky
-                    value={replyDraft?.text ?? ""}
-                    onChange={(text) => box.writeReply(open.id, text)}
-                    onSend={reply}
-                    ariaLabel={`Trả lời thư "${open.subject}"`}
-                    placeholder={`Trả lời ${replyTo.length === 1 ? nameOf(replyTo[0]) : `${replyTo.length} người`}…`}
-                    toolbar={
-                      // files, Cc and the subject are in the full form, on the same draft
-                      <Button size="sm" variant="ghost" icon="paperclip" onClick={() => box.compose({ conversationId: open.id, mode: "reply" })}>
-                        {replyDraft?.attachments.length ? `${replyDraft.attachments.length} tệp đính kèm` : "Đính kèm"}
-                      </Button>
-                    }
-                  />
-                )}
+                </div>
+                {hasDraft && answerable(open) && <DraftNote />}
               </>
             )
           }
         />
       )}
     </Page>
-  );
-}
-
-/** One mail of the conversation. The shop is on the right; recipients are said only when they are not the obvious ones. */
-function MailMessage({ mail: m, other, onRetry }: { mail: Mail; other: string; onRetry: () => void }) {
-  const own = m.from === SHOP.email;
-  const to = own && (m.to.length > 1 || m.to[0] !== other) ? `Tới ${names(m.to)}` : "";
-  const cc = m.cc.length ? `Cc ${names(m.cc)}` : "";
-  const author = [own ? to : nameOf(m.from), cc].filter(Boolean).join(" · ");
-  return (
-    <ThreadMessage own={own} author={author || undefined} time={whenLong(m.at)} status={m.failed ? "failed" : m.sending ? "sending" : undefined} onRetry={onRetry}>
-      <span className="whitespace-pre-wrap">{m.text}</span>
-      {m.attachments.length > 0 && (
-        <ItemGroup label="Tệp đính kèm" className="mt-stack">
-          {m.attachments.map((a) => (
-            // the demo keeps names and sizes only: the download is a placeholder file under that name
-            <Attachment key={a.name} name={a.name} size={fileSize(a.size)} href={`data:text/plain;charset=utf-8,${encodeURIComponent(a.name)}`} />
-          ))}
-        </ItemGroup>
-      )}
-    </ThreadMessage>
   );
 }

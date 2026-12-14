@@ -21,15 +21,15 @@ type Mailbox = {
   destroy: (ids: string[]) => void;
   /** Opens the composer on a new draft, or on the reply already started for that conversation. */
   compose: (from?: { conversationId: string; mode: ReplyMode }) => void;
+  /** Forwards a text that is not in this mailbox (a customer's thread). */
+  forwardText: (subject: string, text: string) => void;
   openDraft: (id: string) => void;
   updateDraft: (id: string, patch: Partial<Draft>) => void;
-  /** Closes the composer: typed work stays as a draft, an empty new draft goes. `shown`: the draft stays on screen. */
+  /** Closes the composer: typed work stays as a draft, an untouched one goes. `shown`: the draft stays on screen. */
   closeComposer: (shown?: boolean) => void;
   discardDraft: (id: string) => void;
-  /** Sends after the undo window. `inline`: from the reply box, so undo puts the text back there. */
-  send: (id: string, inline?: boolean) => void;
-  /** Typing in a conversation's reply box: its reply draft, so typed work is never lost. */
-  writeReply: (conversationId: string, text: string) => void;
+  /** Sends after the undo window; undo opens the composer again. */
+  send: (id: string) => void;
   /** Sends a failed message again. */
   retry: (conversationId: string, mailId: string) => void;
 };
@@ -83,7 +83,7 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
       setConversations((list) => list.map((c) => (ids.includes(c.id) ? change(c) : c)));
     const restore = (before: Conversation[]) => setConversations((list) => list.map((c) => before.find((b) => b.id === c.id) ?? c));
     const newDraft = (d: Omit<Draft, "id" | "at">) => {
-      const draft: Draft = { ...d, id: `d${Date.now()}`, at: nowIso() };
+      const draft: Draft = { ...d, untouched: true, id: `d${Date.now()}`, at: nowIso() };
       setDrafts((list) => [draft, ...list]);
       setComposing(draft.id);
     };
@@ -122,27 +122,19 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
         const head = `\n\n---------- Thư chuyển tiếp ----------\nTừ: ${nameOf(m.from)} <${m.from}>\nNgày: ${whenLong(m.at)}\nTiêu đề: ${c.subject}\n\n`;
         newDraft({ to: [], cc: [], subject: prefixed("Fwd:", c.subject), text: head + m.text, attachments: m.attachments });
       },
-      writeReply: (conversationId: string, text: string) => {
-        const c = now.current.conversations.find((x) => x.id === conversationId);
-        if (!c) return;
-        setDrafts((list) => {
-          const d = list.find((x) => x.conversationId === conversationId);
-          if (!d) return text ? [{ ...replyFields(c, "reply"), text, attachments: [], id: `d${Date.now()}`, at: nowIso() }, ...list] : list;
-          if (!text && !d.attachments.length) return list.filter((x) => x.id !== d.id);
-          return list.map((x) => (x.id === d.id ? { ...x, text, at: nowIso() } : x));
-        });
-      },
+      forwardText: (subject: string, text: string) =>
+        newDraft({ to: [], cc: [], subject: prefixed("Fwd:", subject), text: `\n\n---------- Thư chuyển tiếp ----------\nTiêu đề: ${subject}\n\n${text}`, attachments: [] }),
       retry: (conversationId: string, mailId: string) => {
         patchMail(conversationId, mailId, { sending: true, failed: false });
         setTimeout(() => deliver(conversationId, mailId), 900);
       },
       openDraft: (id: string) => setComposing(id),
-      updateDraft: (id: string, change: Partial<Draft>) => setDrafts((list) => list.map((d) => (d.id === id ? { ...d, ...change, at: nowIso() } : d))),
+      updateDraft: (id: string, change: Partial<Draft>) => setDrafts((list) => list.map((d) => (d.id === id ? { ...d, ...change, untouched: false, at: nowIso() } : d))),
       closeComposer: (shown?: boolean) => {
         const d = now.current.drafts.find((x) => x.id === now.current.composing);
         setComposing(null);
         if (!d) return;
-        if (isEmpty(d)) setDrafts((list) => list.filter((x) => x.id !== d.id));
+        if (isEmpty(d) || d.untouched) setDrafts((list) => list.filter((x) => x.id !== d.id));
         else if (!shown) toast.success("Đã lưu thư nháp");
       },
       discardDraft: (id: string) => {
@@ -151,9 +143,9 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
         const at = now.current.drafts.indexOf(d);
         setComposing(null);
         setDrafts((list) => list.filter((x) => x.id !== id));
-        if (!isEmpty(d)) toast.undo("Đã bỏ thư nháp", () => setDrafts((list) => [...list.slice(0, at), d, ...list.slice(at)]));
+        if (!isEmpty(d) && !d.untouched) toast.undo("Đã bỏ thư nháp", () => setDrafts((list) => [...list.slice(0, at), d, ...list.slice(at)]));
       },
-      send: (id: string, inline?: boolean) => {
+      send: (id: string) => {
         const d = now.current.drafts.find((x) => x.id === id);
         if (!d) return;
         const mail: Mail = { id: `s${Date.now()}`, from: SHOP.email, to: d.to, cc: d.cc, at: nowIso(), text: d.text, attachments: d.attachments, sending: true };
@@ -173,7 +165,7 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
               joins ? list.map((c) => (c.id === joins ? { ...c, mails: c.mails.filter((m) => m.id !== mail.id) } : c)) : list.filter((c) => c.id !== conversationId),
             );
             setDrafts((list) => [d, ...list]);
-            if (!inline) setComposing(d.id);
+            setComposing(d.id);
           },
           // after the undo window
           { onCommit: () => deliver(conversationId, mail.id) },

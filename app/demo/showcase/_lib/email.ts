@@ -58,6 +58,8 @@ export type Draft = {
   attachments: Attachment[];
   /** A reply joins this conversation when sent. */
   conversationId?: string;
+  /** Only what the composer filled in by itself: closing it keeps nothing. */
+  untouched?: boolean;
   at: string;
 };
 

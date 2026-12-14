@@ -8,6 +8,7 @@ import {
   CustomSelect,
   Field,
   FormActions,
+  FormErrorSummary,
   Input,
   Item,
   ItemGroup,
@@ -67,7 +68,7 @@ function useSaved<T extends Record<string, string>>(initial: T) {
     dirty,
     set: (key: keyof T, value: string) => setValues((v) => ({ ...v, [key]: value })),
     reset: () => setValues(saved),
-    // no toast: the values are on screen and the save row goes away
+    // no toast: the values are on screen and Lưu goes off
     save: () => setSaved(values),
   };
 }
@@ -126,8 +127,10 @@ export default function SettingsPage() {
   };
   const sendInvite = () => {
     if (!inviteOk) return setInviteTried(true);
-    toast.success(`Đã gửi lời mời tới ${invite}`);
+    // an email goes out: held while "Hoàn tác" shows, and undo brings the form back
+    const to = invite;
     closeInvite();
+    toast.undo(`Đã gửi lời mời tới ${to}`, () => setInvite(to), { onCommit: () => {} /* send here */ });
   };
 
   // inviting belongs to the staff section only
@@ -178,7 +181,8 @@ export default function SettingsPage() {
             <Field label="Địa chỉ lấy hàng">
               <Textarea rows={2} value={shop.values.address} onChange={(e) => shop.set("address", e.target.value)} />
             </Field>
-            {shop.dirty && <FormActions onCancel={shop.reset} />}
+            <FormErrorSummary errors={form.errors} />
+            <FormActions disabled={!shop.dirty} onCancel={shop.dirty ? shop.reset : undefined} />
           </form>
         )}
 
@@ -212,7 +216,7 @@ export default function SettingsPage() {
                   <Input value={sales.values.account} onChange={(e) => sales.set("account", e.target.value)} />
                 </Field>
               </div>
-              {sales.dirty && <FormActions onCancel={sales.reset} />}
+              <FormActions disabled={!sales.dirty} onCancel={sales.dirty ? sales.reset : undefined} />
             </form>
             <ItemGroup label="Khách được chọn" showLabel>
               {flip("cod", "Thu khi giao (COD)")}
@@ -272,7 +276,7 @@ export default function SettingsPage() {
             <Field label="Chữ ký cuối thư">
               <Textarea rows={2} value={profile.values.signature} onChange={(e) => profile.set("signature", e.target.value)} />
             </Field>
-            {profile.dirty && <FormActions onCancel={profile.reset} />}
+            <FormActions disabled={!profile.dirty} onCancel={profile.dirty ? profile.reset : undefined} />
           </form>
         )}
 
@@ -290,6 +294,7 @@ export default function SettingsPage() {
         open={invite !== null}
         onClose={closeInvite}
         title="Mời người vào cửa hàng"
+        closeOnBackdrop={false}
         footer={<FormActions placement="modal" create submitLabel="Gửi lời mời" onCancel={closeInvite} onSubmit={sendInvite} />}
       >
         <form
@@ -300,7 +305,7 @@ export default function SettingsPage() {
           }}
         >
           <Field label="Email" kind="email" required error={inviteTried && !inviteOk ? "Email chưa đúng, ví dụ ten@cuahang.vn." : undefined}>
-            <Input data-autofocus value={invite ?? ""} onChange={(e) => setInvite(e.target.value)} />
+            <Input data-autofocus value={invite ?? ""} onChange={(e) => setInvite(e.target.value)} onBlur={() => invite && setInviteTried(true)} />
           </Field>
         </form>
       </Modal>

@@ -13,6 +13,7 @@ import {
   FormActions,
   HintTextarea,
   IconTile,
+  Input,
   Item,
   ListReaderLayout,
   MessageThread,
@@ -39,7 +40,10 @@ import {
 } from "@semi/ui";
 import { Logo } from "@semi/ui/logos";
 import { ChannelMark } from "../_components/ChannelMark";
+import { DraftNote, MailBlock } from "../_components/MailBlock";
 import { BASE, CUSTOMERS, OUTBOUND, SOURCE, money, short, total, waits, type Source, type Thread } from "../_lib/data";
+import { SHOP } from "../_lib/email";
+import { useMailbox } from "../_lib/mailbox";
 import { useDemoState, useStore } from "../_lib/store";
 
 const SPECS: (FilterSpec & { key: "box" })[] = [
@@ -81,6 +85,7 @@ function SourceMark({ source }: { source: Source }) {
 
 export default function MailPage() {
   const { threads, orders, drafts, setDraft, markRead, archive, reply, retry, startThread } = useStore();
+  const { forwardText } = useMailbox();
   const [demo, leaveDemo] = useDemoState();
   const detail = useDetailParam();
   const f = useFilterParams(SPECS);
@@ -90,8 +95,11 @@ export default function MailPage() {
   // the inbox people look at: one source or all of them; the URL (`?sub=`) is the page's
   const [src, setSrc] = useState<Source | "all">("all");
   const [writing, setWriting] = useState(false);
-  // kept while the dialog is closed: typed work is never lost
-  const [newMessage, setNewMessage] = useState(EMPTY_NEW);
+  // the email thread being answered in the form
+  const [replying, setReplying] = useState<string | null>(null);
+  // kept with the other drafts: typed work is never lost
+  const newMessage: NewMessageValue = drafts[NEW_DRAFT] ? JSON.parse(drafts[NEW_DRAFT]) : EMPTY_NEW;
+  const setNewMessage = (v: NewMessageValue) => setDraft(NEW_DRAFT, v === EMPTY_NEW ? "" : JSON.stringify(v));
 
   const all = demo === "empty" ? [] : threads.filter((t) => !gone.includes(t.id));
   const needle = normalizeSearch(q);
@@ -105,6 +113,9 @@ export default function MailPage() {
   const open = all.find((t) => t.id === detail.openId) ?? null;
   const order = open?.orderId ? orders.find((o) => o.id === open.orderId) : undefined;
   const draft = open ? drafts[open.id] ?? "" : "";
+  // an email is read and answered as a mail; every other source is a chat
+  const isMail = open?.source === "email";
+  const answered = threads.find((t) => t.id === replying);
 
   const openId = open?.id;
   useEffect(() => {
@@ -117,17 +128,31 @@ export default function MailPage() {
     setDraft(open.id, "");
   };
 
-  const suggest = () => {
-    if (!open) return;
-    const hello = `Chào ${open.name}, `;
-    const body = /giao|kịp/i.test(open.subject)
+  const suggest = (t: Thread) => {
+    const hello = `Chào ${t.name}, `;
+    const body = /giao|kịp/i.test(t.subject)
       ? "đơn của mình shop gửi ngay trong hôm nay, dự kiến đến Đà Nẵng ngày 16/12, kịp trước thứ Sáu ạ."
-      : /sứt|vỡ/i.test(open.subject)
+      : /sứt|vỡ/i.test(t.subject)
         ? "shop xin lỗi vì chiếc đĩa bị sứt. Em gửi bù một chiếc mới trong hôm nay, mình không cần trả lại chiếc cũ ạ."
-        : /báo giá/i.test(open.subject)
+        : /báo giá/i.test(t.subject)
           ? "60 bộ bát đĩa gia đình được chiết khấu 15%, còn 1.003.000 ₫ một bộ; in logo lên hộp thêm 8.000 ₫. Shop giao được trước 15/01 ạ."
           : "Gốm Mộc đã nhận được thư, em kiểm tra và báo lại mình trong hôm nay ạ.";
-    setDraft(open.id, hello + body);
+    setDraft(t.id, hello + body);
+  };
+
+  // the reply form's text leaves it: sent or thrown away, each with a way back
+  const sendMail = (t: Thread, text: string) => {
+    setReplying(null);
+    setDraft(t.id, "");
+    reply(t.id, text, () => {
+      setDraft(t.id, text);
+      setReplying(t.id);
+    });
+  };
+  const dropReply = (t: Thread, text: string) => {
+    setReplying(null);
+    setDraft(t.id, "");
+    toast.undo("Đã bỏ thư nháp", () => setDraft(t.id, text));
   };
 
   const remove = async (t: Thread) => {
@@ -150,13 +175,25 @@ export default function MailPage() {
     },
   ];
 
-  const sendNew = (to: { name: string; contact: string; source: Source }, text: string) => {
+  const sendNew = (to: { name: string; contact: string; source: Source; subject?: string }, text: string) => {
+    const kept = newMessage;
     setWriting(false);
-    const id = startThread(to, text);
+    const id = startThread(to, text, () => {
+      detail.close();
+      setNewMessage(kept);
+      setWriting(true);
+    });
     setNewMessage(EMPTY_NEW);
     // the list follows the message
     if (src !== "all") setSrc(to.source);
     detail.open(id);
+  };
+
+  const dropNew = () => {
+    const kept = newMessage;
+    setWriting(false);
+    setNewMessage(EMPTY_NEW);
+    toast.undo("Đã bỏ thư nháp", () => setNewMessage(kept));
   };
 
   return (
@@ -189,7 +226,7 @@ export default function MailPage() {
           <ListReaderLayout
             open={open !== null}
             openKey={open?.id}
-            recordTitle={open?.name}
+            recordTitle={isMail ? open?.subject : open?.name}
             onClose={detail.close}
             listLabel="Danh sách thư"
             readerLabel="Nội dung thư"
@@ -241,24 +278,37 @@ export default function MailPage() {
               open && (
                 <>
                   <ReaderHeader
-                    // a thread with a customer is named after them
-                    title={open.name}
+                    // a mail is named by its subject, a chat by the person
+                    title={isMail ? open.subject : open.name}
                     meta={
                       <span className="inline-flex items-center gap-2">
                         <ChannelMark source={open.source} />
-                        {/* a number or an address is worth reading; a profile name repeats the title */}
-                        {/[@\d]/.test(open.contact) ? `${open.contact} · ${open.subject}` : open.subject}
+                        {isMail
+                          ? `${open.name} · ${open.messages.length > 1 ? `${open.messages.length} thư` : open.messages[0].time || "Đang gửi…"}`
+                          : // a number or an address is worth reading; a profile name repeats the title
+                            /[@\d]/.test(open.contact)
+                            ? `${open.contact} · ${open.subject}`
+                            : open.subject}
                       </span>
                     }
                     action={
-                      order && (
-                        // quiet: the view's main action is send, in the reply box
-                        <Button href={`${BASE}orders/?open=${order.id}`} icon="bag">
-                          Đơn {order.id}
-                        </Button>
-                      )
+                      isMail
+                        ? { label: "Trả lời", icon: "reply", onClick: () => setReplying(open.id) }
+                        : order && (
+                            // quiet: the view's main action is send, in the reply box
+                            <Button href={`${BASE}orders/?open=${order.id}`} icon="bag">
+                              Đơn {order.id}
+                            </Button>
+                          )
                     }
                     moreActions={[
+                      {
+                        label: "Chuyển tiếp",
+                        icon: "forward",
+                        hidden: !isMail,
+                        onSelect: () => forwardText(open.subject, open.messages.map((m) => m.text).join("\n\n")),
+                      },
+                      { label: `Đơn ${order?.id}`, icon: "bag", hidden: !isMail || !order, href: `${BASE}orders/?open=${order?.id}` },
                       { label: "Lưu trữ", icon: "archive", hidden: open.archived, onSelect: () => (archive(open.id), detail.close()) },
                       { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => void remove(open) },
                     ]}
@@ -268,25 +318,46 @@ export default function MailPage() {
                       {money(total(order))} · {order.paid ? "đã thu tiền" : "chưa thu tiền"}
                     </p>
                   )}
-                  {/* the customer's name is the title: no message needs to name its sender */}
-                  <MessageThread label={`Trò chuyện với ${open.name}`}>
-                    {open.messages.map((m) => (
-                      <ThreadMessage key={m.id} own={m.from === "shop"} time={m.time || undefined} status={m.status} onRetry={() => retry(open.id, m.id)}>
-                        {m.text}
-                      </ThreadMessage>
-                    ))}
-                  </MessageThread>
-                  <ChatComposer
-                    key={open.id}
-                    sticky
-                    value={draft}
-                    onChange={(v) => setDraft(open.id, v)}
-                    onSend={send}
-                    ariaLabel={`Trả lời ${open.name} qua ${SOURCE[open.source].label}`}
-                    placeholder="Viết trả lời, / chèn mẫu"
-                    triggers={TRIGGERS}
-                    emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: suggest }}
-                  />
+                  {isMail ? (
+                    <>
+                      <div className="divide-y divide-line">
+                        {open.messages.map((m) => (
+                          <MailBlock
+                            key={m.id}
+                            heading={open.messages.length > 1 ? [m.from === "shop" ? SHOP.name : open.name, m.time].filter(Boolean).join(" · ") : undefined}
+                            from={m.from === "shop" ? SHOP.email : open.contact}
+                            to={m.from === "shop" ? open.contact : SHOP.email}
+                            text={m.text}
+                            status={m.status}
+                            onRetry={() => retry(open.id, m.id)}
+                          />
+                        ))}
+                      </div>
+                      {draft && <DraftNote />}
+                    </>
+                  ) : (
+                    <>
+                      {/* the customer's name is the title: no message needs to name its sender */}
+                      <MessageThread label={`Trò chuyện với ${open.name}`}>
+                        {open.messages.map((m) => (
+                          <ThreadMessage key={m.id} own={m.from === "shop"} time={m.time || undefined} status={m.status} onRetry={() => retry(open.id, m.id)}>
+                            {m.text}
+                          </ThreadMessage>
+                        ))}
+                      </MessageThread>
+                      <ChatComposer
+                        key={open.id}
+                        sticky
+                        value={draft}
+                        onChange={(v) => setDraft(open.id, v)}
+                        onSend={send}
+                        ariaLabel={`Trả lời ${open.name} qua ${SOURCE[open.source].label}`}
+                        placeholder="Viết trả lời, / chèn mẫu"
+                        triggers={TRIGGERS}
+                        emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: () => suggest(open) }}
+                      />
+                    </>
+                  )}
                 </>
               )
             }
@@ -301,12 +372,91 @@ export default function MailPage() {
         threads={threads}
         initialSource={src === "all" ? undefined : src}
         onSend={sendNew}
+        onDiscard={dropNew}
       />
+      {answered && (
+        <MailReply
+          key={answered.id}
+          thread={answered}
+          text={drafts[answered.id] ?? ""}
+          onText={(v) => setDraft(answered.id, v)}
+          onSuggest={() => suggest(answered)}
+          onClose={() => setReplying(null)}
+          onSend={(text) => sendMail(answered, text)}
+          onDiscard={(text) => dropReply(answered, text)}
+        />
+      )}
     </>
   );
 }
 
-type NewMessageValue = { customer: string; source: Source | ""; text: string };
+/** The answer to a customer's email: the same composer form as any mail, never a box under the text. */
+function MailReply({
+  thread,
+  text,
+  onText,
+  onSuggest,
+  onClose,
+  onSend,
+  onDiscard,
+}: {
+  thread: Thread;
+  text: string;
+  onText: (v: string) => void;
+  onSuggest: () => void;
+  onClose: () => void;
+  onSend: (text: string) => void;
+  onDiscard: (text: string) => void;
+}) {
+  const [tried, setTried] = useState(false);
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Trả lời"
+      closeOnBackdrop={false}
+      footer={
+        <FormActions
+          placement="modal"
+          onCancel={onClose}
+          submitLabel="Gửi"
+          onSubmit={() => {
+            setTried(true);
+            if (text.trim()) onSend(text.trim());
+          }}
+          moreActions={[{ label: "Lưu nháp", icon: "folder", onSelect: onClose }]}
+          destructive={
+            text ? (
+              <Button variant="subtle" icon="trash" onClick={() => onDiscard(text)}>
+                Bỏ thư
+              </Button>
+            ) : undefined
+          }
+        />
+      }
+    >
+      <div className="flex flex-col gap-stack">
+        <p className="text-chrome text-muted wrap-anywhere">
+          Đến: {thread.contact}
+          <br />
+          Tiêu đề: Re: {thread.subject}
+        </p>
+        <Field label="Nội dung" required error={tried && !text.trim() ? "Viết nội dung thư" : undefined}>
+          <HintTextarea className="max-sm:text-input" autoGrow value={text} onChange={onText} triggers={TRIGGERS} />
+        </Field>
+        {!text && (
+          <Button size="sm" icon="sparkles" className="self-start" onClick={onSuggest}>
+            Soạn giúp
+          </Button>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Where the new message being written is kept, among the reply drafts. */
+const NEW_DRAFT = "new";
+type NewMessageValue = { customer: string; source: Source | ""; subject?: string; text: string };
 const EMPTY_NEW: NewMessageValue = { customer: "", source: "", text: "" };
 
 /** How a source reaches a customer: the address they used there before, else what the shop knows of them. */
@@ -325,6 +475,7 @@ function NewMessage({
   threads,
   initialSource,
   onSend,
+  onDiscard,
 }: {
   open: boolean;
   onClose: () => void;
@@ -332,7 +483,8 @@ function NewMessage({
   onChange: (v: NewMessageValue) => void;
   threads: Thread[];
   initialSource?: Source;
-  onSend: (to: { name: string; contact: string; source: Source }, text: string) => void;
+  onSend: (to: { name: string; contact: string; source: Source; subject?: string }, text: string) => void;
+  onDiscard: () => void;
 }) {
   const [tried, setTried] = useState(false);
   const names = [...new Set([...CUSTOMERS.map((c) => c.name), ...threads.map((t) => t.name)])];
@@ -350,6 +502,8 @@ function NewMessage({
   };
   const close = () => {
     setTried(false);
+    // out of sight once closed: say it is kept
+    if (value.text.trim()) toast.success("Đã lưu thư nháp");
     onClose();
   };
 
@@ -368,8 +522,15 @@ function NewMessage({
             setTried(true);
             if (!value.customer || !value.text.trim() || !contact) return;
             setTried(false);
-            onSend({ name: value.customer, contact, source }, value.text.trim());
+            onSend({ name: value.customer, contact, source, subject: source === "email" ? value.subject : undefined }, value.text.trim());
           }}
+          destructive={
+            value.text ? (
+              <Button variant="subtle" icon="trash" onClick={onDiscard}>
+                Bỏ thư
+              </Button>
+            ) : undefined
+          }
         />
       }
     >
@@ -393,6 +554,11 @@ function NewMessage({
             options={reachable.map((s) => ({ value: s, label: SOURCE[s].label, icon: <ChannelMark source={s} /> }))}
           />
         </Field>
+        {source === "email" && (
+          <Field label="Tiêu đề">
+            <Input className="max-sm:text-input" value={value.subject ?? ""} onChange={(e) => onChange({ ...value, subject: e.target.value })} />
+          </Field>
+        )}
         <Field label="Nội dung" required error={errors.text}>
           <HintTextarea
             placeholder="Viết tin nhắn…"

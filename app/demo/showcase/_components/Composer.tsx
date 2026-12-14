@@ -33,7 +33,7 @@ export function Composer() {
   const toError = bad(draft.to) ? BAD_ADDRESS : tried === draft.id && !draft.to.length ? "Nhập ít nhất một người nhận" : undefined;
   const ccError = bad(draft.cc) ? BAD_ADDRESS : undefined;
   const set = (patch: Parameters<typeof updateDraft>[1]) => updateDraft(draft.id, patch);
-  // a reply's draft is in the reply box of its open thread: nothing to say about where it went
+  // a reply's draft is said on its open thread: no toast about where it went
   const close = () => closeComposer(draft.conversationId ? onScreen("email", draft.conversationId) : false);
   const WHY = { type: "sai định dạng", size: "quá 25 MB", directory: "là thư mục", duplicate: "đã đính kèm", multiple: "thừa" } as const;
 
@@ -47,9 +47,9 @@ export function Composer() {
       footer={
         <FormActions
           placement="modal"
-          cancelLabel="Lưu nháp"
           onCancel={close}
           submitLabel="Gửi"
+          moreActions={[{ label: "Lưu nháp", icon: "folder", onSelect: close }]}
           onSubmit={() => {
             setTried(draft.id);
             if (draft.to.length && !bad(draft.to) && !bad(draft.cc)) send(draft.id);

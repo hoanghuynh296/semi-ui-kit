@@ -17,12 +17,13 @@ type Store = {
   addOrder: (o: Omit<Order, "id" | "date" | "time" | "status">) => string;
   markRead: (threadId: string, read?: boolean) => void;
   archive: (threadId: string) => void;
-  /** Sends a reply: the message itself says sending, failed (with retry) or its time. */
-  reply: (threadId: string, text: string) => void;
+  /** Sends a reply: the message itself says sending, failed (with retry) or its time. An email waits behind
+   *  "Hoàn tác"; `reopen` puts its text back. */
+  reply: (threadId: string, text: string, reopen?: () => void) => void;
   /** Sends a failed message again. */
   retry: (threadId: string, messageId: string) => void;
-  /** The shop writes first: a new conversation on that source. Returns its id. */
-  startThread: (to: { name: string; contact: string; source: Source }, text: string) => string;
+  /** The shop writes first: a new conversation on that source (an email one with its subject). Returns its id. */
+  startThread: (to: { name: string; contact: string; source: Source; subject?: string }, text: string, reopen?: () => void) => string;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -61,6 +62,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (!sent && !onScreen("mail", threadId)) toast.error(`Không gửi được tin nhắn cho ${name}`);
       }, 900);
     };
+    /* A mail cannot be recalled: it goes when the undo window closes. A chat message goes at once, without a toast. */
+    const dispatch = (threadId: string, messageId: string, name: string, source: Source, undo: () => void) => {
+      if (source !== "email") return deliver(threadId, messageId, name);
+      toast.undo("Đã gửi thư", undo, { onCommit: () => deliver(threadId, messageId, name) });
+    };
     return {
       setDraft: (id: string, text: string) =>
         setDrafts((d) => {
@@ -75,17 +81,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         patchThread(id, (t) => ({ ...t, archived: true, unread: false }));
         toast.undo("Đã lưu trữ thư", () => patchThread(id, (t) => ({ ...t, archived: false })));
       },
-      reply: (id: string, name: string, text: string) => {
+      reply: (id: string, name: string, source: Source, text: string, reopen?: () => void) => {
         const message: Message = { id: `r${Date.now()}`, from: "shop", time: "", text, status: "sending" };
         patchThread(id, (t) => ({ ...t, unread: false, messages: [...t.messages, message] }));
-        deliver(id, message.id, name);
+        dispatch(id, message.id, name, source, () => {
+          patchThread(id, (t) => ({ ...t, messages: t.messages.filter((m) => m.id !== message.id) }));
+          reopen?.();
+        });
       },
       retry: deliver,
-      startThread: (to: { name: string; contact: string; source: Source }, text: string) => {
+      startThread: (to: { name: string; contact: string; source: Source; subject?: string }, text: string, reopen?: () => void) => {
         const id = `n${Date.now()}`;
-        const subject = text.split("\n")[0].slice(0, 60);
-        setThreads((list) => [{ id, ...to, subject, unread: false, archived: false, messages: [{ id: "m1", from: "shop", time: "", text, status: "sending" }] }, ...list]);
-        deliver(id, "m1", to.name);
+        const subject = to.subject?.trim() || text.split("\n")[0].slice(0, 60);
+        setThreads((list) => [{ ...to, id, subject, unread: false, archived: false, messages: [{ id: "m1", from: "shop", time: "", text, status: "sending" }] }, ...list]);
+        dispatch(id, "m1", to.name, to.source, () => {
+          setThreads((list) => list.filter((t) => t.id !== id));
+          reopen?.();
+        });
         return id;
       },
       addOrder: (o: Omit<Order, "date" | "time" | "status">) => {
@@ -110,7 +122,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setDraft: actions.setDraft,
       markRead: actions.markRead,
       archive: actions.archive,
-      reply: (id, text) => actions.reply(id, threads.find((t) => t.id === id)?.name ?? "", text),
+      reply: (id, text, reopen) => {
+        const t = threads.find((x) => x.id === id);
+        if (t) actions.reply(id, t.name, t.source, text, reopen);
+      },
       retry: (id, messageId) => actions.retry(id, messageId, threads.find((t) => t.id === id)?.name ?? ""),
       startThread: actions.startThread,
       addOrder: (o) => {
