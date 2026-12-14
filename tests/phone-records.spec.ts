@@ -84,6 +84,11 @@ for (const theme of ["light", "dark"] as const) {
     // the rest of the page is inert, the tab bar is not
     expect(await page.evaluate(() => [Boolean(document.querySelector("main")!.closest("[inert]")), Boolean(document.querySelector("nav[data-semi=MobileTabBar]")!.closest("[inert]"))])).toEqual([true, false]);
     expect(await axe(page)).toEqual([]);
+    // by keyboard: back from the first control is the tab bar
+    await record.getByRole("button", { name: "Đóng" }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("nav[data-semi=MobileTabBar]")))).toBe(true);
+    await record.getByRole("button", { name: "Đóng" }).focus();
     await page.keyboard.press("Escape");
     await expect(record).toHaveCount(0);
     await expect(opener).toBeFocused();
@@ -95,6 +100,19 @@ for (const theme of ["light", "dark"] as const) {
     expect(await page.locator("[inert]").count()).toBe(0);
   });
 }
+
+test('the "Menu" tab\'s sheet lies over an open record, above the bar', async ({ browser }) => {
+  const page = await open(browser, "flat/orders");
+  await page.getByRole("button", { name: "Xem nhanh" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await tabBar(page).getByRole("button", { name: "Menu" }).click();
+  const sheet = page.locator("[data-more-sheet]");
+  await expect(sheet).toBeVisible();
+  expect(await bottom(page, "[data-more-sheet]")).toBeLessThanOrEqual((await barTop(page)) + 0.5);
+  await sheet.getByRole("link", { name: "Hộp thư" }).click(); // hit-testable: nothing of the record covers it
+  await expect(page).toHaveURL(/\/inbox$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
 
 for (const [width, height] of [[320, 568], [375, 667], [430, 932]] as const) {
   test(`${width}x${height}: a ListReaderLayout record is edge to edge down to the tab bar, with no title row`, async ({ browser }) => {

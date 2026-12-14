@@ -269,24 +269,35 @@ export function AccountRow({ settingsHref, ...props }: ShellAccount & { settings
   const label = detail ? `${menu.label}, ${detail}` : menu.label;
   // The avatar lies over the button, not in it: its initial would be visible text that the name lacks (axe
   // label-content-name-mismatch, aria-hidden or not). An empty box of its size keeps the place.
+  const box = "w-full min-w-0 min-h-16 px-4 py-3 flex items-center gap-3 rounded-card bg-card-field text-left";
+  const who = (
+    <>
+      <span aria-hidden className="w-8 shrink-0" />
+      <span className="flex-1 min-w-0">
+        <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
+        {/* the space keeps the two lines two words in what a tool reads as the row's text */}
+        {detail && <>{" "}<span className="block truncate semi-marks text-chrome text-muted">{detail}</span></>}
+      </span>
+    </>
+  );
   return (
     <div className="relative">
-      <Menu data-semi="AccountMenu"
-        {...menu}
-        align="left"
-        trigger={
-          <button type="button" aria-label={label} className={cn("w-full min-w-0 min-h-16 px-4 py-3 flex items-center gap-3 rounded-card bg-card-field hover:bg-item-hover active:bg-item-hover text-left transition-hover cursor-pointer", FOCUS_RING)}>
-            <span aria-hidden className="w-8 shrink-0" />
-            <span className="flex-1 min-w-0">
-              <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
-              {/* the space keeps the two lines two words in what a tool reads as the row's text */}
-              {detail && <>{" "}<span className="block truncate semi-marks text-chrome text-muted">{detail}</span></>}
-            </span>
-            {/* a menu, not a row that opens a screen */}
-            <Icon name="chevronDown" size="sm" className="icon-unset-4 shrink-0 text-muted" />
-          </button>
-        }
-      />
+      {menu.items.length ? (
+        <Menu data-semi="AccountMenu"
+          {...menu}
+          align="left"
+          trigger={
+            <button type="button" aria-label={label} className={cn(box, "hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}>
+              {who}
+              {/* a menu, not a row that opens a screen */}
+              <Icon name="chevronDown" size="sm" className="icon-unset-4 shrink-0 text-muted" />
+            </button>
+          }
+        />
+      ) : (
+        // nothing of the account to choose (the theme has its own item): only who is signed in
+        <div data-semi="AccountMenu" className={box}>{who}</div>
+      )}
       <span aria-hidden className="absolute left-4 inset-y-0 flex items-center pointer-events-none">
         <LetterAvatar name={name} src={avatarSrc} size="md" />
       </span>

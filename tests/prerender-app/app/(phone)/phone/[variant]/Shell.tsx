@@ -27,6 +27,8 @@ export function Shell({ variant, children }: { variant: string; children: React.
       mobileNav="tabs"
       homeId={variant === "slot" ? false : undefined}
       settingsId={variant === "flat" ? "report" : undefined}
+      // the rest goes behind the bar's "Menu" tab
+      mobileTabIds={variant === "flat" ? ["home", "orders", "report"] : undefined}
       activeId={record ? section : activeId}
       header={{
         actions: <Assistant />,
