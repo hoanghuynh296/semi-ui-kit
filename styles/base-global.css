@@ -288,6 +288,14 @@ html[data-shell-screen] body {
   max-width: none;
   margin: 0;
   padding: 0;
+}
+/* A scrolling Page: the container is as tall as its page (also over `flush`'s min-h-0), so what ends the card's scroll
+   content after it (the scroll fade's sticky ::after, a sheet's inset padding) is at the end of the page, not at the
+   card's height in the middle of it. A fixed Page: the container is the card's height and the page scrolls inside. */
+[data-shell-container]:has(> [data-page-layout]:not([data-page-fixed]):not([style*="display: none"]), > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([data-page-fixed]):not([style*="display: none"])) {
+  min-height: auto;
+}
+[data-shell-container]:has(> [data-page-fixed]:not([style*="display: none"]), > [data-motion-enter]:not([style*="display: none"]) > [data-page-fixed]:not([style*="display: none"])) {
   min-height: 0;
 }
 [data-shell-card]:has(> [data-shell-container] > [data-page-fixed]:not([style*="display: none"])),
@@ -302,10 +310,6 @@ html[data-shell-screen] body {
   --semi-bottom-bar: 0px;
   padding-bottom: var(--semi-sheet-inset);
   scroll-padding-bottom: var(--semi-sheet-inset);
-}
-/* That padding follows the container, so a scrolling Page's container is as tall as its page. */
-:root[style*="--semi-sheet-inset"] [data-shell-container]:has(> [data-page-layout]:not([data-page-fixed]):not([style*="display: none"]), > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([data-page-fixed]):not([style*="display: none"])) {
-  min-height: auto;
 }
 /* Any other `flush` page may run past its own wrappers, or scroll in them: the card itself is that much shorter. */
 :root[style*="--semi-sheet-inset"] [data-shell-card]:has(> .min-h-0):not(:has(> * > [data-page-layout]:not([style*="display: none"]), > * > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([style*="display: none"]))) {

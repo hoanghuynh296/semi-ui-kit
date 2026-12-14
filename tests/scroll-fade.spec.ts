@@ -276,6 +276,31 @@ for (const dir of ["ltr", "rtl"] as const) {
 
 // The fade takes the scroller's ::after while there is more below: an app's utility-layer ::after on the same element
 // gives way and comes back at the end. A scroller that needs both puts its own on a wrapper or a child.
+// The shell container under a scrolling Page once kept the card's height (flex 1 1 0, min-height 0) while the page ran
+// past it: the fade, which follows that box in the card, sat at the card's height and scrolled up into the middle.
+for (const [width, height] of [[1280, 720], [390, 844]]) {
+  test(`AppShell with a long Page: mid-scroll the fade is at the bottom of the card, not in the page (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/demo/showcase/");
+    const main = page.locator("main#main");
+    await expect(main).toHaveAttribute("data-scroll-fade", "");
+    const box = await main.evaluate((el) => {
+      const c = el.querySelector<HTMLElement>("[data-shell-container]")!;
+      const pad = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+      const top = el.getBoundingClientRect().top + el.clientTop - el.scrollTop;
+      return { scroll: el.scrollHeight, view: el.clientHeight, end: c.getBoundingClientRect().bottom - top + pad };
+    });
+    expect(box.scroll - box.view, "the page is longer than the card").toBeGreaterThan(200);
+    await main.evaluate((el) => { el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) / 2); });
+    await expect.poll(async () => (await pseudo(main)).height).toBeGreaterThan(8);
+    const inset = await main.evaluate((el) => parseFloat(el.style.getPropertyValue("--semi-fade-inset")) || 0);
+    expect(await paintedByFade(page, main, inset + 4), "painted at the bottom edge").toBe(true);
+    const view = await main.evaluate((el) => el.clientHeight);
+    expect(await paintedByFade(page, main, Math.round(view / 2)), "nothing painted in the middle").toBe(false);
+    expect(Math.abs(box.scroll - box.end), "the container holds the whole page").toBeLessThanOrEqual(1);
+  });
+}
+
 test("a scroller's own ::after gives way to the fade and comes back at the end of the scroll", async ({ page }) => {
   await open(page);
   await page.addStyleTag({ content: '@layer utilities { [data-test="flex"]::after { content: "own"; } }' });
