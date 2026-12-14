@@ -22,7 +22,7 @@ const SNIPPETS: HintTrigger[] = [
   },
 ];
 
-/** A customer's thread with its reply box: `MessageThread` opens at the newest message and follows what is sent,
+/** A chat with a customer (email is not a chat: the inbox example): `MessageThread` opens at the newest message and follows what is sent,
  *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
  *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
@@ -50,9 +50,9 @@ export default function ListReaderReplyExample() {
         openKey={active?.id}
         onClose={detail.close}
         listWidth="sm"
-        listLabel="Danh sách phiếu"
-        readerLabel="Nội dung phiếu"
-        empty={<EmptyState icon="mail" title="Chọn một phiếu để đọc" />}
+        listLabel="Danh sách trò chuyện"
+        readerLabel="Cuộc trò chuyện"
+        empty={<EmptyState icon="mail" title="Chọn một cuộc trò chuyện" />}
         list={TICKETS.map((t) => (
           <Item key={t.id} title={t.customer} description={t.subject} meta={closed.includes(t.id) ? "Đã đóng" : t.time} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
         ))}
@@ -64,7 +64,7 @@ export default function ListReaderReplyExample() {
                 title={active.customer}
                 meta={active.subject}
                 // no toast: the row says it is closed
-                moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => setClosed((c) => [...c, active.id]) }]}
+                moreActions={[{ label: "Kết thúc trò chuyện", icon: "check", onSelect: () => setClosed((c) => [...c, active.id]) }]}
               />
               <MessageThread label={active.customer}>
                 {messages.map((m, i) => (

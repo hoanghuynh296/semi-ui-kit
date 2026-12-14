@@ -1,8 +1,8 @@
 "use client";
 
-// A conversation between people (mail to a customer, a ticket, an inbox chat): docs/DESIGN_SYSTEM.md §14b. The thread
+// A chat between people (a customer chat, a support chat, comments): docs/DESIGN_SYSTEM.md §14b. The thread
 // stays in the view's own scroller (a reader, a record), so the large title scrolls with it; `ChatComposer sticky` comes
-// after it.
+// after it. For short back-and-forth messages only: email and other long reading keep the mail recipe (§14b).
 import React, { useRef } from "react";
 import { useFollowEnd } from "./followEnd";
 import { JumpToLatest, MessageState, type MessageStatus } from "./messageParts";
@@ -13,7 +13,8 @@ import { cn } from "../styles/utils";
 export type { MessageStatus } from "./messageParts";
 
 /**
- * The messages of a conversation between people (role="log"), in the scroller around it. It opens at the newest message;
+ * A chat between people: short messages back and forth (role="log"), in the scroller around it. Not for email or other
+ * long reading. It opens at the newest message, never past its start (a long one is read from its beginning);
  * after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are
  * at the end, else "jump to latest" shows above the composer. In a `ListReaderLayout` another thread opens at its end by
  * itself; elsewhere give it `key={conversationId}`.
@@ -32,7 +33,7 @@ export function MessageThread({
   children: React.ReactNode;
 } & SemiName) {
   const ref = useRef<HTMLDivElement>(null);
-  const { away, covered, jump } = useFollowEnd(ref, { resetKey: useReaderKey() });
+  const { away, covered, jump } = useFollowEnd(ref, { resetKey: useReaderKey(), openAtStart: true });
   return (
     <div data-semi={semi} data-message-thread="" ref={ref} className="shrink-0 flex flex-col">
       <div role="log" aria-label={label} className={cn("flex flex-col gap-group p-card", className)}>

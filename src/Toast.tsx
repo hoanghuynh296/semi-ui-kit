@@ -1,7 +1,7 @@
 "use client";
 
 // Transient feedback after an action ("Đã lưu", "Không kết nối được"): the one toast API (docs/DESIGN_SYSTEM.md §14c).
-// Render <ToastHost /> once in the root layout, then call toast({ title, tone }), toast.success("Đã lưu"),
+// Render <ToastHost /> once in the root layout, then call toast({ title, tone }), toast.success("Đã sao chép"),
 // toast.undo("Đã xoá", restore) or toast.promise(save(), { loading, success, error }) anywhere. Two sibling live
 // regions announce them (danger assertive, the rest polite; never nested); auto-dismiss pauses on hover and on keyboard focus.
 import React, { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
@@ -100,7 +100,7 @@ export interface ToastPromiseMessages<T> {
 
 interface ToastApi {
   (opts: ToastOptions): number;
-  /** Done: `toast.success("Đã lưu")`. Shown once and never as a modal. */
+  /** Done, and not on screen: `toast.success("Đã sao chép")`. Shown once and never as a modal. */
   success: Kind;
   /** Failed: `toast.error("Không lưu được", { description })` (tone danger, announced assertively). */
   error: Kind;

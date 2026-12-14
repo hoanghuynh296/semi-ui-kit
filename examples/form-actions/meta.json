@@ -21,11 +21,11 @@
     },
     {
       "need": "A setting that applies at once, no Save",
-      "use": "Switch (a toast says it was saved)"
+      "use": "Switch (it shows its own state: no toast unless it could not be saved)"
     },
     {
       "need": "The result of Save (saved, failed to reach the server)",
-      "use": "toast; a problem inside a field is Field error, never a toast"
+      "use": "Nothing when the screen shows it (the Save button goes disabled, the row changes); a toast only when the result is not in front of the user or the action is dangerous or serious; a problem inside a field is Field error, never a toast"
     },
     {
       "need": "Page-level buttons of a list (Thêm máy in)",

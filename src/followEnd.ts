@@ -2,7 +2,8 @@
 
 // Internal: how a conversation follows its newest message (ChatList, MessageThread). It opens at the end; the reader's
 // own message is always scrolled to, wherever they were; anything else is followed only while they are at the end (else
-// `away`: the caller shows "jump to latest"). Own messages carry `data-own`, all messages `data-message`.
+// `away`: the caller shows "jump to latest"). `openAtStart` (MessageThread): opening never goes past the start of the
+// newest message, so a long one is read from its beginning. Own messages carry `data-own`, all messages `data-message`.
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 /** A composer says it sent: it bubbles from the form, so a custom bubble without `data-own` is followed too. */
@@ -16,6 +17,18 @@ function scrollParent(el: HTMLElement): HTMLElement {
   return (document.scrollingElement ?? document.documentElement) as HTMLElement;
 }
 
+/** px at the top of `el` covered by a header stuck over `content` (a `ReaderHeader`), or kept clear by scroll padding. */
+function coveredTop(content: HTMLElement, el: HTMLElement) {
+  let cover = parseFloat(getComputedStyle(el).scrollPaddingTop) || 0;
+  for (let node: HTMLElement | null = content; node && node !== el; node = node.parentElement) {
+    for (let s = node.previousElementSibling; s; s = s.previousElementSibling) {
+      const { position, top } = getComputedStyle(s);
+      if (position === "sticky" && top !== "auto") cover = Math.max(cover, parseFloat(top) + (s as HTMLElement).offsetHeight);
+    }
+  }
+  return cover;
+}
+
 export function useFollowEnd(
   /** The element that holds the messages. */
   ref: RefObject<HTMLElement | null>,
@@ -23,13 +36,16 @@ export function useFollowEnd(
     own = false,
     hold,
     resetKey,
+    openAtStart = false,
   }: {
     /** `ref` scrolls itself; else its nearest scrolling ancestor does. */
     own?: boolean;
     /** True: stay at the top (only an intro is showing). */
     hold?: RefObject<boolean>;
-    /** Another conversation: open at its end again. */
+    /** Another conversation: open it again. */
     resetKey?: unknown;
+    /** Open no further than the start of the newest message. */
+    openAtStart?: boolean;
   } = {},
 ) {
   const [away, setAway] = useState(false);
@@ -42,6 +58,8 @@ export function useFollowEnd(
     if (!content) return;
     const el = own ? content : scrollParent(content);
     let stick = true;
+    /** Still where it opened: the reader has not moved and nothing was said since. */
+    let opening = openAtStart;
     /** scrollTop the hook last set itself while following (0: none to compare with). */
     let pinned = 0;
     let composer: HTMLElement | null = null;
@@ -57,7 +75,20 @@ export function useFollowEnd(
       el.scrollTop = el.scrollHeight;
       pinned = el.scrollTop;
     };
+    const toStartOfNewest = () => {
+      const last = el.scrollHeight - el.clientHeight;
+      let top = last;
+      if (tail) {
+        const view = el === document.scrollingElement ? 0 : el.getBoundingClientRect().top + el.clientTop;
+        // 8px of air above it
+        top = Math.min(last, Math.max(0, tail.getBoundingClientRect().top - view + el.scrollTop - coveredTop(content, el) - 8));
+      }
+      el.scrollTop = top;
+      pinned = el.scrollTop;
+      unstick(last - pinned >= STICK_SLACK);
+    };
     const toEnd = () => {
+      opening = false;
       unstick(false);
       end();
     };
@@ -80,24 +111,33 @@ export function useFollowEnd(
       count = mine.length;
       lastOwn = last;
       const messages = content.querySelectorAll("[data-message]");
+      const before = tail;
       tail = messages[messages.length - 1];
       if (hold?.current) {
         el.scrollTop = 0;
         return;
       }
-      if (sent) return toEnd();
+      // history that arrives in a thread still empty is its opening, not a send
+      if (sent && (before || !opening)) return toEnd();
+      if (before && before !== tail) opening = false;
       // The reader scrolled up since the last pin, but the scroll event has not run yet (a stream tick came first): stop
       // following instead of pulling them back down.
-      if (stick && pinned && el.scrollTop < Math.min(pinned, el.scrollHeight - el.clientHeight) - 2) unstick(true);
+      if ((stick || opening) && pinned && el.scrollTop < Math.min(pinned, el.scrollHeight - el.clientHeight) - 2) {
+        opening = false;
+        unstick(true);
+      }
+      if (opening) return toStartOfNewest();
       if (stick) end();
     };
     handlers.current = {
       onScroll: () => {
+        if (opening && Math.abs(el.scrollTop - pinned) > 2) opening = false;
         const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_SLACK;
         if (bottom) pinned = el.scrollTop;
         unstick(!bottom);
       },
       jump: () => {
+        opening = false;
         unstick(false);
         pinned = 0; // the smooth scroll passes lower positions on its way down: not the reader scrolling up
         el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
@@ -123,13 +163,19 @@ export function useFollowEnd(
       toEnd();
     };
     hears.addEventListener(MESSAGE_SENT, onSent);
+    // a tap or a key in the reply box: from here the keyboard must not move what they are reading
+    const onFocus = (e: Event) => {
+      if ((e.target as Element).closest("[data-composer]")) opening = false;
+    };
+    if (!own) el.addEventListener("focusin", onFocus);
     return () => {
       mo.disconnect();
       ro.disconnect();
       if (!own) scrolls.removeEventListener("scroll", onScroll);
       hears.removeEventListener(MESSAGE_SENT, onSent);
+      el.removeEventListener("focusin", onFocus);
     };
-  }, [ref, own, hold, resetKey]);
+  }, [ref, own, hold, resetKey, openAtStart]);
 
   return {
     away,

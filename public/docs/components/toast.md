@@ -4,9 +4,9 @@ One toast API for feedback after an action: toast.success / error / warning / in
 
 ## When to use
 
-- Confirm an action happened (Đã lưu): toast.success, shown once, never a modal.
+- A result that is not in front of the user (copied, exported, saved out of sight): toast.success, once, never a modal. A change the screen shows (a saved form, a switch, a new row) gets no toast.
 - Right after a destructive action (archive, remove, delete, move): toast.undo with Hoàn tác.
-- Work that takes a moment (save, import, send): toast.promise.
+- Work that takes a moment and whose result will not be on screen (import, export): toast.promise.
 
 ## Use something else when
 

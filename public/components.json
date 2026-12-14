@@ -2218,7 +2218,7 @@
       "kind": "component",
       "module": "src/MessageThread.tsx",
       "client": true,
-      "summary": "The messages of a conversation between people (role=\"log\"), in the scroller around it. It opens at the newest message; after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are at the end, else \"jump to latest\" shows above the composer. In a `ListReaderLayout` another thread opens at its end by itself; elsewhere give it `key={conversationId}`.",
+      "summary": "A chat between people: short messages back and forth (role=\"log\"), in the scroller around it. Not for email or other long reading. It opens at the newest message, never past its start (a long one is read from its beginning); after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are at the end, else \"jump to latest\" shows above the composer. In a `ListReaderLayout` another thread opens at its end by itself; elsewhere give it `key={conversationId}`.",
       "props": [
         "label",
         "className",
