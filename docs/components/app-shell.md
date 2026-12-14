@@ -26,24 +26,26 @@ import { AppShell, RouteHeader, AccountMenu, MobileTabBar } from "@semi/ui";
 
 ### Main action, tools, header, account menu
 
-The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a count and a dot on nav items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state and the account avatar menu.
+The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a count and a dot on nav items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state, the assistant as the header's floatAction (a float button on phones) and the account avatar menu.
 
 ```tsx
 "use client";
 
 import { useState } from "react";
 import {
+  AIChat,
   AppShell,
   Button,
   Card,
   TextTabs,
   Tooltip,
+  type ChatItem,
   type ShellNavItem,
   type ShellNavSection,
 } from "@semi/ui";
 
 // The whole 1.0 shell in one screen: main action, groups, sub-items, a mega menu, a pinned group, the bottom row of
-// tools, and the route header with an action and the account avatar menu (theme, account, sign-out). A real app renders AppShell in layout.tsx and gives page items an
+// tools, and the route header with an action, the assistant (floatAction) and the account avatar menu (theme, account, sign-out). A real app renders AppShell in layout.tsx and gives page items an
 // `href` (shell-nav-href); this demo keeps everything on one page with onSelect so it can run anywhere.
 const SECTIONS: ShellNavSection[] = [
   {
@@ -126,71 +128,88 @@ function StarAction() {
 export default function FullShell() {
   const [active, setActive] = useState("orders-open");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("open");
+  const [chat, setChat] = useState({ open: false, minimized: false });
+  const [messages, setMessages] = useState<ChatItem[]>([]);
 
   return (
-    // more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs"
-    <AppShell
-      productName="Sales Hub"
-      logoIcon="bag"
-      sections={SECTIONS}
-      activeId={active}
-      onSelect={setActive}
-      mainAction={{
-        label: "Tạo mới",
-        items: [
-          // not available on this plan: shown, but disabled (the phone drawer focuses the first enabled row)
-          { label: "Báo giá", icon: "fileText", disabled: true, onSelect: () => {} },
-          { label: "Đơn hàng", icon: "bag", onSelect: () => setActive("orders-open") },
-          { label: "Khách hàng", icon: "users", onSelect: () => setActive("customers") },
-          { label: "Sản phẩm", icon: "box", onSelect: () => {} },
-          { label: "Phiếu nhập", icon: "receipt", onSelect: () => {} },
-        ],
-      }}
-      pinned={PINNED}
-      tools={[
-        { id: "notifications", label: "Thông báo", icon: "bell", count: 12, onClick: () => {} },
-        { id: "help", label: "Trợ giúp", icon: "info", onClick: () => {} },
-      ]}
-      toolsMenu={[
-        { label: "Cài đặt", icon: "settings", onSelect: () => {} },
-        { label: "Phím tắt", icon: "layers", onSelect: () => {} },
-      ]}
-      header={{
-        actions: <StarAction />,
-        account: {
-          name: "Lan Phạm",
-          detail: "Cửa hàng Quận 1",
-          items: [{ label: "Tài khoản", icon: "user", onSelect: () => {} }],
-          onSignOut: () => {},
-        },
-      }}
-    >
-      <TextTabs
-        label="Đơn hàng"
-        items={[...TABS]}
-        value={tab}
-        onChange={setTab}
-        actions={
-          <Button variant="inverse" icon="plus">
-            Tạo đơn
-          </Button>
-        }
+    <>
+      // more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs"
+      <AppShell
+        productName="Sales Hub"
+        logoIcon="bag"
+        sections={SECTIONS}
+        activeId={active}
+        onSelect={setActive}
+        mainAction={{
+          label: "Tạo mới",
+          items: [
+            // not available on this plan: shown, but disabled (the phone drawer focuses the first enabled row)
+            { label: "Báo giá", icon: "fileText", disabled: true, onSelect: () => {} },
+            { label: "Đơn hàng", icon: "bag", onSelect: () => setActive("orders-open") },
+            { label: "Khách hàng", icon: "users", onSelect: () => setActive("customers") },
+            { label: "Sản phẩm", icon: "box", onSelect: () => {} },
+            { label: "Phiếu nhập", icon: "receipt", onSelect: () => {} },
+          ],
+        }}
+        pinned={PINNED}
+        tools={[
+          { id: "notifications", label: "Thông báo", icon: "bell", count: 12, onClick: () => {} },
+          { id: "help", label: "Trợ giúp", icon: "info", onClick: () => {} },
+        ]}
+        toolsMenu={[
+          { label: "Cài đặt", icon: "settings", onSelect: () => {} },
+          { label: "Phím tắt", icon: "layers", onSelect: () => {} },
+        ]}
+        header={{
+          // the app's one main action: a header button from md, a float button on every phone screen
+          floatAction: { label: "Trợ lý", icon: "sparkles", onClick: () => setChat({ open: true, minimized: false }), opensChat: true },
+          actions: <StarAction />,
+          account: {
+            name: "Lan Phạm",
+            detail: "Cửa hàng Quận 1",
+            items: [{ label: "Tài khoản", icon: "user", onSelect: () => {} }],
+            onSignOut: () => {},
+          },
+        }}
       >
-        <div className="@container">
-        <div className="grid gap-group @2xl:grid-cols-2 @5xl:grid-cols-3">
-          {["DH-1042", "DH-1041", "DH-1039", "DH-1037", "DH-1036", "DH-1033"].map((id, i) => (
-            <Card key={id} className="flex flex-col gap-stack">
-              <div className="flex items-center justify-between gap-3 min-w-0">
-                <span className="text-ui font-medium text-strong truncate">{id}</span>
-                <span className="text-ui text-muted tabular-nums shrink-0">{PRICE.format((i + 2) * 450_000)}</span>
-              </div>
-              <p className="text-ui text-body truncate">{["Bambu Lab A1 mini", "PLA Basic 1kg × 4", "Combo AMS Lite", "PETG HF 1kg × 2", "Bàn in PEI", "TPU 95A 1kg"][i]}</p>
-            </Card>
-          ))}
-        </div>
-        </div>
-      </TextTabs>
-    </AppShell>
+        <TextTabs
+          label="Đơn hàng"
+          items={[...TABS]}
+          value={tab}
+          onChange={setTab}
+          actions={
+            <Button variant="inverse" icon="plus">
+              Tạo đơn
+            </Button>
+          }
+        >
+          <div className="@container">
+          <div className="grid gap-group @2xl:grid-cols-2 @5xl:grid-cols-3">
+            {["DH-1042", "DH-1041", "DH-1039", "DH-1037", "DH-1036", "DH-1033"].map((id, i) => (
+              <Card key={id} className="flex flex-col gap-stack">
+                <div className="flex items-center justify-between gap-3 min-w-0">
+                  <span className="text-ui font-medium text-strong truncate">{id}</span>
+                  <span className="text-ui text-muted tabular-nums shrink-0">{PRICE.format((i + 2) * 450_000)}</span>
+                </div>
+                <p className="text-ui text-body truncate">{["Bambu Lab A1 mini", "PLA Basic 1kg × 4", "Combo AMS Lite", "PETG HF 1kg × 2", "Bàn in PEI", "TPU 95A 1kg"][i]}</p>
+              </Card>
+            ))}
+          </div>
+          </div>
+        </TextTabs>
+      </AppShell>
+      {chat.open && (
+        <AIChat
+          title="Trợ lý"
+          minimized={chat.minimized}
+          onMinimizedChange={(minimized) => setChat((c) => ({ ...c, minimized }))}
+          onClose={() => setChat({ open: false, minimized: false })}
+          messages={messages}
+          busy={false}
+          onSend={(text) => setMessages((m) => [...m, { role: "user", content: text }])}
+        />
+      )}
+    </>
   );
 }
 ```
@@ -449,9 +468,9 @@ export default function OwnThemeShell({ initialMode = "system", children }: { in
 | `railBelow` | `number` | `1280` | Below this width (px, at least 1024) the nav starts as the rail while the user has not chosen; from it, expanded. Between md and lg it is always the rail. Default 1280. |
 | `railWidth` | `number` | `72` | Width of the rail in px (default 72; the icons are one control wide (34px, 44px on touch), centred). |
 | `shortcuts` | `boolean` | `true` | ⌥ / Alt + 1…9 opens the nth nav item (⌘ / Ctrl + digit in an installed app). Default true. |
-| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
+| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`; not `floatAction`, which floats on every screen) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
 | `mobileTabIds` | `string[]` |  | With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). |
-| `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search, assistant…): they open from that screen only. Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
+| `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search…): they open from that screen only (the app's main one, such as the assistant, is `header.floatAction`). Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
 | `settingsId` | `string` | `"settings"` | With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row). With no such item the account sits with the header's actions on the home screen. |
 | `storageKey` | `string` | `"semi-nav"` | localStorage key of the user's collapse choice ("rail" / "full"; one value for every width). A 0.x value ("1" / "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load. |
 | `children` * | `React.ReactNode` |  |  |
@@ -519,8 +538,9 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 ## Notes
 
 - Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.
-- With mobileNav="tabs" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings; before the page's action; what does not fit goes under the title, nothing is above it), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), theme and account.preferences (language…) are its "Giao diện" item with a screen of its own, the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
+- With mobileNav="tabs" a phone has no header bar (C-105): header.actions (not floatAction) sit on the title row of the home screen (homeId, default the first item; false: Settings; before the page's action; what does not fit goes under the title, nothing is above it), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), theme and account.preferences (language…) are its "Giao diện" item with a screen of its own, the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
 - Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).
+- header.floatAction: { label, icon, onClick | href, opensChat } is the app's one main header action (the AI assistant): a header button from md, on phones a round float button at the bottom right on every screen (tabs or drawer), hidden on records, create / edit screens, dialogs, sheets, menus, the open chat and with the on-screen keyboard up. opensChat: true when it opens the app-wide AIChat: a minimised chat then has this one button and pressing it brings it back. Do not repeat it in header.actions and never build a float button yourself.
 - Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).
 - Top to bottom: logo + collapse, mainAction (the one brand-filled button: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).
 - header: crumbs (default from the active item; useRecordCrumb(label) in a detail page adds its record), middle (search field; hidden below md), banner (a RouteHeaderBanner announcement: the header's centre from md, under the title in the content below md), actions (control-size ghost icon buttons) and account ({ name, detail, items, onSignOut }: the theme is in that menu, from ThemeProvider; an app that owns its theme passes theme: false and its own radio items in items, and then needs no ThemeProvider); left / right replace the trail / actions + account. The three slot containers are always rendered, so closing a banner never moves the right group. header={false} drops the row.

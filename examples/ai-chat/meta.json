@@ -24,6 +24,7 @@
   ],
   "notes": [
     "The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.",
+    "Minimised: a title bar from md, a round float button on phones. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example): one button on phones, on every screen.",
     "The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data."
   ],
   "examples": [

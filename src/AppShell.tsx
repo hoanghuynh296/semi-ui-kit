@@ -289,7 +289,7 @@ export interface AppShellProps {
    * in its title row (`md:hidden`).
    *
    * With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions`
-   * (or `right`) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they
+   * (or `right`; not `floatAction`, which floats on every screen) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they
    * do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and
    * `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
    * shown there. From md, and with the drawer, the route header is as ever.
@@ -298,8 +298,8 @@ export interface AppShellProps {
   /** With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). */
   mobileTabIds?: string[];
   /**
-   * With the tab bar, on phones: the nav item whose title row holds the header's actions (search, assistant…): they
-   * open from that screen only. Default: the first nav item. `false`: the app has no dashboard, they go on the Settings
+   * With the tab bar, on phones: the nav item whose title row holds the header's actions (search…): they
+   * open from that screen only (the app's main one, such as the assistant, is `header.floatAction`). Default: the first nav item. `false`: the app has no dashboard, they go on the Settings
    * screen.
    */
   homeId?: string | false;
