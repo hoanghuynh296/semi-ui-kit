@@ -291,16 +291,25 @@ test("the list is one tab stop with arrow keys; the search result count is spoke
   await expect(sheet.getByRole("status").filter({ hasText: "Không có kết quả" })).toHaveCount(1);
 });
 
-test("a form select is a sheet on a phone: check rows, search above 5, pick closes", async ({ page }) => {
+test("a form field select is the list under its field on a phone, not a sheet (113u F2)", async ({ page }) => {
   await start(page);
   await page.getByRole("button", { name: /Quốc gia nhận/ }).click();
-  const sheet = dlg(page, "Quốc gia nhận");
+  await expect(page.getByRole("listbox", { name: "Quốc gia nhận" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("option", { name: "Nhật Bản" }).click();
+  await expect(page.getByTestId("form-value")).toHaveText("c1");
+});
+
+test("a toolbar select is a sheet on a phone: check rows, search above 5, pick closes", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: /Lọc quốc gia/ }).click();
+  const sheet = dlg(page, "Lọc quốc gia");
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("textbox", { name: /Tìm/ })).toBeVisible();
   await sheet.getByRole("radio", { name: "Nhật Bản" }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByTestId("form-value")).toHaveText("c1");
-  await expect(page.getByRole("button", { name: /Quốc gia nhận/ })).toContainText("Nhật Bản");
+  await expect(page.getByRole("button", { name: /Lọc quốc gia/ })).toContainText("Nhật Bản");
 });
 
 test("from sm up a form select keeps its popover", async ({ page }) => {
