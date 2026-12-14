@@ -33,7 +33,7 @@ const SECTIONS: ShellNavSection[] = [
         icon: "bag",
         href: "#orders",
         children: [
-          // how many orders wait changes what the person does next: a count (the closed parent shows a dot)
+          // a `dot` is the default; this number is here because the shop's owner asked for it (the closed parent shows a dot)
           { id: "orders-open", label: "Đang xử lý", count: 5 },
           { id: "orders-done", label: "Đã giao" },
         ],
@@ -71,7 +71,7 @@ const SECTIONS: ShellNavSection[] = [
 const PINNED = {
   label: "Đã ghim",
   items: [
-    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", count: 2 },
+    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", dot: true },
     { id: "pin-vip", label: "Khách VIP", icon: "star" },
   ] satisfies ShellNavItem[],
 };

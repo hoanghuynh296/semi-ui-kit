@@ -100,6 +100,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 |---|---|---|
 | [Accordion](accordion.md) | `Accordion` | FAQs and help; long settings split into groups. |
 | [Aspect ratio](aspect-ratio.md) | `AspectRatio` | Thumbnails and media that must not jump while loading. |
+| [Attachment](attachment.md) | `Attachment` | Files someone sent or attached that the reader opens or saves: in an ItemGroup under the mail, message or record. Never hand-build the row from Item or a button. |
 | [Avatar & LetterAvatar](avatar.md) | `Avatar`, `LetterAvatar` | Owners, assignees, customers in rows and cards (`Avatar`). |
 | [Badge](badge.md) | `Badge`, `CountBadge`, `NewTag` | Status of a row or card (Đã thanh toán, Lỗi), a plan or role tag. |
 | [Card](card.md) | `Card` | Group the content of a page in cards; nested facts in TILE (bg-card-field). |

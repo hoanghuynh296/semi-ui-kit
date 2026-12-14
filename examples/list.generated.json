@@ -695,6 +695,15 @@
     ]
   },
   {
+    "id": "attachment",
+    "title": "Attachment",
+    "group": "Data display",
+    "description": "A file that came with a mail, a message or a record: its name as a link, its size under it and a download button. The name opens and downloads; the button only downloads.",
+    "components": [
+      "Attachment"
+    ]
+  },
+  {
     "id": "avatar",
     "title": "Avatar & LetterAvatar",
     "group": "Data display",

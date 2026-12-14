@@ -78,7 +78,7 @@ export default function LogoTransactions() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `name` * | `LogoName` |  | The logo's id (`vcb`, `momo`, `react`): find it with `npx semi logos search <words>`. |
-| `size` | `'sm' \| 'md' \| 'lg' \| 'xl'` | `"md"` | Height 24 / 32 / 40 / 48px. A bank wordmark is 2.5 times as wide, the others are square. |
+| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `"md"` | Height 20 / 24 / 32 / 40 / 48px; `xs` sits in a line of text (a sub line, a cell). A bank wordmark is 2.5 times as wide, the others are square. |
 | `title` | `string` |  | The accessible name. Pass it when no text beside the logo names the owner; else the logo is decorative. |
 | `className` | `string` |  |  |
 

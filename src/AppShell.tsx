@@ -69,12 +69,12 @@ export interface ShellNavItem {
   href?: string;
   external?: boolean;
   /**
-   * Attention count, only when how many changes what the person does next (else `dot`). A brand-filled badge in the
-   * nav, the rail, the phone tab bar and the phone drawer, "99+" above 99, nothing at 0; part of the item's accessible
-   * name. A sub-item's count shows as a dot on its parent while the sub-items are not on screen (never a sum).
+   * A number on the item, only when the app's owner asks for numbers: the attention mark is `dot`. A brand-filled badge
+   * in the nav, the rail, the phone tab bar and the phone drawer, "99+" above 99, nothing at 0; part of the item's
+   * accessible name. A sub-item's count shows as a dot on its parent while the sub-items are not on screen (never a sum).
    */
   count?: number;
-  /** Something is new here, with no number: a dot in the same places as `count`, which wins over it. */
+  /** Something is new or waits here: a dot in the same places as `count`, which wins over it. The default mark. */
   dot?: boolean;
   /** Small trailing control in the expanded nav (a button). Hidden in the rail. Never a hand-drawn count: `count` / `dot`. */
   right?: React.ReactNode;
