@@ -266,7 +266,9 @@ export default function MailPage() {
                     {open.messages.map((m) => (
                       <article key={m.id} className={m.from === "shop" ? "ml-6 sm:ml-12" : "mr-6 sm:mr-12"}>
                         <p className="pb-1 text-chrome text-muted">
-                          {m.from === "shop" ? "Gốm Mộc" : open.name} · {m.time}
+                          {/* the customer's name is the title: only the shop's own messages name their sender */}
+                          {m.from === "shop" && "Gốm Mộc · "}
+                          {m.time}
                         </p>
                         <Card>
                           <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>

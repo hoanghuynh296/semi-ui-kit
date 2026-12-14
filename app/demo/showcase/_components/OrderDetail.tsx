@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge, Button, DescriptionItem, DescriptionList, ExternalLink, Item, ItemGroup, Menu, toast } from "@semi/ui";
-import { BASE, NEXT, PAYMENT, STATUS, money, product, stamp, subtotal, total, type Order } from "../_lib/data";
+import { BASE, NEXT, PAYMENT, STATUS, money, product, subtotal, total, type Order } from "../_lib/data";
 import { useStore } from "../_lib/store";
 import { ChannelMark } from "./ChannelMark";
 
@@ -55,10 +55,7 @@ export function OrderFacts({ order }: { order: Order }) {
       </DescriptionItem>
       <DescriptionItem term="Địa chỉ">{order.customer.address}</DescriptionItem>
       <DescriptionItem term="Kênh">
-        <span className="flex items-center gap-2">
-          <ChannelMark source={order.channel} />
-          {stamp(order.date, order.time)}
-        </span>
+        <ChannelMark source={order.channel} />
       </DescriptionItem>
       <DescriptionItem term="Thanh toán">
         {PAYMENT[order.payment]} · {order.paid ? "đã thu" : "chưa thu"}
