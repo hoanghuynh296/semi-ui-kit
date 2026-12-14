@@ -29,6 +29,7 @@ export function MinimalHeader({ left, link, primary, className }: MinimalHeaderP
     <MovesBelowTitle part="page-header">
     <header
       data-semi="MinimalHeader"
+      data-minimal-header=""
       className={cn("flex items-center gap-3 min-h-12 mb-4 min-w-0", !left && !primary && "max-sm:hidden", className)}
     >
       <div className="flex-1 min-w-0 truncate">{left}</div>

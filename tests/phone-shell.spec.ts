@@ -271,9 +271,7 @@ test("a workspace's parts are under its title on a phone, and the screen has one
 const ground = async (page: Page, theme: "light" | "dark") => {
   await page.locator("[data-shell-card] h1:visible").first().waitFor();
   return page.evaluate((theme) => {
-    const root = document.documentElement;
-    root.classList.toggle("light", theme === "light");
-    root.classList.toggle("dark", theme === "dark");
+    document.documentElement.setAttribute("data-theme", theme);
     const h1 = [...document.querySelectorAll("[data-shell-card] h1")].find((el) => el.getClientRects().length)!;
     let screen = "";
     for (let el: Element | null = h1; el && !screen; el = el.parentElement) {

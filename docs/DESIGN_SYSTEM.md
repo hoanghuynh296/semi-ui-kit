@@ -394,10 +394,10 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `id` in a store (`localBannerStore`: `localStorage["semi_banner_<id>"]`, or your own async `get` / `set`, as
   `FeatureIntro`), read after mount only and again when `store` changes (keep it stable). It covers `header.middle`
   only while it shows: before the store answers and after it is closed, the app's `middle` is in the centre
-  (`fallback`). Below `md` the same banner is one row at the top of the page content (above the
-  title): full width, `rounded-card`, `bg-card-field` (the field fill inside the content card, where `bg-field` would equal the card), text up to 2 lines, CTA + close on the row (`placement="inline"`,
+  (`fallback`). Below `md` the same banner is one row in the page content, under the title row (the first row of a page
+  without one): full width, `rounded-card`, `bg-card-field` (the field fill inside the content card, where `bg-field` would equal the card), text up to 2 lines, CTA + close on the row (`placement="inline"`,
   `md:hidden`); AppShell renders both copies from `header.banner` and closing either hides both. The row appears after
-  mount, so on phones the page content moves down once when it appears and stays there until it is closed. Each copy is
+  mount, so on phones the content under the title moves down once when it appears and stays there until it is closed. Each copy is
   `role="status"`, but it is already in place when it appears, so do not count on screen readers announcing it; closing
   moves focus to the next control after it.
 - **Account avatar menu (`AccountMenu`, `header.account`):** a one-letter avatar (32px) whose `Menu` has a header
@@ -455,15 +455,23 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
+- **On a phone the title is the top of the screen.** Below `md` nothing renders above a page's or a screen's title: no
+  action row, banner, breadcrumb, eyebrow, tabs or tool bar. What would be there joins the title row or goes under it,
+  and `AppShell` and `Page` do it for their own parts: the home screen's header actions, `header.banner`, a `PageActions`
+  with no slot of the page's, a `MinimalHeader` written before the title and `WorkspaceHeader`'s `tabs` all end up under
+  or beside it (from `md` they are where they were). Your own blocks go after the title (`Page` `intro`, `tabs`,
+  `toolbar`, the body), and every screen has a Semi title (`Page title`, `PageTitle`, a `TextTabs` heading,
+  `SubpageToolbar title`, `WorkspaceHeader`). Not this rule: a site's header and hero, the header bar of an app without a
+  tab bar (menu button), and a bar that appears once the title has scrolled away.
 - **With the tab bar a phone has no header bar (C-105).** Below `md` `AppShell` hides the `RouteHeader` (the top safe area
   stays) and the page carries what it did; from `md`, and with the drawer, nothing changes.
   - **Way back:** a round `‹` at the start of the title row, to the parent crumb, only on a screen deeper than a nav item
     (a record named by `useRecordCrumb`, a sub-item, your own `header.crumbs`). A nav item's own screen has none. On a
     two-column page's item screen the row's `‹` goes to the list instead (§4a), never a second one to the parent.
   - **Header actions** (`header.actions`, or `header.right`): in the title row of the home screen only, so search and
-    the assistant open from there. With no page action they end the title's line. With one (`Page actions`, "Tạo đơn")
-    they take a line of their own above, at the right, like a navigation bar over the title, and the title and its
-    action stay together below, at every phone width whatever the labels; never a wrap that depends on the text. Keep
+    the assistant open from there. They end the title's line, before the page's own action: title, then search,
+    assistant, "Tạo đơn". What does not fit (320px, a long title or label, a large text size) goes under the title, at the
+    right; the title is not cut to make room. Keep
     them to three icon buttons. `homeId` names it (default: the first nav item); an app without a dashboard
     sets `homeId={false}` and they go on Settings. They are the header's own nodes, moved: state and hotkeys keep working
     on every screen (a dialog they open must be a Semi overlay or a portal).
@@ -489,7 +497,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   - **So is a create / edit screen**, a `Modal` or a route alike: a route covers the bar when it holds page `FormActions`
     that are `create` with `onCancel`, or are on a deeper screen (parent crumb). Keep `onCancel` / `‹` as the way out and
     `useUnsavedGuard`. A form on a `SubNav` item screen keeps the bar; confirm dialogs and filter sheets are unchanged.
-  - `header.left` and `header.middle` are not shown; `header.banner` is the page's first row as before. A page with no
+  - `header.left` and `header.middle` are not shown; `header.banner` is under the title row. A page with no
     title row (`PageTitle`, `Page title`, `TextTabs` heading, `SubpageToolbar title`) gets the way back and the actions
     in a row at its top.
 - **One button per job: `mainAction` wins from `md`.** The page where that job starts does not repeat it in its title
@@ -527,9 +535,9 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 - **Reading** (`layout="reading"`: article pages only): the same container, without a column of its own (running text keeps its measure through `Prose`); pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
 - **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): the same container as every page. The title row (with tabs, intro and toolbar) spans it on top, so **the title sits where every other page has it**; under it a 240px sub-nav card (`md:w-60`, `bg-card`, padding `py-card px-2`), a 16px gap and the content. On a page that scrolls as a whole the card sticks under the bars. Below `md` (phones) the `SubNav` is the page's main screen (owner decision, C-102): the list of its items (sections, labels, icons or logos, counts, a `›` at the end of each row) under the title row, and nothing of the content; a tap opens that item's screen: **one title row, as a pushed screen on iOS**: `‹` + the item's name (`data-page-subnav-back`, the page's `h1` there; a long name takes two lines) in place of the page title, the page's `actions` at its end, and the content below. `‹` returns to the list; no second back control (the shell's way back to a parent is not drawn there), and the thin bar of a title scrolled away keeps it. A labelled `Button` with an icon in that row **keeps its label while the item's name still fits its one line** beside it; else it shows the icon alone (the label stays its accessible name), so give the main action an `icon`. **Actions of one item** ("Mời người" of the team) go on the item, `SubNavItem.actions`: at the end of the title row while that item is shown, never on the phone's list screen; no `section === …` test in `Page actions`, no `useSubScreen()` for it. An open record has the screen: no title row, one back control, its reader's. No sheet, no dropdown, no tab row. Which screen shows is in the URL: `?sub=<id>` for an item without `href` (a tap pushes it, so the browser's Back returns to the list), the item's own route for an `href` item, `?sub=` (empty) for the list where that route is the page's own URL, and a URL that opens something in the content (`?open=`, `?tab=`) is the item's screen. An inline script marks the page column (`data-sub-screen`) before the first paint, so a deep link never shows the wrong screen; a deep link `?sub=<id>` selects the item (its `onClick` or `onSelect`). A window that narrows to a phone stays on the active item's screen. **`?sub=` is the Page's, never the app's:** the app keeps `activeId` in plain state (`useState`) and sets it in `onSelect` (or the item's `onClick`); the URL follows it (see **History** below) and the Page calls them with the `?sub=` it is opened with (reload, shared link, Back / Forward). So no `useTabParam` and no param of your own for the same choice; to link to an item, link to `?sub=<id>`. **An app writes nothing to close a record on a switch:** no `close()` or `setParams` in `onSelect`. `?open=` (`useDetailParam`) and `?tab=` stay the content's. **The list screen has no selection:** no row is highlighted or `aria-current`, and the content is mounted but hidden; a component inside the `Page` that must know (a hotkey, "mark as read") asks `useSubScreen()` (`"list"` / `"item"`; `null` on a wide screen and before mount). Focus moves to `‹` when an item opens and back to the item's row when the list returns. Title the page after the area ("Cài đặt", "Hộp thư"), not the active item: the list screen shows that title, an item's screen is titled by the item. A custom `subNav` element stacks above the content, so use `SubNav`. From `md`, when the content holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the layout's side-by-side width (920 / 984 / 1032px for `listWidth` sm / md / lg), the SubNav card hides and the same trigger (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). The wide-window case keeps the sheet: there list and reader are the work surface of a mouse and keyboard, and a full-screen folder list would put one more click before the mail on every visit. It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row `h-control`, optional 16px icon actions on the right), then items (`h-control`, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. A source item (a Facebook page, a Zalo OA) shows its brand with `leading` (`<Logo name="facebook" size="sm" />` from `@semi/ui/logos`, 24px) in place of `icon`; in a `SubNav` with a mark, every icon and mark sits in one 24px column, so the labels align. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
   **A phone's list screen looks like the list on the iOS Settings main screen** (every `SubNav` page, nothing to write
-  beyond the data): the page title at its normal size; on Settings (`settingsId`) the account card from `header.account`
+  beyond the data), on the ground every screen has (the panel): the page title at its normal size; on Settings (`settingsId`) the account card from `header.account`
   (data form: `{ name, detail, avatarSrc, items }`), with or without the tab bar; **one rounded group per
-  `SubNavSection`** (split sections to group rows; `label` is the group's heading, optional) on the grey ground; each row
+  `SubNavSection`** (split sections to group rows; `label` is the group's heading, optional), each a card (`bg-card`) as on any other screen; each row
   the item's `icon`, plain and one colour like the other nav icons, no tile (a `leading` logo takes its place), its
   `label`, `meta` as the value and a chevron; separators start at the label; **no row is selected**; a tap pushes the
   item's screen. Give every item an `icon`. Leave `SubNavItem.tone` unset unless the product's owner asks for coloured
@@ -779,7 +787,8 @@ scrolls inside) and the result on the right, side by side from **832px of the la
 result of at least 436px; a container query, not the window: the shell's menu, a `SubNav` or a narrow pane count;
 1.5.0+, before: from a 1024px window). Top of the panel: the tool's parts as a full-width `ToggleGroup`, then
 `WorkspaceHeader` (round back link named by where it goes, the tool name as the page `h1`, an optional muted line only for data the screen shows nowhere else, such as a due date
-or owner). Then
+or owner). Below `md` the parts sit under the title (§4a, "the title is the top of the screen"); under `AppShell`'s tab
+bar the header's way back (where the workspace has none of its own) and the home actions are on that row. Then
 `WorkspaceSection`s (a `text-overline` label, a counter "3/8", a small text action); inside, cards of lines with a
 `Stepper`, a `DropZone`, a `HintTextarea`. The **main action** is pinned to the panel's bottom (one primary
 `fullWidth`, a secondary beside it at most). Narrower than that, the panel stacks above the result and its action stays at the

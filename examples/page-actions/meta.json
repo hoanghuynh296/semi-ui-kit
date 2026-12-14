@@ -11,7 +11,7 @@
     "A layout owns the header row but the page decides the actions (TextTabs + “+”)."
   ],
   "a11y": [
-    "Rendered through a portal into the slot, so tab order follows the header."
+    "Rendered through a portal into the slot, so tab order follows the header. On a phone AppShell's own slot is under the page title, never above it."
   ],
   "examples": [
     {

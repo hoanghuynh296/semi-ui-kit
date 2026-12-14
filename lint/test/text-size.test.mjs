@@ -543,7 +543,9 @@ test("MinimalHeader (ds#344): a row with neither left nor primary is hidden belo
   const { renderToStaticMarkup } = require("react-dom/server");
   const code = ts.transpileModule(readFileSync(join(root, "src/MinimalHeader.tsx"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const mod = {};
-  new Function("exports", "require", code)(mod, (id) => (id.endsWith("styles/utils") ? utils : require(id)));
+  // outside AppShell the header is not wrapped
+  const shell = { MovesBelowTitle: ({ children }) => children };
+  new Function("exports", "require", code)(mod, (id) => (id.endsWith("styles/utils") ? utils : id === "./shellPhone" ? shell : require(id)));
   const html = (props) => renderToStaticMarkup(createElement(mod.MinimalHeader, props));
   assert.match(html({ link: "L" }), /max-sm:hidden/);
   assert.match(html({}), /max-sm:hidden/);

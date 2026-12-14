@@ -94,7 +94,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [List + reader](./components/list-reader/) ([markdown](./docs/components/list-reader.md)): A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page="fixed"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected. Components: ListReaderLayout, ReaderHeader.
 - [Mega menu](./components/mega-menu/) ([markdown](./docs/components/mega-menu.md)): A flyout of links in category columns: a text-overline header per column, links with a grey icon, a hint and a New badge, and a See all link. AppShell opens it beside the sidebar from a nav item with mega; an app can open it from its own trigger. Components: MegaMenu.
 - [Menubar](./components/menubar/) ([markdown](./docs/components/menubar.md)): The menu bar of a desktop-style tool (Tệp · Sửa · Xem): menus that open from a bar and behave like Menu. Components: Menubar.
-- [Minimal header](./components/minimal-header/) ([markdown](./docs/components/minimal-header.md)): The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it. Components: MinimalHeader.
+- [Minimal header](./components/minimal-header/) ([markdown](./docs/components/minimal-header.md)): The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it; on a phone under AppShell the row moves under that heading (nothing is above a title). Components: MinimalHeader.
 - [Navigation menu](./components/navigation-menu/) ([markdown](./docs/components/navigation-menu.md)): Top navigation of a website or landing page: links, and items that open a panel of links with descriptions. Below md it becomes one menu button with a sheet. Components: NavigationMenu.
 - [Page actions](./components/page-actions/) ([markdown](./docs/components/page-actions.md)): Lets a page put its actions into a slot of the shared header: PageActionsProvider wraps the layout, PageActionsSlot marks where they render, PageActions sends them from the page. Components: PageActions, PageActionsProvider, PageActionsSlot.
 - [Page layouts](./components/page/) ([markdown](./docs/components/page.md)): Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; on a phone the sub-nav is the page's list screen and an item opens its own screen). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8). Components: Page, PageEnter, SubNav, useSubScreen, PageSection, PageGrid.
@@ -256,7 +256,8 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - `SubpageToolbar`: sticky toolbar (`STICKY_TOOLBAR`) with `left` filters and `right` icon-only `BTN_PRIMARY BTN_ICON` + `SearchInput` + `RefreshButton`; `title` puts the page title on the same row (then no `PageTitle`).
     Phone layout (opt-in): `filters` (typed, `FilterDef[]`; more than two collapse into "Bộ lọc · N" + active chips) or `collapseFilters` (for `left`), and `secondaryActions` (a ⋯ menu below `sm`).
   - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext actions side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; `actions` = SplitButton / main button + ⋯, pinned at the bottom below 1024px, facts in `side`; a link styled as a button is `<Button href>`; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
-  - Phones (§4d, §4a): a stuck row has no title and no action buttons (`‹` added); `Page fixed` + `ListReaderLayout` scrolls as one; a `SubNav` list screen looks like iOS Settings (plain icons; `SubNavItem.tone` only when the owner asks; `meta`, `sections` = groups, `header.account` = the card).
+  - Phones (§4d, §4a): a stuck row has no title and no action buttons (`‹` added); `Page fixed` + `ListReaderLayout` scrolls as one; a `SubNav` list screen looks like iOS Settings, on the same ground as every screen with each group a card (plain icons; `SubNavItem.tone` only when the owner asks; `meta`, `sections` = groups, `header.account` = the card).
+  - Phones (§4, "the title is the top of the screen"): nothing renders above a page or screen title; the home actions share its row with the page's action and wrap under it; banner, `PageActions`, `MinimalHeader` and `WorkspaceHeader` tabs move under it.
   - Phones (§4a): normal title size (no `largeTitle` in a tab-bar app unless the owner asks); a title sticks only where there is a way back; a record (`DetailOverlay`, open reader, `useRecordCrumb` route) covers the tab bar, and so does a create / edit screen (`Modal`, or a route with `FormActions create` + `onCancel`; not on a `SubNav` item screen).
   - Search and filters (§4d, §4e): `<StickyContextBar>` (sticky in the page's one scroller, focus-pin) with `<SearchPill config={{ onClick, badge }} actions={<BarActions … />} />`, `<FilterChipRow className="max-sm:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `searchable: true` for long option lists; `sort` and in-place zero-shift `selection` via `useListSelection`), on phones `SearchPill config={{ filters, onChange, onClear, sort, views, resultCount }}` (the one button in the search field for filters, sort and views, also with selection; opens `<FilterSheet>` (one iOS inset grouped bottom sheet: "Đặt lại" · title · "Xong" in the head, a row per group and the sort that pushes its check rows inside the same sheet; a single pick returns to the list; search + `suggested` above 5 options; the results count is a footnote; Back returns to the list, then closes) or, with `config={{ onClick, badge }}`, a panel of the page's own; `PhoneFilterBar` only on a page without a `SearchPill`). Lists show checkboxes by default, no "Select" button; the bulk actions follow the ticks; on phones selection starts with a long press on a row (`Item`, `DataTable`). Controls hug their content; reserved room is free space of the parent, never a widened control. **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>` (one of ≤5: segmented; else chips), also on phones (one scrolling row; sort goes to `config`); labels too long, more options or 2+ filters: leave it off (#385). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
   - `KpiCard`: metric card with a `tabular-nums` value in the style's figure font (`font-figure`), optional neutral icon (`iconTone` only for a status), `featured` for the screen's main number, pulsing `loading` state.
@@ -830,10 +831,10 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `id` in a store (`localBannerStore`: `localStorage["semi_banner_<id>"]`, or your own async `get` / `set`, as
   `FeatureIntro`), read after mount only and again when `store` changes (keep it stable). It covers `header.middle`
   only while it shows: before the store answers and after it is closed, the app's `middle` is in the centre
-  (`fallback`). Below `md` the same banner is one row at the top of the page content (above the
-  title): full width, `rounded-card`, `bg-card-field` (the field fill inside the content card, where `bg-field` would equal the card), text up to 2 lines, CTA + close on the row (`placement="inline"`,
+  (`fallback`). Below `md` the same banner is one row in the page content, under the title row (the first row of a page
+  without one): full width, `rounded-card`, `bg-card-field` (the field fill inside the content card, where `bg-field` would equal the card), text up to 2 lines, CTA + close on the row (`placement="inline"`,
   `md:hidden`); AppShell renders both copies from `header.banner` and closing either hides both. The row appears after
-  mount, so on phones the page content moves down once when it appears and stays there until it is closed. Each copy is
+  mount, so on phones the content under the title moves down once when it appears and stays there until it is closed. Each copy is
   `role="status"`, but it is already in place when it appears, so do not count on screen readers announcing it; closing
   moves focus to the next control after it.
 - **Account avatar menu (`AccountMenu`, `header.account`):** a one-letter avatar (32px) whose `Menu` has a header
@@ -891,15 +892,23 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
+- **On a phone the title is the top of the screen.** Below `md` nothing renders above a page's or a screen's title: no
+  action row, banner, breadcrumb, eyebrow, tabs or tool bar. What would be there joins the title row or goes under it,
+  and `AppShell` and `Page` do it for their own parts: the home screen's header actions, `header.banner`, a `PageActions`
+  with no slot of the page's, a `MinimalHeader` written before the title and `WorkspaceHeader`'s `tabs` all end up under
+  or beside it (from `md` they are where they were). Your own blocks go after the title (`Page` `intro`, `tabs`,
+  `toolbar`, the body), and every screen has a Semi title (`Page title`, `PageTitle`, a `TextTabs` heading,
+  `SubpageToolbar title`, `WorkspaceHeader`). Not this rule: a site's header and hero, the header bar of an app without a
+  tab bar (menu button), and a bar that appears once the title has scrolled away.
 - **With the tab bar a phone has no header bar (C-105).** Below `md` `AppShell` hides the `RouteHeader` (the top safe area
   stays) and the page carries what it did; from `md`, and with the drawer, nothing changes.
   - **Way back:** a round `‹` at the start of the title row, to the parent crumb, only on a screen deeper than a nav item
     (a record named by `useRecordCrumb`, a sub-item, your own `header.crumbs`). A nav item's own screen has none. On a
     two-column page's item screen the row's `‹` goes to the list instead (§4a), never a second one to the parent.
   - **Header actions** (`header.actions`, or `header.right`): in the title row of the home screen only, so search and
-    the assistant open from there. With no page action they end the title's line. With one (`Page actions`, "Tạo đơn")
-    they take a line of their own above, at the right, like a navigation bar over the title, and the title and its
-    action stay together below, at every phone width whatever the labels; never a wrap that depends on the text. Keep
+    the assistant open from there. They end the title's line, before the page's own action: title, then search,
+    assistant, "Tạo đơn". What does not fit (320px, a long title or label, a large text size) goes under the title, at the
+    right; the title is not cut to make room. Keep
     them to three icon buttons. `homeId` names it (default: the first nav item); an app without a dashboard
     sets `homeId={false}` and they go on Settings. They are the header's own nodes, moved: state and hotkeys keep working
     on every screen (a dialog they open must be a Semi overlay or a portal).
@@ -925,7 +934,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   - **So is a create / edit screen**, a `Modal` or a route alike: a route covers the bar when it holds page `FormActions`
     that are `create` with `onCancel`, or are on a deeper screen (parent crumb). Keep `onCancel` / `‹` as the way out and
     `useUnsavedGuard`. A form on a `SubNav` item screen keeps the bar; confirm dialogs and filter sheets are unchanged.
-  - `header.left` and `header.middle` are not shown; `header.banner` is the page's first row as before. A page with no
+  - `header.left` and `header.middle` are not shown; `header.banner` is under the title row. A page with no
     title row (`PageTitle`, `Page title`, `TextTabs` heading, `SubpageToolbar title`) gets the way back and the actions
     in a row at its top.
 - **One button per job: `mainAction` wins from `md`.** The page where that job starts does not repeat it in its title
@@ -963,9 +972,9 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 - **Reading** (`layout="reading"`: article pages only): the same container, without a column of its own (running text keeps its measure through `Prose`); pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
 - **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): the same container as every page. The title row (with tabs, intro and toolbar) spans it on top, so **the title sits where every other page has it**; under it a 240px sub-nav card (`md:w-60`, `bg-card`, padding `py-card px-2`), a 16px gap and the content. On a page that scrolls as a whole the card sticks under the bars. Below `md` (phones) the `SubNav` is the page's main screen (owner decision, C-102): the list of its items (sections, labels, icons or logos, counts, a `›` at the end of each row) under the title row, and nothing of the content; a tap opens that item's screen: **one title row, as a pushed screen on iOS**: `‹` + the item's name (`data-page-subnav-back`, the page's `h1` there; a long name takes two lines) in place of the page title, the page's `actions` at its end, and the content below. `‹` returns to the list; no second back control (the shell's way back to a parent is not drawn there), and the thin bar of a title scrolled away keeps it. A labelled `Button` with an icon in that row **keeps its label while the item's name still fits its one line** beside it; else it shows the icon alone (the label stays its accessible name), so give the main action an `icon`. **Actions of one item** ("Mời người" of the team) go on the item, `SubNavItem.actions`: at the end of the title row while that item is shown, never on the phone's list screen; no `section === …` test in `Page actions`, no `useSubScreen()` for it. An open record has the screen: no title row, one back control, its reader's. No sheet, no dropdown, no tab row. Which screen shows is in the URL: `?sub=<id>` for an item without `href` (a tap pushes it, so the browser's Back returns to the list), the item's own route for an `href` item, `?sub=` (empty) for the list where that route is the page's own URL, and a URL that opens something in the content (`?open=`, `?tab=`) is the item's screen. An inline script marks the page column (`data-sub-screen`) before the first paint, so a deep link never shows the wrong screen; a deep link `?sub=<id>` selects the item (its `onClick` or `onSelect`). A window that narrows to a phone stays on the active item's screen. **`?sub=` is the Page's, never the app's:** the app keeps `activeId` in plain state (`useState`) and sets it in `onSelect` (or the item's `onClick`); the URL follows it (see **History** below) and the Page calls them with the `?sub=` it is opened with (reload, shared link, Back / Forward). So no `useTabParam` and no param of your own for the same choice; to link to an item, link to `?sub=<id>`. **An app writes nothing to close a record on a switch:** no `close()` or `setParams` in `onSelect`. `?open=` (`useDetailParam`) and `?tab=` stay the content's. **The list screen has no selection:** no row is highlighted or `aria-current`, and the content is mounted but hidden; a component inside the `Page` that must know (a hotkey, "mark as read") asks `useSubScreen()` (`"list"` / `"item"`; `null` on a wide screen and before mount). Focus moves to `‹` when an item opens and back to the item's row when the list returns. Title the page after the area ("Cài đặt", "Hộp thư"), not the active item: the list screen shows that title, an item's screen is titled by the item. A custom `subNav` element stacks above the content, so use `SubNav`. From `md`, when the content holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the layout's side-by-side width (920 / 984 / 1032px for `listWidth` sm / md / lg), the SubNav card hides and the same trigger (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). The wide-window case keeps the sheet: there list and reader are the work surface of a mouse and keyboard, and a full-screen folder list would put one more click before the mail on every visit. It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row `h-control`, optional 16px icon actions on the right), then items (`h-control`, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. A source item (a Facebook page, a Zalo OA) shows its brand with `leading` (`<Logo name="facebook" size="sm" />` from `@semi/ui/logos`, 24px) in place of `icon`; in a `SubNav` with a mark, every icon and mark sits in one 24px column, so the labels align. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
   **A phone's list screen looks like the list on the iOS Settings main screen** (every `SubNav` page, nothing to write
-  beyond the data): the page title at its normal size; on Settings (`settingsId`) the account card from `header.account`
+  beyond the data), on the ground every screen has (the panel): the page title at its normal size; on Settings (`settingsId`) the account card from `header.account`
   (data form: `{ name, detail, avatarSrc, items }`), with or without the tab bar; **one rounded group per
-  `SubNavSection`** (split sections to group rows; `label` is the group's heading, optional) on the grey ground; each row
+  `SubNavSection`** (split sections to group rows; `label` is the group's heading, optional), each a card (`bg-card`) as on any other screen; each row
   the item's `icon`, plain and one colour like the other nav icons, no tile (a `leading` logo takes its place), its
   `label`, `meta` as the value and a chevron; separators start at the label; **no row is selected**; a tap pushes the
   item's screen. Give every item an `icon`. Leave `SubNavItem.tone` unset unless the product's owner asks for coloured
@@ -1215,7 +1224,8 @@ scrolls inside) and the result on the right, side by side from **832px of the la
 result of at least 436px; a container query, not the window: the shell's menu, a `SubNav` or a narrow pane count;
 1.5.0+, before: from a 1024px window). Top of the panel: the tool's parts as a full-width `ToggleGroup`, then
 `WorkspaceHeader` (round back link named by where it goes, the tool name as the page `h1`, an optional muted line only for data the screen shows nowhere else, such as a due date
-or owner). Then
+or owner). Below `md` the parts sit under the title (§4a, "the title is the top of the screen"); under `AppShell`'s tab
+bar the header's way back (where the workspace has none of its own) and the home actions are on that row. Then
 `WorkspaceSection`s (a `text-overline` label, a counter "3/8", a small text action); inside, cards of lines with a
 `Stepper`, a `DropZone`, a `HintTextarea`. The **main action** is pinned to the panel's bottom (one primary
 `fullWidth`, a secondary beside it at most). Narrower than that, the panel stacks above the result and its action stays at the
@@ -4040,7 +4050,7 @@ Under `prefers-reduced-motion: reduce` every entrance is opacity only (no transl
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` (run after each edit) checks what it can; these are mostly the rest.
+Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks what it can; these are mostly the rest.
 
 **Every Semi rule is a default.** Asked otherwise: first say the Semi way, why and what theirs costs; the user decides; then do it, no arguing again. Only an explicit request counts, never your taste. Record it: a line in the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>` where lint fails.
 
@@ -4050,7 +4060,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a company's logo is `<Logo>`.
 - Every AI conversation is `AIChat`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
 
-## Principles (they beat habit; judge each case from the project)
+## Principles (they beat habit)
 - As little text as possible: an icon, image or chart where it says it (with an accessible name). A good screen is understood at a glance.
 - A list or table shows only what is needed to find, compare and act on a row; sensitive or unneeded data stays in the detail view (show presence, not the value).
 - A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need.
@@ -4058,6 +4068,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 - One scroll; at most one sticky layer. Group by space and alignment before boxes and lines; truncate last.
 
 ## Screens
+- On a phone nothing is above a screen's title.
 - Each has its states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
 - Every destructive action offers `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: your judgment) asks first (`confirmDelete`). Success is one toast, never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
 - One way to start one job; one filled button per view; at most one secondary button beside it, the rest in a ⋯ `Menu`, danger last.
@@ -11381,7 +11392,7 @@ export default function OwnThemeShell({ initialMode = "system", children }: { in
 | `railBelow` | `number` | `1280` | Below this width (px, at least 1024) the nav starts as the rail while the user has not chosen; from it, expanded. Between md and lg it is always the rail. Default 1280. |
 | `railWidth` | `number` | `72` | Width of the rail in px (default 72; the icons are one control wide (34px, 44px on touch), centred). |
 | `shortcuts` | `boolean` | `true` | ⌥ / Alt + 1…9 opens the nth nav item (⌘ / Ctrl + digit in an installed app). Default true. |
-| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`) are in the title row of the home screen (`homeId`; on a line of their own above the title when that row also has the page's `actions`), the account menu is a row on top of Settings (`settingsId`), the theme and `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
+| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
 | `mobileTabIds` | `string[]` |  | With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). |
 | `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search, assistant…): they open from that screen only. Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
 | `settingsId` | `string` | `"settings"` | With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row). With no such item the account sits with the header's actions on the home screen. |
@@ -11451,11 +11462,11 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 ## Notes
 
 - Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.
-- With mobileNav="tabs" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings; with a page action, on a line above the title), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), theme and account.preferences (language…) are its "Giao diện" item with a screen of its own, the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
+- With mobileNav="tabs" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings; before the page's action; what does not fit goes under the title, nothing is above it), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), theme and account.preferences (language…) are its "Giao diện" item with a screen of its own, the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
 - Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).
 - Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).
 - Top to bottom: logo + collapse, mainAction (the one brand-filled button: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).
-- header: crumbs (default from the active item; useRecordCrumb(label) in a detail page adds its record), middle (search field; hidden below md), banner (a RouteHeaderBanner announcement: the header's centre from md, the first row of the content below md), actions (control-size ghost icon buttons) and account ({ name, detail, items, onSignOut }: the theme is in that menu, from ThemeProvider; an app that owns its theme passes theme: false and its own radio items in items, and then needs no ThemeProvider); left / right replace the trail / actions + account. The three slot containers are always rendered, so closing a banner never moves the right group. header={false} drops the row.
+- header: crumbs (default from the active item; useRecordCrumb(label) in a detail page adds its record), middle (search field; hidden below md), banner (a RouteHeaderBanner announcement: the header's centre from md, under the title in the content below md), actions (control-size ghost icon buttons) and account ({ name, detail, items, onSignOut }: the theme is in that menu, from ThemeProvider; an app that owns its theme passes theme: false and its own radio items in items, and then needs no ThemeProvider); left / right replace the trail / actions + account. The three slot containers are always rendered, so closing a banner never moves the right group. header={false} drops the row.
 - Slots (mainAction, header.left / middle / actions / account / right) are an element or a function of { collapsed, rail } rendered as one stable component: it may call hooks and keeps its state across a collapse, a resize and a route change. rail is exact after mount only.
 - railBelow (default 1280, at least 1024) sets where the nav starts expanded; between md and lg it is always the rail. railWidth (default 72) sets the rail width.
 - While a non-modal sheet is open (Drawer nonModalAtMedium, phones, 1.5.0+) the card's end and scroll padding are the sheet's height (with page="fixed", and with flush without Page, the card is that much shorter): last rows and focus clear it, the bottom bars inside sit on it, MobileTabBar is under it and inert. No prop; nothing without such a sheet.
@@ -12289,7 +12300,7 @@ open, the menus behave like Menu. For page navigation use NavigationMenu or AppS
 
 # Minimal header
 
-The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it.
+The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it; on a phone under AppShell the row moves under that heading (nothing is above a title).
 
 ## When to use
 
@@ -12539,7 +12550,7 @@ Where the actions appear: the right end of the page header row.
 
 ## Accessibility
 
-- Rendered through a portal into the slot, so tab order follows the header.
+- Rendered through a portal into the slot, so tab order follows the header. On a phone AppShell's own slot is under the page title, never above it.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/page-actions/ and the types in src/ -->
 
@@ -13040,7 +13051,9 @@ export default function PageTitleReading() {
 ### PageTitle
 
 The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
-(wrapping only when the row runs out of room). A long title of plain text takes up to two lines; a longer one is
+(wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's
+header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a
+`PageActions` slot and a `MinimalHeader` written above it move under it. A long title of plain text takes up to two lines; a longer one is
 clamped, with a toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.
 
@@ -15272,7 +15285,7 @@ export default function WorkspaceReadOnly() {
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `header` | `React.ReactNode` |  | Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs above it when the tool has parts. |
+| `header` | `React.ReactNode` |  | Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs on its `tabs` when the tool has parts; nothing else above the title. |
 | `panel` * | `React.ReactNode` |  | The controls: `WorkspaceSection`s. Scrolls inside the panel side by side (from 832px of layout width, 1.5.0+; before: `lg`). |
 | `action` | `React.ReactNode` |  | Optional main action (one primary `Button` or `SplitButton` with `fullWidth`, a secondary beside it at most). Pinned to the panel's bottom; omit for a read-only viewer so no pinned bar is rendered. |
 | `result` * | `React.ReactNode` |  | What the controls produce: a preview, a comparison, a list. Its headings start at h2 (the tool name is the h1). |
@@ -15291,7 +15304,7 @@ Back + tool name (+ one meta line) at the top of the workspace panel; `tabs` (a 
 | `backHref` | `string` |  | Where the round back button goes (a `next/link`). |
 | `onBack` | `() => void` |  | Back without a URL (closes the tool); ignored when `backHref` is set. |
 | `backLabel` | `string` |  | Accessible name of the back button: where it goes ("Về Mua hàng"). Default "Quay lại". |
-| `tabs` | `React.ReactNode` |  | Segmented tabs of the tool's parts, full width above the title (`<ToggleGroup className="w-full" …/>`). |
+| `tabs` | `React.ReactNode` |  | Segmented tabs of the tool's parts, full width above the title (`<ToggleGroup className="w-full" …/>`); below `md` under it. |
 | `headingLevel` | `1 \| 2` | `1` | 1 (default): the tool name is the page title. 2 when the page already has an h1. |
 
 ### WorkspaceSection
@@ -15311,6 +15324,7 @@ A section of the workspace panel: a `text-overline` label, a counter ("3/8") and
 
 - Two named regions (panel and result: “Bảng điều khiển”, “Kết quả”, override with panelLabel / resultLabel); each WorkspaceSection is a group named by its label.
 - WorkspaceHeader's title is the page h1 by default; headings in the result start at h2. The back button is a link named by backLabel (where it goes).
+- Below md nothing is above the title: the header's tabs sit under it. Put the parts in `tabs`, never above WorkspaceHeader inside `header`.
 
 ## Notes
 

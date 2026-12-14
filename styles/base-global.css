@@ -573,7 +573,7 @@ html[data-shell-screen] body {
   display: none;
 }
 @media (width < 48rem) {
-  [data-below-title]:has([data-route-banner], [data-semi="MinimalHeader"], [data-page-actions-slot]:not(:empty)) {
+  [data-below-title]:has([data-route-banner], [data-minimal-header], [data-page-actions-slot]:not(:empty)) {
     display: flex;
     flex-direction: column;
     flex-basis: 100%;

@@ -281,7 +281,7 @@ export default function WorkspaceReadOnly() {
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `header` | `React.ReactNode` |  | Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs above it when the tool has parts. |
+| `header` | `React.ReactNode` |  | Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs on its `tabs` when the tool has parts; nothing else above the title. |
 | `panel` * | `React.ReactNode` |  | The controls: `WorkspaceSection`s. Scrolls inside the panel side by side (from 832px of layout width, 1.5.0+; before: `lg`). |
 | `action` | `React.ReactNode` |  | Optional main action (one primary `Button` or `SplitButton` with `fullWidth`, a secondary beside it at most). Pinned to the panel's bottom; omit for a read-only viewer so no pinned bar is rendered. |
 | `result` * | `React.ReactNode` |  | What the controls produce: a preview, a comparison, a list. Its headings start at h2 (the tool name is the h1). |
@@ -300,7 +300,7 @@ Back + tool name (+ one meta line) at the top of the workspace panel; `tabs` (a 
 | `backHref` | `string` |  | Where the round back button goes (a `next/link`). |
 | `onBack` | `() => void` |  | Back without a URL (closes the tool); ignored when `backHref` is set. |
 | `backLabel` | `string` |  | Accessible name of the back button: where it goes ("Về Mua hàng"). Default "Quay lại". |
-| `tabs` | `React.ReactNode` |  | Segmented tabs of the tool's parts, full width above the title (`<ToggleGroup className="w-full" …/>`). |
+| `tabs` | `React.ReactNode` |  | Segmented tabs of the tool's parts, full width above the title (`<ToggleGroup className="w-full" …/>`); below `md` under it. |
 | `headingLevel` | `1 \| 2` | `1` | 1 (default): the tool name is the page title. 2 when the page already has an h1. |
 
 ### WorkspaceSection
@@ -320,6 +320,7 @@ A section of the workspace panel: a `text-overline` label, a counter ("3/8") and
 
 - Two named regions (panel and result: “Bảng điều khiển”, “Kết quả”, override with panelLabel / resultLabel); each WorkspaceSection is a group named by its label.
 - WorkspaceHeader's title is the page h1 by default; headings in the result start at h2. The back button is a link named by backLabel (where it goes).
+- Below md nothing is above the title: the header's tabs sit under it. Put the parts in `tabs`, never above WorkspaceHeader inside `header`.
 
 ## Notes
 
