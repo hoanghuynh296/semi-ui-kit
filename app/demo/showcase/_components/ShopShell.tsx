@@ -28,19 +28,17 @@ function Frame({ children }: { children: React.ReactNode }) {
   // every way in also brings a minimised chat back
   const openAssistant = () => setAssistant({ open: true, minimized: false });
 
-  const waitingOrders = orders.filter((o) => o.status === "new").length;
-  const unanswered = threads.filter(waits).length;
+  const waitingOrders = orders.some((o) => o.status === "new");
+  const unanswered = threads.some(waits);
   const area = ["orders", "mail", "email", "settings"].find((a) => path.startsWith(`${BASE}${a}`)) ?? "today";
 
   const sections: ShellNavSection[] = [
     {
       items: [
         { id: "today", label: "Hôm nay", icon: "home", href: BASE },
-        // how many wait decides whether to start on them now: counts
-        { id: "orders", label: "Đơn hàng", icon: "bag", href: `${BASE}orders/`, count: waitingOrders },
-        { id: "mail", label: "Thư khách", shortLabel: "Thư", icon: "comment", href: `${BASE}mail/`, count: unanswered },
-        // unread mail: how many decides whether to read now
-        { id: "email", label: "Email", icon: "mail", href: `${BASE}email/`, count: unreadInbox },
+        { id: "orders", label: "Đơn hàng", icon: "bag", href: `${BASE}orders/`, dot: waitingOrders },
+        { id: "mail", label: "Thư khách", shortLabel: "Thư", icon: "comment", href: `${BASE}mail/`, dot: unanswered },
+        { id: "email", label: "Email", icon: "mail", href: `${BASE}email/`, dot: unreadInbox > 0 },
         { id: "settings", label: "Cài đặt", icon: "settings", href: `${BASE}settings/` },
       ],
     },

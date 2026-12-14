@@ -72,7 +72,7 @@ export function Composer() {
           <Input className="max-sm:text-input" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} />
         </Field>
         <Field label="Nội dung">
-          <Textarea className="max-sm:text-input" rows={8} value={draft.text} onChange={(e) => set({ text: e.target.value })} />
+          <Textarea className="max-sm:text-input" autoGrow rows={8} value={draft.text} onChange={(e) => set({ text: e.target.value })} />
         </Field>
         <Field label="Tệp đính kèm" error={fileError}>
           <FileDrop

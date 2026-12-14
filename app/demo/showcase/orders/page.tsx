@@ -15,6 +15,7 @@ import {
   RefreshButton,
   SearchPill,
   SegmentedControl,
+  SkeletonList,
   SkeletonTable,
   StickyContextBar,
   cn,
@@ -29,6 +30,7 @@ import {
   type ListSelection,
 } from "@semi/ui";
 import { FOCUS_RING } from "@semi/ui/styles";
+import { ChannelMark } from "../_components/ChannelMark";
 import { OrderActions, OrderBadge, OrderDetail, OrderFacts } from "../_components/OrderDetail";
 import { BASE, CHANNEL, NEXT, STATUS, TODAY, dayLabel, money, stamp, summary, total, type Order, type Status } from "../_lib/data";
 import { useDemoState, useStore } from "../_lib/store";
@@ -65,7 +67,7 @@ const COLUMNS: DataTableColumn<Order>[] = [
   { key: "customer", header: "Khách", sortable: true, value: (o) => o.customer.name },
   { key: "items", header: "Sản phẩm", priority: 1, value: (o) => summary(o) },
   { key: "status", header: "Trạng thái", value: (o) => STATUS[o.status].label, cell: (o) => <OrderBadge status={o.status} /> },
-  { key: "channel", header: "Kênh", priority: 2, value: (o) => CHANNEL[o.channel] },
+  { key: "channel", header: "Kênh", priority: 2, value: (o) => CHANNEL[o.channel], cell: (o) => <ChannelMark source={o.channel} /> },
   { key: "date", header: "Đặt lúc", sortable: true, priority: 3, value: (o) => `${o.date} ${o.time}`, cell: (o) => stamp(o.date, o.time) },
   { key: "total", header: "Tổng", sortable: true, numeric: true, value: (o) => total(o), cell: (o) => money(total(o)) },
 ];
@@ -235,7 +237,14 @@ export default function OrdersPage() {
       }
     >
       {demo === "loading" ? (
-        <SkeletonTable rows={8} columns={5} />
+        <>
+          <div className="max-md:hidden">
+            <SkeletonTable rows={8} columns={5} />
+          </div>
+          <div className="md:hidden">
+            <SkeletonList rows={6} />
+          </div>
+        </>
       ) : demo === "error" ? (
         <ErrorState message="Không tải được đơn hàng." onRetry={leaveDemo} />
       ) : (
@@ -294,7 +303,7 @@ export default function OrdersPage() {
         open={openOrder !== null}
         onClose={detail.close}
         title={openOrder ? `Đơn ${openOrder.id}` : ""}
-        subtitle={openOrder?.customer.name}
+        subtitle={openOrder ? `${openOrder.customer.name} · ${stamp(openOrder.date, openOrder.time)}` : undefined}
         index={openIndex >= 0 ? openIndex : undefined}
         total={openIndex >= 0 ? rows.length : undefined}
         onPrev={openIndex > 0 ? () => detail.show(rows[openIndex - 1].id) : undefined}

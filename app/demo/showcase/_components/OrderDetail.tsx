@@ -1,8 +1,9 @@
 "use client";
 
-import { Badge, Button, DescriptionItem, DescriptionList, ExternalLink, Item, ItemGroup, Menu, TOUCH_ROW, toast } from "@semi/ui";
-import { BASE, CHANNEL, NEXT, PAYMENT, STATUS, money, product, stamp, subtotal, total, type Order } from "../_lib/data";
+import { Badge, Button, DescriptionItem, DescriptionList, ExternalLink, Item, ItemGroup, Menu, toast } from "@semi/ui";
+import { BASE, NEXT, PAYMENT, STATUS, money, product, stamp, subtotal, total, type Order } from "../_lib/data";
 import { useStore } from "../_lib/store";
+import { ChannelMark } from "./ChannelMark";
 
 export function OrderBadge({ status, size }: { status: Order["status"]; size?: "sm" }) {
   return <Badge tone={STATUS[status].tone} size={size}>{STATUS[status].label}</Badge>;
@@ -22,24 +23,22 @@ export function OrderActions({ order }: { order: Order }) {
           {next.label}
         </Button>
       )}
-      <div className={`flex items-center gap-2 ${TOUCH_ROW}`}>
-        {thread && <Button iconOnly icon="comment" aria-label="Xem thư của khách" href={`${BASE}mail/?open=${thread.id}`} />}
-        <Menu
-          label={`Thao tác khác với ${order.id}`}
-          items={[
-            { label: "In phiếu giao hàng", icon: "printer", onSelect: () => toast.success("Đã gửi phiếu tới máy in") },
-            {
-              label: "Sao chép địa chỉ",
-              icon: "copy",
-              onSelect: () => {
-                void navigator.clipboard?.writeText(`${order.customer.name}, ${order.customer.phone}, ${order.customer.address}`);
-                toast.success("Đã sao chép địa chỉ");
-              },
+      <Menu
+        label={`Thao tác khác với ${order.id}`}
+        items={[
+          { label: "Xem thư của khách", icon: "comment", href: thread ? `${BASE}mail/?open=${thread.id}` : undefined, hidden: !thread },
+          { label: "In phiếu giao hàng", icon: "printer", onSelect: () => toast.success("Đã gửi phiếu tới máy in") },
+          {
+            label: "Sao chép địa chỉ",
+            icon: "copy",
+            onSelect: () => {
+              void navigator.clipboard?.writeText(`${order.customer.name}, ${order.customer.phone}, ${order.customer.address}`);
+              toast.success("Đã sao chép địa chỉ");
             },
-            { label: "Huỷ đơn", icon: "close", danger: true, hidden: !open, onSelect: () => void cancel([order.id]) },
-          ]}
-        />
-      </div>
+          },
+          { label: "Huỷ đơn", icon: "close", danger: true, hidden: !open, onSelect: () => void cancel([order.id]) },
+        ]}
+      />
     </>
   );
 }
@@ -56,7 +55,10 @@ export function OrderFacts({ order }: { order: Order }) {
       </DescriptionItem>
       <DescriptionItem term="Địa chỉ">{order.customer.address}</DescriptionItem>
       <DescriptionItem term="Kênh">
-        {CHANNEL[order.channel]} · {stamp(order.date, order.time)}
+        <span className="flex items-center gap-2">
+          <ChannelMark source={order.channel} />
+          {stamp(order.date, order.time)}
+        </span>
       </DescriptionItem>
       <DescriptionItem term="Thanh toán">
         {PAYMENT[order.payment]} · {order.paid ? "đã thu" : "chưa thu"}

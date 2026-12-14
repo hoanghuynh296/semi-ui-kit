@@ -5,6 +5,7 @@ import {
   Avatar,
   Button,
   Card,
+  ChatComposer,
   CustomSelect,
   EmptyState,
   ErrorState,
@@ -34,6 +35,7 @@ import {
   type SubNavSection,
 } from "@semi/ui";
 import { Logo } from "@semi/ui/logos";
+import { ChannelMark } from "../_components/ChannelMark";
 import { BASE, CUSTOMERS, OUTBOUND, SOURCE, money, short, total, waits, type Source, type Thread } from "../_lib/data";
 import { useDemoState, useStore } from "../_lib/store";
 
@@ -57,6 +59,8 @@ const SNIPPETS: HintToken[] = [
   { value: "/doi", insert: "Shop đổi mới miễn phí cho hàng sứt vỡ trong 7 ngày. Anh chị gửi giúp em một ảnh chỗ sứt nhé.", label: "Đổi hàng vỡ", icon: "refresh" },
   { value: "/si", insert: "Đơn từ 30 bộ shop chiết khấu 12%, từ 60 bộ chiết khấu 15%. In logo lên hộp thêm 8.000 ₫ mỗi hộp.", label: "Giá đặt số lượng", icon: "tag" },
 ];
+
+const TRIGGERS = [{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }];
 
 const SOURCES = Object.keys(SOURCE) as Source[];
 
@@ -102,9 +106,9 @@ export default function MailPage() {
     if (openId) markRead(openId);
   }, [openId, markRead]);
 
-  const send = () => {
-    if (!open || !draft.trim()) return;
-    reply(open.id, draft.trim());
+  const send = (text: string) => {
+    if (!open) return;
+    reply(open.id, text);
     setDraft(open.id, "");
   };
 
@@ -160,10 +164,13 @@ export default function MailPage() {
         fixed
         title="Thư khách"
         subNav={<SubNav sections={sections} activeId={src} onSelect={(id) => setSrc(id as Source | "all")} label="Nguồn thư" />}
+        // an empty inbox offers the same action in its place: one at a time
         actions={
-          <Button variant="inverse" icon="plus" onClick={() => setWriting(true)}>
-            Tin nhắn mới
-          </Button>
+          all.length === 0 ? undefined : (
+            <Button variant="inverse" icon="plus" onClick={() => setWriting(true)}>
+              Tin nhắn mới
+            </Button>
+          )
         }
         toolbar={
           <StickyContextBar label="Tìm và lọc thư">
@@ -197,7 +204,17 @@ export default function MailPage() {
                     }}
                   />
                 ) : (
-                  <EmptyState icon="comment" title="Chưa có thư nào" />
+                  <EmptyState
+                    icon="comment"
+                    title="Chưa có thư nào"
+                    action={
+                      all.length === 0 ? (
+                        <Button variant="inverse" icon="plus" onClick={() => setWriting(true)}>
+                          Tin nhắn mới
+                        </Button>
+                      ) : undefined
+                    }
+                  />
                 )
               ) : (
                 shown.map((t) => (
@@ -219,8 +236,15 @@ export default function MailPage() {
               open && (
                 <>
                   <ReaderHeader
-                    title={open.subject}
-                    meta={`Qua ${SOURCE[open.source].label} · ${open.contact}`}
+                    // a thread with a customer is named after them
+                    title={open.name}
+                    meta={
+                      <span className="inline-flex items-center gap-2">
+                        <ChannelMark source={open.source} />
+                        {/* a number or an address is worth reading; a profile name repeats the title */}
+                        {/[@\d]/.test(open.contact) ? `${open.contact} · ${open.subject}` : open.subject}
+                      </span>
+                    }
                     action={
                       order && (
                         <Button href={`${BASE}orders/?open=${order.id}`} variant="inverse" icon="bag">
@@ -236,7 +260,7 @@ export default function MailPage() {
                   <div className="flex flex-col gap-group p-card">
                     {order && (
                       <p className="text-chrome text-muted tabular-nums">
-                        {order.id} · {money(total(order))} · {order.paid ? "đã thu tiền" : "chưa thu tiền"}
+                        {money(total(order))} · {order.paid ? "đã thu tiền" : "chưa thu tiền"}
                       </p>
                     )}
                     {open.messages.map((m) => (
@@ -250,30 +274,17 @@ export default function MailPage() {
                       </article>
                     ))}
                   </div>
-                  <form
-                    className="sticky bottom-0 mt-auto flex shrink-0 items-end gap-2 border-t border-divider bg-app p-card"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      send();
-                    }}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <HintTextarea
-                        key={open.id}
-                        label={`Trả lời ${open.name} qua ${SOURCE[open.source].label}`}
-                        placeholder="Viết trả lời…"
-                        className="max-sm:text-input"
-                        rows={1}
-                        autoGrow
-                        value={draft}
-                        onChange={(v) => setDraft(open.id, v)}
-                        triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
-                      />
-                    </div>
-                    {/* offered only while there is nothing typed to overwrite */}
-                    {!draft && <Button type="button" iconOnly icon="sparkles" aria-label="Soạn giúp" title="Soạn giúp" onClick={suggest} />}
-                    <Button type="submit" variant="primary" iconOnly icon="send" aria-label="Gửi" disabled={!draft.trim()} />
-                  </form>
+                  <ChatComposer
+                    key={open.id}
+                    sticky
+                    value={draft}
+                    onChange={(v) => setDraft(open.id, v)}
+                    onSend={send}
+                    ariaLabel={`Trả lời ${open.name} qua ${SOURCE[open.source].label}`}
+                    placeholder="Viết trả lời, / chèn mẫu"
+                    triggers={TRIGGERS}
+                    emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: suggest }}
+                  />
                 </>
               )
             }
@@ -374,9 +385,10 @@ function NewMessage({
         <Field label="Gửi qua" hint={contact ? `Tới ${contact}` : undefined}>
           <CustomSelect
             variant="field"
+            iconsInList
             value={source}
             onChange={(v) => onChange({ ...value, source: v as Source })}
-            options={reachable.map((s) => ({ value: s, label: SOURCE[s].label }))}
+            options={reachable.map((s) => ({ value: s, label: SOURCE[s].label, icon: <ChannelMark source={s} /> }))}
           />
         </Field>
         <Field label="Nội dung" required error={errors.text}>
@@ -386,7 +398,7 @@ function NewMessage({
             autoGrow
             value={value.text}
             onChange={(text) => onChange({ ...value, text })}
-            triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
+            triggers={TRIGGERS}
           />
         </Field>
       </div>

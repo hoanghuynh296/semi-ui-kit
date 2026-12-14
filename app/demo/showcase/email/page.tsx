@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  Attachment,
   Avatar,
   Button,
   Card,
@@ -10,6 +11,7 @@ import {
   FilterChipRow,
   Icon,
   Item,
+  ItemGroup,
   ListReaderLayout,
   NewTag,
   Page,
@@ -38,7 +40,6 @@ import {
   VIEWS,
   contact,
   counterpart,
-  fileIcon,
   fileSize,
   last,
   nameOf,
@@ -200,7 +201,21 @@ export default function EmailPage() {
         ))
       )
     ) : rows.length === 0 ? (
-      filtered ? <EmptyState variant="no-results" onClearFilters={clearFilters} /> : <EmptyState icon={VIEWS[view].icon} title={VIEWS[view].empty} />
+      filtered ? (
+        <EmptyState variant="no-results" onClearFilters={clearFilters} />
+      ) : (
+        <EmptyState
+          icon={VIEWS[view].icon}
+          title={VIEWS[view].empty}
+          action={
+            all.length === 0 ? (
+              <Button variant="inverse" icon="plus" onClick={() => box.compose()}>
+                Soạn thư
+              </Button>
+            ) : undefined
+          }
+        />
+      )
     ) : (
       <>
         {shown.map((c) => {
@@ -238,10 +253,13 @@ export default function EmailPage() {
       fixed
       title="Email"
       subNav={<SubNav sections={sections} activeId={view} onSelect={(id) => setView(id as View)} label="Thư mục email" />}
+      // an empty mailbox offers the same action in its place: one at a time
       actions={
-        <Button variant="inverse" icon="plus" onClick={() => box.compose()}>
-          Soạn thư
-        </Button>
+        all.length === 0 && view !== "drafts" ? undefined : (
+          <Button variant="inverse" icon="plus" onClick={() => box.compose()}>
+            Soạn thư
+          </Button>
+        )
       }
       toolbar={
         <StickyContextBar label="Tìm và lọc thư">
@@ -276,7 +294,7 @@ export default function EmailPage() {
               <>
                 <ReaderHeader
                   title={open.subject}
-                  meta={open.mails.length > 1 ? `${open.mails.length} thư · ${names([...new Set(open.mails.map((m) => m.from))])}` : `${nameOf(open.mails[0].from)} · ${whenLong(open.mails[0].at)}`}
+                  meta={open.mails.length > 1 ? `${names([...new Set(open.mails.map((m) => m.from))])} · ${open.mails.length} thư · ${whenLong(last(open).at)}` : `${nameOf(open.mails[0].from)} · ${whenLong(open.mails[0].at)}`}
                   action={{ label: "Trả lời", icon: "reply", onClick: () => box.compose({ conversationId: open.id, mode: "reply" }) }}
                   moreActions={more(open)}
                 />
@@ -296,8 +314,8 @@ export default function EmailPage() {
 
 function MailCard({ mail: m }: { mail: Mail }) {
   return (
-    <Card>
-      <article className="flex flex-col gap-stack">
+    <article className="flex flex-col gap-stack">
+      <Card className="flex flex-col gap-stack">
         <header className="flex items-start gap-2">
           <Who email={m.from} />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -312,20 +330,15 @@ function MailCard({ mail: m }: { mail: Mail }) {
           <p className="shrink-0 text-chrome text-muted tabular-nums">{m.sending ? "Đang gửi…" : whenLong(m.at)}</p>
         </header>
         <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
-        {m.attachments.length > 0 && (
-          <div className="flex flex-col">
-            {m.attachments.map((a) => (
-              <Item
-                key={a.name}
-                icon={fileIcon(a.name)}
-                title={a.name}
-                meta={<span className="tabular-nums">{fileSize(a.size)}</span>}
-                actions={<Button variant="ghost" iconOnly icon="download" aria-label={`Tải ${a.name}`} onClick={() => toast.success(`Đã tải ${a.name}`)} />}
-              />
-            ))}
-          </div>
-        )}
-      </article>
-    </Card>
+      </Card>
+      {m.attachments.length > 0 && (
+        <ItemGroup label="Tệp đính kèm">
+          {m.attachments.map((a) => (
+            // the demo keeps names and sizes only: the download is a placeholder file under that name
+            <Attachment key={a.name} name={a.name} size={fileSize(a.size)} href={`data:text/plain;charset=utf-8,${encodeURIComponent(a.name)}`} />
+          ))}
+        </ItemGroup>
+      )}
+    </article>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { BarChart, Button, Card, EmptyState, ErrorState, Item, ItemGroup, KpiCard, Page, SkeletonCard, SkeletonRows, Sparkline } from "@semi/ui";
-import { BASE, CHANNEL, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, summary, total, waits } from "./_lib/data";
+import { ChannelMark } from "./_components/ChannelMark";
+import { BASE, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, summary, total, waits } from "./_lib/data";
 import { useDemoState, useStore } from "./_lib/store";
 
 /** 14 days ending today: 01/12 to 14/12. */
@@ -44,6 +45,21 @@ export default function TodayPage() {
         <SkeletonRows count={5} />
       </Page>
     );
+  // a shop with no order yet: one sentence and the action that fills the screen
+  if (demo === "empty")
+    return (
+      <Page title="Hôm nay">
+        <EmptyState
+          icon="bag"
+          title="Chưa có đơn nào"
+          action={
+            <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus">
+              Tạo đơn đầu tiên
+            </Button>
+          }
+        />
+      </Page>
+    );
   if (demo === "error")
     return (
       <Page title="Hôm nay">
@@ -62,7 +78,14 @@ export default function TodayPage() {
             sub={`Cả ngày hôm qua ${shortMoney(yesterday)}`}
             chart={<Sparkline label="Doanh thu 14 ngày" values={data.map((d) => d.revenue)} />}
           />
-          <KpiCard label="Đơn hôm nay" value={todays.length} sub={[...new Set(todays.map((o) => CHANNEL[o.channel]))].join(", ")} />
+          <KpiCard label="Đơn hôm nay" value={todays.length} sub={
+              <span className="flex items-center gap-2">
+                {[...new Set(todays.map((o) => o.channel))].map((c) => (
+                  <ChannelMark key={c} source={c} />
+                ))}
+              </span>
+            }
+          />
           <KpiCard label="Chưa thu tiền" value={shortMoney(owed.reduce((s, o) => s + total(o), 0))} sub={`${owed.length} đơn`} />
         </div>
 
@@ -87,7 +110,7 @@ export default function TodayPage() {
                     meta={<span className="tabular-nums">{money(total(o))}</span>}
                     href={`${BASE}orders/?open=${o.id}`}
                     actions={
-                      <Button size="sm" icon="check" iconOnly aria-label={`Xác nhận đơn ${o.id} của ${o.customer.name}`} onClick={() => move([o.id], "packing")} />
+                      <Button size="sm" icon="check" iconOnly aria-label={`Xác nhận đơn ${o.id} của ${o.customer.name}`} title="Xác nhận đơn" onClick={() => move([o.id], "packing")} />
                     }
                   />
                 ))}

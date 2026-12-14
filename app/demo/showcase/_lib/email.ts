@@ -100,8 +100,6 @@ export const nowIso = () => `${TODAY}T${new Date().toTimeString().slice(0, 5)}`;
 
 export const fileSize = (n: number) =>
   n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1000))} KB`;
-export const fileIcon = (name: string): IconName =>
-  /\.(png|jpe?g|webp|heic)$/i.test(name) ? "image" : /\.(xlsx?|csv)$/i.test(name) ? "fileSpreadsheet" : /\.(zip|rar)$/i.test(name) ? "fileArchive" : "fileText";
 
 const mail = (id: string, from: string, to: string[], at: string, text: string, attachments: Attachment[] = [], cc: string[] = []): Mail => ({
   id,

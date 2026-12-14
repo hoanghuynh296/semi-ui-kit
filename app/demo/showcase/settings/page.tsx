@@ -213,8 +213,8 @@ export default function SettingsPage() {
                     options={BANKS.map((b) => ({ value: b.id, label: b.name, icon: <Logo name={b.id} size="sm" /> }))}
                   />
                 </Field>
-                <Field label="Số tài khoản nhận tiền">
-                  <Input inputMode="numeric" value={sales.values.account} onChange={(e) => sales.set("account", e.target.value)} />
+                <Field label="Số tài khoản nhận tiền" kind="number">
+                  <Input value={sales.values.account} onChange={(e) => sales.set("account", e.target.value)} />
                 </Field>
               </div>
               {sales.dirty && <FormActions onCancel={sales.reset} />}

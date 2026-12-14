@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
-  Card,
   CustomCombobox,
   CustomSelect,
   Field,
   FormActions,
   FormErrorSummary,
   Input,
+  Item,
+  ItemGroup,
   MultiCombobox,
   OptionCards,
   Page,
@@ -23,6 +24,7 @@ import {
 } from "@semi/ui";
 import { BASE, CHANNEL, CUSTOMERS, PAYMENT, PRODUCTS, money, product, subtotal, type Channel, type Line, type Payment } from "../../_lib/data";
 import { useStore } from "../../_lib/store";
+import { ChannelMark } from "../../_components/ChannelMark";
 
 const EMPTY = { name: "", phone: "", address: "", note: "", shipping: "30.000" };
 /** "30.000" → 30000: the field holds Vietnamese grouping. */
@@ -89,21 +91,26 @@ export default function NewOrderPage() {
       <form onSubmit={save} noValidate className="flex w-full max-w-2xl flex-col gap-section">
         <section className="flex flex-col gap-stack">
           <h2 className="text-overline text-muted">Sản phẩm</h2>
-          {lines.map((l) => {
-            const p = product(l.productId);
-            return (
-              <Card key={l.productId} className="flex items-center gap-stack">
-                <div className="min-w-0 flex-1">
-                  <p className="text-ui font-medium text-strong">{p.name}</p>
-                  <p className="text-chrome text-muted tabular-nums">
-                    {money(p.price)} · còn {p.stock}
-                  </p>
-                </div>
-                <Stepper label={`số ${p.name}`} min={1} max={p.stock} value={l.qty} onChange={(qty) => setLines((ls) => ls.map((x) => (x.productId === l.productId ? { ...x, qty } : x)))} />
-                <Button variant="ghost" iconOnly icon="trash" aria-label={`Bỏ ${p.name}`} onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))} />
-              </Card>
-            );
-          })}
+          {lines.length > 0 && (
+            <ItemGroup label="Sản phẩm trong đơn">
+              {lines.map((l) => {
+                const p = product(l.productId);
+                return (
+                  <Item
+                    key={l.productId}
+                    title={p.name}
+                    description={<span className="tabular-nums">{`${money(p.price)} · còn ${p.stock}`}</span>}
+                    actions={
+                      <>
+                        <Stepper label={`số ${p.name}`} min={1} max={p.stock} value={l.qty} onChange={(qty) => setLines((ls) => ls.map((x) => (x.productId === l.productId ? { ...x, qty } : x)))} />
+                        <Button variant="ghost" iconOnly icon="trash" aria-label={`Bỏ ${p.name}`} title="Bỏ" onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))} />
+                      </>
+                    }
+                  />
+                );
+              })}
+            </ItemGroup>
+          )}
           <Field label="Thêm sản phẩm" error={itemsError}>
             <MultiCombobox
               single
@@ -131,7 +138,14 @@ export default function NewOrderPage() {
           </Field>
           <div className="grid gap-stack sm:grid-cols-2">
             <Field label="Kênh">
-              <CustomSelect variant="field" placeholder="Kênh" value={channel} onChange={(v) => setChannel(v as Channel)} options={Object.entries(CHANNEL).map(([value, label]) => ({ value, label }))} />
+              <CustomSelect
+                variant="field"
+                iconsInList
+                placeholder="Kênh"
+                value={channel}
+                onChange={(v) => setChannel(v as Channel)}
+                options={(Object.keys(CHANNEL) as Channel[]).map((value) => ({ value, label: CHANNEL[value], icon: <ChannelMark source={value} /> }))}
+              />
             </Field>
             <Field label="Phí giao (₫)" kind="money">
               <Input value={values.shipping} onChange={(e) => set("shipping", e.target.value)} />
