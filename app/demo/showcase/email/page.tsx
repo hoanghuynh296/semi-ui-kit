@@ -110,7 +110,6 @@ export default function EmailPage() {
     if (openId) markRead([openId]);
   }, [openId, markRead]);
 
-  // the open mail stays in the reader: closing it here steps back in history, to the old folder
   const setView = (v: View) => {
     sel.exit();
     setFolder(v);

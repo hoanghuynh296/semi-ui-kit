@@ -14,13 +14,13 @@ import {
   Menu,
   Modal,
   Page,
-  PageSection,
   SubNav,
   Switch,
   Textarea,
   confirmDialog,
   toast,
   useFormValidation,
+  useSubScreen,
   useUnsavedGuard,
   type SubNavSection,
 } from "@semi/ui";
@@ -73,6 +73,16 @@ function useSaved<T extends Record<string, string>>(initial: T) {
       toast.success("Đã lưu");
     },
   };
+}
+
+/** The staff screen's action. Not on the phone's list of sections, where the last section is still the chosen one. */
+function InviteButton({ onClick }: { onClick: () => void }) {
+  if (useSubScreen() === "list") return null;
+  return (
+    <Button variant="inverse" icon="plus" onClick={onClick}>
+      Mời người
+    </Button>
+  );
 }
 
 export default function SettingsPage() {
@@ -131,6 +141,7 @@ export default function SettingsPage() {
       layout="two-column"
       // the area, not the section: on a phone this title heads the list of sections
       title="Cài đặt"
+      actions={section === "team" ? <InviteButton onClick={() => setInvite("")} /> : undefined}
       subNav={<SubNav label="Mục cài đặt" sections={SECTIONS} activeId={section} onSelect={(id) => setSection(id as Key)} />}
     >
       <div className="flex w-full max-w-2xl flex-col gap-section">
@@ -203,48 +214,38 @@ export default function SettingsPage() {
         )}
 
         {section === "team" && (
-          // the invite sits with the list it adds to: the title row is also the phone's list of sections
-          <PageSection
-            title="Nhân viên"
-            actions={
-              <Button variant="inverse" icon="plus" onClick={() => setInvite("")}>
-                Mời người
-              </Button>
-            }
-          >
-            <ItemGroup label="Nhân viên">
-              {members.map((m) => (
-                <Item
-                  key={m.email}
-                  media={<Avatar name={m.name} size="sm" />}
-                  title={m.name}
-                  description={m.email}
-                  meta={m.role === "owner" ? <Badge>Chủ cửa hàng</Badge> : undefined}
-                  actions={
-                    m.role === "owner" ? undefined : (
-                      <>
-                        <CustomSelect
-                          aria-label={`Vai trò của ${m.name}`}
-                          placeholder="Vai trò"
-                          value={m.role}
-                          onChange={(role) => {
-                            setMembers((ms) => ms.map((x) => (x.email === m.email ? { ...x, role } : x)));
-                            toast.success(`Đã đổi vai trò của ${m.name}`);
-                          }}
-                          options={[
-                            { value: "staff", label: "Bán hàng" },
-                            { value: "packer", label: "Đóng gói" },
-                          ]}
-                          align="right"
-                        />
-                        <Menu label={`Thao tác với ${m.name}`} items={[{ label: "Gỡ khỏi cửa hàng", icon: "trash", danger: true, onSelect: () => removeMember(m.email) }]} />
-                      </>
-                    )
-                  }
-                />
-              ))}
-            </ItemGroup>
-          </PageSection>
+          <ItemGroup label="Nhân viên">
+            {members.map((m) => (
+              <Item
+                key={m.email}
+                media={<Avatar name={m.name} size="sm" />}
+                title={m.name}
+                description={m.email}
+                meta={m.role === "owner" ? <Badge>Chủ cửa hàng</Badge> : undefined}
+                actions={
+                  m.role === "owner" ? undefined : (
+                    <>
+                      <CustomSelect
+                        aria-label={`Vai trò của ${m.name}`}
+                        placeholder="Vai trò"
+                        value={m.role}
+                        onChange={(role) => {
+                          setMembers((ms) => ms.map((x) => (x.email === m.email ? { ...x, role } : x)));
+                          toast.success(`Đã đổi vai trò của ${m.name}`);
+                        }}
+                        options={[
+                          { value: "staff", label: "Bán hàng" },
+                          { value: "packer", label: "Đóng gói" },
+                        ]}
+                        align="right"
+                      />
+                      <Menu label={`Thao tác với ${m.name}`} items={[{ label: "Gỡ khỏi cửa hàng", icon: "trash", danger: true, onSelect: () => removeMember(m.email) }]} />
+                    </>
+                  )
+                }
+              />
+            ))}
+          </ItemGroup>
         )}
 
         {section === "profile" && (
