@@ -123,7 +123,7 @@ export default function ItemLocked() {
 | `icon` | `IconName` |  | A leading icon (or pass `media` for an Avatar, IconTile or image). |
 | `media` | `React.ReactNode` |  |  |
 | `title` * | `React.ReactNode` |  |  |
-| `badge` | `React.ReactNode` |  | One small mark after the title, on its first line (`<NewTag />` for "Mới", `<CountBadge>` for a count). Never inside `title`, where it wraps to a line of its own in a narrow list. |
+| `badge` | `React.ReactNode` |  | One small mark right after the title's last word (`<NewTag />` for "Mới", `<CountBadge>` for a count): inline, so a wrapping title takes the row's full width and the mark follows its last line. Pass it here, never inside `title`. |
 | `description` | `React.ReactNode` |  | The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. |
 | `meta` | `React.ReactNode` |  | Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a status keeps the amount here and says the status in `description`, or it grows to three lines. |
 | `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). |

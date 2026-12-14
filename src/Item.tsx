@@ -37,8 +37,8 @@ export function Item({
   icon?: IconName;
   media?: React.ReactNode;
   title: React.ReactNode;
-  /** One small mark after the title, on its first line (`<NewTag />` for "Mới", `<CountBadge>` for a count). Never inside `title`,
-   *  where it wraps to a line of its own in a narrow list. */
+  /** One small mark right after the title's last word (`<NewTag />` for "Mới", `<CountBadge>` for a count): inline, so a
+   *  wrapping title takes the row's full width and the mark follows its last line. Pass it here, never inside `title`. */
   badge?: React.ReactNode;
   /** The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. */
   description?: React.ReactNode;
@@ -100,14 +100,15 @@ export function Item({
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
       {/* 112px before `meta` drops under: a time or a short value stays beside the title in a narrow list column */}
       <span className="min-w-0 flex-1 basis-28">
-        {badge ? (
-          <span className="flex items-start gap-2 min-w-0">
-            <span className={cn("block min-w-0 text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
-            <span data-item-badge="" className="flex shrink-0 text-ui">{badge}</span>
-          </span>
-        ) : (
-          <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
-        )}
+        {/* the badge is inline after the title's last word and wraps with it; the title keeps the row's full width */}
+        <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>
+          {title}
+          {badge && (
+            <span data-item-badge="" className="inline-flex align-middle ms-2 -my-1 font-normal">
+              {badge}
+            </span>
+          )}
+        </span>
         {/* a Badge in the line takes the text's height, so a row with a status is as tall as one without */}
         {description && <span className="block text-chrome text-muted break-words [&_[data-badge]]:h-auto [&_[data-badge]]:align-bottom">{description}</span>}
         {reason && (

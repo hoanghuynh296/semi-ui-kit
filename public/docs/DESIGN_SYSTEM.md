@@ -622,7 +622,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   the first few. **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
   or the time stays there and the status goes into the description as a `<Badge size="sm">` (it keeps its filled icon;
   never bare text), never a Badge beside an amount. A mark beside the name ("Mới", a count) is the `badge` prop, never
-  part of `title`. **A bulk action's
+  part of `title`: it sits inline after the title's last word and wraps with it, the title keeping the full width. **A bulk action's
   label** is a short verb with an `icon` ("Duyệt", "Xuất CSV"): the bar already says how many, and a longer one is cut
   on a phone. **The way into a table row** is the record's name as a plain `<button type="button">` or `Link`
   (`FOCUS_RING`), never `Button`, whose padding and border push it off the column's edge. **Selection:** a list whose rows

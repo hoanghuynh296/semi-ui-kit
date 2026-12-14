@@ -1056,7 +1056,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   the first few. **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
   or the time stays there and the status goes into the description as a `<Badge size="sm">` (it keeps its filled icon;
   never bare text), never a Badge beside an amount. A mark beside the name ("Mới", a count) is the `badge` prop, never
-  part of `title`. **A bulk action's
+  part of `title`: it sits inline after the title's last word and wraps with it, the title keeping the full width. **A bulk action's
   label** is a short verb with an `icon` ("Duyệt", "Xuất CSV"): the bar already says how many, and a longer one is cut
   on a phone. **The way into a table row** is the record's name as a plain `<button type="button">` or `Link`
   (`FOCUS_RING`), never `Button`, whose padding and border push it off the column's edge. **Selection:** a list whose rows
@@ -16852,7 +16852,7 @@ export default function ItemLocked() {
 | `icon` | `IconName` |  | A leading icon (or pass `media` for an Avatar, IconTile or image). |
 | `media` | `React.ReactNode` |  |  |
 | `title` * | `React.ReactNode` |  |  |
-| `badge` | `React.ReactNode` |  | One small mark after the title, on its first line (`<NewTag />` for "Mới", `<CountBadge>` for a count). Never inside `title`, where it wraps to a line of its own in a narrow list. |
+| `badge` | `React.ReactNode` |  | One small mark right after the title's last word (`<NewTag />` for "Mới", `<CountBadge>` for a count): inline, so a wrapping title takes the row's full width and the mark follows its last line. Pass it here, never inside `title`. |
 | `description` | `React.ReactNode` |  | The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. |
 | `meta` | `React.ReactNode` |  | Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a status keeps the amount here and says the status in `description`, or it grows to three lines. |
 | `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). |
