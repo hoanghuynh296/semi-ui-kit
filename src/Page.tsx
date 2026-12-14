@@ -32,6 +32,11 @@ export interface SubNavItem {
   label: string;
   /** Optional 16px icon before the label. */
   icon?: IconName;
+  /**
+   * A mark before the label in place of `icon`: a brand or source logo, e.g. `<Logo name="facebook" size="sm" />`
+   * from `@semi/ui/logos` (24px) for a source inbox. Decorative: the label names the item.
+   */
+  leading?: React.ReactNode;
   /** Route link (`next/link`); omit for an in-page filter or view handled by `onClick` / `onSelect`. */
   href?: string;
   onClick?: () => void;
@@ -130,7 +135,11 @@ export function SubNav({
                 const stateCls = active ? "bg-item-selected text-strong" : "text-muted hover:bg-item-hover active:bg-item-hover hover:text-strong";
                 const inner = (
                   <>
-                    {item.icon && <Icon name={item.icon} size="md-control" className="shrink-0" />}
+                    {item.leading ? (
+                      <span data-subnav-leading="" className="shrink-0 flex items-center">{item.leading}</span>
+                    ) : (
+                      item.icon && <Icon name={item.icon} size="md-control" className="shrink-0" />
+                    )}
                     <span className="flex-1 min-w-0 truncate semi-marks text-left">{item.label}</span>
                     {item.meta !== undefined && <span className="shrink-0 text-chrome tabular-nums text-muted">{item.meta}</span>}
                   </>

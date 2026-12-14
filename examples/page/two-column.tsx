@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Card, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
+import { Logo } from "@semi/ui/logos";
 
 export default function PageTwoColumnExample() {
   const [active, setActive] = useState("inbox");
@@ -20,6 +21,14 @@ export default function PageTwoColumnExample() {
       items: [
         { id: "suppliers", label: "Nhà cung cấp", icon: "tag", meta: 4 },
         { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
+      ],
+    },
+    {
+      // a source inbox shows its brand: `leading` takes a Logo in place of the icon
+      label: "Nguồn",
+      items: [
+        { id: "facebook", label: "Facebook", leading: <Logo name="facebook" size="sm" />, meta: 3 },
+        { id: "zalo", label: "Zalo OA", leading: <Logo name="zalo" size="sm" />, meta: 5 },
       ],
     },
   ];
