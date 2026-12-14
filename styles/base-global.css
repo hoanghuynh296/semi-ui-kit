@@ -653,9 +653,9 @@ html[data-shell-screen] body {
     align-items: center;
     gap: calc(var(--semi-spacing) * 2);
     margin-inline: calc(var(--semi-spacing) * -4);
-    margin-top: calc(var(--semi-spacing) * -2);
+    margin-top: calc(var(--semi-spacing) * -1.5);
     margin-bottom: calc(var(--semi-spacing) * 4) !important;
-    padding: calc(var(--semi-spacing) * 2) calc(var(--semi-spacing) * 4);
+    padding: calc(var(--semi-spacing) * 1.5) calc(var(--semi-spacing) * 4);
     background-color: var(--semi-app, var(--semi-panel));
     border-bottom: 1px solid var(--semi-divider);
   }

@@ -427,8 +427,8 @@ export function ShellBar() {
       data-shell-bar=""
       className={cn(
         "md:hidden absolute inset-x-0 top-[env(safe-area-inset-top)] z-sticky h-11 px-2 flex items-center bg-panel/95 backdrop-blur-xl border-b border-divider",
-        "motion-safe:[transition:opacity_var(--motion-hover),visibility_var(--motion-hover)]",
-        !shown && "invisible opacity-0",
+        // visible at once when it comes: a focused action moved into it keeps the focus
+        shown ? "motion-safe:[transition:opacity_var(--motion-hover)]" : "invisible opacity-0 motion-safe:[transition:opacity_var(--motion-hover),visibility_var(--motion-hover)]",
       )}
     >
       <div className="w-11 shrink-0">
