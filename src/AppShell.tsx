@@ -25,7 +25,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
-import { AccountRow, AppearanceScreen, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
+import { AccountRow, AppearanceScreen, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, subscribePhone, type ShellPhone, DrawerAccountContext } from "./shellPhone";
 import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
@@ -943,6 +943,8 @@ export function AppShell({
 
   // ─── Phones under the tab bar (C-105): no header bar, shellPhone.tsx ─────────────────────────────────────────
   const [phoneStore] = useState(() => new ShellPhoneStore());
+  // the store's phone range follows the window
+  useEffect(() => subscribePhone(phoneStore.place), [phoneStore]);
   const themed = useOptionalTheme() !== null;
   const given = (v: unknown) => v !== undefined && v !== null && v !== false;
   const hasActions = given(headerConf.right) || given(headerConf.actions);
@@ -1211,15 +1213,24 @@ export function AppShell({
                 )}
               >
                 <div data-shell-container="" data-shell-flush={flush ? "" : undefined} className={cn(flush ? "flex-1 min-w-0 min-h-0 w-full flex flex-col" : SHELL_CONTAINER, page === "fixed" && "min-h-0", containerClassName)}>
-                  {/* below md the header's centre is hidden: its banner is the first row of the page content */}
-                  {headerOn && headerConf.banner && <RouteHeaderBanner {...headerConf.banner} placement="inline" />}
-                  <PageActionsSlot className="empty:hidden ml-auto mb-2 sticky top-0 z-sticky" />
-                  <ShellPhoneContext.Provider value={phone}>
-                    <DrawerAccountContext.Provider value={drawerAccount}>
-                      <ShellFallback />
-                      {children}
-                    </DrawerAccountContext.Provider>
-                  </ShellPhoneContext.Provider>
+                  {/* below md the header's centre is hidden: its banner is in the page content, under the title (the first row of
+                      a page without one), as are the actions of a `PageActions` with no slot of the page's */}
+                  <BelowTitleContext.Provider value={phoneStore}>
+                    {headerOn && headerConf.banner && (
+                      <MovesBelowTitle part="banner">
+                        <RouteHeaderBanner {...headerConf.banner} placement="inline" />
+                      </MovesBelowTitle>
+                    )}
+                    <MovesBelowTitle part="page-actions">
+                      <PageActionsSlot className="empty:hidden ml-auto mb-2 sticky top-0 z-sticky" />
+                    </MovesBelowTitle>
+                    <ShellPhoneContext.Provider value={phone}>
+                      <DrawerAccountContext.Provider value={drawerAccount}>
+                        <ShellFallback />
+                        {children}
+                      </DrawerAccountContext.Provider>
+                    </ShellPhoneContext.Provider>
+                  </BelowTitleContext.Provider>
                 </div>
               </main>
               <ShellPhoneContext.Provider value={phone}>

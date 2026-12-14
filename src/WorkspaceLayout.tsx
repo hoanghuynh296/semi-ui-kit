@@ -9,6 +9,7 @@
 import React, { useId } from "react";
 import Link from "next/link";
 import { Icon } from "./Icon";
+import { BelowTitle, ShellActionsSlot, ShellBack, useShellTitle } from "./shellPhone";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { WORKSPACE_BOX, WORKSPACE_ROOM } from "./workspaceBox";
@@ -27,7 +28,7 @@ export function WorkspaceLayout({
   resultLabel,
   className,
 }: {
-  /** Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs above it when the tool has parts. */
+  /** Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs on its `tabs` when the tool has parts; nothing else above the title. */
   header?: React.ReactNode;
   /** The controls: `WorkspaceSection`s. Scrolls inside the panel side by side (from 832px of layout width, 1.5.0+; before: `lg`). */
   panel: React.ReactNode;
@@ -106,19 +107,24 @@ export function WorkspaceHeader({
   onBack?: () => void;
   /** Accessible name of the back button: where it goes ("Về Mua hàng"). Default "Quay lại". */
   backLabel?: string;
-  /** Segmented tabs of the tool's parts, full width above the title (`<ToggleGroup className="w-full" …/>`). */
+  /** Segmented tabs of the tool's parts, full width above the title (`<ToggleGroup className="w-full" …/>`); below `md` under it. */
   tabs?: React.ReactNode;
   /** 1 (default): the tool name is the page title. 2 when the page already has an h1. */
   headingLevel?: 1 | 2;
 }) {
   const t = useSemiLocale();
   const H = `h${headingLevel}` as const;
+  // under AppShell's tab bar the page's title row has the way back (unless the header has its own) and the home actions
+  const shell = useShellTitle() && headingLevel === 1;
+  const ownBack = Boolean(backHref || onBack);
   const label = backLabel ?? t.back;
   const round = cn("w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center", FOCUS_RING);
   return (
     <div data-semi="WorkspaceHeader" className="flex flex-col gap-3">
-      {tabs}
-      <div className="flex items-center gap-2 min-w-0">
+      {/* below md nothing is above the title (C-116) */}
+      {tabs ? <div className="min-w-0 max-md:order-1">{tabs}</div> : null}
+      <div data-shell-mark={shell ? "" : undefined} className="flex items-center gap-2 min-w-0">
+        {shell && !ownBack && <ShellBack />}
         {backHref ? (
           <Link href={backHref} aria-label={label} title={label} className={round}>
             <Icon name="back" size="sm" className="icon-unset-4" />
@@ -128,11 +134,13 @@ export function WorkspaceHeader({
             <Icon name="back" size="sm" className="icon-unset-4" />
           </button>
         ) : null}
-        <div className="min-w-0">
+        <div className={cn("min-w-0", shell && "max-md:flex-1")}>
           <H className={"text-lead font-semibold text-strong break-words"}>{title}</H>
           {description && <p className={"text-ui text-muted break-words"}>{description}</p>}
         </div>
+        {shell && <ShellActionsSlot />}
       </div>
+      {headingLevel === 1 ? <BelowTitle /> : null}
     </div>
   );
 }

@@ -400,7 +400,8 @@ html[data-shell-screen] body {
   [data-shell-container]:has(> [data-list-reader][data-reader-open]) {
     padding: 0;
   }
-  [data-shell-container]:has([data-list-reader][data-reader-open]) > :is([data-shell-fallback], [data-shell-account], [data-page-actions-slot]) {
+  [data-shell-container]:has([data-list-reader][data-reader-open]) > :is([data-shell-fallback], [data-shell-account]),
+  [data-shell-container]:has([data-list-reader][data-reader-open]) > [data-title-holder="page-actions"] [data-page-actions-slot] {
     display: none;
   }
   :is([data-page-body], [data-shell-container]) > [data-list-reader][data-reader-open] [data-reader-pane] {
@@ -411,14 +412,10 @@ html[data-shell-screen] body {
     --semi-app: var(--semi-panel);
   }
 }
-/* A phone's list of screens (two-column Page with a SubNav) looks like the list of iOS Settings: a large title, the
-   account card, then one rounded group per SubNav section on the grouped ground (canvas, rows on panel), each row an
-   icon tile, label, value and chevron, separators from where the label starts, no row selected. Wide screens: the card. */
+/* A phone's list of screens (two-column Page with a SubNav) looks like the list of iOS Settings: the title, the
+   account card, then one group per SubNav section as a card on the ground every screen has (the panel), each row an
+   icon, label, value and chevron, separators from where the label starts, no row selected. Wide screens: the card. */
 @media (width < 48rem) {
-  :is([data-shell-column], [data-shell-card]):has([data-page-column][data-sub-screen="list"]:not([style*="display: none"])) {
-    --semi-app: var(--semi-canvas);
-    background-color: var(--semi-canvas);
-  }
   [data-page-column][data-sub-screen="list"] [data-subnav] {
     background: transparent;
     border: 0;
@@ -431,8 +428,7 @@ html[data-shell-screen] body {
     display: none;
   }
   [data-page-column][data-sub-screen="list"] [data-account-box] {
-    background-color: var(--semi-panel);
-    --semi-app: var(--semi-panel);
+    --semi-app: var(--semi-card);
   }
   [data-page-column][data-sub-screen="list"] [data-subnav-header] {
     margin-bottom: 0;
@@ -444,9 +440,11 @@ html[data-shell-screen] body {
     gap: 0;
     flex-shrink: 0;
     overflow: hidden;
+    border: var(--semi-card-border);
     border-radius: var(--semi-radius-card);
-    background-color: var(--semi-panel);
-    --semi-app: var(--semi-panel);
+    box-shadow: var(--semi-shadow-card);
+    background-color: var(--semi-card);
+    --semi-app: var(--semi-card);
   }
   [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button) {
     position: relative;
@@ -566,6 +564,30 @@ html[data-shell-screen] body {
   [data-shell-column]:has([data-reader-open]) > [data-shell-bar],
   [data-shell-column]:has([data-reader-open]) [data-shell-back] {
     display: none;
+  }
+}
+
+/* On a phone nothing stands above a page's title (src/shellPhone.tsx): what did is under the title row, a line of its
+   own that is there only while it holds something. */
+[data-below-title] {
+  display: none;
+}
+@media (width < 48rem) {
+  [data-below-title]:has([data-route-banner], [data-semi="MinimalHeader"], [data-page-actions-slot]:not(:empty)) {
+    display: flex;
+    flex-direction: column;
+    flex-basis: 100%;
+    width: 100%;
+    min-width: 0;
+    gap: calc(var(--semi-spacing) * 2);
+  }
+  [data-below-title] > * > * {
+    position: static;
+    margin-block: 0;
+  }
+  /* a title row that is not a flex row */
+  .flow-root > [data-below-title] {
+    margin-top: calc(var(--semi-spacing) * 2);
   }
 }
 

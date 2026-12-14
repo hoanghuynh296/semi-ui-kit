@@ -4,8 +4,10 @@
 // plus one primary action on the right. Under AppShell the route header already shows the trail (useRecordCrumb), so
 // `left` is omitted or a short title there; a Breadcrumb in `left` is for a frame without AppShell (ds#344). It opens a detail or settings page inside AppShell, above
 // the page's own heading (PageTitle / TextTabs). A list page has no MinimalHeader: its action sits on the title row
-// (PageTitle `actions`) above a StickyContextBar, or in its SubpageToolbar.
+// (PageTitle `actions`) above a StickyContextBar, or in its SubpageToolbar. Under AppShell on a phone nothing stands
+// above a title: written before one, this row moves under it (C-116).
 import React from "react";
+import { MovesBelowTitle } from "./shellPhone";
 import { cn } from "../styles/utils";
 
 export interface MinimalHeaderProps {
@@ -24,6 +26,7 @@ export interface MinimalHeaderProps {
 
 export function MinimalHeader({ left, link, primary, className }: MinimalHeaderProps) {
   return (
+    <MovesBelowTitle part="page-header">
     <header
       data-semi="MinimalHeader"
       className={cn("flex items-center gap-3 min-h-12 mb-4 min-w-0", !left && !primary && "max-sm:hidden", className)}
@@ -32,5 +35,6 @@ export function MinimalHeader({ left, link, primary, className }: MinimalHeaderP
       {link && <div className="hidden sm:flex items-center shrink-0 text-control font-medium">{link}</div>}
       {primary && <div className="flex items-center shrink-0">{primary}</div>}
     </header>
+    </MovesBelowTitle>
   );
 }
