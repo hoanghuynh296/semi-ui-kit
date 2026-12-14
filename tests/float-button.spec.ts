@@ -215,9 +215,10 @@ test("desktop: the header's button and the minimised bar, no float button", asyn
 test("axe: the phone screen with the button, both themes", async ({ browser }) => {
   for (const scheme of ["light", "dark"] as const) {
     const page = await phone(browser);
-    await page.addInitScript((t) => localStorage.setItem("theme", t), scheme);
+    await page.addInitScript((t) => localStorage.setItem("semi-theme", t), scheme);
     await ready(page, `${APP}/tabs`);
     await expect(assistant(page)).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
     const found = await new AxeBuilder({ page }).disableRules(["document-title"]).analyze() /* the fixture app has no <title> */;
     expect(found.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
     await page.close();
