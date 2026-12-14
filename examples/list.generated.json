@@ -337,7 +337,7 @@
     "id": "detail-overlay",
     "title": "Detail overlay",
     "group": "Overlays",
-    "description": "An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (SplitButton, an icon row, ⋯) top the side column and become a bar pinned at the bottom below 1024px, `side` holds the facts; existing detail routes stay as deep-link targets.",
+    "description": "An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (the main button and ⋯) top the side column, become a bar pinned at the bottom below 1024px and on a phone sit in the header at the top right, `side` holds the facts; on a phone the title and subtitle are large on top of the body and ‹ › are a floating pill at the bottom; existing detail routes stay as deep-link targets.",
     "components": [
       "DetailOverlay"
     ]

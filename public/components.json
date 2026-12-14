@@ -1482,7 +1482,6 @@
         "onNext",
         "onCopyLink",
         "label",
-        "largeTitle",
         "barTitle",
         "children",
         "actions",
@@ -1863,7 +1862,7 @@
       "kind": "component",
       "module": "src/FormActions.tsx",
       "client": true,
-      "summary": "Cancel (ghost) then Save / Create (primary), right-aligned, `destructive` on the left. Page forms stick to the bottom of the screen, above the on-screen keyboard and the home indicator; in a Modal pass `placement=\"modal\"` as the footer.",
+      "summary": "Cancel (ghost) then Save / Create (primary), right-aligned, `destructive` on the left. Page forms stick to the bottom of the screen, above the on-screen keyboard and the home indicator; in a Modal pass `placement=\"modal\"` as the footer. On a phone (below md) the same props give the header's form: in a Modal, and on a form screen (`create` with `onCancel`, or a screen with a back button; the page's title is Semi's `PageTitle` / `Page title`, not two-column), Submit sits at the top right level with the title, which stays stuck on one line; Cancel is left out, since ‹ / × does that (give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `destructive` and `moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves.",
       "props": [
         "onCancel",
         "cancelLabel",
@@ -1873,6 +1872,7 @@
         "loading",
         "disabled",
         "destructive",
+        "moreActions",
         "placement",
         "className"
       ],
@@ -2077,7 +2077,7 @@
       "kind": "component",
       "module": "src/ListReader.tsx",
       "client": true,
-      "summary": "Sticky one-row header of a reader pane (general pattern for mail, tickets, chat; owner decision 2026-11-23): - Left: Back button while the reader replaces the list (wired automatically from `ListReaderLayout`'s `onClose`; below `lg` with your own `onBack`) + wrapping `title` (at least 70% of the row; clamped to 3 lines, the full text in the native tooltip when it is a string) and optional muted `meta` line underneath. - Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top-aligned (`items-start`), both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title, they move to their own row under the title, on the right (#188). - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath.",
+      "summary": "Sticky one-row header of a reader pane (general pattern for mail, tickets, chat; owner decision 2026-11-23): - Left: Back button while the reader replaces the list (wired automatically from `ListReaderLayout`'s `onClose`; below `lg` with your own `onBack`) + wrapping `title` (at least 70% of the row; clamped to 3 lines, the full text in the native tooltip when it is a string) and optional muted `meta` line underneath. - Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top-aligned (`items-start`), both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title, they move to their own row under the title, on the right (#188). - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath. - On a phone (below md) the sticky header is one row, Back, then `•••` and the main action at the top right; `title` and `meta` are under it, the title large, and scroll with the body. Once they have scrolled away the header shows them between Back and the actions, one line each. For a conversation with a customer pass their name as `title`: it is the large title at the top of the thread.",
       "props": [
         "title",
         "meta",
@@ -2509,7 +2509,7 @@
       "kind": "component",
       "module": "src/PageTitle.tsx",
       "client": true,
-      "summary": "The page's heading (`h1`). By default (`variant=\"work\"`) it is 18 / 400 in the UI sans on the same row as `actions` (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a `PageActions` slot and a `MinimalHeader` written above it move under it. A long title of plain text takes up to two lines; a longer one is clamped, with a toggle beside it that shows it in full. Pass `variant=\"reading\"` on a one-column reading page for the 44 / 500 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.",
+      "summary": "The page's heading (`h1`). By default (`variant=\"work\"`) it is 18 / 400 in the UI sans on the same row as `actions` (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a `PageActions` slot and a `MinimalHeader` written above it move under it. On a phone's screen with a back button (deeper than a nav item) ‹ and `actions` are on top and the title is large under them; once it has scrolled away the header holds ‹, one line of the title and the actions. A long title of plain text takes up to two lines; a longer one is clamped, with a toggle beside it that shows it in full. Pass `variant=\"reading\"` on a one-column reading page for the 44 / 500 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.",
       "props": [
         "title",
         "actions",

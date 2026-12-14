@@ -109,7 +109,7 @@ const NAV =
 function DetailBarTitle({ store, subRef }: { store: LargeTitleStore; subRef: React.RefObject<HTMLDivElement | null> }) {
   const { large } = useLargeTitleBar(store);
   const sub = useShownText(subRef);
-  return large && <BarLines title={large.text} sub={sub} on={large.collapsed} className="flex-1 px-1" />;
+  return large && <BarLines title={large.text} sub={sub} on={large.collapsed} className="flex-1 basis-0 px-1" />;
 }
 
 export function DetailOverlay({
@@ -310,8 +310,8 @@ export function DetailOverlay({
         className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 md:rounded-panel max-md:pt-[env(safe-area-inset-top)] shadow-overlay overflow-hidden"
       >
         {/* One row (56px) while the title keeps 60% of it; in a narrow dialog the counter and ‹ › wrap to a row under
-            the title, which then may take up to 3 lines (#188). A phone: one row, ‹, the copy of a scrolled title, the actions */}
-        <div ref={store.setBar} data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0 max-md:flex-nowrap">
+            the title, which then may take up to 3 lines (#188). A phone: one row, ‹, the copy of a scrolled title, the actions (more than fit wrap, never clipped) */}
+        <div ref={store.setBar} data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0">
           {/* a phone's screen is left by ‹, as every record screen there; a dialog is closed by × */}
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={cn(NAV, "max-md:bg-transparent max-md:hover:bg-item-hover max-md:-ml-1")}>
             <Icon name="close" size="sm" className="icon-unset-4 max-md:hidden" />

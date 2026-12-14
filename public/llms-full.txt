@@ -75,7 +75,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Command](./components/command/) ([markdown](./docs/components/command.md)): Command palette and searchable action lists: CommandPalette is the app-wide ⌘K / Ctrl+K “search or create” box (mounted once in the root layout, fed by pages with useRegisterCommands); CommandDialog is a controlled dialog with your own open state (useHotkey); Command is the inline list. Matching ignores case and Vietnamese marks. Components: Command, CommandDialog, CommandPalette.
 - [Confirm dialog](./components/confirm-dialog/) ([markdown](./docs/components/confirm-dialog.md)): confirmDialog() asks one yes / no question and resolves to true or false; confirmDelete({ name }) is the delete form (names the object, red Xoá). Cancelling something (an order, a booking) is confirmDialog with the verb, not confirmDelete. Mount ConfirmHost once in the root layout. Never window.confirm. Components: ConfirmHost.
 - [Context menu](./components/context-menu/) ([markdown](./docs/components/context-menu.md)): The menu of an area opened at the pointer: right-click, long-press on touch, or the Menu key / Shift+F10 when the area has focus. Components: ContextMenu.
-- [Detail overlay](./components/detail-overlay/) ([markdown](./docs/components/detail-overlay.md)): An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (SplitButton, an icon row, ⋯) top the side column and become a bar pinned at the bottom below 1024px, `side` holds the facts; existing detail routes stay as deep-link targets. Components: DetailOverlay.
+- [Detail overlay](./components/detail-overlay/) ([markdown](./docs/components/detail-overlay.md)): An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (the main button and ⋯) top the side column, become a bar pinned at the bottom below 1024px and on a phone sit in the header at the top right, `side` holds the facts; on a phone the title and subtitle are large on top of the body and ‹ › are a floating pill at the bottom; existing detail routes stay as deep-link targets. Components: DetailOverlay.
 - [Drawer](./components/drawer/) ([markdown](./docs/components/drawer.md)): A panel that slides in from the right, left, bottom or top (a sheet), with title and footer. Components: Drawer.
 - [Feature intro](./components/feature-intro/) ([markdown](./docs/components/feature-intro.md)): The first visit of a feature (L14): a small dialog with a visual, a title, one line, dots, “Bỏ qua” and “Tiếp” / “Bắt đầu”. Shown once per user per id; “seen” lives in a store (localStorage by default, pass your own to keep it per account). It waits while another dialog is open. Components: FeatureIntro.
 - [Hover card](./components/hover-card/) ([markdown](./docs/components/hover-card.md)): A preview card while the pointer rests on, or focus is on, a link: a person, a product, an order. Components: HoverCard.
@@ -255,10 +255,11 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - `PageTitle`, `PageTabsTitle` (deprecated → `TextTabs`): `PageTitle` (`variant="work"` default) is `text-page-title` 22 / 500 UI sans on the action row (`actions`: `inverse` or `primary` + `•••`), a plain-text title two lines at most, then a toggle shows it in full (no prop; a title with a component or a class is cut on one line, two on touch under a text size); `variant="reading"` opts into 44 / 500 `text-title-xl` display on one-column reading pages; `largeTitle` (also on `Page`, opt-in, 1.5.0+) is `text-hero` on touch and collapses into the route header, `barTitle` its text there (a title with a `Badge`); `DetailOverlay` has both too: there the title is a large `h2` on top of the content that collapses into the overlay's own header.
   - `SubpageToolbar`: sticky toolbar (`STICKY_TOOLBAR`) with `left` filters and `right` icon-only `BTN_PRIMARY BTN_ICON` + `SearchInput` + `RefreshButton`; `title` puts the page title on the same row (then no `PageTitle`).
     Phone layout (opt-in): `filters` (typed, `FilterDef[]`; more than two collapse into "Bộ lọc · N" + active chips) or `collapseFilters` (for `left`), and `secondaryActions` (a ⋯ menu below `sm`).
-  - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext actions side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; `actions` = SplitButton / main button + ⋯, pinned at the bottom below 1024px, facts in `side`; a link styled as a button is `<Button href>`; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
+  - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext actions side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; `actions` = SplitButton / main button + ⋯, pinned at the bottom below 1024px (in the header below `md`), facts in `side`; a link styled as a button is `<Button href>`; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
   - Phones (§4d, §4a): a stuck row has no title and no action buttons (`‹` added); `Page fixed` + `ListReaderLayout` scrolls as one; a `SubNav` list screen looks like iOS Settings, on the same ground as every screen with each group a card (plain icons; `SubNavItem.tone` only when the owner asks; `meta`, `sections` = groups, `header.account` = the card).
-  - Phones (§4, "the title is the top of the screen"): nothing renders above a page or screen title; the home actions share its row with the page's action and wrap under it; banner, `PageActions`, `MinimalHeader` and `WorkspaceHeader` tabs move under it.
-  - Phones (§4a): normal title size (no `largeTitle` in a tab-bar app unless the owner asks); a title sticks only where there is a way back; a record (`DetailOverlay`, open reader, `useRecordCrumb` route) covers the tab bar, and so does a create / edit screen (`Modal`, or a route with `FormActions create` + `onCancel`; not on a `SubNav` item screen).
+  - Phones (§4, "A phone's headers"): a stuck header is one row: back, at most a one-line title and sub line, the main action at the top right, every other in one ⋯ left of it. `DetailOverlay` / `ReaderHeader`: title and sender large on top of the body (in a chat the title is the customer's name), in the header once scrolled away; `DetailOverlay`'s ‹ › are a floating pill at the bottom. A page with a back button: `‹` + `PageTitle` actions (⋯, main last) on top, title large under them. `FormActions` in a form screen or `Modal`: Submit top right, no Cancel, no footer, `moreActions` + `destructive` in ⋯, `×` at the left. All from the same props; nothing from `md` changes.
+  - Phones (§4, "the title is the top of the screen", main pages): nothing renders above the title; the home actions share its row with the page's action and wrap under it; banner, `PageActions`, `MinimalHeader` and `WorkspaceHeader` tabs move under it.
+  - Phones (§4a): normal title size on main pages (no `largeTitle` in a tab-bar app unless the owner asks); a title sticks only where there is a way back; a record (`DetailOverlay`, open reader, `useRecordCrumb` route) covers the tab bar, and so does a create / edit screen (`Modal`, or a route with `FormActions create` + `onCancel`; not on a `SubNav` item screen).
   - Search and filters (§4d, §4e): `<StickyContextBar>` (sticky in the page's one scroller, focus-pin) with `<SearchPill config={{ onClick, badge }} actions={<BarActions … />} />`, `<FilterChipRow className="max-sm:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `searchable: true` for long option lists; `sort` and in-place zero-shift `selection` via `useListSelection`), on phones `SearchPill config={{ filters, onChange, onClear, sort, views, resultCount }}` (the one button in the search field for filters, sort and views, also with selection; opens `<FilterSheet>` (one iOS inset grouped bottom sheet: "Đặt lại" · title · "Xong" in the head, a row per group and the sort that pushes its check rows inside the same sheet; a single pick returns to the list; search + `suggested` above 5 options; the results count is a footnote; Back returns to the list, then closes) or, with `config={{ onClick, badge }}`, a panel of the page's own; `PhoneFilterBar` only on a page without a `SearchPill`). Lists show checkboxes by default, no "Select" button; the bulk actions follow the ticks; on phones selection starts with a long press on a row (`Item`, `DataTable`). Controls hug their content; reserved room is free space of the parent, never a widened control. **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>` (one of ≤5: segmented; else chips), also on phones (one scrolling row; sort goes to `config`); labels too long, more options or 2+ filters: leave it off (#385). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
   - `KpiCard`: metric card with a `tabular-nums` value in the style's figure font (`font-figure`), optional neutral icon (`iconTone` only for a status), `featured` for the screen's main number, pulsing `loading` state.
   - `DescriptionList` + `DescriptionItem` (1.11.0+): a record's read-only label / value pairs as a `<dl>`; `label` required, `labelWidth` sm / md / lg (one per page), `card={false}` inside a card panel, `numeric`; term above value in a narrow list; empty value "—".
@@ -270,7 +271,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Loading: `Skeleton` / `SkeletonCard` / `SkeletonGrid` / `SkeletonRows` / `PageSkeleton` (`shape="cards|list|detail|workspace"`, quiet `motion-pulse` opacity pulse, stops under reduced motion; never a shimmer / moving sheen, neither for page loading nor on a register / sign-up page); no "Đang tải…" text or page spinners. Only exception: `BootLoader` (below).
   - States (§13, §13c): `EmptyState variant="first-use"` (one icon, one sentence, one primary action) or `"no-results"` (+ `onClearFilters` → "Xoá lọc"); hide the title-row primary while the empty state shows its own; `ErrorState onRetry`, `NotFound`, `Forbidden` (link home). Each route group ships `loading.tsx` (`<PageSkeleton shape inShell />`), `error.tsx` (`<ErrorState headingLevel={1} onRetry={reset} />`), `not-found.tsx` (`<NotFound />`), plus root `app/error.tsx` and `app/global-error.tsx`; `npx semi example states`.
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
-  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
+  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (minimised: a title bar from `md`, a float button on phones; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
@@ -892,7 +893,8 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
-- **On a phone the title is the top of the screen.** Below `md` nothing renders above a page's or a screen's title: no
+- **On a phone the title is the top of a main screen** (no back button; a screen with one: "A phone's headers" below).
+  Below `md` nothing renders above a page's or a screen's title: no
   action row, banner, breadcrumb, eyebrow, tabs or tool bar. What would be there joins the title row or goes under it,
   and `AppShell` and `Page` do it for their own parts: the home screen's header actions, `header.banner`, a `PageActions`
   with no slot of the page's, a `MinimalHeader` written before the title and `WorkspaceHeader`'s `tabs` all end up under
@@ -900,6 +902,28 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `toolbar`, the body), and every screen has a Semi title (`Page title`, `PageTitle`, a `TextTabs` heading,
   `SubpageToolbar title`, `WorkspaceHeader`). Not this rule: a site's header and hero, the header bar of an app without a
   tab bar (menu button), and a bar that appears once the title has scrolled away.
+- **A phone's headers (below `md`).** One shape wherever there is a way back, drawn by Semi from the same props as
+  desktop; nothing from `md` changes. **A stuck header is one row:** the way back at the left, at most one line of title
+  and one line under it, and the actions at the right: the **main action at the top right**, every other one in **one ⋯
+  left of it**. A third button there is the app's choice, not the default; more than fit wrap, never clipped.
+  Main pages (no back button) keep the title on top (the rule above).
+  - **A record or thread** (`DetailOverlay`, `ReaderHeader`): the header holds `‹` / Back, ⋯ and the main action; the
+    title (large, the sender or customer under it with the time; in a chat the customer's name is the title) starts the
+    body. Once it has scrolled away the header shows both, one line each, cut with … (`barTitle` for a `DetailOverlay`
+    title with a `Badge`). `DetailOverlay`'s ‹ › through the results are a floating pill at the bottom, above the safe
+    area, and the content scrolls clear of it. `actions` is one main button then one ⋯ `Menu` (either order on a
+    `DetailOverlay`, main last in `ReaderHeader`'s `action` + `moreActions`); what is in `side` or `children` stays
+    there: a status change the person makes often goes in `actions`.
+  - **A page with a back button** under the tab bar (a detail route): `‹` and `PageTitle`'s `actions` on top (⋯ first,
+    main last), the title large right under them; once it has scrolled away the thin bar holds `‹`, the title on one line
+    and the same actions (moved, not copied). `SubNav` item screens (`‹` + the item's name on one row) and
+    `SubpageToolbar title` rows are unchanged.
+  - **A create / edit screen or a form `Modal`** (`FormActions`): the header stays stuck as it is (no title that fades in
+    while scrolling): `‹` / `×` at the left, the title, then ⋯ and Submit at the top right. No Cancel (`‹` / `×` does
+    that: give `Modal onClose` what `onCancel` does; a `cancelLabel` of your own moves to ⋯), no footer and no bottom
+    bar. Rare actions are `moreActions` and `destructive`, in the ⋯. A route counts when it is `create` with `onCancel`
+    or has a back button, and its title is `PageTitle` / `Page title` (not two-column). A form in a `Drawer`, a footer of
+    your own `Button`s and a form on a settings screen keep their row.
 - **The main header action floats on phones (`header.floatAction`).** A header action that is the app's main one and is
   always in the header on desktop (the AI assistant; "Soạn thư" in a mail app) is written once, as
   `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside
@@ -939,7 +963,8 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     Settings `SubNav`'s list, else a row under the account. `AppShell` draws it: nothing to build, and no theme or language
     row of your own in Settings. From `md`, and with the drawer, both stay in the avatar menu.
   - **Title bar:** only where there is a way back (a deeper screen, a two-column page's item screen): once its title has
-    scrolled away a 44px bar over the card shows `‹` and the title on one line. On a screen with no way back the title
+    scrolled away a bar over the card shows `‹`, the title on one line and, on a deeper page, its actions (44px, 56px
+    with actions; not on a form screen, whose title row stays). On a screen with no way back the title
     scrolls away with the content and nothing takes its place (a `largeTitle`, opted into, still collapses into the bar).
     **Never on a page with a sticky row** (§4d, "A phone's stuck row"). On a two-column page's item screen the bar's `‹`
     goes to the list and its title is the item's name.
@@ -1041,7 +1066,7 @@ On a phone under `AppShell`'s tab bar the header is hidden and a thin bar over t
 **Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people read long. **Not in a phone app with the tab bar unless the product's owner asks**: phone titles keep their normal size, on every tab and on the `SubNav` list screen. Below 640px (`semi-large:`, with or without a text size) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 600, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
 - **What wins** in the header when it is short: the actions and the account, then the app's own `left`, then the banner / `middle`, then the title. The title only takes what its left slot has over and truncates there; no other box changes (a `left` that itself grows, `flex-1`, shares its slot with the title). The current crumb is left out while the title is on screen; the chevron before it goes with it. Phones show no parent crumbs, so the copy has the left slot. With no crumbs the title has the whole slot.
 - **Where:** `AppShell`, or a frame of your own with a sticky `RouteHeader` over the document scroller, both inside `LargeTitleScope`. `Page fixed` ignores it (its title never scrolls). With several large titles on screen the newest has the header, and one hidden with its pane or tab gives it back; with two `RouteHeader`s in one scope both show the title and the last mounted one, also when it is hidden, decides when (give each frame its own scope); one in a dialog never drives the header behind it. Not for `AppHeader`, `MinimalHeader`, `SubpageToolbar title` (sticky, it never leaves) and big `TextTabs`.
-- **`DetailOverlay largeTitle`** (`barTitle`; opt-in): on the same condition (below 640px) the header stays one 56px row and the title (`text-tab-xl` / 400, an `h2`) sits with the subtitle on top of the main column; both wrap, no toggle (a long word breaks; one nowrap piece wider than the column, a long `Badge`, can still scroll the content sideways). Memoise a node title: with or without the option a new node scrolls the content to its top. Once no more than 8px of it is left under the header, the header shows it as above. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither. Under a 400px window "n / N" is for screen readers only: at 390 the header's title has 202 to 226px, with "1 / 3" it had 159 to 184 and with "1231 / 12345" 102 to 132. The content scrolls the title away; content with a scroller of its own leaves it at rest.
+- **`DetailOverlay largeTitle`** has no effect since a phone's record has its large title by itself ("A phone's headers" above); from `md` the header is as it was. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither.
 - **Server HTML:** the header learns of the title after it hydrates, so on a hard load the current crumb fades out then (no layout shift), and a restored scroll position gets its copy then.
 
 Grids expand across wide screens (`sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-group`); touch screens stop at 4
@@ -1164,15 +1189,15 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   `bg-item-checked`, the open record's row (`DataTable activeRowId`, `Card selected`, `Item selected`) uses
   `bg-item-selected`. `Card selectable` and `Item` share the same non-nested, keyboard-accessible selection model.
 - **A record on a phone is a screen, the same way everywhere** (`DetailOverlay` and the `ListReaderLayout` reader):
-  full width, no card in a card, one way out at the top left (`‹`), its own actions reachable above the bottom tab bar,
-  which stays and works; no page title row or page buttons over it. A form or dialog that creates something is not a
+  full width, no card in a card, one way out at the top left (`‹`), its own actions at the top right of that row; no
+  page title row or page buttons over it. A form or dialog that creates something is not a
   record: `Modal` / `Drawer` as ever.
 - **Opening a record:** a record opens in a `DetailOverlay` over the list, not on its own page. Its id lives in the URL
   (`useDetailParam()` → `?open=<id>`; Back closes it, ‹ › replace it, §4a **History**); the list stays mounted, so close / Esc / Back land
-  at the same scroll. Below `md` it is a full screen: close is `‹`, ‹ › through the results point up and down, and it covers `AppShell`'s tab bar too. The header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188; `largeTitle` on touch: always one row, the title on top of the content, §4 "Large title") (over a
+  at the same scroll. Below `md` it is a full screen with the header of "A phone's headers" (§4): close is `‹`, ‹ › through the results point up and down in a floating pill at the bottom, and it covers `AppShell`'s tab bar too. From `md` the header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188) (over a
   `DataTable`: `sortRows(searchRows(rows, columns, search), columns, sort)`, never a copied comparator). The record's
   actions go in `actions` (one `SplitButton` or main button, icon buttons, a ⋯ `Menu`): from 1024px they top the side
-  column, below it they are a bar pinned at the bottom, so the main one never ends up below the record. Facts go in
+  column, below it they are a bar pinned at the bottom (below `md`: in the header, at the top right), so the main one never ends up below the record. Facts go in
   `side`. A palette item or a
   notification opens a record of the current route with `openDetail(id)`. Cards and media tiles in a grid get
   `CardActions`.
@@ -1470,6 +1495,8 @@ opens as a bottom sheet (`sheet={false}` keeps the dropdown). Lint rules for G7�
 Forms behave the same everywhere and nobody loses typed work (owner decision C-021, F2 / D13 / P11). Additive: apps adopt
 it form by form; the four lint rules below are warnings until 1.0.
 
+- **On a phone** a form screen or form `Modal` has these in its header (§4 "A phone's headers"): `moreActions` for the
+  rare ones. The rest of this list describes the row from `md`, and on a phone where there is no such header.
 - **`FormActions`** is the action row: `Huỷ` (ghost) then `Lưu` (edit) or `Tạo` (`create`, a new record) as the primary,
   right-aligned, with any destructive action (`destructive`) alone on the left. Its weight follows what it destroys:
   discarding what is being typed or anything with an undo (a mail draft's "Bỏ thư", removing an attachment) is a quiet
@@ -1613,7 +1640,8 @@ field while it loads: a `w-3 h-3` spinner + "Đang tải …" in `text-ui text-m
 (`max-sm:h-dvh max-sm:rounded-none max-sm:border-0`, edge-to-edge), a centred `rounded-panel` dialog from `sm` up.
 The panel caps itself at `92dvh` and scrolls; pass only a width (`max-w-md`…) and, for a fixed header / footer,
 `flex flex-col` with a `flex-1 overflow-y-auto` body. `MODAL_HEAD` / `MODAL_TITLE` / `MODAL_FOOT`: header = `IconTile`
-+ title + close `MODAL_CLOSE`; footer buttons right-aligned, stretched on a phone. Buttons are `MODAL_BTN_*`.
++ title + close `MODAL_CLOSE` (below `md` the close is at the left, where Back is, first in the tab order, and a
+`FormActions` footer becomes the header's ⋯ and Submit); footer buttons right-aligned, stretched on a phone. Buttons are `MODAL_BTN_*`.
 **Titles wrap, never cut** (#222): `MODAL_TITLE` breaks long words and wraps; `Modal` and `Drawer` clamp it to 3 lines
 with the expand chevron of `DetailOverlay` (it works on touch, where `title=` never shows), and the close button stays
 at the top of a wrapped title. **Scroll edge effect** (C-022): the body of `Modal` and `Drawer` and the message of
@@ -4079,7 +4107,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a company's logo is `<Logo>`.
 - Every AI conversation is `AIChat`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
 
-## Principles (they beat habit)
+## Principles
 - As little text as possible: an icon, image or chart where it says it (with an accessible name). A screen reads at a glance.
 - A list or table shows only what is needed to find, compare and act on a row; sensitive or unneeded data stays in the detail view (show presence, not the value).
 - A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need.
@@ -4087,7 +4115,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - One scroll; one sticky layer at most. Group by space and alignment before boxes and lines; truncate last.
 
 ## Screens
-- On a phone nothing is above a screen's title.
+- On a phone nothing is above a main page's title.
 - A header action needed everywhere (assistant): `AppShell header.floatAction`, not your own FAB.
 - Each has its states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
 - A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: your judgment) asks first (`confirmDelete`). Success is a toast, never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
@@ -6866,6 +6894,7 @@ The same form behaviour everywhere: FormActions (Huỷ then Lưu / Tạo, sticky
 ## When to use
 
 - Every form: the action row is FormActions, never a hand-ordered pair of buttons.
+- A create / edit screen or a form Modal on a phone: FormActions puts Submit at the header's top right by itself (save draft, discard: `moreActions` and `destructive`, in ⋯).
 - Any form the user can lose by leaving (a page, a long modal): useUnsavedGuard(dirty).
 - Validation of a form with more than one required field: useFormValidation + Field error.
 
@@ -7090,12 +7119,70 @@ export default function FormActionsModal() {
 }
 ```
 
+### Compose: rare actions in ⋯
+
+`moreActions` (save draft) and `destructive` (discard): in the footer from md; on a phone in ⋯ left of Send, at the top right.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Button, Field, FormActions, Input, Modal, Textarea, toast } from "@semi/ui";
+
+// A compose form. From md: the footer. On a phone, from the same props: × at the left, ⋯ (save draft, discard) left of
+// Send at the top right, and no Cancel.
+export default function FormActionsCompose() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button icon="edit" onClick={() => setOpen(true)}>
+        Soạn thư
+      </Button>
+      <Modal
+        open={open}
+        onClose={close}
+        title="Thư mới"
+        closeOnBackdrop={false}
+        footer={
+          <FormActions
+            placement="modal"
+            submitLabel="Gửi"
+            onCancel={close}
+            onSubmit={() => (close(), toast.success("Đã gửi thư"))}
+            moreActions={[{ label: "Lưu nháp", icon: "folder", onSelect: () => toast({ title: "Đã lưu nháp" }) }]}
+            destructive={
+              <Button variant="subtle" icon="trash" onClick={close}>
+                Bỏ thư
+              </Button>
+            }
+          />
+        }
+      >
+        <Field label="Người nhận" required>
+          <Input type="email" />
+        </Field>
+        <Field label="Nội dung">
+          <Textarea rows={6} />
+        </Field>
+      </Modal>
+    </>
+  );
+}
+```
+
 ## API
 
 ### FormActions
 
 Cancel (ghost) then Save / Create (primary), right-aligned, `destructive` on the left. Page forms stick to the bottom
 of the screen, above the on-screen keyboard and the home indicator; in a Modal pass `placement="modal"` as the footer.
+
+On a phone (below md) the same props give the header's form: in a Modal, and on a form screen (`create` with
+`onCancel`, or a screen with a back button; the page's title is Semi's `PageTitle` / `Page title`, not two-column),
+Submit sits at the top right level with the title, which stays stuck on one line; Cancel is left out, since ‹ / × does
+that (give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `destructive` and
+`moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -7107,6 +7194,7 @@ of the screen, above the on-screen keyboard and the home indicator; in a Modal p
 | `loading` | `boolean` | `false` | The save is running: the primary shows a spinner and blocks clicks. |
 | `disabled` | `boolean` | `false` | Disables the primary (nothing changed, or the form is invalid and the screen chose not to say so on press). |
 | `destructive` | `React.ReactNode` |  | A destructive action shown alone on the left, away from the primary. How loud it is depends on what it destroys: - quiet, `<Button variant="subtle" icon="trash">`: throwing away what is being typed or anything with an undo (discard a draft, "Bỏ thư", remove an attachment); no question first, `toast.undo` after when there is something to bring back; - solid red, `<Button variant="danger">`: deleting a stored record for real (Xoá máy in); it asks first (`confirmDelete`), and that dialog's confirm is the red button too. Never solid red for a draft: every composer would carry a red button beside its Gửi. |
+| `moreActions` | `MenuItem[]` |  | Rare actions of the form (save a draft, a preview): a ⋯ menu left of Cancel / Submit, on a phone's header left of Submit, together with `destructive`. Never one of them as a second button. |
 | `placement` | `'modal' \| 'page'` | `"page"` | `page` (default): sticky at the bottom of the page. `modal`: the footer of a Modal (not sticky, stretched on phones by the footer). |
 | `className` | `string` |  |  |
 
@@ -7136,11 +7224,13 @@ under its field (the summary renders nothing), so a form never says the same thi
 
 - Tab order follows the visual order: destructive action, Huỷ, then the primary; Enter in a field submits the form (the primary is type="submit").
 - Buttons are 44px high (h-11) below sm; the page bar sits above the on-screen keyboard and the home-indicator inset.
+- On a phone, a form screen or Modal has its actions in the header (× or ‹, ⋯, Submit), in tab order before the fields; the submit button keeps its form, so Enter in a field still submits.
 - A field error is announced (role="alert") and sets aria-invalid; the Alert summary (several errors) is role="alert" too.
 - useUnsavedGuard asks with confirmDialog (a focus-trapped dialog, Escape stays); reload and tab close use the browser's own prompt.
 
 ## Notes
 
+- On a phone (below md) the same props give the header's form. In a Modal, and on a form screen (`create` with `onCancel`, or a screen with a back button; the title is `PageTitle` / `Page title`, not a two-column page), Submit is at the top right level with the title, which stays stuck on one line; no Cancel (‹ / × does it: give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `moreActions` and `destructive` are in ⋯ left of Submit; no footer or bottom bar. Other forms (a section of a settings screen) keep their row.
 - Destructive weight: discarding what is being typed or anything with an undo ("Bỏ thư", remove an attachment) is `variant="subtle" icon="trash"`, no question; deleting a stored record for real is solid `variant="danger"` after `confirmDelete`. A composer never shows a red button beside Gửi.
 - Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. "Tạo" (`create`) when the form makes something new, "Lưu" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).
 - Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement="modal"` as the footer.
@@ -9215,7 +9305,7 @@ area has focus. Use for power-user shortcuts that also exist elsewhere (a row's 
 
 # Detail overlay
 
-An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (SplitButton, an icon row, ⋯) top the side column and become a bar pinned at the bottom below 1024px, `side` holds the facts; existing detail routes stay as deep-link targets.
+An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (the main button and ⋯) top the side column, become a bar pinned at the bottom below 1024px and on a phone sit in the header at the top right, `side` holds the facts; on a phone the title and subtitle are large on top of the body and ‹ › are a floating pill at the bottom; existing detail routes stay as deep-link targets.
 
 ## When to use
 
@@ -9245,7 +9335,7 @@ Open a row, step with ← →, press Back: the list is where you left it.
 ```tsx
 "use client";
 
-import { Badge, Button, DetailOverlay, Item, ItemGroup, Menu, SplitButton, TOUCH_ROW, toast, useDetailParam } from "@semi/ui";
+import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam } from "@semi/ui";
 
 const ORDERS = Array.from({ length: 12 }, (_, i) => ({
   id: `DH-${1040 + i}`,
@@ -9297,17 +9387,16 @@ export default function DetailOverlayList() {
                   { label: "Khách tự lấy", icon: "store", onSelect: () => toast({ title: "Khách tự lấy" }) },
                 ]}
               />
-              <div className={`flex items-center gap-2 ${TOUCH_ROW}`}>
-                <Button iconOnly icon="printer" aria-label="In đơn" />
-                <Button iconOnly icon="copy" aria-label="Nhân bản" />
-                <Menu
-                  label={`Thao tác khác với ${order.id}`}
-                  items={[
-                    { label: "Sửa đơn", icon: "edit", onSelect: () => undefined },
-                    { label: "Huỷ đơn", icon: "close", danger: true, onSelect: () => toast({ title: "Đã huỷ", tone: "danger" }) },
-                  ]}
-                />
-              </div>
+              {/* every other action in one ⋯: on a phone it sits left of the main one, in the header */}
+              <Menu
+                label={`Thao tác khác với ${order.id}`}
+                items={[
+                  { label: "Sửa đơn", icon: "edit", onSelect: () => undefined },
+                  { label: "In đơn", icon: "printer", onSelect: () => undefined },
+                  { label: "Nhân bản", icon: "copy", onSelect: () => undefined },
+                  { label: "Huỷ đơn", icon: "close", danger: true, onSelect: () => toast({ title: "Đã huỷ", tone: "danger" }) },
+                ]}
+              />
             </>
           )
         }
@@ -9405,9 +9494,9 @@ export default function DetailOverlayTable() {
 }
 ```
 
-### A large title on touch
+### A record on a phone, a title with a Badge
 
-`largeTitle`: under 1024px or with a coarse pointer the whole title and subtitle sit on top of the content, and the header shows the title on one line once it has scrolled away. `barTitle` is the header's text for a title with a Badge.
+Below md, with nothing to turn on: the whole title and subtitle sit on top of the content, and the header shows them on one line each once scrolled away. `barTitle` is the header's text for a title with a Badge.
 
 ```tsx
 "use client";
@@ -9421,7 +9510,8 @@ const LEADS = [
   { id: "kh-203", name: "Quán Bếp Nhà", area: "Đà Nẵng", hot: false },
 ];
 
-// Under 1024px or with a coarse pointer: the title is large on top of the content, and in the header once scrolled away
+// On a phone (below md) every record looks like this, nothing to turn on: the title and subtitle large on top of the
+// content, one line each in the header once scrolled away. `barTitle` is the header's text for a title with a Badge.
 export default function DetailOverlayLarge() {
   const { openId, open, show, close } = useDetailParam("lead");
   const index = LEADS.findIndex((l) => l.id === openId);
@@ -9444,7 +9534,6 @@ export default function DetailOverlayLarge() {
         ))}
       </ItemGroup>
       <DetailOverlay
-        largeTitle
         open={lead !== null}
         onClose={close}
         title={title}
@@ -9476,37 +9565,37 @@ export default function DetailOverlayLarge() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `open` * | `boolean` |  | Drive it from the URL: `open={openId !== null}` with useDetailParam. |
-| `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a full screen, the button is ‹ and ‹ › point up and down; on a phone it covers AppShell's tab bar. |
-| `title` * | `React.ReactNode` |  | The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). |
-| `subtitle` | `React.ReactNode` |  | One line under the title (region, category). |
+| `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a full screen over AppShell's tab bar and the button is ‹. |
+| `title` * | `React.ReactNode` |  | The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). Below md it is whole and large on top of the body, and once scrolled past, one line in the header. |
+| `subtitle` | `React.ReactNode` |  | One line under the title: who and when (the buyer, the sender and the time), the region, the category. Below md it is under the large title, and once scrolled past, one line under the header's copy. |
 | `index` | `number` |  | Place of the item in the current result set (0-based) and its size: shows "n / N". |
 | `total` | `number` |  |  |
 | `onPrev` | `() => void` |  | Previous / next item of the result set; leave out at the ends (the button is disabled). ← → do the same. |
 | `onNext` | `() => void` |  |  |
 | `onCopyLink` | `() => void` |  | Shows a "copy link" button (the URL already opens this item). |
 | `label` | `string` |  | Accessible name of the dialog when `title` is not plain text. |
-| `largeTitle` | `boolean` | `false` | Below 640px the title and subtitle are whole on top of the content, the title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog. Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes. |
-| `barTitle` | `string` |  | The text in the header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
+| `largeTitle` | `boolean` |  |  |
+| `barTitle` | `string` |  | The text in a phone's header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
 | `children` * | `React.ReactNode` |  | The item itself. |
-| `actions` | `React.ReactNode` |  | The record's actions: one main `Button` or `SplitButton` first, then at most two icon buttons and a ⋯ `Menu`. From 1024px they top the side column; below it they are a bar pinned at the bottom of the dialog (the first one takes the room left), so the main action is on screen whatever the record's length. Never also in `side` or `children`. |
+| `actions` | `React.ReactNode` |  | The record's actions: the main `Button` or `SplitButton` (reply, the status change) first, then one ⋯ `Menu` with the rest. From 1024px they top the side column, from md they are a bar pinned at the bottom of the dialog (the first one takes the room left), below md they are in the header at the top right, the main one last with ⋯ left of it (keep extra icon buttons in the menu: the header is one row). So the main action is on screen whatever the record's length. Never also in `side` or `children`: what is there is not moved to the header. |
 | `side` | `React.ReactNode` |  | Facts beside the record. Right column from `lg`, below the content before. |
 | `related` | `React.ReactNode` |  | Related items, under the main content. |
 
 ## Accessibility
 
 - A modal dialog named by its title (an h2), focus trapped and returned to the row that opened it; Escape closes.
-- ‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N” (also under 400px with `largeTitle`, where it is not drawn); ← → do not fire inside inputs, menus or sliders.
-- With `largeTitle` the h2 stays the one heading and the dialog's name; the header's copy is aria-hidden and changes opacity only (none of the fade under reduced motion).
+- ‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N”; ← → do not fire inside inputs, menus or sliders.
+- On a phone the h2 in the body stays the one heading and the dialog's name; the header's copy is aria-hidden and changes opacity only (none of the fade under reduced motion).
 - ‹ › are 44px from centre to centre; on touch from 640px each takes its own 44px, drawn 34px.
 
 ## Notes
 
-- The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton, then at most two icon buttons and a ⋯ Menu.
+- The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton (reply, the status change), then one ⋯ Menu: on a phone they are the header, main one at the top right and ⋯ left of it, so no third button.
 - Open a record from elsewhere on the same route (a CommandPalette item, a notification) with the hook's `open(id)` or `openDetail(id)`, not `router.push("?open=…")`: browsers without the Navigation API (Firefox, Safari < 26) do not tell the hook about Next's own same-route navigation, so the overlay would not open unless the list re-renders. To another route, navigate with the param in the URL; the hook reads it when the list mounts.
 - Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.
 - Walk the results the list shows: for a DataTable build them with its own helpers, `sortRows(searchRows(rows, columns, search), columns, sort)` (all pages, the table's comparator), never a copy of the comparator. Keep filters and the query in the URL too (useFilterParams), so ‹ › and a shared link walk the same results.
-- A cut title (one line, or 3 in a narrow dialog) gets a chevron toggle (aria-expanded, aria-controls the heading) that shows it whole, for touch screens where the native tooltip never shows (#196); open DH-1046 to see it.
-- `largeTitle` (opt-in, 1.5.0+) is for records with long titles that are read on a phone or tablet: the title and subtitle wrap on top of the main column and no toggle is needed (a long word breaks; one piece that does not wrap, such as a `Badge` wider than the column, can still make the content scroll sideways). The header stays one 56px row and is the overlay's own bar: it does not drive the route header of the page behind, nor does a `Page largeTitle` inside `children` drive it. With a mouse from 1024px nothing changes, so a title still takes one line there. The title collapses with the overlay's own scroller: content that scrolls inside a scroller of its own leaves it at rest. Give a title with a `Badge` a `barTitle`, or the header shows its whole text. Memoise a title that is a node (`useMemo`): with or without `largeTitle`, a new node on a render scrolls the content to its top. An overlay whose `children` start with the same title drops that one.
+- From md a cut title (one line, or 3 in a narrow dialog) gets a chevron toggle (aria-expanded, aria-controls the heading) that shows it whole, for touch screens where the native tooltip never shows (#196); open DH-1046 to see it.
+- A phone (below md) needs nothing: the title and subtitle wrap on top of the body (a long word breaks), ⋯ and the main action are in the header, ‹ › are a floating pill at the bottom and the content scrolls clear of it. The header is the overlay's own bar: it does not drive the route header of the page behind. The title collapses with the overlay's own scroller: content that scrolls inside a scroller of its own leaves it at rest. Give a title with a `Badge` a `barTitle`, or the header shows its whole text. Memoise a title that is a node (`useMemo`): a new node on a render scrolls the content to its top. An overlay whose `children` start with the same title drops that one. `largeTitle` has no effect.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/detail-overlay/ and the types in src/ -->
 
@@ -10378,7 +10467,7 @@ export default function ModalLongContent() {
 | `onClose` * | `() => void` |  |  |
 | `title` * | `React.ReactNode` |  |  |
 | `description` | `React.ReactNode` |  | Optional one-line description under the title (announced with the dialog). |
-| `footer` | `React.ReactNode` |  | Action buttons rendered inside MODAL_FOOT (use MODAL_BTN_PRIMARY / MODAL_BTN_SUBTLE / MODAL_BTN_DANGER or <Button size="modal">). |
+| `footer` | `React.ReactNode` |  | Action buttons rendered inside MODAL_FOOT (use MODAL_BTN_PRIMARY / MODAL_BTN_SUBTLE / MODAL_BTN_DANGER or <Button size="modal">). A form's footer is `<FormActions placement="modal" …>`: below md its Submit then sits at the header's right, Cancel goes (× does it) and the footer with it. |
 | `maxWidth` | `string` | `"max-w-lg"` | Width class on >= sm screens (e.g. "max-w-md", "max-w-lg", "max-w-2xl"). |
 | `closeOnBackdrop` | `boolean` | `true` | Close when the backdrop is clicked (turn off for forms that would lose input). |
 | `autoFocusFirstField` | `boolean` | `true` | Focus the first text-like field when opening on devices with a physical keyboard (`(hover: hover) and (pointer: fine)`). Touch phones keep the keyboard closed. |
@@ -10392,6 +10481,7 @@ export default function ModalLongContent() {
 - role="dialog" (or "alertdialog") + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.
 - Autofocuses the first field on devices with a physical keyboard ((hover: hover) and (pointer: fine)) unless autoFocusFirstField={false}; touch phones keep the on-screen keyboard closed.
 - Layers inside it (CustomSelect, Popover, Menu, DatePicker, Tooltip) handle Escape first: Escape closes the open layer, a second Escape closes the Modal. Tab in a portaled layer stays with that layer; focus that leaves the Modal comes back.
+- On a phone (below md) the close button is at the left, where Back is, first in the tab order; a `FormActions` footer becomes the header's ⋯ and Submit.
 - A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.
 - An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.
 - role="alertdialog": the description and the body are read with the title (aria-describedby); no close button when there is a footer (closeButton overrides). Focus starts on the first button, or on the one marked data-autofocus: put the safe one first.
@@ -11723,7 +11813,7 @@ export default function ListReaderInboxExample() {
 
 ### A thread with a reply box
 
-Messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.
+The customer's name as the title (large on a phone), messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.
 
 ```tsx
 "use client";
@@ -11773,9 +11863,10 @@ export default function ListReaderReplyExample() {
         reader={
           active && (
             <>
+              {/* a conversation with a customer: their name is the title, large on top of the thread on a phone */}
               <ReaderHeader
-                title={active.subject}
-                meta={active.customer}
+                title={active.customer}
+                meta={active.subject}
                 moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => toast.success("Đã đóng phiếu") }]}
               />
               <div className="flex flex-col gap-group p-card">
@@ -12106,11 +12197,15 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
   both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title,
   they move to their own row under the title, on the right (#188).
 - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath.
+- On a phone (below md) the sticky header is one row, Back, then `•••` and the main action at the top right; `title`
+  and `meta` are under it, the title large, and scroll with the body. Once they have scrolled away the header shows them
+  between Back and the actions, one line each. For a conversation with a customer pass their name as `title`: it is
+  the large title at the top of the thread.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `title` * | `React.ReactNode` |  | Subject or record title on the left; wraps, at most 3 lines (a string also shows in full as the native tooltip; a cut title gets a toggle that shows it whole, #196). |
-| `meta` | `React.ReactNode` |  | Optional quiet meta line directly under the title (sender, timestamp, ticket id). |
+| `title` * | `React.ReactNode` |  | Subject or record title (a thread: the customer's name) on the left; wraps, at most 3 lines (a string also shows in full as the native tooltip; a cut title gets a toggle that shows it whole, #196). Below md: large and whole, under the header's row. |
+| `meta` | `React.ReactNode` |  | Optional quiet meta line directly under the title (sender and time, channel, ticket id). |
 | `action` | `ReaderMainAction \| React.ReactNode` |  | The one main action on the right (e.g. Trả lời / Reply), or a custom button element at `size="md"`. |
 | `moreActions` | `MenuItem[]` |  | Every other reader action (Chuyển tiếp, Lưu trữ, Đóng ticket, Xoá…) goes into this `•••` Menu. |
 | `moreLabel` | `string` |  | Accessible name of the `•••` menu (default locale `moreActions`). |
@@ -12128,6 +12223,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 ## Notes
 
 - On a phone (below 664px, under AppShell) a `Page fixed` with this layout scrolls as one, as any list page: the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar; a record is a screen of its own and Back returns to the list's place. Nothing to write; wide screens keep independent panes.
+- On a phone (below md) `ReaderHeader` is one sticky row, Back, then ⋯ and the main action at the top right; `title` (large) and `meta` are under it and move into the row, one line each, once scrolled away. For a conversation with a customer the `title` is their name. Nothing to write.
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
@@ -13093,7 +13189,9 @@ export default function PageTitleReading() {
 The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
 (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's
 header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a
-`PageActions` slot and a `MinimalHeader` written above it move under it. A long title of plain text takes up to two lines; a longer one is
+`PageActions` slot and a `MinimalHeader` written above it move under it. On a phone's screen with a back button (deeper
+than a nav item) ‹ and `actions` are on top and the title is large under them; once it has scrolled away the header
+holds ‹, one line of the title and the actions. A long title of plain text takes up to two lines; a longer one is
 clamped, with a toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.
 
@@ -13124,6 +13222,7 @@ frame that composes its own column (a sticky `RouteHeader` over the document scr
 
 ## Notes
 
+- On a phone, a screen with a back button has ‹ and `actions` on top and the title large under them; once scrolled away the bar holds ‹, the title on one line and the same actions. A form screen (FormActions) keeps one stuck row instead: ‹, title, ⋯, Submit. Main pages keep the title on top. Nothing to write; put the main action last in `actions`, ⋯ before it.
 - No subtitle under the title. Title-row actions are one `inverse` button (or `primary` when it is the page's commit action) with icon and text, optionally a RefreshButton before it; more actions go in a ⋯ Menu. Filters never go on the title row: they belong in the StickyContextBar or SubpageToolbar under it.
 - A long work title wraps to two lines (1.5.0); a longer one is clamped, with the toggle of Modal and Drawer titles beside it (rendered after mount, only while the title is cut). No prop turns it off: never truncate a page title yourself. The two lines are for plain text: a string, a number, fragments of them, and b / strong / em / i / mark / span / time without a class or style. Any other title (a component such as a Badge, an element with a className or style, a block, a picture, br) is cut on one line (two on touch under a text size), without a toggle: pass a long title as a string or plain text. A reading title shows every line.
 - Actions stay on the same row as the title and wrap only when out of width.

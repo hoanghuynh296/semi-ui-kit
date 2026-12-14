@@ -106,7 +106,7 @@ export default function ListReaderInboxExample() {
 
 ### A thread with a reply box
 
-Messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.
+The customer's name as the title (large on a phone), messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.
 
 ```tsx
 "use client";
@@ -156,9 +156,10 @@ export default function ListReaderReplyExample() {
         reader={
           active && (
             <>
+              {/* a conversation with a customer: their name is the title, large on top of the thread on a phone */}
               <ReaderHeader
-                title={active.subject}
-                meta={active.customer}
+                title={active.customer}
+                meta={active.subject}
                 moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => toast.success("Đã đóng phiếu") }]}
               />
               <div className="flex flex-col gap-group p-card">
@@ -489,11 +490,15 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
   both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title,
   they move to their own row under the title, on the right (#188).
 - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath.
+- On a phone (below md) the sticky header is one row, Back, then `•••` and the main action at the top right; `title`
+  and `meta` are under it, the title large, and scroll with the body. Once they have scrolled away the header shows them
+  between Back and the actions, one line each. For a conversation with a customer pass their name as `title`: it is
+  the large title at the top of the thread.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `title` * | `React.ReactNode` |  | Subject or record title on the left; wraps, at most 3 lines (a string also shows in full as the native tooltip; a cut title gets a toggle that shows it whole, #196). |
-| `meta` | `React.ReactNode` |  | Optional quiet meta line directly under the title (sender, timestamp, ticket id). |
+| `title` * | `React.ReactNode` |  | Subject or record title (a thread: the customer's name) on the left; wraps, at most 3 lines (a string also shows in full as the native tooltip; a cut title gets a toggle that shows it whole, #196). Below md: large and whole, under the header's row. |
+| `meta` | `React.ReactNode` |  | Optional quiet meta line directly under the title (sender and time, channel, ticket id). |
 | `action` | `ReaderMainAction \| React.ReactNode` |  | The one main action on the right (e.g. Trả lời / Reply), or a custom button element at `size="md"`. |
 | `moreActions` | `MenuItem[]` |  | Every other reader action (Chuyển tiếp, Lưu trữ, Đóng ticket, Xoá…) goes into this `•••` Menu. |
 | `moreLabel` | `string` |  | Accessible name of the `•••` menu (default locale `moreActions`). |
@@ -511,6 +516,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 ## Notes
 
 - On a phone (below 664px, under AppShell) a `Page fixed` with this layout scrolls as one, as any list page: the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar; a record is a screen of its own and Back returns to the list's place. Nothing to write; wide screens keep independent panes.
+- On a phone (below md) `ReaderHeader` is one sticky row, Back, then ⋯ and the main action at the top right; `title` (large) and `meta` are under it and move into the row, one line each, once scrolled away. For a conversation with a customer the `title` is their name. Nothing to write.
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.

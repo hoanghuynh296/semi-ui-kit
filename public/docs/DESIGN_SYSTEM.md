@@ -455,7 +455,8 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
-- **On a phone the title is the top of the screen.** Below `md` nothing renders above a page's or a screen's title: no
+- **On a phone the title is the top of a main screen** (no back button; a screen with one: "A phone's headers" below).
+  Below `md` nothing renders above a page's or a screen's title: no
   action row, banner, breadcrumb, eyebrow, tabs or tool bar. What would be there joins the title row or goes under it,
   and `AppShell` and `Page` do it for their own parts: the home screen's header actions, `header.banner`, a `PageActions`
   with no slot of the page's, a `MinimalHeader` written before the title and `WorkspaceHeader`'s `tabs` all end up under
@@ -463,6 +464,28 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `toolbar`, the body), and every screen has a Semi title (`Page title`, `PageTitle`, a `TextTabs` heading,
   `SubpageToolbar title`, `WorkspaceHeader`). Not this rule: a site's header and hero, the header bar of an app without a
   tab bar (menu button), and a bar that appears once the title has scrolled away.
+- **A phone's headers (below `md`).** One shape wherever there is a way back, drawn by Semi from the same props as
+  desktop; nothing from `md` changes. **A stuck header is one row:** the way back at the left, at most one line of title
+  and one line under it, and the actions at the right: the **main action at the top right**, every other one in **one ⋯
+  left of it**. A third button there is the app's choice, not the default; more than fit wrap, never clipped.
+  Main pages (no back button) keep the title on top (the rule above).
+  - **A record or thread** (`DetailOverlay`, `ReaderHeader`): the header holds `‹` / Back, ⋯ and the main action; the
+    title (large, the sender or customer under it with the time; in a chat the customer's name is the title) starts the
+    body. Once it has scrolled away the header shows both, one line each, cut with … (`barTitle` for a `DetailOverlay`
+    title with a `Badge`). `DetailOverlay`'s ‹ › through the results are a floating pill at the bottom, above the safe
+    area, and the content scrolls clear of it. `actions` is one main button then one ⋯ `Menu` (either order on a
+    `DetailOverlay`, main last in `ReaderHeader`'s `action` + `moreActions`); what is in `side` or `children` stays
+    there: a status change the person makes often goes in `actions`.
+  - **A page with a back button** under the tab bar (a detail route): `‹` and `PageTitle`'s `actions` on top (⋯ first,
+    main last), the title large right under them; once it has scrolled away the thin bar holds `‹`, the title on one line
+    and the same actions (moved, not copied). `SubNav` item screens (`‹` + the item's name on one row) and
+    `SubpageToolbar title` rows are unchanged.
+  - **A create / edit screen or a form `Modal`** (`FormActions`): the header stays stuck as it is (no title that fades in
+    while scrolling): `‹` / `×` at the left, the title, then ⋯ and Submit at the top right. No Cancel (`‹` / `×` does
+    that: give `Modal onClose` what `onCancel` does; a `cancelLabel` of your own moves to ⋯), no footer and no bottom
+    bar. Rare actions are `moreActions` and `destructive`, in the ⋯. A route counts when it is `create` with `onCancel`
+    or has a back button, and its title is `PageTitle` / `Page title` (not two-column). A form in a `Drawer`, a footer of
+    your own `Button`s and a form on a settings screen keep their row.
 - **The main header action floats on phones (`header.floatAction`).** A header action that is the app's main one and is
   always in the header on desktop (the AI assistant; "Soạn thư" in a mail app) is written once, as
   `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside
@@ -502,7 +525,8 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     Settings `SubNav`'s list, else a row under the account. `AppShell` draws it: nothing to build, and no theme or language
     row of your own in Settings. From `md`, and with the drawer, both stay in the avatar menu.
   - **Title bar:** only where there is a way back (a deeper screen, a two-column page's item screen): once its title has
-    scrolled away a 44px bar over the card shows `‹` and the title on one line. On a screen with no way back the title
+    scrolled away a bar over the card shows `‹`, the title on one line and, on a deeper page, its actions (44px, 56px
+    with actions; not on a form screen, whose title row stays). On a screen with no way back the title
     scrolls away with the content and nothing takes its place (a `largeTitle`, opted into, still collapses into the bar).
     **Never on a page with a sticky row** (§4d, "A phone's stuck row"). On a two-column page's item screen the bar's `‹`
     goes to the list and its title is the item's name.
@@ -604,7 +628,7 @@ On a phone under `AppShell`'s tab bar the header is hidden and a thin bar over t
 **Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people read long. **Not in a phone app with the tab bar unless the product's owner asks**: phone titles keep their normal size, on every tab and on the `SubNav` list screen. Below 640px (`semi-large:`, with or without a text size) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 600, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
 - **What wins** in the header when it is short: the actions and the account, then the app's own `left`, then the banner / `middle`, then the title. The title only takes what its left slot has over and truncates there; no other box changes (a `left` that itself grows, `flex-1`, shares its slot with the title). The current crumb is left out while the title is on screen; the chevron before it goes with it. Phones show no parent crumbs, so the copy has the left slot. With no crumbs the title has the whole slot.
 - **Where:** `AppShell`, or a frame of your own with a sticky `RouteHeader` over the document scroller, both inside `LargeTitleScope`. `Page fixed` ignores it (its title never scrolls). With several large titles on screen the newest has the header, and one hidden with its pane or tab gives it back; with two `RouteHeader`s in one scope both show the title and the last mounted one, also when it is hidden, decides when (give each frame its own scope); one in a dialog never drives the header behind it. Not for `AppHeader`, `MinimalHeader`, `SubpageToolbar title` (sticky, it never leaves) and big `TextTabs`.
-- **`DetailOverlay largeTitle`** (`barTitle`; opt-in): on the same condition (below 640px) the header stays one 56px row and the title (`text-tab-xl` / 400, an `h2`) sits with the subtitle on top of the main column; both wrap, no toggle (a long word breaks; one nowrap piece wider than the column, a long `Badge`, can still scroll the content sideways). Memoise a node title: with or without the option a new node scrolls the content to its top. Once no more than 8px of it is left under the header, the header shows it as above. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither. Under a 400px window "n / N" is for screen readers only: at 390 the header's title has 202 to 226px, with "1 / 3" it had 159 to 184 and with "1231 / 12345" 102 to 132. The content scrolls the title away; content with a scroller of its own leaves it at rest.
+- **`DetailOverlay largeTitle`** has no effect since a phone's record has its large title by itself ("A phone's headers" above); from `md` the header is as it was. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither.
 - **Server HTML:** the header learns of the title after it hydrates, so on a hard load the current crumb fades out then (no layout shift), and a restored scroll position gets its copy then.
 
 Grids expand across wide screens (`sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-group`); touch screens stop at 4
@@ -727,15 +751,15 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   `bg-item-checked`, the open record's row (`DataTable activeRowId`, `Card selected`, `Item selected`) uses
   `bg-item-selected`. `Card selectable` and `Item` share the same non-nested, keyboard-accessible selection model.
 - **A record on a phone is a screen, the same way everywhere** (`DetailOverlay` and the `ListReaderLayout` reader):
-  full width, no card in a card, one way out at the top left (`‹`), its own actions reachable above the bottom tab bar,
-  which stays and works; no page title row or page buttons over it. A form or dialog that creates something is not a
+  full width, no card in a card, one way out at the top left (`‹`), its own actions at the top right of that row; no
+  page title row or page buttons over it. A form or dialog that creates something is not a
   record: `Modal` / `Drawer` as ever.
 - **Opening a record:** a record opens in a `DetailOverlay` over the list, not on its own page. Its id lives in the URL
   (`useDetailParam()` → `?open=<id>`; Back closes it, ‹ › replace it, §4a **History**); the list stays mounted, so close / Esc / Back land
-  at the same scroll. Below `md` it is a full screen: close is `‹`, ‹ › through the results point up and down, and it covers `AppShell`'s tab bar too. The header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188; `largeTitle` on touch: always one row, the title on top of the content, §4 "Large title") (over a
+  at the same scroll. Below `md` it is a full screen with the header of "A phone's headers" (§4): close is `‹`, ‹ › through the results point up and down in a floating pill at the bottom, and it covers `AppShell`'s tab bar too. From `md` the header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188) (over a
   `DataTable`: `sortRows(searchRows(rows, columns, search), columns, sort)`, never a copied comparator). The record's
   actions go in `actions` (one `SplitButton` or main button, icon buttons, a ⋯ `Menu`): from 1024px they top the side
-  column, below it they are a bar pinned at the bottom, so the main one never ends up below the record. Facts go in
+  column, below it they are a bar pinned at the bottom (below `md`: in the header, at the top right), so the main one never ends up below the record. Facts go in
   `side`. A palette item or a
   notification opens a record of the current route with `openDetail(id)`. Cards and media tiles in a grid get
   `CardActions`.
@@ -1033,6 +1057,8 @@ opens as a bottom sheet (`sheet={false}` keeps the dropdown). Lint rules for G7�
 Forms behave the same everywhere and nobody loses typed work (owner decision C-021, F2 / D13 / P11). Additive: apps adopt
 it form by form; the four lint rules below are warnings until 1.0.
 
+- **On a phone** a form screen or form `Modal` has these in its header (§4 "A phone's headers"): `moreActions` for the
+  rare ones. The rest of this list describes the row from `md`, and on a phone where there is no such header.
 - **`FormActions`** is the action row: `Huỷ` (ghost) then `Lưu` (edit) or `Tạo` (`create`, a new record) as the primary,
   right-aligned, with any destructive action (`destructive`) alone on the left. Its weight follows what it destroys:
   discarding what is being typed or anything with an undo (a mail draft's "Bỏ thư", removing an attachment) is a quiet
@@ -1176,7 +1202,8 @@ field while it loads: a `w-3 h-3` spinner + "Đang tải …" in `text-ui text-m
 (`max-sm:h-dvh max-sm:rounded-none max-sm:border-0`, edge-to-edge), a centred `rounded-panel` dialog from `sm` up.
 The panel caps itself at `92dvh` and scrolls; pass only a width (`max-w-md`…) and, for a fixed header / footer,
 `flex flex-col` with a `flex-1 overflow-y-auto` body. `MODAL_HEAD` / `MODAL_TITLE` / `MODAL_FOOT`: header = `IconTile`
-+ title + close `MODAL_CLOSE`; footer buttons right-aligned, stretched on a phone. Buttons are `MODAL_BTN_*`.
++ title + close `MODAL_CLOSE` (below `md` the close is at the left, where Back is, first in the tab order, and a
+`FormActions` footer becomes the header's ⋯ and Submit); footer buttons right-aligned, stretched on a phone. Buttons are `MODAL_BTN_*`.
 **Titles wrap, never cut** (#222): `MODAL_TITLE` breaks long words and wraps; `Modal` and `Drawer` clamp it to 3 lines
 with the expand chevron of `DetailOverlay` (it works on touch, where `title=` never shows), and the close button stays
 at the top of a wrapped title. **Scroll edge effect** (C-022): the body of `Modal` and `Drawer` and the message of

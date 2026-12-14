@@ -45,9 +45,10 @@ export default function ListReaderReplyExample() {
         reader={
           active && (
             <>
+              {/* a conversation with a customer: their name is the title, large on top of the thread on a phone */}
               <ReaderHeader
-                title={active.subject}
-                meta={active.customer}
+                title={active.customer}
+                meta={active.subject}
                 moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => toast.success("Đã đóng phiếu") }]}
               />
               <div className="flex flex-col gap-group p-card">

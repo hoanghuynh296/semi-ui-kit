@@ -9,7 +9,8 @@ const LEADS = [
   { id: "kh-203", name: "Quán Bếp Nhà", area: "Đà Nẵng", hot: false },
 ];
 
-// Under 1024px or with a coarse pointer: the title is large on top of the content, and in the header once scrolled away
+// On a phone (below md) every record looks like this, nothing to turn on: the title and subtitle large on top of the
+// content, one line each in the header once scrolled away. `barTitle` is the header's text for a title with a Badge.
 export default function DetailOverlayLarge() {
   const { openId, open, show, close } = useDetailParam("lead");
   const index = LEADS.findIndex((l) => l.id === openId);
@@ -32,7 +33,6 @@ export default function DetailOverlayLarge() {
         ))}
       </ItemGroup>
       <DetailOverlay
-        largeTitle
         open={lead !== null}
         onClose={close}
         title={title}

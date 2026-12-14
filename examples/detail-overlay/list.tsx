@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, DetailOverlay, Item, ItemGroup, Menu, SplitButton, TOUCH_ROW, toast, useDetailParam } from "@semi/ui";
+import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam } from "@semi/ui";
 
 const ORDERS = Array.from({ length: 12 }, (_, i) => ({
   id: `DH-${1040 + i}`,
@@ -52,17 +52,16 @@ export default function DetailOverlayList() {
                   { label: "Khách tự lấy", icon: "store", onSelect: () => toast({ title: "Khách tự lấy" }) },
                 ]}
               />
-              <div className={`flex items-center gap-2 ${TOUCH_ROW}`}>
-                <Button iconOnly icon="printer" aria-label="In đơn" />
-                <Button iconOnly icon="copy" aria-label="Nhân bản" />
-                <Menu
-                  label={`Thao tác khác với ${order.id}`}
-                  items={[
-                    { label: "Sửa đơn", icon: "edit", onSelect: () => undefined },
-                    { label: "Huỷ đơn", icon: "close", danger: true, onSelect: () => toast({ title: "Đã huỷ", tone: "danger" }) },
-                  ]}
-                />
-              </div>
+              {/* every other action in one ⋯: on a phone it sits left of the main one, in the header */}
+              <Menu
+                label={`Thao tác khác với ${order.id}`}
+                items={[
+                  { label: "Sửa đơn", icon: "edit", onSelect: () => undefined },
+                  { label: "In đơn", icon: "printer", onSelect: () => undefined },
+                  { label: "Nhân bản", icon: "copy", onSelect: () => undefined },
+                  { label: "Huỷ đơn", icon: "close", danger: true, onSelect: () => toast({ title: "Đã huỷ", tone: "danger" }) },
+                ]}
+              />
             </>
           )
         }

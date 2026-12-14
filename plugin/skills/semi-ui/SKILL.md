@@ -92,7 +92,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   inline action + ⋯, a card `CardActions` (always with `label`), a bulk bar one primary + ⋯; at most two icon-only
   buttons in a row beside ⋯ (⋯ does not count), a third goes into ⋯; a round icon button is `<Button iconOnly shape="round">`; a clickable card is
   `<Card onClick>`. A record of a list opens in a `DetailOverlay` with `useDetailParam` (`?open=`,
-  `npx semi example detail-overlay`), not a new page, its actions in `actions` (one primary + ⋯; pinned at the bottom on a phone), facts in `side`. The ⌘K box is one
+  `npx semi example detail-overlay`), not a new page, its actions in `actions` (one primary, a status change included, + ⋯), facts in `side`. Phones need nothing extra: these, `ReaderHeader`'s and a form's `FormActions` actions move to the header's top right by themselves, with large titles (§4 "A phone's headers"): never your own phone header or footer buttons. The ⌘K box is one
   `CommandPalette` in the root layout (pages add items with `useRegisterCommands`).
 - **Hover & press** (`DESIGN_SYSTEM.md` §4g): `PRESS` for a custom control, `PRESSABLE` for the app's own clickable tile
   or row on a link; rows, cards and tiles never shrink.

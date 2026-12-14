@@ -172,10 +172,10 @@ export function ReaderHeader({
           ref={barRef}
           data-semi="ReaderHeader"
           data-reader-header=""
-          className={cn("sticky top-0 z-sticky shrink-0 bg-app border-b px-3 min-h-14 py-1 flex items-center gap-2 min-w-0", past ? "border-divider" : "border-transparent", className)}
+          className={cn("sticky top-0 z-sticky shrink-0 bg-app border-b px-3 min-h-14 py-1 flex flex-wrap items-center gap-2 min-w-0", past ? "border-divider" : "border-transparent", className)}
         >
           {leading}
-          <BarLines title={headText} sub={metaText} on={past} className="flex-1" />
+          <BarLines title={headText} sub={metaText} on={past} className="flex-1 basis-0" />
           {actions}
         </header>
         <div data-reader-title="" className="shrink-0 px-4 pt-1 wrap-anywhere">

@@ -691,7 +691,7 @@ html[data-shell-screen] body {
   [data-modal-foot]:has(> [data-form-actions="modal"][hidden]):not(:has(> :not([hidden]))) {
     display: none;
   }
-  [data-semi="Modal"]:has([data-form-header="actions"]:not(:empty)) [data-modal-body] {
+  [data-modal-head]:has([data-form-header="actions"]:not(:empty)) ~ [data-modal-body] {
     padding-bottom: max(calc(var(--semi-spacing) * 5), env(safe-area-inset-bottom));
   }
 }
