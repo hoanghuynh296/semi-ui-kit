@@ -95,9 +95,9 @@ export default function PageTwoColumnExample() {
     {
       label: "Thư mục",
       items: [
-        { id: "inbox", label: "Hộp thư đến", icon: "inbox", tone: "blue", meta: 12 },
-        { id: "sent", label: "Đã gửi", icon: "send", tone: "green" },
-        { id: "archive", label: "Lưu trữ", icon: "folder", tone: "gray" },
+        { id: "inbox", label: "Hộp thư đến", icon: "inbox", meta: 12 },
+        { id: "sent", label: "Đã gửi", icon: "send" },
+        { id: "archive", label: "Lưu trữ", icon: "folder" },
       ],
     },
     {
@@ -108,7 +108,7 @@ export default function PageTwoColumnExample() {
           id: "suppliers",
           label: "Nhà cung cấp",
           icon: "tag",
-          tone: "orange",
+         
           meta: 4,
           // this item's own action: in the title row while it is shown, never on a phone's list screen
           actions: (
@@ -117,7 +117,7 @@ export default function PageTwoColumnExample() {
             </Button>
           ),
         },
-        { id: "quotes", label: "Báo giá", icon: "fileText", tone: "purple", meta: 7 },
+        { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
       ],
     },
     {
@@ -154,7 +154,7 @@ export default function PageTwoColumnExample() {
 
 ### Settings (a phone opens on an iOS-style list)
 
-SubNav groups with coloured icon tiles (tone), values (meta) and the account card from header.account. Full screen at /demo/settings-list/.
+SubNav groups with plain icons, values (meta) and the account card from header.account. Full screen at /demo/settings-list/.
 
 ```tsx
 "use client";
@@ -163,8 +163,8 @@ import { useState } from "react";
 import { AppShell, Card, Field, Input, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
 
 /**
- * Settings: a `SubNav` page. On a phone its list screen looks like the list of iOS Settings: a large title, the account
- * card (`header.account`), one rounded group per section, each item's icon on a coloured tile (`tone`), `meta` as the
+ * Settings: a `SubNav` page. On a phone its list screen looks like the list of iOS Settings: the account
+ * card (`header.account`), one rounded group per section, each item's plain icon, `meta` as the
  * value and a chevron. Nothing is selected there; a tap opens the item's screen.
  */
 export default function PageSettingsList() {
@@ -172,16 +172,16 @@ export default function PageSettingsList() {
   const sections: SubNavSection[] = [
     {
       items: [
-        { id: "general", label: "Chung", icon: "settings", tone: "gray" },
-        { id: "notifications", label: "Thông báo", icon: "bell", tone: "rose", meta: "Bật" },
-        { id: "security", label: "Bảo mật", icon: "shield", tone: "blue" },
+        { id: "general", label: "Chung", icon: "settings" },
+        { id: "notifications", label: "Thông báo", icon: "bell", meta: "Bật" },
+        { id: "security", label: "Bảo mật", icon: "shield" },
       ],
     },
     {
       items: [
-        { id: "payments", label: "Thanh toán", icon: "bag", tone: "green", meta: "2 thẻ" },
-        { id: "shipping", label: "Vận chuyển", icon: "send", tone: "orange" },
-        { id: "team", label: "Thành viên", icon: "user", tone: "indigo", meta: 5 },
+        { id: "payments", label: "Thanh toán", icon: "bag", meta: "2 thẻ" },
+        { id: "shipping", label: "Vận chuyển", icon: "send" },
+        { id: "team", label: "Thành viên", icon: "user", meta: 5 },
       ],
     },
   ];
@@ -335,7 +335,7 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 
 ## Notes
 
-- A phone's list screen (two-column + `SubNav`) looks like the iOS Settings list, from the data alone: `sections` are the rounded groups, every item has an `icon` and a `tone`, `meta` is the row's value, and Settings shows `header.account` as the account card on top (the settings-list example).
+- A phone's list screen (two-column + `SubNav`) looks like the iOS Settings list, from the data alone: `sections` are the rounded groups, every item has a plain `icon` (no `tone` unless the product's owner asks for coloured tiles), `meta` is the row's value, and Settings shows `header.account` as the account card on top (the settings-list example).
 - Phones (below md, C-102): a <SubNav> is the page's main screen, its items as rows with ›; a tap opens the item's screen, titled ‹ + the item's name in one row in place of the page title, with the page's actions and the item's own (SubNavItem.actions: never on the list screen, no useSubScreen() for it) at its end (a labelled action keeps its label while the name fits its line, else shows its icon). In the URL: `?sub=<id>` for an item without `href` (Back returns to the list; a deep link selects it), an `href` item's own route, `?sub=` (empty) for the list at an item's own URL; a URL with `?open=` / `?tab=` is the item's screen. Set before paint, so no wrong screen on load. Title the page after the area, not the active item. The Page alone writes `?sub=`: keep `activeId` in useState and set it in onSelect (no useTabParam for it). The list screen has no selection; `useSubScreen()` inside the Page says which screen shows.
 - Inside AppShell every route view is a Page: do not mix PageTitle / SubpageToolbar with plain divs (no Page, no card padding rules; /semi-check warns, check `page-wrapper`). With Next 16 cacheComponents / React Activity the previous route stays mounted with display: none; a hidden Page beside the visible view no longer changes the shell padding (1.10.1, #343), but keep one Page per route view.
 - Inside AppShell, a direct-child Page automatically overrides the default 1440px container and switches two-column / fixed modes in CSS without remounting AppShell (also works when wrapped in PageEnter).

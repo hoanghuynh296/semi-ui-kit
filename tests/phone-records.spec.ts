@@ -1,5 +1,5 @@
 // A phone under the tab bar (tests/prerender-app, (phone)): "Giao diện" is an item of Settings with its own screen; a
-// record is a full screen above the tab bar; an item's actions and labels in the two-column title row; rows whose
+// record is a full screen over the tab bar; an item's actions and labels in the two-column title row; rows whose
 // controls move under the text instead of squeezing it. 375x667 (iPhone SE) is the short screen.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -67,55 +67,25 @@ test("on a wide screen the theme and the preferences stay in the account menu, w
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`${theme}: a DetailOverlay is a full screen above a tab bar that stays usable`, async ({ browser }) => {
+  test(`${theme}: a DetailOverlay is a full screen over the tab bar`, async ({ browser }) => {
     const page = await open(browser, "data/orders", 375, 667, theme);
     const opener = page.getByRole("button", { name: "Xem nhanh" });
     await opener.focus();
     await page.keyboard.press("Enter");
     const record = page.getByRole("dialog");
-    await expect(record).toBeVisible();
-    await expect(record).not.toHaveAttribute("aria-modal", "true");
-    const box = (await record.boundingBox())!;
-    expect([box.x, box.y, box.width]).toEqual([0, 0, 375]);
-    expect(Math.abs(box.y + box.height - (await barTop(page)))).toBeLessThanOrEqual(1);
-    // the actions above the bar, and room left for the record
-    expect(await bottom(page, "[data-detail-actions]")).toBeLessThanOrEqual((await barTop(page)) + 0.5);
-    expect(await record.locator("[data-detail-header] + div").evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(400);
-    // the rest of the page is inert, the tab bar is not
-    expect(await page.evaluate(() => [Boolean(document.querySelector("main")!.closest("[inert]")), Boolean(document.querySelector("nav[data-semi=MobileTabBar]")!.closest("[inert]"))])).toEqual([true, false]);
+    await expect(record).toHaveAttribute("aria-modal", "true");
+    expect(await record.boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 667 });
+    // nothing of the bar is left to press
+    expect(await page.evaluate(() => Boolean(document.elementFromPoint(187, 650)!.closest("[role=dialog]")))).toBe(true);
     expect(await axe(page)).toEqual([]);
-    // by keyboard: back from the first control is the tab bar
-    await record.getByRole("button", { name: "Đóng" }).focus();
-    await page.keyboard.press("Shift+Tab");
-    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("nav[data-semi=MobileTabBar]")))).toBe(true);
-    await record.getByRole("button", { name: "Đóng" }).focus();
     await page.keyboard.press("Escape");
     await expect(record).toHaveCount(0);
     await expect(opener).toBeFocused();
-    expect(await page.locator("[inert]").count()).toBe(0);
-    await page.keyboard.press("Enter");
-    await tabBar(page).getByRole("link", { name: "Báo cáo" }).click();
-    await expect(page).toHaveURL(/\/report$/);
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    expect(await page.locator("[inert]").count()).toBe(0);
   });
 }
 
-test('the "Menu" tab\'s sheet lies over an open record, above the bar', async ({ browser }) => {
-  const page = await open(browser, "flat/orders");
-  await page.getByRole("button", { name: "Xem nhanh" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await tabBar(page).getByRole("button", { name: "Menu" }).click();
-  const sheet = page.locator("[data-more-sheet]");
-  await expect(sheet).toBeVisible();
-  expect(await bottom(page, "[data-more-sheet]")).toBeLessThanOrEqual((await barTop(page)) + 0.5);
-  await sheet.getByRole("link", { name: "Hộp thư" }).click(); // hit-testable: nothing of the record covers it
-  await expect(page).toHaveURL(/\/inbox$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-});
-
 for (const [width, height] of [[320, 568], [375, 667], [430, 932]] as const) {
-  test(`${width}x${height}: a ListReaderLayout record is edge to edge down to the tab bar, with no title row`, async ({ browser }) => {
+  test(`${width}x${height}: a ListReaderLayout record is the whole screen, over the tab bar, with no title row`, async ({ browser }) => {
     const page = await open(browser, "data/history?sub=all&open=all-a", width, height);
     const pane = page.locator("[data-reader-pane]").filter({ visible: true });
     await expect(pane).toBeVisible();
@@ -124,10 +94,12 @@ for (const [width, height] of [[320, 568], [375, 667], [430, 932]] as const) {
     await expect(page.getByRole("button", { name: /^Về danh sách/ }).filter({ visible: true })).toHaveCount(1);
     const box = (await pane.boundingBox())!;
     expect([box.x, box.y, box.width]).toEqual([0, 0, width]);
-    expect(Math.abs(box.height - (await barTop(page)))).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.height - height)).toBeLessThanOrEqual(1);
+    await expect(tabBar(page)).toBeHidden();
     expect(await pane.evaluate((el) => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).borderTopLeftRadius])).toEqual(["0px", "0px"]);
     await page.getByRole("button", { name: /^Về danh sách/ }).filter({ visible: true }).click();
     await expect(page.locator("[data-page-title-row]").filter({ visible: true })).toHaveCount(1);
+    await expect(tabBar(page)).toBeVisible();
   });
 }
 

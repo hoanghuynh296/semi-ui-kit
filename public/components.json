@@ -4215,6 +4215,13 @@
       "summary": "Solid dot in a tone (material / category chips and tags)."
     },
     {
+      "name": "KeepTabBarContext",
+      "kind": "constant",
+      "module": "src/DetailOverlay.tsx",
+      "client": true,
+      "summary": "A record on a phone covers AppShell's tab bar. Not a screen of Settings (\"Giao diện\", shellPhone.tsx): that one stops above the bar, which stays usable."
+    },
+    {
       "name": "localIntroStore",
       "kind": "constant",
       "module": "src/FeatureIntro.tsx",

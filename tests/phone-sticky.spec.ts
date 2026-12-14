@@ -48,15 +48,16 @@ test("wide: list and reader keep their own scrollers", async ({ page }) => {
   await expect(page.locator("[data-reader-list]")).toHaveCSS("overflow-y", "auto");
 });
 
-test("a phone's SubNav list: large title, account card, grouped rows with tiles, nothing selected", async ({ page }) => {
+test("a phone's SubNav list: normal title, account card, grouped rows with plain icons, nothing selected", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/demo/settings-list/");
   await expect(page.locator("[data-page-column]")).toHaveAttribute("data-sub-screen", "list");
-  await expect(page.getByRole("heading", { level: 1, name: "Cài đặt" })).toHaveCSS("font-size", "34px");
+  await expect(page.getByRole("heading", { level: 1, name: "Cài đặt" })).toHaveCSS("font-size", "22px");
   await expect(page.getByRole("button", { name: /Tài khoản: Hoàng Huỳnh/ })).toBeVisible();
   const nav = page.locator("[data-subnav] nav");
   await expect(nav).toHaveCount(2);
-  await expect(page.locator("[data-subnav] [data-subnav-tile]:visible")).toHaveCount(7); // six items and Giao diện
+  await expect(page.locator("[data-subnav] [data-subnav-tile]")).toHaveCount(0);
+  await expect(page.locator("[data-subnav] [data-subnav-icon] svg:visible")).toHaveCount(7); // six items and Giao diện
   await expect(page.locator("[data-subnav] [aria-current]")).toHaveCount(0);
   const row = nav.first().getByRole("button", { name: /Thông báo/ });
   expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);

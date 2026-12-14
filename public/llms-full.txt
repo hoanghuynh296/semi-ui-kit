@@ -256,7 +256,8 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - `SubpageToolbar`: sticky toolbar (`STICKY_TOOLBAR`) with `left` filters and `right` icon-only `BTN_PRIMARY BTN_ICON` + `SearchInput` + `RefreshButton`; `title` puts the page title on the same row (then no `PageTitle`).
     Phone layout (opt-in): `filters` (typed, `FilterDef[]`; more than two collapse into "Bộ lọc · N" + active chips) or `collapseFilters` (for `left`), and `secondaryActions` (a ⋯ menu below `sm`).
   - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext actions side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; `actions` = SplitButton / main button + ⋯, pinned at the bottom below 1024px, facts in `side`; a link styled as a button is `<Button href>`; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
-  - Phones (§4d, §4a): a stuck row has no title and no action buttons (`‹` added); `Page fixed` + `ListReaderLayout` scrolls as one; a `SubNav` list screen looks like iOS Settings (`SubNavItem.tone`, `meta`, `sections` = groups, `header.account` = the card).
+  - Phones (§4d, §4a): a stuck row has no title and no action buttons (`‹` added); `Page fixed` + `ListReaderLayout` scrolls as one; a `SubNav` list screen looks like iOS Settings (plain icons; `SubNavItem.tone` only when the owner asks; `meta`, `sections` = groups, `header.account` = the card).
+  - Phones (§4a): normal title size (no `largeTitle` in a tab-bar app unless the owner asks); a title sticks only where there is a way back; a record (`DetailOverlay`, open reader, `useRecordCrumb` route) covers the tab bar, and so does a create / edit screen (`Modal`, or a route with `FormActions create` + `onCancel`; not on a `SubNav` item screen).
   - Search and filters (§4d, §4e): `<StickyContextBar>` (sticky in the page's one scroller, focus-pin) with `<SearchPill config={{ onClick, badge }} actions={<BarActions … />} />`, `<FilterChipRow className="max-sm:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `searchable: true` for long option lists; `sort` and in-place zero-shift `selection` via `useListSelection`), on phones `SearchPill config={{ filters, onChange, onClear, sort, views, resultCount }}` (the one button in the search field for filters, sort and views, also with selection; opens `<FilterSheet>` (one iOS inset grouped bottom sheet: "Đặt lại" · title · "Xong" in the head, a row per group and the sort that pushes its check rows inside the same sheet; a single pick returns to the list; search + `suggested` above 5 options; the results count is a footnote; Back returns to the list, then closes) or, with `config={{ onClick, badge }}`, a panel of the page's own; `PhoneFilterBar` only on a page without a `SearchPill`). Lists show checkboxes by default, no "Select" button; the bulk actions follow the ticks; on phones selection starts with a long press on a row (`Item`, `DataTable`). Controls hug their content; reserved room is free space of the parent, never a widened control. **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>` (one of ≤5: segmented; else chips), also on phones (one scrolling row; sort goes to `config`); labels too long, more options or 2+ filters: leave it off (#385). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
   - `KpiCard`: metric card with a `tabular-nums` value in the style's figure font (`font-figure`), optional neutral icon (`iconTone` only for a status), `featured` for the screen's main number, pulsing `loading` state.
   - `DescriptionList` + `DescriptionItem` (1.11.0+): a record's read-only label / value pairs as a `<dl>`; `label` required, `labelWidth` sm / md / lg (one per page), `card={false}` inside a card panel, `numeric`; term above value in a narrow list; empty value "—".
@@ -897,7 +898,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     two-column page's item screen the row's `‹` goes to the list instead (§4a), never a second one to the parent.
   - **Header actions** (`header.actions`, or `header.right`): in the title row of the home screen only, so search and
     the assistant open from there. With no page action they end the title's line. With one (`Page actions`, "Tạo đơn")
-    they take a line of their own above, at the right, like a navigation bar over a large title, and the title and its
+    they take a line of their own above, at the right, like a navigation bar over the title, and the title and its
     action stay together below, at every phone width whatever the labels; never a wrap that depends on the text. Keep
     them to three icon buttons. `homeId` names it (default: the first nav item); an app without a dashboard
     sets `homeId={false}` and they go on Settings. They are the header's own nodes, moved: state and hotkeys keep working
@@ -912,9 +913,18 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     Settings, with its own screen (`?appearance=1`, `‹` and Back leave it, the tab bar stays): the last row of the
     Settings `SubNav`'s list, else a row under the account. `AppShell` draws it: nothing to build, and no theme or language
     row of your own in Settings. From `md`, and with the drawer, both stay in the avatar menu.
-  - **Title bar:** once a page's title has scrolled away a 44px bar over the card shows `‹` and the title on one line
-    (every title; `largeTitle` only changes its size at rest). **Never on a page with a sticky row** (§4d, "A phone's stuck
-    row"). On a two-column page's item screen the bar's `‹` goes to the list and its title is the item's name.
+  - **Title bar:** only where there is a way back (a deeper screen, a two-column page's item screen): once its title has
+    scrolled away a 44px bar over the card shows `‹` and the title on one line. On a screen with no way back the title
+    scrolls away with the content and nothing takes its place (a `largeTitle`, opted into, still collapses into the bar).
+    **Never on a page with a sticky row** (§4d, "A phone's stuck row"). On a two-column page's item screen the bar's `‹`
+    goes to the list and its title is the item's name.
+  - **A record is a full screen, over the tab bar** (order, email, conversation; nothing to write): `DetailOverlay`,
+    `ListReaderLayout`'s open record where it is a screen, and a route that names its record with `useRecordCrumb` (which
+    its way back needs anyway). `‹` / Back is the way out; the home-indicator room is kept by the record, its reply box
+    or its `FormActions`. A `SubNav` item screen (a settings section, a folder's list) is no record and keeps the bar.
+  - **So is a create / edit screen**, a `Modal` or a route alike: a route covers the bar when it holds page `FormActions`
+    that are `create` with `onCancel`, or are on a deeper screen (parent crumb). Keep `onCancel` / `‹` as the way out and
+    `useUnsavedGuard`. A form on a `SubNav` item screen keeps the bar; confirm dialogs and filter sheets are unchanged.
   - `header.left` and `header.middle` are not shown; `header.banner` is the page's first row as before. A page with no
     title row (`PageTitle`, `Page title`, `TextTabs` heading, `SubpageToolbar title`) gets the way back and the actions
     in a row at its top.
@@ -953,12 +963,14 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 - **Reading** (`layout="reading"`: article pages only): the same container, without a column of its own (running text keeps its measure through `Prose`); pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
 - **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): the same container as every page. The title row (with tabs, intro and toolbar) spans it on top, so **the title sits where every other page has it**; under it a 240px sub-nav card (`md:w-60`, `bg-card`, padding `py-card px-2`), a 16px gap and the content. On a page that scrolls as a whole the card sticks under the bars. Below `md` (phones) the `SubNav` is the page's main screen (owner decision, C-102): the list of its items (sections, labels, icons or logos, counts, a `›` at the end of each row) under the title row, and nothing of the content; a tap opens that item's screen: **one title row, as a pushed screen on iOS**: `‹` + the item's name (`data-page-subnav-back`, the page's `h1` there; a long name takes two lines) in place of the page title, the page's `actions` at its end, and the content below. `‹` returns to the list; no second back control (the shell's way back to a parent is not drawn there), and the thin bar of a title scrolled away keeps it. A labelled `Button` with an icon in that row **keeps its label while the item's name still fits its one line** beside it; else it shows the icon alone (the label stays its accessible name), so give the main action an `icon`. **Actions of one item** ("Mời người" of the team) go on the item, `SubNavItem.actions`: at the end of the title row while that item is shown, never on the phone's list screen; no `section === …` test in `Page actions`, no `useSubScreen()` for it. An open record has the screen: no title row, one back control, its reader's. No sheet, no dropdown, no tab row. Which screen shows is in the URL: `?sub=<id>` for an item without `href` (a tap pushes it, so the browser's Back returns to the list), the item's own route for an `href` item, `?sub=` (empty) for the list where that route is the page's own URL, and a URL that opens something in the content (`?open=`, `?tab=`) is the item's screen. An inline script marks the page column (`data-sub-screen`) before the first paint, so a deep link never shows the wrong screen; a deep link `?sub=<id>` selects the item (its `onClick` or `onSelect`). A window that narrows to a phone stays on the active item's screen. **`?sub=` is the Page's, never the app's:** the app keeps `activeId` in plain state (`useState`) and sets it in `onSelect` (or the item's `onClick`); the URL follows it (see **History** below) and the Page calls them with the `?sub=` it is opened with (reload, shared link, Back / Forward). So no `useTabParam` and no param of your own for the same choice; to link to an item, link to `?sub=<id>`. **An app writes nothing to close a record on a switch:** no `close()` or `setParams` in `onSelect`. `?open=` (`useDetailParam`) and `?tab=` stay the content's. **The list screen has no selection:** no row is highlighted or `aria-current`, and the content is mounted but hidden; a component inside the `Page` that must know (a hotkey, "mark as read") asks `useSubScreen()` (`"list"` / `"item"`; `null` on a wide screen and before mount). Focus moves to `‹` when an item opens and back to the item's row when the list returns. Title the page after the area ("Cài đặt", "Hộp thư"), not the active item: the list screen shows that title, an item's screen is titled by the item. A custom `subNav` element stacks above the content, so use `SubNav`. From `md`, when the content holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the layout's side-by-side width (920 / 984 / 1032px for `listWidth` sm / md / lg), the SubNav card hides and the same trigger (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). The wide-window case keeps the sheet: there list and reader are the work surface of a mouse and keyboard, and a full-screen folder list would put one more click before the mail on every visit. It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row `h-control`, optional 16px icon actions on the right), then items (`h-control`, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. A source item (a Facebook page, a Zalo OA) shows its brand with `leading` (`<Logo name="facebook" size="sm" />` from `@semi/ui/logos`, 24px) in place of `icon`; in a `SubNav` with a mark, every icon and mark sits in one 24px column, so the labels align. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
   **A phone's list screen looks like the list on the iOS Settings main screen** (every `SubNav` page, nothing to write
-  beyond the data): a large title; on Settings (`settingsId`) the account card from `header.account` (data form:
-  `{ name, detail, avatarSrc, items }`), with or without the tab bar; **one rounded group per `SubNavSection`** (split
-  sections to group rows; `label` is the group's heading, optional) on the grey ground; each row the item's `icon` on a
-  coloured rounded tile (`SubNavItem.tone`, default `gray`: give neighbours different colours; a `leading` logo takes
-  the tile's place), its `label`, `meta` as the value and a chevron; separators start at the label; **no row is
-  selected**; a tap pushes the item's screen. Give every item an `icon`. Wide screens show the plain card: unchanged.
+  beyond the data): the page title at its normal size; on Settings (`settingsId`) the account card from `header.account`
+  (data form: `{ name, detail, avatarSrc, items }`), with or without the tab bar; **one rounded group per
+  `SubNavSection`** (split sections to group rows; `label` is the group's heading, optional) on the grey ground; each row
+  the item's `icon`, plain and one colour like the other nav icons, no tile (a `leading` logo takes its place), its
+  `label`, `meta` as the value and a chevron; separators start at the label; **no row is selected**; a tap pushes the
+  item's screen. Give every item an `icon`. Leave `SubNavItem.tone` unset unless the product's owner asks for coloured
+  icons; it draws the icon on a coloured tile there, with one of `green`, `emerald`, `orange`, `rose`, `pink`, `sky`,
+  `blue`, `indigo`, `violet`, `purple`, `cyan`, `teal`, `amber`, `gray`. Wide screens show the plain card: unchanged.
   - **History (one model for `Page`, `useDetailParam` / `DetailOverlay` and `useUnsavedGuard`).** *Push* is something on top: an open record (`?open=`), an item's screen over a phone's list (`?sub=` or the item's route), the guard entry of a dirty form. *Replace* is a sibling: another item of the `SubNav`, ‹ ›, a filter, a tab. *Back* takes the top one off, then leaves the page. So:
 
 | Move | Wide | Phone |
@@ -971,7 +983,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 | `useUnsavedGuard`, dirty | another item and a link to the page do not ask; another route does | ‹ or Back to the list does not ask (the content stays mounted); Back out of the page or of a record does |
 
     A new or revisited entry leads (the selection follows its `?sub=`); a rewrite of the same entry does not (the Page writes `?sub=` back). While `close()` is on its way back, URL writes of the kit wait and land on the list's entry. Keep a form's values in the page component: a section that unmounts them on a switch loses them without a question.
-- **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title and actions, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); **on a phone the open record is a screen** (below 41.5rem, the layout a direct child of the `Page` body): edge to edge down to the tab bar, no card around it, `ReaderHeader`'s `‹` and actions on top; the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **reply box** is the reader's last child: a `form` with `sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card` holding a `Textarea autoGrow` and the send button (the list-reader reply example); the header then has no "Trả lời" action. Messages are `Card`s (a card in a card takes the next fill, §5). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
+- **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title and actions, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); **on a phone the open record is a screen** (below 41.5rem, the layout a direct child of the `Page` body): the whole screen, over the tab bar, no card around it, `ReaderHeader`'s `‹` and actions on top; the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **reply box** is the reader's last child: a `form` with `sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card` holding a `Textarea autoGrow` and the send button (the list-reader reply example); the header then has no "Trả lời" action. Messages are `Card`s (a card in a card takes the next fill, §5). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
   **On a phone (below 664px, under `AppShell`) such a fixed page scrolls as one, like any list page** (mail lists too):
   the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top (§4d) and the rows run down to the tab bar;
   an open record is still a screen of its own, and Back returns to the list's place. Wide screens keep independent panes.
@@ -999,9 +1011,9 @@ crumb (principle 2); it shows the crumb when the page has no title and once scro
 `TextTabs` (`heading`, the default) are a page title too: a `Page` headed by them draws no `PageTitle`, and the page's
 `actions` sit at the end of the tab row. A title the app draws itself does not report to the header.
 
-On a phone under `AppShell`'s tab bar the header is hidden and a thin bar over the card does its part for every title (C-105, "With the tab bar" above).
+On a phone under `AppShell`'s tab bar the header is hidden and a thin bar over the card does its part where there is a way back (C-105, "With the tab bar" above). Without the tab bar, on a phone, the header of a screen with no parent keeps its menu and actions but does not take in a title that scrolled away (unless `largeTitle`).
 
-**Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people open from the nav or read long. Below 640px (`semi-large:`, with or without a text size) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 600, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
+**Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people read long. **Not in a phone app with the tab bar unless the product's owner asks**: phone titles keep their normal size, on every tab and on the `SubNav` list screen. Below 640px (`semi-large:`, with or without a text size) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 600, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
 - **What wins** in the header when it is short: the actions and the account, then the app's own `left`, then the banner / `middle`, then the title. The title only takes what its left slot has over and truncates there; no other box changes (a `left` that itself grows, `flex-1`, shares its slot with the title). The current crumb is left out while the title is on screen; the chevron before it goes with it. Phones show no parent crumbs, so the copy has the left slot. With no crumbs the title has the whole slot.
 - **Where:** `AppShell`, or a frame of your own with a sticky `RouteHeader` over the document scroller, both inside `LargeTitleScope`. `Page fixed` ignores it (its title never scrolls). With several large titles on screen the newest has the header, and one hidden with its pane or tab gives it back; with two `RouteHeader`s in one scope both show the title and the last mounted one, also when it is hidden, decides when (give each frame its own scope); one in a dialog never drives the header behind it. Not for `AppHeader`, `MinimalHeader`, `SubpageToolbar title` (sticky, it never leaves) and big `TextTabs`.
 - **`DetailOverlay largeTitle`** (`barTitle`; opt-in): on the same condition (below 640px) the header stays one 56px row and the title (`text-tab-xl` / 400, an `h2`) sits with the subtitle on top of the main column; both wrap, no toggle (a long word breaks; one nowrap piece wider than the column, a long `Badge`, can still scroll the content sideways). Memoise a node title: with or without the option a new node scrolls the content to its top. Once no more than 8px of it is left under the header, the header shows it as above. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither. Under a 400px window "n / N" is for screen readers only: at 390 the header's title has 202 to 226px, with "1 / 3" it had 159 to 184 and with "1231 / 12345" 102 to 132. The content scrolls the title away; content with a scroller of its own leaves it at rest.
@@ -1132,7 +1144,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   record: `Modal` / `Drawer` as ever.
 - **Opening a record:** a record opens in a `DetailOverlay` over the list, not on its own page. Its id lives in the URL
   (`useDetailParam()` → `?open=<id>`; Back closes it, ‹ › replace it, §4a **History**); the list stays mounted, so close / Esc / Back land
-  at the same scroll. Below `md` it is a full screen: close is `‹`, ‹ › through the results point up and down, and over `AppShell`'s tab bar it stops above the bar and is not modal (the bar stays usable, the rest is inert). The header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188; `largeTitle` on touch: always one row, the title on top of the content, §4 "Large title") (over a
+  at the same scroll. Below `md` it is a full screen: close is `‹`, ‹ › through the results point up and down, and it covers `AppShell`'s tab bar too. The header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188; `largeTitle` on touch: always one row, the title on top of the content, §4 "Large title") (over a
   `DataTable`: `sortRows(searchRows(rows, columns, search), columns, sort)`, never a copied comparator). The record's
   actions go in `actions` (one `SplitButton` or main button, icon buttons, a ⋯ `Menu`): from 1024px they top the side
   column, below it they are a bar pinned at the bottom, so the main one never ends up below the record. Facts go in
@@ -9433,7 +9445,7 @@ export default function DetailOverlayLarge() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `open` * | `boolean` |  | Drive it from the URL: `open={openId !== null}` with useDetailParam. |
-| `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a full screen, the button is ‹ and ‹ › point up and down; under AppShell's tab bar it stops above the bar, which stays usable (the dialog is not modal there, the rest of the page is inert). |
+| `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a full screen, the button is ‹ and ‹ › point up and down; on a phone it covers AppShell's tab bar. |
 | `title` * | `React.ReactNode` |  | The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). |
 | `subtitle` | `React.ReactNode` |  | One line under the title (region, category). |
 | `index` | `number` |  | Place of the item in the current result set (0-based) and its size: shows "n / N". |
@@ -11792,8 +11804,8 @@ export default function ListReaderInShell() {
     {
       label: "Thư mục",
       items: [
-        { id: "inbox", label: "Hộp thư đến", icon: "inbox", tone: "blue", meta: THREADS.length },
-        { id: "sent", label: "Đã gửi", icon: "send", tone: "green" },
+        { id: "inbox", label: "Hộp thư đến", icon: "inbox", meta: THREADS.length },
+        { id: "sent", label: "Đã gửi", icon: "send" },
         { id: "archive", label: "Lưu trữ", icon: "folder" },
       ],
     },
@@ -12633,9 +12645,9 @@ export default function PageTwoColumnExample() {
     {
       label: "Thư mục",
       items: [
-        { id: "inbox", label: "Hộp thư đến", icon: "inbox", tone: "blue", meta: 12 },
-        { id: "sent", label: "Đã gửi", icon: "send", tone: "green" },
-        { id: "archive", label: "Lưu trữ", icon: "folder", tone: "gray" },
+        { id: "inbox", label: "Hộp thư đến", icon: "inbox", meta: 12 },
+        { id: "sent", label: "Đã gửi", icon: "send" },
+        { id: "archive", label: "Lưu trữ", icon: "folder" },
       ],
     },
     {
@@ -12646,7 +12658,7 @@ export default function PageTwoColumnExample() {
           id: "suppliers",
           label: "Nhà cung cấp",
           icon: "tag",
-          tone: "orange",
+         
           meta: 4,
           // this item's own action: in the title row while it is shown, never on a phone's list screen
           actions: (
@@ -12655,7 +12667,7 @@ export default function PageTwoColumnExample() {
             </Button>
           ),
         },
-        { id: "quotes", label: "Báo giá", icon: "fileText", tone: "purple", meta: 7 },
+        { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
       ],
     },
     {
@@ -12692,7 +12704,7 @@ export default function PageTwoColumnExample() {
 
 ### Settings (a phone opens on an iOS-style list)
 
-SubNav groups with coloured icon tiles (tone), values (meta) and the account card from header.account. Full screen at /demo/settings-list/.
+SubNav groups with plain icons, values (meta) and the account card from header.account. Full screen at /demo/settings-list/.
 
 ```tsx
 "use client";
@@ -12701,8 +12713,8 @@ import { useState } from "react";
 import { AppShell, Card, Field, Input, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
 
 /**
- * Settings: a `SubNav` page. On a phone its list screen looks like the list of iOS Settings: a large title, the account
- * card (`header.account`), one rounded group per section, each item's icon on a coloured tile (`tone`), `meta` as the
+ * Settings: a `SubNav` page. On a phone its list screen looks like the list of iOS Settings: the account
+ * card (`header.account`), one rounded group per section, each item's plain icon, `meta` as the
  * value and a chevron. Nothing is selected there; a tap opens the item's screen.
  */
 export default function PageSettingsList() {
@@ -12710,16 +12722,16 @@ export default function PageSettingsList() {
   const sections: SubNavSection[] = [
     {
       items: [
-        { id: "general", label: "Chung", icon: "settings", tone: "gray" },
-        { id: "notifications", label: "Thông báo", icon: "bell", tone: "rose", meta: "Bật" },
-        { id: "security", label: "Bảo mật", icon: "shield", tone: "blue" },
+        { id: "general", label: "Chung", icon: "settings" },
+        { id: "notifications", label: "Thông báo", icon: "bell", meta: "Bật" },
+        { id: "security", label: "Bảo mật", icon: "shield" },
       ],
     },
     {
       items: [
-        { id: "payments", label: "Thanh toán", icon: "bag", tone: "green", meta: "2 thẻ" },
-        { id: "shipping", label: "Vận chuyển", icon: "send", tone: "orange" },
-        { id: "team", label: "Thành viên", icon: "user", tone: "indigo", meta: 5 },
+        { id: "payments", label: "Thanh toán", icon: "bag", meta: "2 thẻ" },
+        { id: "shipping", label: "Vận chuyển", icon: "send" },
+        { id: "team", label: "Thành viên", icon: "user", meta: 5 },
       ],
     },
   ];
@@ -12873,7 +12885,7 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 
 ## Notes
 
-- A phone's list screen (two-column + `SubNav`) looks like the iOS Settings list, from the data alone: `sections` are the rounded groups, every item has an `icon` and a `tone`, `meta` is the row's value, and Settings shows `header.account` as the account card on top (the settings-list example).
+- A phone's list screen (two-column + `SubNav`) looks like the iOS Settings list, from the data alone: `sections` are the rounded groups, every item has a plain `icon` (no `tone` unless the product's owner asks for coloured tiles), `meta` is the row's value, and Settings shows `header.account` as the account card on top (the settings-list example).
 - Phones (below md, C-102): a <SubNav> is the page's main screen, its items as rows with ›; a tap opens the item's screen, titled ‹ + the item's name in one row in place of the page title, with the page's actions and the item's own (SubNavItem.actions: never on the list screen, no useSubScreen() for it) at its end (a labelled action keeps its label while the name fits its line, else shows its icon). In the URL: `?sub=<id>` for an item without `href` (Back returns to the list; a deep link selects it), an `href` item's own route, `?sub=` (empty) for the list at an item's own URL; a URL with `?open=` / `?tab=` is the item's screen. Set before paint, so no wrong screen on load. Title the page after the area, not the active item. The Page alone writes `?sub=`: keep `activeId` in useState and set it in onSelect (no useTabParam for it). The list screen has no selection; `useSubScreen()` inside the Page says which screen shows.
 - Inside AppShell every route view is a Page: do not mix PageTitle / SubpageToolbar with plain divs (no Page, no card padding rules; /semi-check warns, check `page-wrapper`). With Next 16 cacheComponents / React Activity the previous route stays mounted with display: none; a hidden Page beside the visible view no longer changes the shell padding (1.10.1, #343), but keep one Page per route view.
 - Inside AppShell, a direct-child Page automatically overrides the default 1440px container and switches two-column / fixed modes in CSS without remounting AppShell (also works when wrapped in PageEnter).

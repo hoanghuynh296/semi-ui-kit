@@ -4,8 +4,8 @@ import { useState } from "react";
 import { AppShell, Card, Field, Input, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
 
 /**
- * Settings: a `SubNav` page. On a phone its list screen looks like the list of iOS Settings: a large title, the account
- * card (`header.account`), one rounded group per section, each item's icon on a coloured tile (`tone`), `meta` as the
+ * Settings: a `SubNav` page. On a phone its list screen looks like the list of iOS Settings: the account
+ * card (`header.account`), one rounded group per section, each item's plain icon, `meta` as the
  * value and a chevron. Nothing is selected there; a tap opens the item's screen.
  */
 export default function PageSettingsList() {
@@ -13,16 +13,16 @@ export default function PageSettingsList() {
   const sections: SubNavSection[] = [
     {
       items: [
-        { id: "general", label: "Chung", icon: "settings", tone: "gray" },
-        { id: "notifications", label: "Thông báo", icon: "bell", tone: "rose", meta: "Bật" },
-        { id: "security", label: "Bảo mật", icon: "shield", tone: "blue" },
+        { id: "general", label: "Chung", icon: "settings" },
+        { id: "notifications", label: "Thông báo", icon: "bell", meta: "Bật" },
+        { id: "security", label: "Bảo mật", icon: "shield" },
       ],
     },
     {
       items: [
-        { id: "payments", label: "Thanh toán", icon: "bag", tone: "green", meta: "2 thẻ" },
-        { id: "shipping", label: "Vận chuyển", icon: "send", tone: "orange" },
-        { id: "team", label: "Thành viên", icon: "user", tone: "indigo", meta: 5 },
+        { id: "payments", label: "Thanh toán", icon: "bag", meta: "2 thẻ" },
+        { id: "shipping", label: "Vận chuyển", icon: "send" },
+        { id: "team", label: "Thành viên", icon: "user", meta: 5 },
       ],
     },
   ];
