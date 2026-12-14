@@ -2,16 +2,18 @@
 
 // An item of a list opens over the list (L9) instead of on its own page: its own URL (`?open=<id>`), ‹ › (and ← →)
 // through the current result set with "n / N", close / Esc / Back returns to the list at the same scroll position
-// (the list never unmounts). `actions` (SplitButton + an icon row + ⋯) top the side column from 1024px and are a bar
-// pinned at the bottom below it, so the main one is always on screen; `side` holds the facts. Existing detail routes
-// stay as deep-link targets. On a phone it is a screen: edge to edge, ‹ to leave, and above the bottom tab bar, which
-// stays usable.
+// (the list never unmounts). `actions` (the main one + ⋯) top the side column from 1024px and are a bar pinned at the bottom
+// below it, so the main one is always on screen; `side` holds the facts. Existing detail routes stay as deep-link
+// targets. On a phone (below md) it is a screen: edge to edge, the header holds ‹, ⋯ and the main action (top right),
+// the title and subtitle are large on top of the body and show in the header once scrolled away, and ‹ › are a
+// floating pill at the bottom.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, createContext, useContext } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog, useScrollLock } from "./a11y";
 import { inertBehind } from "./inertBehind";
-import { BarTitle, LargeTitleStore, useLargeTitle, useLargeTitleBar, useLargeTitleOn } from "./largeTitle";
+import { LargeTitleStore, useLargeTitle, useLargeTitleBar } from "./largeTitle";
+import { BarLines, phoneOrder, usePhone, useShownText } from "./phoneHeader";
 import { currentSearch, isStep, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams } from "./urlState";
 import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
@@ -102,10 +104,12 @@ function useTabBarUnder(shown: boolean) {
 const NAV =
   "w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
 
-/** The header's copy of a large title (a component of its own: only it renders when the title collapses). */
-function DetailBarTitle({ store }: { store: LargeTitleStore }) {
+/** The header's copy of a phone's large title and subtitle (a component of its own: only it renders when the title
+ * collapses). */
+function DetailBarTitle({ store, subRef }: { store: LargeTitleStore; subRef: React.RefObject<HTMLDivElement | null> }) {
   const { large } = useLargeTitleBar(store);
-  return large && <BarTitle large={large} className="flex-1 px-1" />;
+  const sub = useShownText(subRef);
+  return large && <BarLines title={large.text} sub={sub} on={large.collapsed} className="flex-1 px-1" />;
 }
 
 export function DetailOverlay({
@@ -119,7 +123,6 @@ export function DetailOverlay({
   onNext,
   onCopyLink,
   label,
-  largeTitle = false,
   barTitle,
   children,
   actions,
@@ -130,12 +133,18 @@ export function DetailOverlay({
   open: boolean;
   /**
    * Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a
-   * full screen, the button is ‹ and ‹ › point up and down; on a phone it covers AppShell's tab bar.
+   * full screen over AppShell's tab bar and the button is ‹.
    */
   onClose: () => void;
-  /** The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). */
+  /**
+   * The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196).
+   * Below md it is whole and large on top of the body, and once scrolled past, one line in the header.
+   */
   title: React.ReactNode;
-  /** One line under the title (region, category). */
+  /**
+   * One line under the title: who and when (the buyer, the sender and the time), the region, the category. Below md it is
+   * under the large title, and once scrolled past, one line under the header's copy.
+   */
   subtitle?: React.ReactNode;
   /** Place of the item in the current result set (0-based) and its size: shows "n / N". */
   index?: number;
@@ -147,22 +156,18 @@ export function DetailOverlay({
   onCopyLink?: () => void;
   /** Accessible name of the dialog when `title` is not plain text. */
   label?: string;
-  /**
-   * Below 640px the title and subtitle are whole on top of the content, the
-   * title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away
-   * (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog.
-   * Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes.
-   * @default false
-   */
+  /** @deprecated No effect: below md every record has its title large on top of the body; from md never. */
   largeTitle?: boolean;
-  /** The text in the header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). */
+  /** The text in a phone's header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). */
   barTitle?: string;
   /** The item itself. */
   children: React.ReactNode;
   /**
-   * The record's actions: one main `Button` or `SplitButton` first, then at most two icon buttons and a ⋯ `Menu`. From
-   * 1024px they top the side column; below it they are a bar pinned at the bottom of the dialog (the first one takes the
-   * room left), so the main action is on screen whatever the record's length. Never also in `side` or `children`.
+   * The record's actions: the main `Button` or `SplitButton` (reply, the status change) first, then one ⋯ `Menu` with
+   * the rest. From 1024px they top the side column, from md they are a bar pinned at the bottom of the dialog (the first
+   * one takes the room left), below md they are in the header at the top right, the main one last with ⋯ left of it
+   * (keep extra icon buttons in the menu: the header is one row). So the main action is on screen whatever the record's
+   * length. Never also in `side` or `children`: what is there is not moved to the header.
    */
   actions?: React.ReactNode;
   /** Facts beside the record. Right column from `lg`, below the content before. */
@@ -203,8 +208,10 @@ export function DetailOverlay({
   const wide = useWide();
   // the overlay's own bar: not the scope of the page behind, and not one for a title inside `children`
   const [store] = useState(() => new LargeTitleStore());
-  const large = useLargeTitleOn(largeTitle);
-  const largeRef = useLargeTitle(large, barTitle, store);
+  // below md: the large title in the body, the actions in the header, ‹ › at the bottom
+  const phone = usePhone();
+  const largeRef = useLargeTitle(phone, barTitle, store);
+  const subRef = useRef<HTMLDivElement>(null);
 
   // the list keeps its scroll: remember it on open, put it back if anything moved it while the overlay was up
   useLayoutEffect(() => {
@@ -264,6 +271,31 @@ export function DetailOverlay({
 
   if (!shown) return null;
   const counted = index !== undefined && total !== undefined && total > 0;
+  const stepper = Boolean(onPrev || onNext || counted);
+  // one stepper: in the header from md, the floating pill below it
+  const steps = (
+    <>
+      {counted && (
+        <span className="text-chrome text-muted tabular-nums px-1">
+          <span aria-hidden>
+            {index + 1} / {total}
+          </span>
+          <span className="sr-only">{t.itemOf(index + 1, total)}</span>
+        </span>
+      )}
+      {stepper && (
+        <>
+          <button ref={prevBtn} type="button" onClick={onPrev} disabled={!onPrev} aria-label={t.prevItem} title={`${t.prevItem} (←)`} aria-keyshortcuts="ArrowLeft" className={cn(NAV, "semi-touch-hit", phone && "max-md:bg-transparent max-md:hover:bg-item-hover")}>
+            <Icon name="back" size="sm" className="icon-unset-4 max-md:rotate-90" />
+          </button>
+          <button ref={nextBtn} type="button" onClick={onNext} disabled={!onNext} aria-label={t.nextItem} title={`${t.nextItem} (→)`} aria-keyshortcuts="ArrowRight" className={cn(NAV, "semi-touch-hit", phone && "max-md:bg-transparent max-md:hover:bg-item-hover")}>
+            <Icon name="chevron" size="sm" className="icon-unset-4 max-md:rotate-90" />
+          </button>
+        </>
+      )}
+    </>
+  );
+  const phoneActions = phone && actions ? phoneOrder(actions) : null;
   return createPortal(
     <div data-semi="DetailOverlay" data-control-size="regular" data-keeps-tab-bar={tabBar ? "" : undefined} className={cn("fixed inset-0 z-modal flex items-stretch justify-center md:p-4 lg:p-6", tabBar && "max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]")}>
       <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} aria-hidden />
@@ -278,15 +310,15 @@ export function DetailOverlay({
         className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 md:rounded-panel max-md:pt-[env(safe-area-inset-top)] shadow-overlay overflow-hidden"
       >
         {/* One row (56px) while the title keeps 60% of it; in a narrow dialog the counter and ‹ › wrap to a row under
-            the title, which then may take up to 3 lines (#188). A large title (#246): one row, the copy has what is left */}
-        <div ref={store.setBar} data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0">
+            the title, which then may take up to 3 lines (#188). A phone: one row, ‹, the copy of a scrolled title, the actions */}
+        <div ref={store.setBar} data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0 max-md:flex-nowrap">
           {/* a phone's screen is left by ‹, as every record screen there; a dialog is closed by × */}
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={cn(NAV, "max-md:bg-transparent max-md:hover:bg-item-hover max-md:-ml-1")}>
             <Icon name="close" size="sm" className="icon-unset-4 max-md:hidden" />
             <Icon name="back" size="lg" className="md:hidden" />
           </button>
-          {large ? (
-            <DetailBarTitle store={store} />
+          {phone ? (
+            <DetailBarTitle store={store} subRef={subRef} />
           ) : (
             <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1">
               <div className="flex items-end gap-1 min-w-0">
@@ -308,40 +340,31 @@ export function DetailOverlay({
               {subtitle && <div className="text-ui text-muted truncate semi-marks">{subtitle}</div>}
             </div>
           )}
-          <div data-detail-nav="" className="semi-touch-row-lg ml-auto shrink-0 flex items-center gap-2">
-            {onCopyLink && (
-              <button type="button" onClick={onCopyLink} aria-label={t.copyLink} title={t.copyLink} className={cn(NAV, "max-sm:hidden")}>
-                <Icon name="copy" size="lg" className="icon-unset-4" />
-              </button>
-            )}
-            {counted && (
-              <span className={cn("text-chrome text-muted tabular-nums px-1", large && "max-[25rem]:sr-only")}>
-                <span aria-hidden>
-                  {index + 1} / {total}
-                </span>
-                <span className="sr-only">{t.itemOf(index + 1, total)}</span>
-              </span>
-            )}
-            {(onPrev || onNext || counted) && (
-              <>
-                <button ref={prevBtn} type="button" onClick={onPrev} disabled={!onPrev} aria-label={t.prevItem} title={`${t.prevItem} (←)`} aria-keyshortcuts="ArrowLeft" className={cn(NAV, "semi-touch-hit")}>
-                  <Icon name="back" size="sm" className="icon-unset-4 max-md:rotate-90" />
+          {phone ? (
+            phoneActions && (
+              <div role="group" aria-label={t.actions} data-detail-actions="" className={cn("ml-auto shrink-0 flex items-center gap-2 *:w-auto! *:flex-none!", phoneActions.className)}>
+                {phoneActions.nodes}
+              </div>
+            )
+          ) : (
+            <div data-detail-nav="" className="semi-touch-row-lg ml-auto shrink-0 flex items-center gap-2">
+              {onCopyLink && (
+                <button type="button" onClick={onCopyLink} aria-label={t.copyLink} title={t.copyLink} className={NAV}>
+                  <Icon name="copy" size="lg" className="icon-unset-4" />
                 </button>
-                <button ref={nextBtn} type="button" onClick={onNext} disabled={!onNext} aria-label={t.nextItem} title={`${t.nextItem} (→)`} aria-keyshortcuts="ArrowRight" className={cn(NAV, "semi-touch-hit")}>
-                  <Icon name="chevron" size="sm" className="icon-unset-4 max-md:rotate-90" />
-                </button>
-              </>
-            )}
-          </div>
+              )}
+              {steps}
+            </div>
+          )}
         </div>
-        <div ref={scrollRef} className={cn("flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]", !(actions && !wide) && !tabBar && "max-md:pb-[env(safe-area-inset-bottom)]")}>
+        <div ref={scrollRef} className={cn("flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]", phone && (stepper ? "pb-[calc(5rem+env(safe-area-inset-bottom))] scroll-pb-24" : !tabBar && "pb-[env(safe-area-inset-bottom)]"))}>
           <div ref={scrollFade} data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
-            {large && (
+            {phone && (
               <div data-detail-large-title="" className="wrap-anywhere">
                 <h2 ref={largeRef} id={titleId} className="text-tab-xl font-normal text-strong">
                   {title}
                 </h2>
-                {subtitle && <div className="mt-1 text-ui text-muted">{subtitle}</div>}
+                {subtitle && <div ref={subRef} className="mt-1 text-ui text-muted">{subtitle}</div>}
               </div>
             )}
             {children}
@@ -358,7 +381,7 @@ export function DetailOverlay({
             </aside>
           )}
         </div>
-        {actions && !wide && (
+        {actions && !wide && !phone && (
           <div
             role="group"
             aria-label={t.actions}
@@ -367,6 +390,14 @@ export function DetailOverlay({
             className={cn("shrink-0 flex flex-wrap items-center gap-2 border-t border-divider px-4 sm:px-6 pt-3 *:first:flex-1", tabBar ? "pb-3" : "pb-[max(0.75rem,env(safe-area-inset-bottom))]")}
           >
             {actions}
+          </div>
+        )}
+        {phone && stepper && (
+          // ‹ › over the bottom of the record; the content ends clear of it
+          <div data-detail-pill="" className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div data-detail-nav="" className="semi-touch-row-lg pointer-events-auto flex items-center gap-1 p-1 rounded-full bg-panel-3 border border-divider shadow-overlay">
+              {steps}
+            </div>
           </div>
         )}
       </div>
