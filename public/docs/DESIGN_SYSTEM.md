@@ -485,7 +485,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     that: give `Modal onClose` what `onCancel` does; a `cancelLabel` of your own moves to ⋯), no footer and no bottom
     bar. Rare actions are `moreActions` and `destructive`, in the ⋯. A route counts when it is `create` with `onCancel`
     or has a back button, and its title is `PageTitle` / `Page title` (not two-column). A form in a `Drawer`, a footer of
-    your own `Button`s and a form on a settings screen keep their row.
+    your own `Button`s, a form on a settings screen and one inside a box that scrolls or clips keep their row.
 - **The main header action floats on phones (`header.floatAction`).** A header action that is the app's main one and is
   always in the header on desktop (the AI assistant; "Soạn thư" in a mail app) is written once, as
   `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside

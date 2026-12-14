@@ -923,7 +923,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     that: give `Modal onClose` what `onCancel` does; a `cancelLabel` of your own moves to ⋯), no footer and no bottom
     bar. Rare actions are `moreActions` and `destructive`, in the ⋯. A route counts when it is `create` with `onCancel`
     or has a back button, and its title is `PageTitle` / `Page title` (not two-column). A form in a `Drawer`, a footer of
-    your own `Button`s and a form on a settings screen keep their row.
+    your own `Button`s, a form on a settings screen and one inside a box that scrolls or clips keep their row.
 - **The main header action floats on phones (`header.floatAction`).** A header action that is the app's main one and is
   always in the header on desktop (the AI assistant; "Soạn thư" in a mail app) is written once, as
   `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside
@@ -7182,7 +7182,8 @@ On a phone (below md) the same props give the header's form: in a Modal, and on 
 `onCancel`, or a screen with a back button; the page's title is Semi's `PageTitle` / `Page title`, not two-column),
 Submit sits at the top right level with the title, which stays stuck on one line; Cancel is left out, since ‹ / × does
 that (give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `destructive` and
-`moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves.
+`moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves; one inside a box of its
+own that scrolls or clips (a panel) stays where it is.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
