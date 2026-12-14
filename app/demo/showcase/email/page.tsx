@@ -214,11 +214,11 @@ export default function EmailPage() {
               title={view === "sent" ? `Tới ${nameOf(who)}` : nameOf(who)}
               badge={c.unread ? <NewTag /> : undefined}
               description={
-                <span className="inline-flex min-w-0 items-center gap-1">
-                  {c.starred && <Icon name="star" filled size="sm" title="Gắn sao" />}
-                  {files && <Icon name="paperclip" size="sm" title="Có tệp đính kèm" />}
-                  <span className="min-w-0 truncate pt-[0.12em] -mt-[0.12em]">{c.subject}</span>
-                </span>
+                <>
+                  {c.starred && <Icon name="star" filled size="sm" title="Gắn sao" className="mr-1 inline align-[-0.15em]" />}
+                  {files && <Icon name="paperclip" size="sm" title="Có tệp đính kèm" className="mr-1 inline align-[-0.15em]" />}
+                  {c.subject}
+                </>
               }
               meta={<span className="tabular-nums">{m.sending ? "Đang gửi…" : whenShort(m.at)}</span>}
               checked={sel.isChecked(c.id)}
@@ -249,7 +249,7 @@ export default function EmailPage() {
             value={q}
             onChange={(v) => f.setParams({ q: v || null }, "replace")}
             label="Tìm thư"
-            placeholder="Tìm người gửi, tiêu đề, nội dung, tệp…"
+            placeholder="Tìm thư, người gửi, tệp…"
             focusKey="/"
             config={view === "drafts" ? undefined : { filters: f.filters, onChange: f.onChange, onClear: f.onClear, resultCount: rows.length }}
           />

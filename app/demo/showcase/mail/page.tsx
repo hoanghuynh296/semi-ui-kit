@@ -62,8 +62,16 @@ const SOURCES = Object.keys(SOURCE) as Source[];
 
 /** Where a message came from, at a glance: the company's logo, or an icon for the shop's own website and mail. */
 function SourceMark({ source }: { source: Source }) {
-  const { mark } = SOURCE[source];
-  return "logo" in mark ? <Logo name={mark.logo} size="sm" /> : <IconTile name={mark.icon} size="sm" />;
+  const { mark, label } = SOURCE[source];
+  // the row's only word for its source is this mark: it carries the name
+  return "logo" in mark ? (
+    <Logo name={mark.logo} size="md" title={label} />
+  ) : (
+    <>
+      <IconTile name={mark.icon} size="sm" />
+      <span className="sr-only">{label}</span>
+    </>
+  );
 }
 
 export default function MailPage() {
@@ -129,7 +137,7 @@ export default function MailPage() {
 
   const waiting = (source?: Source) => all.filter((t) => waits(t) && (!source || t.source === source)).length || undefined;
   const sections: SubNavSection[] = [
-    { items: [{ id: "all", label: "Tất cả nguồn", icon: "inbox", meta: waiting() }] },
+    { items: [{ id: "all", label: "Tất cả nguồn", meta: waiting() }] },
     { label: "Nguồn", items: SOURCES.map((id) => ({ id, label: SOURCE[id].label, meta: waiting(id) })) },
   ];
 
@@ -195,8 +203,7 @@ export default function MailPage() {
                     key={t.id}
                     // inside one source its mark would repeat on every row: the person instead
                     media={src === "all" ? <SourceMark source={t.source} /> : <Avatar name={t.name} size="sm" />}
-                    aria-label={`${t.name}, qua ${SOURCE[t.source].label}: ${t.subject}`}
-                    title={t.name}
+                      title={t.name}
                     badge={t.unread ? <NewTag /> : undefined}
                     description={t.subject}
                     meta={<span className="tabular-nums">{short(t.messages[t.messages.length - 1].time)}</span>}

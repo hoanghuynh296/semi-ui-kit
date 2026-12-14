@@ -43,22 +43,22 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
   const [conversations, setConversations] = useState(CONVERSATIONS);
   const [drafts, setDrafts] = useState(DRAFTS);
   const [composing, setComposing] = useState<string | null>(null);
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
 
-  // drafts survive a reload: typed work is never lost
+  // drafts survive a reload: typed work is never lost (written only after the saved ones were read)
   useEffect(() => {
     try {
       const saved = localStorage.getItem(DRAFTS_KEY);
       if (saved) setDrafts(JSON.parse(saved));
     } catch {}
-    loaded.current = true;
+    setLoaded(true);
   }, []);
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!loaded) return;
     try {
       localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
     } catch {}
-  }, [drafts]);
+  }, [drafts, loaded]);
 
   // the latest state for handlers that run later (toasts, undo)
   const now = useRef({ conversations, drafts, composing });
