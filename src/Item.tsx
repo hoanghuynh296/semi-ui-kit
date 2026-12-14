@@ -37,8 +37,8 @@ export function Item({
   icon?: IconName;
   media?: React.ReactNode;
   title: React.ReactNode;
-  /** One small mark after the title, on its first line (`<Badge size="sm">`: "Mới", a count). Never inside `title`,
-   *  where it wraps to a line of its own in a narrow list. */
+  /** One small mark right after the title's last word (`<NewTag />` for "Mới", `<CountBadge>` for a count): inline, so a
+   *  wrapping title takes the row's full width and the mark follows its last line. Pass it here, never inside `title`. */
   badge?: React.ReactNode;
   /** The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. */
   description?: React.ReactNode;
@@ -55,9 +55,10 @@ export function Item({
   onClick?: () => void;
   /**
    * Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown
-   * when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes of an `ItemGroup` are hidden
-   * until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the
-   * tab order and show when focused, the keyboard and screen-reader way in.
+   * when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes are hidden until a row is
+   * long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show
+   * when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their
+   * shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list).
    */
   selectable?: boolean;
   /** Checked state in selection mode (`bg-item-checked`). */
@@ -79,7 +80,8 @@ export function Item({
 }) {
   const selectable = selectableProp ?? onCheckedChange !== undefined;
   const press = useLongPress();
-  const inSelection = (row: HTMLElement) => Boolean((row.closest("[data-item-list]") ?? row).querySelector("[data-item-check] input:checked"));
+  // the list a row belongs to: its ItemGroup (or a container marked data-item-list), else the rows' shared parent
+  const inSelection = (row: HTMLElement) => Boolean((row.closest("[data-item-list]") ?? row.parentElement ?? row).querySelector("[data-item-check] input:checked"));
   const t = useSemiLocale();
   const reasonId = useId();
   const rowActs = Boolean(href || onClick);
@@ -98,14 +100,15 @@ export function Item({
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
       {/* 112px before `meta` drops under: a time or a short value stays beside the title in a narrow list column */}
       <span className="min-w-0 flex-1 basis-28">
-        {badge ? (
-          <span className="flex items-start gap-2 min-w-0">
-            <span className={cn("block min-w-0 text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
-            <span data-item-badge="" className="flex shrink-0 text-ui">{badge}</span>
-          </span>
-        ) : (
-          <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
-        )}
+        {/* the badge is inline after the title's last word and wraps with it; the title keeps the row's full width */}
+        <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>
+          {title}
+          {badge && (
+            <span data-item-badge="" className="inline-flex align-middle ms-2 -my-1 font-normal">
+              {badge}
+            </span>
+          )}
+        </span>
         {/* a Badge in the line takes the text's height, so a row with a status is as tall as one without */}
         {description && <span className="block text-chrome text-muted break-words [&_[data-badge]]:h-auto [&_[data-badge]]:align-bottom">{description}</span>}
         {reason && (
@@ -137,6 +140,7 @@ export function Item({
   return (
     <div
       data-semi="Item"
+      data-item-row=""
       data-motion-item=""
       {...(selectable && onCheckedChange
         ? press({ onLongPress: () => onCheckedChange(true), onTap: (row) => inSelection(row) && (onCheckedChange(!checked), true), ignore: "[data-item-check],[data-item-actions]" })
@@ -144,7 +148,11 @@ export function Item({
       className={cn("relative flex items-center gap-3 px-4 py-3 transition-hover", selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]", bgCls, className)}
     >
       {selectable && (
-        <div data-item-check="" className="relative z-10 flex shrink-0 items-center max-sm:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only">
+        <div
+          data-item-check=""
+          // phones: hidden until a row of the list is ticked; the list is the ItemGroup, or for bare rows their parent
+          className="relative z-10 flex shrink-0 items-center max-sm:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only max-sm:[:not(:has([data-item-check]_input:checked))>[data-item-row]>&:not([data-item-list]_*):not(:focus-within)]:sr-only"
+        >
           <Checkbox checked={checked} onChange={(on) => onCheckedChange?.(on)} aria-label={checkboxName} />
         </div>
       )}

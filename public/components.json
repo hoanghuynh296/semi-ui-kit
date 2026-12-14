@@ -472,7 +472,12 @@
     "equal",
     "globe",
     "thumbsUp",
-    "thumbsDown"
+    "thumbsDown",
+    "reply",
+    "replyAll",
+    "forward",
+    "archive",
+    "spam"
   ],
   "components": [
     {
@@ -648,6 +653,8 @@
         "shortcuts",
         "mobileNav",
         "mobileTabIds",
+        "homeId",
+        "settingsId",
         "storageKey",
         "children",
         "containerClassName"
@@ -1125,7 +1132,7 @@
       "kind": "component",
       "module": "src/CheckRow.tsx",
       "client": true,
-      "summary": "One choice of a list in a sheet (iOS style): the label, its count and a check mark at the end while chosen. A radio (`mode=\"single\"`, put in a `role=\"radiogroup\"`) or a checkbox (`\"multi\"`, in a `role=\"group\"`). `query` bolds the matching part of the label. At least 44px high.",
+      "summary": "One choice of a list in a sheet (iOS inset grouped style): a row of a rounded group, its separator inset to the text, the label, its count and a check mark at the end while chosen. Put the rows of one group in one `rounded-card bg-panel` box on a `bg-canvas` surface (`Drawer grouped`); give every row of a group an icon or none. A radio (`mode=\"single\"`, put in a `role=\"radiogroup\"`) or a checkbox (`\"multi\"`, in a `role=\"group\"`). `query` bolds the matching part of the label. At least 44px high.",
       "props": [
         "label",
         "checked",
@@ -1326,7 +1333,7 @@
       "kind": "component",
       "module": "src/CountBadge.tsx",
       "client": true,
-      "summary": "\"Mới\" / \"New\" tag: the brand colour at 18% behind brand text (or the strong text where the brand text is not AA on it).",
+      "summary": "\"Mới\" / \"New\" tag: neutral grey (the track fill) with the strong text, in every brand. The one way to mark something new, in an `Item`'s `badge` too.",
       "props": [
         "children",
         "className"
@@ -1540,6 +1547,9 @@
         "closeButton",
         "history",
         "onBodyScroll",
+        "headStart",
+        "headEnd",
+        "grouped",
         "children"
       ],
       "doc": "docs/components/drawer.md"
@@ -1833,7 +1843,7 @@
       "kind": "component",
       "module": "src/FilterSheet.tsx",
       "client": true,
-      "summary": "The phone config panel of a list page (opened by the SearchPill's config button): a bottom sheet with one iOS row per filter group and the sort (the current value + a chevron); a row opens that group's OptionSheet on top.",
+      "summary": "The phone config panel of a list page (opened by the SearchPill's config button), iOS style: one bottom sheet with \"Đặt lại\" · the title · \"Xong\" in its head and an inset grouped list (the page's views and the sort in one group, the filters in the next; a switch is a toggle in its row); the number of results is a footnote under the last group.",
       "props": [
         "open",
         "onClose",
@@ -1934,6 +1944,7 @@
         "name",
         "tone",
         "size",
+        "title",
         "className"
       ],
       "doc": "docs/components/icon.md"
@@ -2209,7 +2220,7 @@
       "kind": "component",
       "module": "src/MultiCombobox.tsx",
       "client": true,
-      "summary": "Searchable multi-select with removable chips and a portaled search + checkbox popover. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition. With `single` it is a strict searchable single pick (values only from the list, never free text).",
+      "summary": "Searchable multi-select with removable chips and a portaled search + checkbox popover. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition. With `single` it is a strict searchable single pick (values only from the list, never free text). With `freeEntry` any typed value is taken (mail recipients, tags), the list only suggests.",
       "props": [
         "value",
         "onChange",
@@ -2220,6 +2231,8 @@
         "placeholder",
         "clearable",
         "emptyOption",
+        "freeEntry",
+        "validate",
         "searchPlaceholder",
         "empty",
         "disabled",
@@ -2302,7 +2315,7 @@
       "kind": "component",
       "module": "src/OptionSheet.tsx",
       "client": true,
-      "summary": "A bottom sheet to choose among options (iOS style): check rows, a search field and \"Gợi ý\" only above a few options, footer [Bỏ chọn] [Xong].",
+      "summary": "A bottom sheet to choose among options (iOS style): the head has \"Bỏ chọn\" at the leading side, the title centred and \"Xong\" at the trailing side; the options are check rows in inset rounded groups, a search field and \"Gợi ý\" only above a few options.",
       "props": [
         "open",
         "onClose",
@@ -2422,7 +2435,7 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md`, and beside a `ListReaderLayout` that needs the room, the `SubNav` is a trigger under the title that opens it in a sheet (a custom `subNav` stacks above the content instead). On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
+      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (the content and a back row naming the item), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav` stacks above the content instead. On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen. On a phone the title row stays when it holds `actions`, so the page's main action (compose) stays one tap away. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
       "props": [
         "layout",
         "fixed",
@@ -2644,14 +2657,7 @@
       "module": "src/RouteHeader.tsx",
       "client": true,
       "summary": "The account avatar menu of the route header: a one-letter avatar (32px) whose Menu has a header (name, role or email), then the theme (Light / Dark / System), the app's items and sign-out.",
-      "props": [
-        "name",
-        "detail",
-        "avatarSrc",
-        "items",
-        "onSignOut",
-        "theme"
-      ],
+      "props": [],
       "doc": "docs/components/app-shell.md"
     },
     {
@@ -3656,7 +3662,7 @@
       "kind": "hook",
       "module": "src/ThemeProvider.tsx",
       "client": true,
-      "summary": "The theme as an AppShell `tools` item (for an app without an account; otherwise the route header's account menu holds the theme): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the phone drawer. Keeps \"system\", unlike a `toggleTheme` item. ```tsx const theme = useThemeUtility(); ```"
+      "summary": "The theme as an AppShell `tools` item, only for an app with neither an avatar menu nor a settings page (the route header's account menu holds the theme; with no avatar menu, a `ThemeSwitcher` in the settings page): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the phone drawer. Keeps \"system\", unlike a `toggleTheme` item. ```tsx const theme = useThemeUtility(); ```"
     },
     {
       "name": "useScrollLock",
@@ -4216,11 +4222,11 @@
       "summary": "Height of the bar above the safe area; AppShell pads its main scroll area by this much."
     },
     {
-      "name": "SHEET_SEARCH_ABOVE",
+      "name": "SUB_PARAM",
       "kind": "constant",
-      "module": "src/OptionSheet.tsx",
+      "module": "src/Page.tsx",
       "client": true,
-      "summary": "More options than this get the search field and \"Gợi ý\"."
+      "summary": ""
     },
     {
       "name": "RecordCrumbContext",

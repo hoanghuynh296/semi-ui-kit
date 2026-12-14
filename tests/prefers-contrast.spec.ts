@@ -74,7 +74,7 @@ const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const src = (k: string) => `--semi-${k.replace(/^color-/, "")}`;
 const SET = Object.entries(tokens.contrast).filter(([, e]) => typeof e === "object" && "dark" in e) as [string, Record<Theme, string>][];
 const HEX = SET.filter(([, e]) => e.dark.startsWith("#"));
-const BRAND = ["primary", "primary-hover", "on-primary", "secondary", "secondary-hover", "on-secondary", "new-tag", "on-new-tag"].map((k) => `--semi-${k}`);
+const BRAND = ["primary", "primary-hover", "on-primary", "secondary", "secondary-hover", "on-secondary"].map((k) => `--semi-${k}`);
 const COLORS = Object.entries(tokens.semantic).filter(([k]) => k.startsWith("color-")).map(([k]) => src(k));
 /** The hex values of the contrast group, as `read` reports them. */
 const want = (theme: Theme) => Object.fromEntries(HEX.map(([k, e]) => [src(k), hex(e[theme])]));

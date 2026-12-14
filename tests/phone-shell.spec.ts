@@ -1,0 +1,155 @@
+// A phone under the bottom tab bar has no header bar (C-105): the way back and the header's actions are in the title row,
+// the account is on top of Settings, a title that scrolls away collapses into a thin bar. tests/prerender-app (phone).
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { PRERENDER_PORT } from "../playwright.config";
+
+const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone`;
+const phone = (browser: Browser) => browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const ready = async (page: Page, url: string) => {
+  await page.goto(url);
+  // hydrated, and the streamed segment swapped in (until then a second copy of the shell sits in a hidden box)
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1);
+};
+const header = (page: Page) => page.locator("header[data-semi=RouteHeader]");
+const assistant = (page: Page) => page.getByRole("button", { name: /^Trợ lý/ });
+const bar = (page: Page) => page.locator("[data-shell-bar]");
+const shown = (page: Page) => page.locator("[data-shell-container]");
+const tab = (page: Page, name: string) => page.locator("nav[data-semi=MobileTabBar]").getByRole("link", { name });
+const scrollDown = (page: Page) => page.locator("#main").evaluate((el) => (el.scrollTop = 600));
+
+test("home: no header bar, its actions end the title row, and they keep their state across screens and widths", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data`);
+  await expect(header(page)).toBeHidden();
+  const title = page.locator("[data-page-title-row]");
+  await expect(title.getByRole("button", { name: "Trợ lý 0" })).toBeVisible();
+  await expect(title.getByRole("button", { name: "Tạo đơn" })).toBeVisible();
+  // the account is not here, and no way back
+  await expect(page.getByRole("button", { name: "Tài khoản: Lan Anh" })).toBeHidden();
+  await expect(page.locator("[data-shell-back]")).toHaveCount(0);
+  await expect(page.locator("[data-shell-fallback]")).toBeHidden();
+
+  // by keyboard
+  await assistant(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(assistant(page)).toHaveAccessibleName("Trợ lý 1");
+  // another tab: not there; home again: the same instance
+  await tab(page, "Đơn hàng").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  await expect(assistant(page)).toHaveCount(0);
+  await tab(page, "Trang chủ").click();
+  await expect(assistant(page)).toHaveAccessibleName("Trợ lý 1");
+  // wide: back in the route header, one instance
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(header(page).getByRole("button", { name: "Trợ lý 1" })).toBeVisible();
+  await expect(header(page).getByRole("button", { name: "Tài khoản: Lan Anh" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(title.getByRole("button", { name: "Trợ lý 1" })).toBeVisible();
+  await expect(header(page)).toBeHidden();
+});
+
+test("settings: the account row on top of the list, not on an item's screen", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data/settings`);
+  const row = page.getByRole("button", { name: "Tài khoản: Lan Anh" });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("lan@semi.vn");
+  // under the title, above the list
+  const [title, box, list] = await Promise.all([page.getByRole("heading", { level: 1 }).boundingBox(), row.boundingBox(), page.locator("[data-page-subnav]").boundingBox()]);
+  expect(box!.y).toBeGreaterThan(title!.y);
+  expect(box!.y + box!.height).toBeLessThan(list!.y);
+  expect(box!.width).toBeGreaterThan(340);
+  await expect(assistant(page)).toHaveCount(0);
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Đăng xuất" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(row).toBeFocused();
+  await page.getByRole("button", { name: "Bảo mật" }).click();
+  await expect(row).toBeHidden();
+});
+
+test("a deeper page: the parent crumb is the way back, and the title collapses into a thin bar", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data/orders/dh-1042`);
+  const back = page.locator("[data-page-title-row] [data-shell-back]");
+  await expect(back).toHaveAccessibleName("Quay lại: Đơn hàng");
+  const [b, h] = await Promise.all([back.boundingBox(), page.getByRole("heading", { level: 1, name: "DH-1042" }).boundingBox()]);
+  expect(b!.width).toBeGreaterThanOrEqual(44);
+  expect(b!.x + b!.width).toBeLessThanOrEqual(h!.x);
+  await expect(bar(page)).toBeHidden();
+  await scrollDown(page);
+  await expect(bar(page)).toBeVisible();
+  await expect(bar(page).locator("[data-bar-title]")).toHaveText("DH-1042");
+  await expect(bar(page).locator("[data-bar-title]")).toHaveCSS("opacity", "1");
+  expect((await bar(page).boundingBox())!.height).toBe(44);
+  await bar(page).getByRole("link", { name: "Quay lại: Đơn hàng" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/phone\/data\/orders\/?$/);
+  await expect(bar(page)).toBeHidden();
+  // a nav item's own screen has no way back, whatever group it is in
+  await expect(page.locator("[data-shell-back]")).toHaveCount(0);
+});
+
+test("sticky tabs stick under the thin bar, a toolbar title collapses too", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data/report`);
+  await scrollDown(page);
+  await expect(bar(page)).toBeVisible();
+  await expect.poll(async () => Math.round((await page.locator("[data-sticky-tabs]").boundingBox())!.y)).toBe(44);
+  await ready(page, `${APP}/data/toolbar`);
+  await scrollDown(page);
+  await expect(bar(page).locator("[data-bar-title]")).toHaveText("Sản phẩm");
+  await expect.poll(async () => Math.round((await page.locator("[data-semi=SubpageToolbar]").boundingBox())!.y)).toBe(44);
+});
+
+test("a page with no title of Semi's: the actions come at its top", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data`);
+  await assistant(page).click();
+  // the app's own home without a title row
+  await ready(page, `${APP}/data/plain`);
+  await expect(page.locator("[data-shell-fallback]")).toHaveCount(0);
+  await ready(page, `${APP}/slot/plain`);
+  await expect(shown(page).locator("[data-shell-account]")).toHaveCount(0);
+});
+
+test("no dashboard (homeId false): the actions and the app's own account are on Settings", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/slot`);
+  await expect(assistant(page)).toHaveCount(0);
+  await tab(page, "Cài đặt").click();
+  await expect(page.locator("[data-page-title-row]").getByRole("button", { name: "Trợ lý 0" })).toBeVisible();
+  const own = page.locator("[data-shell-account]").getByRole("button", { name: "Tài khoản riêng 0" });
+  await own.click();
+  await expect(page.getByRole("button", { name: "Tài khoản riêng 1" })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(header(page).getByRole("button", { name: "Tài khoản riêng 1" })).toBeVisible();
+});
+
+test("no Settings item: the account stays with the actions on home", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/bare`);
+  const title = page.locator("[data-page-title-row]");
+  await expect(title.getByRole("button", { name: "Trợ lý 0" })).toBeVisible();
+  await expect(title.getByRole("button", { name: "Tài khoản: Lan Anh" })).toBeVisible();
+});
+
+test("an open record over the list keeps the page's action and has one way back", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data/inbox`);
+  await page.getByRole("button", { name: "Thư đầu" }).click();
+  await expect(page.getByRole("button", { name: "Soạn" })).toBeVisible();
+  await expect(page.getByText("Nội dung thư")).toBeVisible();
+  await expect(page.locator("[data-shell-back]:visible")).toHaveCount(0);
+  await expect(bar(page)).toBeHidden();
+});
+
+test("big tabs as the title hold the same, and from md nothing of this shows", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  for (const path of ["data", "data/orders/dh-1042", "data/settings", "data/views", "data/plain"]) {
+    await ready(page, `${APP}/${path}`);
+    await expect(header(page)).toBeVisible();
+    await expect(page.locator("[data-shell-back]:visible, [data-shell-account]:visible, [data-shell-fallback]:visible, [data-shell-bar]:visible, [data-shell-actions]:visible")).toHaveCount(0);
+  }
+});

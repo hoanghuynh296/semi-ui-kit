@@ -97,6 +97,7 @@ export default function FullShell() {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("open");
 
   return (
+    // more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs"
     <AppShell
       productName="Sales Hub"
       logoIcon="bag"

@@ -24,6 +24,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
+import { AccountRow, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone } from "./shellPhone";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
 import { sheetCovers } from "./sheetInset";
@@ -265,11 +266,31 @@ export interface AppShellProps {
   shortcuts?: boolean;
   /**
    * Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in
-   * `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`.
+   * `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says
+   * phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit
+   * request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it
+   * in its title row (`md:hidden`).
+   *
+   * With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions`
+   * (or `right`) are in the title row of the home screen (`homeId`), the account is a row on top of Settings
+   * (`settingsId`), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
+   * shown there. From md, and with the drawer, the route header is as ever.
    */
   mobileNav?: "drawer" | "tabs";
   /** With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). */
   mobileTabIds?: string[];
+  /**
+   * With the tab bar, on phones: the nav item whose title row holds the header's actions (search, assistant…): they
+   * open from that screen only. Default: the first nav item. `false`: the app has no dashboard, they go on the Settings
+   * screen.
+   */
+  homeId?: string | false;
+  /**
+   * With the tab bar, on phones: the nav item that is Settings; the account is a row on top of it. With no such item the
+   * account sits with the header's actions on the home screen.
+   * @default "settings"
+   */
+  settingsId?: string;
   /**
    * localStorage key of the user's collapse choice ("rail" / "full"; one value for every width). A 0.x value ("1" /
    * "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load.
@@ -381,6 +402,8 @@ export function AppShell({
   shortcuts: shortcutsOn = true,
   mobileNav,
   mobileTabIds,
+  homeId,
+  settingsId = "settings",
   storageKey = "semi-nav",
   children,
   containerClassName = "",
@@ -913,6 +936,36 @@ export function AppShell({
 
   const headerConf = header || {};
   const accountSlot = headerConf.account;
+
+  // ─── Phones under the tab bar (C-105): no header bar, shellPhone.tsx ─────────────────────────────────────────
+  const [phoneStore] = useState(() => new ShellPhoneStore());
+  const given = (v: unknown) => v !== undefined && v !== null && v !== false;
+  const hasActions = given(headerConf.right) || given(headerConf.actions);
+  const hasAccount = !given(headerConf.right) && given(accountSlot);
+  // only nav items: what a phone under the tab bar can reach (the bar and its Menu sheet)
+  const settingsItem = navItems.find((i) => i.id === settingsId);
+  const namedHome = homeId === false ? settingsItem : homeId === undefined ? navItems[0] : navItems.find((i) => i.id === homeId);
+  const homeItem = namedHome ?? navItems[0];
+  const homeMissing = tabs && headerOn && (hasActions || hasAccount) && !namedHome;
+  useEffect(() => {
+    if (homeMissing && process.env.NODE_ENV !== "production")
+      console.warn(`@semi/ui AppShell: no home screen for the header's actions on phones (${homeId === false ? `homeId={false} and no nav item "${settingsId}"` : `homeId "${homeId}" is not a nav item`}). They go on the first nav item; set homeId.`);
+  }, [homeMissing, homeId, settingsId]);
+  const phone = ((): ShellPhone | null => {
+    if (!tabs || !headerOn) return null;
+    // the parent crumb, on a screen deeper than a nav item; a default trail's group is not a parent
+    const from = header && header.crumbs ? 0 : sections.concat(pinned ? [pinned] : []).find((g) => g.items.some((i) => i.id === activeTopId))?.label ? 1 : 0;
+    const parent = crumbs.slice(from, -1).reverse().find((c) => c.href);
+    const onSettings = !record && activeId === settingsItem?.id;
+    const withAccount = hasAccount && !settingsItem;
+    const onHome = !record && activeId === homeItem?.id && (hasActions || withAccount);
+    return {
+      store: phoneStore,
+      back: parent?.href ? { href: parent.href, label: parent.label } : null,
+      take: onHome ? (withAccount ? ["actions", "account"] : ["actions"]) : null,
+      account: hasAccount && onSettings ? (fallback) => (isAccount(accountSlot) ? <AccountRow {...accountSlot} /> : <ShellAccountSlot fallback={fallback} />) : null,
+    };
+  })();
   const middleSlot = headerConf.middle !== undefined && headerConf.middle !== null ? <SlotHost slot={headerConf.middle} state={slotState} /> : undefined;
 
   return (
@@ -1099,8 +1152,9 @@ export function AppShell({
             {/* The content column: the route header, then the content card */}
             {/* data-density-view: the column is the screen, so the density audit counts the content card as the page
                 panel (page panel › card › tile), not as a frame inside the column */}
-            <div data-density-view="" className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2")}>
+            <div data-density-view="" data-shell-column="" className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
               {headerOn && (
+                <ShellHeaderContext.Provider value={tabs ? phoneStore : null}>
                 <RouteHeader
                   crumbs={crumbs}
                   className="max-md:pt-[env(safe-area-inset-top)] max-md:box-content"
@@ -1125,6 +1179,7 @@ export function AppShell({
                         : <SlotHost slot={accountSlot as ShellSlot} state={slotState} />
                   }
                 />
+                </ShellHeaderContext.Provider>
               )}
               {/* tabs mode: --semi-bottom-bar is the tab bar's height below md, so sticky bottom bars inside (WorkspaceLayout's
                   main action) sit above it, and --semi-bottom-pad drops their own safe-area padding (the tab bar already covers it);
@@ -1142,13 +1197,19 @@ export function AppShell({
                   tabs && "max-md:[--semi-bottom-bar:calc(4rem+env(safe-area-inset-bottom))] max-md:[--semi-bottom-pad:1rem]",
                 )}
               >
-                <div data-shell-container="" className={cn(flush ? "flex-1 min-w-0 min-h-0 w-full flex flex-col" : SHELL_CONTAINER, page === "fixed" && "min-h-0", containerClassName)}>
+                <div data-shell-container="" data-shell-flush={flush ? "" : undefined} className={cn(flush ? "flex-1 min-w-0 min-h-0 w-full flex flex-col" : SHELL_CONTAINER, page === "fixed" && "min-h-0", containerClassName)}>
                   {/* below md the header's centre is hidden: its banner is the first row of the page content */}
                   {headerOn && headerConf.banner && <RouteHeaderBanner {...headerConf.banner} placement="inline" />}
                   <PageActionsSlot className="empty:hidden ml-auto mb-2 sticky top-0 z-sticky" />
-                  {children}
+                  <ShellPhoneContext.Provider value={phone}>
+                    <ShellFallback />
+                    {children}
+                  </ShellPhoneContext.Provider>
                 </div>
               </main>
+              <ShellPhoneContext.Provider value={phone}>
+                <ShellBar />
+              </ShellPhoneContext.Provider>
             </div>
 
             {megaItem?.mega && (

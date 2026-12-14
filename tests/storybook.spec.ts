@@ -2746,10 +2746,12 @@ for (const size of ["legacy"] as const)
     const two = example(page, "page/two-column").locator('[data-page-layout="two-column"]');
     await two.scrollIntoViewIfNeeded();
     if (width < 768) {
-      // a phone: no stacked card, the trigger under the title instead
-      await expect(two.locator("[data-page-subnav]")).toBeHidden();
-      const [titleBox, triggerBox] = [(await two.locator("h1").boundingBox())!, (await two.locator("[data-page-subnav-trigger] button").boundingBox())!];
-      expect(triggerBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+      // a phone: the SubNav is the page's list screen, under the title; the content waits for a tap
+      await expect(two.locator("[data-page-subnav]")).toBeVisible();
+      await expect(two.locator("[data-page-main]")).toBeHidden();
+      await expect(two.locator("[data-page-subnav-trigger]")).toBeHidden();
+      const [titleBox, navBox] = [(await two.locator("h1").boundingBox())!, (await two.locator("[data-page-subnav]").boundingBox())!];
+      expect(navBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
       await page.close();
       continue;
     }
@@ -3114,7 +3116,7 @@ test("nav marks: a count and a dot in the nav, the rail and the phone drawer, pa
   await phone.close();
 });
 
-test("a two-column page on a phone: the SubNav is a trigger under the title, and the title is where every page's is", async ({ browser }) => {
+test("a two-column page on a phone: the SubNav is the list screen under the title, and the title is where every page's is", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const title = async (path: string) => {
     await open(page, path, "dark");
@@ -3124,11 +3126,11 @@ test("a two-column page on a phone: the SubNav is a trigger under the title, and
   const doc = await title("/components/breadcrumb/");
   const two = await title("/demo/list-reader/");
   expect({ x: two.x, y: two.y }).toEqual({ x: doc.x, y: doc.y });
-  await expect(page.locator("[data-page-subnav]")).toBeHidden();
-  const trigger = page.locator("[data-page-subnav-trigger] button");
-  expect((await trigger.boundingBox())!.y).toBeGreaterThanOrEqual(two.bottom);
-  await trigger.click();
-  await expect(page.getByRole("dialog").locator("[data-subnav]")).toBeVisible();
+  const nav = page.locator("[data-page-subnav]");
+  await expect(nav).toBeVisible();
+  expect((await nav.boundingBox())!.y).toBeGreaterThanOrEqual(two.bottom);
+  await expect(page.locator("[data-page-subnav-trigger]")).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.close();
 });
 

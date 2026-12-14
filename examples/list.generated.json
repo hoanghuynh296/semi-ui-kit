@@ -208,7 +208,7 @@
     "id": "multi-combobox",
     "title": "Multi combobox",
     "group": "Forms",
-    "description": "Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list.",
+    "description": "Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. With `freeEntry` it takes typed values that are not in the list (a mail's To / Cc, tags): chips inside a field with an inline input, the list only suggests.",
     "components": [
       "MultiCombobox"
     ]
@@ -391,7 +391,7 @@
     "id": "option-sheet",
     "title": "Option sheet",
     "group": "Overlays",
-    "description": "A bottom sheet to choose among options, iOS style: check rows, a search field and suggestions only above 5 options, \"Bỏ chọn\" · \"Xong\" in the footer. One choice closes on a pick, several stay open. The sheet of every filter group on a phone (FilterSheet) and of every CustomSelect below 640px.",
+    "description": "A bottom sheet to choose among options, iOS style: \"Bỏ chọn\" · the title · \"Xong\" in the head, check rows in inset rounded groups, a search field and suggestions only above 5 options. One choice closes on a pick, several stay open. The sheet of every CustomSelect below 640px and of a sort-only config; FilterSheet shows the same list on a page pushed inside its own sheet.",
     "components": [
       "OptionSheet",
       "CheckRow",
@@ -516,7 +516,7 @@
     "id": "page",
     "title": "Page layouts",
     "group": "Navigation & layout",
-    "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; a sheet trigger under the title below md). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).",
+    "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; on a phone the sub-nav is the page's list screen and an item opens its own screen). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).",
     "components": [
       "Page",
       "PageEnter",

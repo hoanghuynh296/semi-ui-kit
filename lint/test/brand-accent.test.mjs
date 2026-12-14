@@ -99,9 +99,11 @@ const themed = (css) => themedScopes(css).plain;
  * themes, a kit sets them), and tokens whose value only points at themed ones (a mix of the contrast colour, a
  * reference), so they still change with the theme.
  */
-const BRAND = ["--semi-primary", "--semi-primary-hover", "--semi-on-primary", "--semi-secondary", "--semi-secondary-hover", "--semi-on-secondary", "--semi-new-tag-text-dark", "--semi-new-tag-text-light"];
+const BRAND = ["--semi-primary", "--semi-primary-hover", "--semi-on-primary", "--semi-secondary", "--semi-secondary-hover", "--semi-on-secondary"];
+// deprecated and unused since the New tag is neutral; the same in both themes
+const NEW_TAG_TEXT = ["--semi-new-tag-text-dark", "--semi-new-tag-text-light"];
 // danger-fill (#189): the lightest red with white text at 4.5:1 is the same step in both themes.
-const SAME_OK = new Set(["--semi-on-solid", "--semi-danger-fill", "--semi-danger-fill-hover", ...["amber", "cyan", "yellow"].map((h) => `--semi-chip-${h}-on`), ...BRAND]); // the chip -on: black on a light fill in both themes
+const SAME_OK = new Set(["--semi-on-solid", "--semi-danger-fill", "--semi-danger-fill-hover", ...["amber", "cyan", "yellow"].map((h) => `--semi-chip-${h}-on`), ...BRAND, ...NEW_TAG_TEXT]); // the chip -on: black on a light fill in both themes
 function sameTokens({ dark, light }) {
   return Object.keys(light)
     .filter((k) => k.startsWith("--semi-") && k in dark && dark[k].toLowerCase() === light[k].toLowerCase() && !SAME_OK.has(k) && !/var\(--semi-/.test(light[k]))

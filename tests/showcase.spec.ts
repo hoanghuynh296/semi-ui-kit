@@ -91,3 +91,28 @@ test("showcase: ⌘↵ and middle-click on a palette item open it under the app'
   await newTab(() => page.keyboard.press("ControlOrMeta+Enter"));
   await newTab(() => item.click({ button: "middle" }));
 });
+
+// A form select on a phone: the sheet is titled by the Field label, not the placeholder, and its search field (sticky in
+// the sheet body's padding) once sat 20px over the first row, a chosen first row half hidden under it.
+test("showcase phone: a select's sheet takes the Field label, and the search leaves the chosen first row in view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(ROOT);
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  await page.getByRole("button", { name: "Mở menu" }).click();
+  await page.getByRole("button", { name: "Tạo đơn" }).first().click();
+  const form = page.getByRole("dialog", { name: "Tạo đơn" });
+  const pick = form.getByRole("button", { name: /Khách hàng/ });
+  await pick.click();
+  const sheet = page.getByRole("dialog", { name: "Khách hàng", exact: true });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("radio", { name: "Tiệm Lá Xanh" }).click();
+  await expect(sheet).toBeHidden();
+  await pick.click();
+  await expect(sheet).toBeVisible();
+  const first = sheet.getByRole("radio", { name: "Tiệm Lá Xanh" });
+  await expect(first).toHaveAttribute("aria-checked", "true");
+  const search = sheet.getByRole("searchbox").or(sheet.getByRole("textbox")).first();
+  const wrapBottom = await search.evaluate((el) => el.closest(".sticky")!.getBoundingClientRect().bottom);
+  const rowTop = (await first.boundingBox())!.y;
+  expect(rowTop, "the first row starts below the search").toBeGreaterThanOrEqual(wrapBottom - 1);
+});

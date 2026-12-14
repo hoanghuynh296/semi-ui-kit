@@ -128,6 +128,7 @@ export default function FullShell() {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("open");
 
   return (
+    // more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs"
     <AppShell
       productName="Sales Hub"
       logoIcon="bag"
@@ -225,6 +226,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       logoIcon="printer"
       sections={SECTIONS}
       activeId={active}
+      // phones use the drawer here. With mobileNav="tabs" there is no header bar on a phone: the account becomes a row on
+      // top of the "settings" item (settingsId) and header.actions sit on the title row of the first item (homeId)
       tools={[{ id: "help", label: "Trợ giúp", icon: "info", href: "/help" }]}
       // the account avatar menu holds the theme (Light / Dark / System), the app's items and sign-out
       header={{ account: { name: "Minh Trần", detail: "minh@example.com", items: [{ label: "Tài khoản", icon: "user", href: "/account" }], onSignOut: () => {} } }}
@@ -446,8 +449,10 @@ export default function OwnThemeShell({ initialMode = "system", children }: { in
 | `railBelow` | `number` | `1280` | Below this width (px, at least 1024) the nav starts as the rail while the user has not chosen; from it, expanded. Between md and lg it is always the rail. Default 1280. |
 | `railWidth` | `number` | `72` | Width of the rail in px (default 72; the icons are one control wide (34px, 44px on touch), centred). |
 | `shortcuts` | `boolean` | `true` | ⌥ / Alt + 1…9 opens the nth nav item (⌘ / Ctrl + digit in an installed app). Default true. |
-| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. |
+| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`) are in the title row of the home screen (`homeId`), the account is a row on top of Settings (`settingsId`), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
 | `mobileTabIds` | `string[]` |  | With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). |
+| `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search, assistant…): they open from that screen only. Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
+| `settingsId` | `string` | `"settings"` | With the tab bar, on phones: the nav item that is Settings; the account is a row on top of it. With no such item the account sits with the header's actions on the home screen. |
 | `storageKey` | `string` | `"semi-nav"` | localStorage key of the user's collapse choice ("rail" / "full"; one value for every width). A 0.x value ("1" / "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load. |
 | `children` * | `React.ReactNode` |  |  |
 | `containerClassName` | `string` | `""` | Classes added to the page container inside the content card. |
@@ -482,9 +487,9 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 | `name` * | `string` |  | The person's name: the avatar shows its first letter, the menu header shows it whole. |
 | `detail` | `string` |  | One line under the name in the menu header: a role or an email. |
 | `avatarSrc` | `string` |  | A photo in place of the letter. |
-| `items` | `MenuItem[]` | `[]` | The app's own items (Tài khoản, Cài đặt…), between the theme choices and sign-out. |
+| `items` | `MenuItem[]` |  | The app's own items (Tài khoản, Cài đặt…), between the theme choices and sign-out. |
 | `onSignOut` | `() => void` |  | Adds the last item, "Đăng xuất" (locale `signOut`), after a divider. |
-| `theme` | `boolean` | `true` | Light / Dark / System as radio items at the top (default true), from Semi's `ThemeProvider`. `false`: no theme choices and no theme read, so the menu also works without a ThemeProvider: an app that pins one theme, or owns its theme (a cookie the server reads, next-themes) and puts its own radio items (`radio`, `checked`) in `items`. `true` without a ThemeProvider shows no choices and warns in development. |
+| `theme` | `boolean` |  | Light / Dark / System as radio items at the top (default true), from Semi's `ThemeProvider`. `false`: no theme choices and no theme read, so the menu also works without a ThemeProvider: an app that pins one theme, or owns its theme (a cookie the server reads, next-themes) and puts its own radio items (`radio`, `checked`) in `items`. `true` without a ThemeProvider shows no choices and warns in development. |
 
 ### MobileTabBar
 
@@ -502,6 +507,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 
 - The nav is a complementary landmark named after the product with nav landmarks inside; the active item has aria-current; the collapse choice is one stored value (storageKey).
 - In the rail every item keeps its name (the label is visually hidden, never removed) and shows it in a Tooltip on the right with its shortcut, on hover and focus.
+- Phones with the tab bar: the way back is a link named "Quay lại: <parent>", the account row is a menu button named after the account, and the thin bar's copy of the title is hidden from assistive technology (the h1 stays the one heading).
 - The route header's trail is a navigation named "Đường dẫn" with aria-current on the last crumb; the account avatar is a named button opening a menu (a header that is not an item, radio items for the theme, account items, sign-out) by keyboard.
 - An item with sub-items has aria-expanded; its sub-items are a list named after it. A mega item has aria-haspopup="dialog" and aria-expanded.
 - Bottom-row tools are named with their count ("Thông báo (12)"); the badge itself is hidden from assistive tech.
@@ -512,6 +518,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 ## Notes
 
 - Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.
+- With mobileNav="tabs" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings), header.account is a row on top of the Settings item (settingsId), the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
 - Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).
 - Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).
 - Top to bottom: logo + collapse, mainAction (the one brand-filled button: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).
@@ -521,7 +528,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - While a non-modal sheet is open (Drawer nonModalAtMedium, phones, 1.5.0+) the card's end and scroll padding are the sheet's height (with page="fixed", and with flush without Page, the card is that much shorter): last rows and focus clear it, the bottom bars inside sit on it, MobileTabBar is under it and inert. No prop; nothing without such a sheet.
 - page="fixed": the card does not scroll; give the page h-full min-h-0 flex flex-col and let its panels scroll. flush: no centred max-width container or padding.
 - 1.0 breaking: create → mainAction and utilities → tools (the 1.0.0-app-shell migration renames them); account / footer are gone from the nav (move the account to header.account); the stored collapse key is now semi-nav (a 0.x choice is upgraded once on load).
-- Phones use the drawer (the header's menu button) unless the app sets mobileNav="tabs", with mobileTabIds naming the items on MobileTabBar. In the drawer a parent with its own href is the first row of its level.
+- Phones use the drawer (the header's menu button, the default) or, with mobileNav="tabs", MobileTabBar with the items in mobileTabIds. Tabs when the product owner says phones are a main way of use; when they say nothing, tabs for 5 nav items or fewer, the drawer above 5; an explicit request from the owner wins. With tabs the page where the main job starts carries mainAction in its title row on phones. In the drawer a parent with its own href is the first row of its level.
 - Sub-items (children) open under their parent while the parent or one of them is the activeId. The rail and widths below lg never show them: read useAppShell().submenuVisible and give the page its own picker when it is false.
 - Pinned items in the rail: give each a distinct icon, or none so the rail shows its initials (shortLabel to choose them).
 - Shortcut hints in a CommandPalette: shortcut: useAppShell().shortcuts[id] inside the shell, or navShortcutKeys(n) outside it.

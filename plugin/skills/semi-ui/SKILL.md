@@ -53,7 +53,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   the session check runs once in that layout (best on the server) with `BootLoader` as the only centred spinner, and
   content loading is a `loading.tsx` with `PageSkeleton` inside the shell, never a skeleton gate around it. The nav's
   one brand action is `mainAction`, its bottom row `tools` / `toolsMenu`; the account and the theme are the route
-  header's avatar menu (`header.account`; the nav has no account); phones use its drawer. Sub-views of one area are nav
+  header's avatar menu (`header.account`; the nav has no account; only an app with no avatar menu puts `ThemeSwitcher` in its settings page); phone navigation: the bottom tab bar (`mobileNav="tabs"`, `mobileTabIds`) when the product owner says phones are a main way of use ("half the time on our phones"); when they say nothing, 5 nav items or fewer: tabs, more than 5: the drawer (the default, the header's menu button); an explicit request from the owner wins. With tabs the shell shows no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With tabs a phone has no header bar (C-105): give pages a title row, set `homeId` to the dashboard (`false`: none) and `settingsId` (default `settings`); header actions (search, assistant) open from that screen only, the account is a row on Settings, the way back is the parent crumb (`useRecordCrumb`); never rebuild a phone header. Sub-views of one area are nav
   `children` (closed until the parent is chosen, optional grey icon, no colour; when
   `useAppShell().submenuVisible` is false, add a page picker). A detail page names its record with
   `useRecordCrumb(label)`; never draw a breadcrumb of your own at the top. A nav item or sub-item that asks for
@@ -66,8 +66,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
 - **Which button** (`DESIGN_SYSTEM.md` §9): `subtle` (default) for ordinary actions, `surface` for toolbar actions,
   `inverse` for a card's or a list title row's main action (`size="xs" shape="round"` for the pill), `outline` beside
   it, `ghost` for icon buttons, `primary` / `secondary` (the brand fills; `secondary` is the primary when the brand has
-  none) for the commit of a page or modal, `danger` (solid red) for destructive, `danger-subtle` for a destructive
-  action that is not the main one. Sizes: `md` by default, `lg` only for the one call to action of a page header, `sm`
+  none) for the commit of a page or modal, `danger` (solid red) for deleting a stored record (it asks first), `danger-subtle` for a destructive
+  action that is not the main one; discarding a draft or anything with an undo ("Bỏ thư") is a quiet `subtle` button. Sizes: `md` by default, `lg` only for the one call to action of a page header, `sm`
   in dense rows, `pill` for a small pill CTA. Attention counts: `CountBadge` / Button `badge`; a new item: `NewTag`.
 - **Which tabs** (`DESIGN_SYSTEM.md` §4h): `PillTabs` for 5+ sections or sections with icons,
   `SegmentedControl` for 2–5 filter values shown in full with counts (not the deprecated `Pills`), big `TextTabs` for
@@ -78,7 +78,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `md` the page carries it there (`className="md:hidden"`). Another job stays in the title row as `inverse`.
 - **Which layout** (`DESIGN_SYSTEM.md` §4a; `Page`, `SubNav`, `ListReaderLayout`, `ReaderHeader`): **work** for lists,
   tables, workspaces, settings and catalogues; **reading** for article pages only (the display title); **two-column** for an area with sub-pages (240px `SubNav`
-  card beside the content, under the title every page has; a sheet trigger below `md`); **list + reader** for mail, tickets and chat
+  card beside the content, under the title every page has; below `md` the SubNav is the list screen and an item opens its own screen, so title the page after the area); **list + reader** for mail, tickets and chat
   (`hideList` / `Page hideSubNav` when people need the room of a pane, 1.5.0+, never a hide button of your own). Rhythm
   24 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). One heading style per page: `PageSection` titles over stacked
   blocks, or every block a titled card (`ItemGroup showLabel="inside"` beside charts), never both. Every layout sits in one centred container (max 1440px) with
@@ -89,8 +89,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   title, big tabs, editorial heads.
 - **Actions** (`DESIGN_SYSTEM.md` §9, G1–G12): other ways to start the main job go under it in a `SplitButton`
   ("Thêm khách hàng" | ▾ Nhập từ file); `ButtonGroup` only for toggles or steps of one control; a table row has one
-  inline action + ⋯, a card `CardActions` (always with `label`), a bulk bar one primary + ⋯; three or more icon-only
-  buttons in a row go into ⋯; a round icon button is `<Button iconOnly shape="round">`; a clickable card is
+  inline action + ⋯, a card `CardActions` (always with `label`), a bulk bar one primary + ⋯; at most two icon-only
+  buttons in a row beside ⋯ (⋯ does not count), a third goes into ⋯; a round icon button is `<Button iconOnly shape="round">`; a clickable card is
   `<Card onClick>`. A record of a list opens in a `DetailOverlay` with `useDetailParam` (`?open=`,
   `npx semi example detail-overlay`), not a new page, its actions in `actions` (one primary + ⋯; pinned at the bottom on a phone), facts in `side`. The ⌘K box is one
   `CommandPalette` in the root layout (pages add items with `useRegisterCommands`).
@@ -152,8 +152,8 @@ sheen, also on a register / sign-up page), error (`error.tsx` →
 | **List** (`semi add list-page`) | `Page layout="work"` (`enter`) · `PageTitle` + `actions` (title, `RefreshButton`, the one main action: `inverse` or `primary`, rest in `•••`) · `StickyContextBar` (`SearchPill` with `BarActions` in `actions` for pinned actions (outside the pill) and `config` for phones, `FilterChipRow` with `SegmentedControl` views in `leading`, `sort` and zero-shift `selection` via `useListSelection`, `max-sm:hidden`, no `ResultLine`) · `DataTable` (`activeRowId`) or `Card` / `Item` rows · a record opens in `DetailOverlay` (`useDetailParam`) | title row wraps its actions when out of width · filters, sort and views behind `SearchPill config` (`FilterSheet`) · a long press selects · rows as `Item`s or the table scrolling sideways · `DetailOverlay` full screen |
 | **Detail** | `MinimalHeader` (no `left` under `AppShell`: the route header has the breadcrumb; one action) or the overlay above · facts as label / value rows in a `Card` · one main action (`SplitButton` when it has variants) + ⋯ `Menu` · related lists below | one column · in the overlay, `actions` is a bar pinned at the bottom; on a detail page, the header's one action + ⋯ · `Menu` opens as a bottom sheet |
 | **Dashboard** (`semi add dashboard`) | `Page layout="work"` · `PageTitle` · one `KpiCard featured` bigger than the rest · a chart · the latest records | KPIs stack, the featured one first · charts full width |
-| **Settings** (`semi add settings-page`) | `Page layout="work"`, left aligned, sections `max-w-2xl` (with `PillTabs`), or `layout="two-column"` (title on top, a 240px `SubNav` card beside the content) · sections with `PageSection` (`text-section` heads) · rows with `Switch` (applies at once) and links · one save action (`FormActions`) for a form · a danger zone last | `SubNav` is a trigger under the title that opens a sheet · `FormActions` sticky at the bottom |
-| **Form** (`npx semi example form-actions`) | `Field` + `Input` / `CustomSelect` / `CustomCombobox` / `MultiCombobox` / `OptionCards` / `DatePicker` … in `FORM_PAGE` (max-w-2xl) · `text-overline` section labels for groups · `FormActions` (Huỷ, then Lưu / Tạo) · `useUnsavedGuard`, `useFormValidation` | one column · fields 16px · `FormActions` sticky above the keyboard |
+| **Settings** (`semi add settings-page`) | `Page layout="work"`, left aligned, sections `max-w-2xl` (with `PillTabs`), or `layout="two-column"` (title on top, a 240px `SubNav` card beside the content) · sections with `PageSection` (`text-section` heads) · rows with `Switch` (applies at once) and links · one save action (`FormActions`) for a form · a danger zone last | `SubNav` is the list screen, a tap opens the item's screen with a back row · `FormActions` sticky at the bottom |
+| **Form** (`npx semi example form-actions`) | `Field` + `Input` / `CustomSelect` / `CustomCombobox` / `MultiCombobox` (`freeEntry` for mail recipients / tags) / `OptionCards` / `DatePicker` … in `FORM_PAGE` (max-w-2xl) · `text-overline` section labels for groups · `FormActions` (Huỷ, then Lưu / Tạo) · `useUnsavedGuard`, `useFormValidation` | one column · fields 16px · `FormActions` sticky above the keyboard |
 | **List + reader** | `ListReaderLayout` + sticky `ReaderHeader` inside `Page fixed` / `AppShell page="fixed"` (list card + reader card, independent scrollers, `?open=` via `useDetailParam`, `useRecordCrumb`; nothing preselected, `empty` until a pick) · a reply box sticks to the reader's bottom (`npx semi example list-reader`) · `ReaderHeader`: wrapping title left, `[•••]` and one main action (Trả lời) right · its search and filters in `Page toolbar` (`StickyContextBar` + `SearchPill`) above both panes, never inside one, never `SearchInput` | the list; opening a record swaps to the reader with a Back button; the page's title, search and filters leave with the list |
 | **Article page** | `Page layout="reading"` (`titleVariant="reading"` → `font-display text-title-xl font-medium`) · `Prose` / `Markdown` · `PageSection` (`text-section` heads) | one column, the title at its phone size |
 | **Empty state** | `EmptyState` `first-use` (one sentence, the action that fills the page; hide the title row's main action while it shows) or `no-results` (with "Xoá lọc") · `GuidedEmptyState` when the first use needs steps | compact, at most 40% of the screen |

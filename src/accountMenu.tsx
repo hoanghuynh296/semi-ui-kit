@@ -1,0 +1,38 @@
+"use client";
+
+// Internal (not exported from index): the account menu's items and header, shared by the route header's avatar menu
+// (AccountMenu) and the account row on top of Settings on a phone (shellPhone.tsx).
+import React, { useEffect } from "react";
+import type { IconName } from "./Icon";
+import type { MenuItem } from "./Overlay";
+import type { ShellAccount } from "./RouteHeader";
+import { useSemiLocale } from "./locale";
+import { themeChoices, useOptionalTheme } from "./ThemeProvider";
+
+/** What both forms of the account menu share. */
+export function useAccountMenu({ name, items = [], onSignOut, theme = true, detail }: ShellAccount) {
+  const t = useSemiLocale();
+  // no hook depends on `theme`: the context is read either way (null without a provider), the choices only when asked
+  const ctx = useOptionalTheme();
+  const choices = theme && ctx ? themeChoices(ctx, t) : null;
+  const missing = theme && !ctx;
+  useEffect(() => {
+    if (missing && typeof process !== "undefined" && process.env.NODE_ENV !== "production")
+      console.warn("@semi/ui AccountMenu: theme is on but there is no <ThemeProvider>, so the menu shows no theme choices. Wrap the app in ThemeProvider, or pass theme: false (and your own radio items in items).");
+  }, [missing]);
+  const all: MenuItem[] = [
+    ...(choices ? choices.items.map((it) => ({ ...it, group: choices.label })) : []),
+    ...items.map((it, i) => (i === 0 && choices ? { ...it, separator: true } : it)),
+    ...(onSignOut ? [{ label: t.signOut, icon: "logout" as IconName, onSelect: onSignOut, separator: !!choices || items.length > 0 }] : []),
+  ];
+  return {
+    label: `${t.account}: ${name}`,
+    items: all,
+    header: (
+      <>
+        <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
+        {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
+      </>
+    ),
+  };
+}

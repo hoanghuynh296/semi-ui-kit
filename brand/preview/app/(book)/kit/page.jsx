@@ -74,7 +74,7 @@ export default function UiKit() {
           ))}
         </div>
         <p className="text-ui text-muted">
-          Cùng một màu ở cả hai theme. Màu thương hiệu chỉ cho nút chính, badge cần chú ý, nhãn “Mới” và gạch chân tab lớn; mặt nền, chữ, mục đang chọn và focus là màu trung tính của Semi.
+          Cùng một màu ở cả hai theme. Màu thương hiệu chỉ cho nút chính, badge cần chú ý và gạch chân tab lớn; mặt nền, chữ, mục đang chọn và focus là màu trung tính của Semi.
         </p>
       </Section>
 

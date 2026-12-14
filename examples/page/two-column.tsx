@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Card, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
+import { Logo } from "@semi/ui/logos";
 
 export default function PageTwoColumnExample() {
   const [active, setActive] = useState("inbox");
@@ -22,13 +23,22 @@ export default function PageTwoColumnExample() {
         { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
       ],
     },
+    {
+      // a source inbox shows its brand: `leading` takes a Logo in place of the icon
+      label: "Nguồn",
+      items: [
+        { id: "facebook", label: "Facebook", leading: <Logo name="facebook" size="sm" />, meta: 3 },
+        { id: "zalo", label: "Zalo OA", leading: <Logo name="zalo" size="sm" />, meta: 5 },
+      ],
+    },
   ];
   const current = sections.flatMap((s) => s.items).find((i) => i.id === active);
   return (
     <Page
       layout="two-column"
       subNav={<SubNav sections={sections} activeId={active} onSelect={setActive} label="Thư mục hộp thư" />}
-      title={current?.label ?? "Hộp thư"}
+      // the area, not the active item: on a phone the title heads the list screen, the back row names the item
+      title="Hộp thư"
       actions={
         <Button variant="inverse" icon="plus" onClick={() => toast({ title: "Soạn thư mới" })}>
           Soạn thư

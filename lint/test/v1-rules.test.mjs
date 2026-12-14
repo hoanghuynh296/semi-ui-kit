@@ -145,7 +145,7 @@ test("one-brand-button & brand-colour-use: per-line opt-in requires a reason; pe
   );
 });
 
-test("brand-colour-use: allows main buttons, nav mainAction, big-tab underline, CountBadge and NewTag; warns on brand tints, text, borders and non-button fills", () => {
+test("brand-colour-use: allows main buttons, nav mainAction, big-tab underline and CountBadge; warns on brand tints, text, borders and non-button fills", () => {
   // FAIL
   const FAIL = [
     `<span className="text-primary">Link</span>`,
@@ -155,6 +155,7 @@ test("brand-colour-use: allows main buttons, nav mainAction, big-tab underline, 
     `<div className="bg-primary text-on-primary p-4">Brand card</div>`,
     `<Badge className="bg-primary text-on-primary">Tag</Badge>`,
     `<span className="bg-secondary text-on-secondary">Chip</span>`,
+    `<NewTag className="bg-primary text-on-primary" />`,
   ];
   for (const code of FAIL) {
     assert.ok(v1Hits(code).some(([r]) => r === "brand-colour-use"), `should warn: ${code}`);

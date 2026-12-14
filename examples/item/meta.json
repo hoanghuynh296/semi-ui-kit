@@ -26,7 +26,7 @@
     "aria-disabled: the row stays in the tab order and is announced as unavailable; click, Enter and Space do nothing, and a link has no target. selectable and actions keep working."
   ],
   "notes": [
-    "A list shows checkboxes by default once `onCheckedChange` is given, with no \"Select\" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.",
+    "A list shows checkboxes by default once `onCheckedChange` is given, with no \"Select\" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves. This holds in an ItemGroup and for bare rows (their shared parent is the list); a wrapper per row (an li) needs data-item-list on the list.",
     "A mark beside the title (\"Mới\", a count) goes in `badge`, never inside `title`.",
     "A status in `description` is a `<Badge size=\"sm\">` (filled icon + short text), never bare text: `description={<><Badge tone=\"amber\" size=\"sm\">Chờ xử lý</Badge> · Nguyễn An</>}`."
   ],
@@ -34,6 +34,11 @@
     {
       "file": "settings",
       "title": "Settings list"
+    },
+    {
+      "file": "selection",
+      "title": "Selectable rows",
+      "description": "onCheckedChange shows the checkboxes; on phones they stay hidden until a long press on a row, in an ItemGroup and for bare rows alike. A NewTag badge follows the title's last word when the title wraps."
     },
     {
       "file": "locked",

@@ -20,6 +20,7 @@ import {
 import { useLargeTitle } from "./largeTitle";
 import type { TabChangeMeta } from "./useTabParam";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
+import { ShellActionsSlot, ShellBack, useShellTitle } from "./shellPhone";
 
 export interface TextTabItem<T extends string = string> {
   key: T;
@@ -68,6 +69,8 @@ export function TextTabs<T extends string = string>({
   const base = useId();
   // the heading tabs are the page title: while they show, the route header drops the current page's crumb
   const titleRef = useLargeTitle(heading, undefined, undefined, false);
+  // a phone under AppShell's tab bar (C-105): as in PageTitle, when these tabs are the title
+  const shell = useShellTitle() && heading;
   const itemsKey = items.map((i) => `${i.key}:${Boolean(i.disabled)}`).join("|");
   const { scrollerRef, listRef, edges, onScroll } = useTabRowLayout({
     activeSelector: '[role="tab"][aria-selected="true"]',
@@ -145,12 +148,14 @@ export function TextTabs<T extends string = string>({
   return stickyTabs(sticky && !hasPanel, (
     <div data-semi="TextTabs" data-text-tabs="" className={cn("mb-7 min-w-0", className)}>
       {stickyTabs(sticky && hasPanel, (() => {
-        const title = heading ? <h1 ref={titleRef} className="m-0 min-w-0 max-w-full">{list}</h1> : list;
-        if (!actions) return title;
+        const title = heading ? <h1 ref={titleRef} className={cn("m-0 min-w-0 max-w-full", shell && "max-md:flex-1")}>{list}</h1> : list;
+        if (!actions && !shell) return title;
         return (
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-w-0">
+            {shell && <ShellBack />}
             {title}
-            <div className={cn("flex flex-wrap items-center justify-end gap-2 shrink-0 ml-auto", TOUCH_ROW)}>{actions}</div>
+            {actions && <div className={cn("flex flex-wrap items-center justify-end gap-2 shrink-0 ml-auto", TOUCH_ROW)}>{actions}</div>}
+            {shell && <ShellActionsSlot />}
           </div>
         );
       })())}

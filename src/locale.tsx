@@ -20,6 +20,8 @@ export const vi = {
   add: "Thêm mới",
   addShort: "Thêm",
   removeChoice: (name: string) => `Bỏ chọn ${name}`,
+  /** Read after a `MultiCombobox freeEntry` chip whose value fails `validate`. */
+  invalidEntry: "không hợp lệ",
   replyResize: "Kéo để đổi chiều cao ô nhập (nhấp đúp để đặt lại)",
   refresh: "Làm mới",
   loading: "Đang tải",
@@ -79,6 +81,8 @@ export const vi = {
   noResults: "Không có kết quả",
   noResultsHint: "Thử bỏ bớt bộ lọc hoặc đổi từ khoá.",
   clearFilters: "Xoá lọc",
+  /** The leading action of the phone filter sheet's head (FilterSheet): clears every filter. */
+  resetFilters: "Đặt lại",
   suggested: "Gợi ý",
   allValues: "Tất cả",
   retry: "Thử lại",
@@ -251,6 +255,7 @@ export const en: SemiStrings = {
   add: "Add",
   addShort: "Add",
   removeChoice: (name: string) => `Remove ${name}`,
+  invalidEntry: "invalid",
   replyResize: "Drag to resize reply box (double-click to reset)",
   refresh: "Refresh",
   loading: "Loading",
@@ -310,6 +315,7 @@ export const en: SemiStrings = {
   noResults: "No results",
   noResultsHint: "Try removing a filter or changing the search.",
   clearFilters: "Clear filters",
+  resetFilters: "Reset",
   suggested: "Suggestions",
   allValues: "All",
   retry: "Try again",

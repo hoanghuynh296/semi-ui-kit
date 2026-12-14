@@ -16,7 +16,7 @@ export function PageActionsProvider({ children }: { children: React.ReactNode })
 /** Where the actions appear: the right end of the page header row. */
 export function PageActionsSlot({ className = "" }: { className?: string }) {
   const ctx = useContext(SlotContext);
-  return <div data-semi="PageActionsSlot" ref={ctx?.setEl} className={cn("flex items-center gap-2 shrink-0 empty:hidden", TOUCH_ROW, className)} />;
+  return <div data-semi="PageActionsSlot" data-sticky-toolbar="" ref={ctx?.setEl} className={cn("flex items-center gap-2 shrink-0 empty:hidden", TOUCH_ROW, className)} />;
 }
 
 /** Renders its children in the page header slot (inline when the page has no slot). */

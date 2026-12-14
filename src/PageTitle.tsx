@@ -9,6 +9,7 @@
 import React from "react";
 import { useLargeTitle } from "./largeTitle";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
+import { ShellActionsSlot, ShellBack, useShellTitle } from "./shellPhone";
 import { WorkTitle } from "./workTitle";
 import { cn, TOUCH_ROW } from "../styles/utils";
 
@@ -58,6 +59,8 @@ export function PageTitle({
   className?: string;
 }) {
   const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle);
+  // a phone under AppShell's tab bar (C-105): the way back and, on the home screen, the header's actions join this row
+  const shell = useShellTitle();
   const heading = (layout?: string) =>
     variant === "reading" ? (
       <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>
@@ -66,16 +69,20 @@ export function PageTitle({
     );
   if (!actions) {
     return (
-      <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flow-root", className)}>
-        {heading()}
+      <div data-semi="PageTitle" data-page-title-row="" className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:items-start max-md:gap-2", className)}>
+        {shell && <ShellBack />}
+        {heading(shell ? "min-w-0 max-md:flex-1" : undefined)}
+        {shell && <ShellActionsSlot />}
       </div>
     );
   }
   return (
-    <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
+    <div data-semi="PageTitle" data-page-title-row="" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
+      {shell && <ShellBack />}
       {/* large: a title that does not fit beside the actions takes the row, they go under it */}
       {heading(cn("min-w-0 semi-touch:min-w-40 flex-1", largeTitle && variant === "work" && "semi-large:basis-auto"))}
-      <div className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", TOUCH_ROW)}>{actions}</div>
+      <div data-page-actions="" className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", TOUCH_ROW)}>{actions}</div>
+      {shell && <ShellActionsSlot />}
     </div>
   );
 }

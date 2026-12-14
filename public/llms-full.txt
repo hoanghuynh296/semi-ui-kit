@@ -58,7 +58,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Hint textarea](./components/hint-textarea/) ([markdown](./docs/components/hint-textarea.md)): A text area that says what it can do (L15): a hint row under the text (“Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu”) and a suggestion list while the word at the caret starts with a trigger; the chosen item is inserted with a space after it. Components: HintTextarea.
 - [Input group](./components/input-group/) ([markdown](./docs/components/input-group.md)): An input with fixed parts around it: a prefix (https://), a unit (kg, ₫), an icon or a small button (copy, show password). Components: InputGroup.
 - [Input OTP](./components/input-otp/) ([markdown](./docs/components/input-otp.md)): One-time code entry (OTP, PIN, 2FA): boxes on screen, one real input underneath, so paste, SMS autofill, screen readers and the number keypad work like a normal field. Components: InputOTP.
-- [Multi combobox](./components/multi-combobox/) ([markdown](./docs/components/multi-combobox.md)): Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. Components: MultiCombobox.
+- [Multi combobox](./components/multi-combobox/) ([markdown](./docs/components/multi-combobox.md)): Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. With `freeEntry` it takes typed values that are not in the list (a mail's To / Cc, tags): chips inside a field with an inline input, the list only suggests. Components: MultiCombobox.
 - [Number input](./components/number-input/) ([markdown](./docs/components/number-input.md)): NumberInput: numbers with a touch keypad (NumPadPopup) on phones and tablets, plain typing elsewhere. Never type="number". Components: NumberInput, NumPadPopup.
 - [Option cards](./components/option-cards/) ([markdown](./docs/components/option-cards.md)): Selectable cards with radio-group semantics (arrow keys, single tab stop): icon, name, optional description, neutral selected state (`bg-item-selected` + `border-outline-line` + `text-strong`, no brand tint) and 8px grid gap. Components: OptionCards.
 - [Radio group](./components/radio-group/) ([markdown](./docs/components/radio-group.md)): Exactly one option of a few, each with an optional description; vertical by default. Components: RadioGroup.
@@ -81,7 +81,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Hover card](./components/hover-card/) ([markdown](./docs/components/hover-card.md)): A preview card while the pointer rests on, or focus is on, a link: a person, a product, an order. Components: HoverCard.
 - [Menu](./components/menu/) ([markdown](./docs/components/menu.md)): The action menu behind a trigger: a ⋯ (or your own Button) with items that have an icon, a description line, a shortcut or hint, a check, a spinner, a link, a reason when disabled, and group headings. Danger items always go last after a divider; hidden items (and empty groups) leave the list; below sm it opens as a bottom sheet. Components: Menu.
 - [Modal](./components/modal/) ([markdown](./docs/components/modal.md)): The shared dialog: full screen on phones, a centred panel from sm up, with title, description, body and footer. Focus is trapped and returns to the opener. Components: Modal.
-- [Option sheet](./components/option-sheet/) ([markdown](./docs/components/option-sheet.md)): A bottom sheet to choose among options, iOS style: check rows, a search field and suggestions only above 5 options, "Bỏ chọn" · "Xong" in the footer. One choice closes on a pick, several stay open. The sheet of every filter group on a phone (FilterSheet) and of every CustomSelect below 640px. Components: OptionSheet, CheckRow, MatchText.
+- [Option sheet](./components/option-sheet/) ([markdown](./docs/components/option-sheet.md)): A bottom sheet to choose among options, iOS style: "Bỏ chọn" · the title · "Xong" in the head, check rows in inset rounded groups, a search field and suggestions only above 5 options. One choice closes on a pick, several stay open. The sheet of every CustomSelect below 640px and of a sort-only config; FilterSheet shows the same list on a page pushed inside its own sheet. Components: OptionSheet, CheckRow, MatchText.
 - [Popover](./components/popover/) ([markdown](./docs/components/popover.md)): A small non-modal panel under its trigger for interactive content: a quick form, filters, a picker. Components: Popover.
 - [Toast](./components/toast/) ([markdown](./docs/components/toast.md)): One toast API for feedback after an action: toast.success / error / warning / info, toast.undo after a destructive action, toast.promise for work in progress. Dangerous actions also ask first (confirmDelete). Mount ToastHost once in the root layout. Components: ToastHost.
 - [Tooltip](./components/tooltip/) ([markdown](./docs/components/tooltip.md)): A short label on hover or focus, mostly for icon-only buttons. Components: Tooltip.
@@ -97,7 +97,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Minimal header](./components/minimal-header/) ([markdown](./docs/components/minimal-header.md)): The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it. Components: MinimalHeader.
 - [Navigation menu](./components/navigation-menu/) ([markdown](./docs/components/navigation-menu.md)): Top navigation of a website or landing page: links, and items that open a panel of links with descriptions. Below md it becomes one menu button with a sheet. Components: NavigationMenu.
 - [Page actions](./components/page-actions/) ([markdown](./docs/components/page-actions.md)): Lets a page put its actions into a slot of the shared header: PageActionsProvider wraps the layout, PageActionsSlot marks where they render, PageActions sends them from the page. Components: PageActions, PageActionsProvider, PageActionsSlot.
-- [Page layouts](./components/page/) ([markdown](./docs/components/page.md)): Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; a sheet trigger under the title below md). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8). Components: Page, PageEnter, SubNav, PageSection, PageGrid.
+- [Page layouts](./components/page/) ([markdown](./docs/components/page.md)): Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; on a phone the sub-nav is the page's list screen and an item opens its own screen). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8). Components: Page, PageEnter, SubNav, PageSection, PageGrid.
 - [Page title](./components/page-title/) ([markdown](./docs/components/page-title.md)): PageTitle is the 22 / 500 UI sans heading of a work page on the same row as the page's main action (`actions`), with `variant="reading"` (44 / 500 display face, text-title-xl) for one-column reading pages only. Components: PageTitle, LargeTitleScope.
 - [Pagination](./components/pagination/) ([markdown](./docs/components/pagination.md)): Page numbers with previous / next for long tables. For card lists prefer auto-loading with “Xem thêm”. Components: Pagination.
 - [Pill tabs](./components/pill-tabs/) ([markdown](./docs/components/pill-tabs.md)): Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h28 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out. Components: PillTabs.
@@ -195,13 +195,13 @@ Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|l
 (no gradients, no glow, no card borders or shadows), neutral grey frame (`bg-canvas`) around the nav panel and the
 content column, 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings 400 / 500, minimal text. **Brand colour rule:** the
 brand fill (`bg-primary`, optional `bg-secondary`) only for the one main button of a page or modal (at most one per
-page or modal), the nav's main action, the active big-tab underline, attention badges / "Mới" tags, or a case the app's owner asks for; every other
+page or modal), the nav's main action, the active big-tab underline, attention count badges (a "Mới" tag is neutral grey), or a case the app's owner asks for; every other
 action is a neutral button. **When to use which** (buttons, tabs, page layouts): `DESIGN_SYSTEM.md` §0. Moving from
 0.x: `MIGRATION-1.0.md`. All T1–T9 1.0 components, tokens, lint rules and motion are shipped; never build a local stand-in.
 Shell: `AppShell` (the nav panel and the content column on `bg-canvas`; the route header with crumbs and the account
 avatar menu above the content card), every route view a `Page` (title and `actions` through `Page`; a `SubpageToolbar title`
 inside it), list pages with `StickyContextBar`. Phones (`< md`) get the route header's menu button and the full-screen
-drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, with `mobileTabIds` naming its items.
+drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, with `mobileTabIds` naming its items. Which one: tabs when the product owner says phones are a main way of use; when they say nothing, 5 nav items or fewer: tabs, more than 5: the drawer; an explicit request from the owner wins. With tabs the page where the main job starts carries `mainAction` in its title row on phones (`md:hidden`).
 
 **Tokens (1.0, full list and values: `docs/TOKENS.md`):** one look, pure neutral surfaces the same for every brand.
 | Group | Classes |
@@ -219,7 +219,7 @@ drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, w
 
 *CSS:* one `app/globals.css` (`@import "tailwindcss"` + `@semi/ui/tokens.css` + `@semi/ui/base.css` + `@source`). An existing app moving to Semi in stages, with legacy screens on their own Tailwind build: `@semi/ui/scoped.css` (Semi's theme and utilities in a `semi` layer after `utilities`) from a sheet linked only by the migrated routes, every file rendered there `@source`d in it; transitional, back to one `globals.css` after the last legacy screen (`docs/BRANDS.md`, "Migrating an app in stages").
 
-*Theme:* `<html suppressHydrationWarning>` + `<ThemeScript />` in `<head>` (no flash) + `<ThemeProvider defaultTheme="dark">` (same options); `<ThemeSwitcher />` (Sáng · Tối · Hệ thống, settings / sidebar footer), `<ThemeSwitcher variant="menu" />` (one icon button + Menu: headers), the account avatar menu of the route header (the default place), `useThemeUtility()` (the same in AppShell `tools`, for an app without an account) or `<ThemeToggle />` (one-tap dark/light), or `const { theme, resolvedTheme, mounted, setTheme } = useTheme()`. `data-theme="system"` follows the OS.
+*Theme:* `<html suppressHydrationWarning>` + `<ThemeScript />` in `<head>` (no flash) + `<ThemeProvider defaultTheme="dark">` (same options); people choose the theme in one place, the account avatar menu of the route header (`header.account`); only an app with no avatar menu puts `<ThemeSwitcher />` (Sáng · Tối · Hệ thống) in its settings page. `useThemeUtility()` (an AppShell `tools` item) only when the app has neither an avatar menu nor a settings page; `<ThemeSwitcher variant="menu" />` and `<ThemeToggle />` are for screens outside an app (a docs or marketing header); in code `const { theme, resolvedTheme, mounted, setTheme } = useTheme()`. `data-theme="system"` follows the OS.
 
 **Logos:** a bank, merchant or tech product is `<Logo name>` from `@semi/ui/logos` (id from `semi logos search`, files from `semi logos add`, `docs/LOGOS.md`); never drawn or hotlinked.
 
@@ -249,14 +249,14 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
 **Use the shared blocks (`@semi/ui` and `@semi/ui/styles`) — never create a local `ui.tsx` wrapper barrel:**
 - **Layout & Structure (`@semi/ui`):**
   - `ThemeProvider`, `useTheme`, `ThemeToggle`: Zero-runtime-overhead dual-theme management via `data-theme` attribute and CSS variables.
-  - `AppShell` (+ `MobileTabBar`, `TAB_BAR_PAD` for `mobileNav="tabs"`), 1.0 (#144): a `bg-canvas` frame with the nav panel (224px or the 72px rail; the rail is the default between `lg` and 1280px, `railBelow`, and always between `md` and `lg`) and the content column, which holds the `RouteHeader` (three slot containers, always rendered: crumbs left (`header.left` replaces them), the centre `header.middle` or `header.banner` (a `RouteHeaderBanner` announcement, closed per id; below `md` it is the first row of the page content instead), right `header.actions` icon buttons and the account avatar menu `header.account: { name, detail, items, onSignOut }` with the theme (`header.right` replaces both)) above the content card (`page="fixed"`, `flush`). Nav top to bottom: logo + collapse, `mainAction` (the nav's one brand-filled action), `sections` / `pinned` (labels `text-nav-label`), the bottom row `tools` (`w-control h-control` icon buttons, `count` badges, `toolsMenu` •••). No account in the nav. ⌥ / Alt + 1–9 opens the nth item (`navShortcutKeys`). A detail page names its record with `useRecordCrumb(label)`. Phones: the route header's menu button opens a full-screen drawer. A nav item with `mega` opens a `MegaMenu`. Items may carry `children` (one level, optional grey icon, no colour or count): closed by default, open only while the parent or a child is active; hidden in the rail / below `lg` / phones, so pages check `useAppShell().submenuVisible` and offer their own picker.
+  - `AppShell` (+ `MobileTabBar`, `TAB_BAR_PAD` for `mobileNav="tabs"`), 1.0 (#144): a `bg-canvas` frame with the nav panel (224px or the 72px rail; the rail is the default between `lg` and 1280px, `railBelow`, and always between `md` and `lg`) and the content column, which holds the `RouteHeader` (three slot containers, always rendered: crumbs left (`header.left` replaces them), the centre `header.middle` or `header.banner` (a `RouteHeaderBanner` announcement, closed per id; below `md` it is the first row of the page content instead), right `header.actions` icon buttons and the account avatar menu `header.account: { name, detail, items, onSignOut }` with the theme (`header.right` replaces both)) above the content card (`page="fixed"`, `flush`). Nav top to bottom: logo + collapse, `mainAction` (the nav's one brand-filled action), `sections` / `pinned` (labels `text-nav-label`), the bottom row `tools` (`w-control h-control` icon buttons, `count` badges, `toolsMenu` •••). No account in the nav. ⌥ / Alt + 1–9 opens the nth item (`navShortcutKeys`). A detail page names its record with `useRecordCrumb(label)`. Phones: the route header's menu button opens a full-screen drawer; with `mobileNav="tabs"` there is no header bar at all (C-105): `‹` to the parent crumb and, on the home screen (`homeId`, default the first item; `false`: Settings), the header's actions are in the title row, the account is a row on top of Settings (`settingsId`), and a scrolled-away title collapses into a thin bar. A nav item with `mega` opens a `MegaMenu`. Items may carry `children` (one level, optional grey icon, no colour or count): closed by default, open only while the parent or a child is active; hidden in the rail / below `lg` / phones, so pages check `useAppShell().submenuVisible` and offer their own picker.
   - `PillTabs`, `SegmentedControl`, `TextTabs`, `useTabParam` (§4h, #147): `PillTabs` for 5+ sections or sections with icons (quiet round track, h28 round pills, 400, one soft sliding pill, `tabpanel`); `SegmentedControl` for 2–5 filter values shown in full with tabular-nums counts (the same round track, h34, sliding pill, `radiogroup` / `radio`; replaces deprecated `Pills`); big `TextTabs` for 2–4 top-level views of a discovery or reading page (`font-display text-tab-xl` 700; the page title, with no `PageTitle` above and the page actions on its row; replaces deprecated `PageTabsTitle`). All three share overflow edge cues and an opt-in `sticky` (as `Tabs`), `activation="manual"`, sync/async `onBeforeChange` on button and `href` tabs, `useTabParam` (`?tab=` without history spam per arrow key), and reduced-motion support. Underline `Tabs` (sections of one record) passes the same `{ via }` and skips the current tab (#330): `useTabParam(..., { history: "push" })` plugs in directly.
-  - `Page`, `SubNav`, `PageSection`, `PageGrid`, `ListReaderLayout`, `ReaderHeader`, `PageEnter` (§4a, §4g): `Page` (every layout in the shell container: centred max 1440px, content left aligned, sides 16 phone / 24 from `sm` / 64 from 1920px, top 16 / 24, so titles line up; a page never narrows itself, only a form column or section inside it may (`max-w-2xl`); panels side by side keep a 16px bottom; `layout="work"`, settings too; `"reading"` article pages only (display title); `"two-column"` title on top, then a 240px `SubNav` beside the content; `fixed`; `enter` runs once-per-route `PageEnter` stagger). `ListReaderLayout` + sticky `ReaderHeader` for list + reader pages (`?open=`, `useRecordCrumb`). 1.5.0+, opt-in: `hideList` / `Page hideSubNav` let people hide the list / the sub-nav (toggle in the pane that stays, Alt / ⌥ + `\` / `[`).
+  - `Page`, `SubNav`, `PageSection`, `PageGrid`, `ListReaderLayout`, `ReaderHeader`, `PageEnter` (§4a, §4g): `Page` (every layout in the shell container: centred max 1440px, content left aligned, sides 16 phone / 24 from `sm` / 64 from 1920px, top 16 / 24, so titles line up; a page never narrows itself, only a form column or section inside it may (`max-w-2xl`); panels side by side keep a 16px bottom; `layout="work"`, settings too; `"reading"` article pages only (display title); `"two-column"` title on top, then a 240px `SubNav` beside the content; below `md` the `SubNav` is the page's list screen and a tap opens the item's screen with a back row (`?sub=`, C-102), so title the area, not the item; `fixed`; `enter` runs once-per-route `PageEnter` stagger). `ListReaderLayout` + sticky `ReaderHeader` for list + reader pages (`?open=`, `useRecordCrumb`). 1.5.0+, opt-in: `hideList` / `Page hideSubNav` let people hide the list / the sub-nav (toggle in the pane that stays, Alt / ⌥ + `\` / `[`).
   - `PageTitle`, `PageTabsTitle` (deprecated → `TextTabs`): `PageTitle` (`variant="work"` default) is `text-page-title` 22 / 500 UI sans on the action row (`actions`: `inverse` or `primary` + `•••`), a plain-text title two lines at most, then a toggle shows it in full (no prop; a title with a component or a class is cut on one line, two on touch under a text size); `variant="reading"` opts into 44 / 500 `text-title-xl` display on one-column reading pages; `largeTitle` (also on `Page`, opt-in, 1.5.0+) is `text-hero` on touch and collapses into the route header, `barTitle` its text there (a title with a `Badge`); `DetailOverlay` has both too: there the title is a large `h2` on top of the content that collapses into the overlay's own header.
   - `SubpageToolbar`: sticky toolbar (`STICKY_TOOLBAR`) with `left` filters and `right` icon-only `BTN_PRIMARY BTN_ICON` + `SearchInput` + `RefreshButton`; `title` puts the page title on the same row (then no `PageTitle`).
     Phone layout (opt-in): `filters` (typed, `FilterDef[]`; more than two collapse into "Bộ lọc · N" + active chips) or `collapseFilters` (for `left`), and `secondaryActions` (a ⋯ menu below `sm`).
   - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext actions side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; `actions` = SplitButton / main button + ⋯, pinned at the bottom below 1024px, facts in `side`; a link styled as a button is `<Button href>`; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
-  - Search and filters (§4d, §4e): `<StickyContextBar>` (sticky in the page's one scroller, focus-pin) with `<SearchPill config={{ onClick, badge }} actions={<BarActions … />} />`, `<FilterChipRow className="max-sm:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `searchable: true` for long option lists; `sort` and in-place zero-shift `selection` via `useListSelection`), on phones `SearchPill config={{ filters, onChange, onClear, sort, views, resultCount }}` (the one button in the search field for filters, sort and views, also with selection; opens `<FilterSheet>` (a bottom sheet: a row per group and the sort, each opening an `<OptionSheet>` of check rows; a single group closes on a pick; search + `suggested` above 5 options; the back swipe closes the top sheet) or, with `config={{ onClick, badge }}`, a panel of the page's own; `PhoneFilterBar` only on a page without a `SearchPill`). Lists show checkboxes by default, no "Select" button; the bulk actions follow the ticks; on phones selection starts with a long press on a row (`Item`, `DataTable`). Controls hug their content; reserved room is free space of the parent, never a widened control. **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>` (one of ≤5: segmented; else chips), also on phones (one scrolling row; sort goes to `config`); labels too long, more options or 2+ filters: leave it off (#385). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
+  - Search and filters (§4d, §4e): `<StickyContextBar>` (sticky in the page's one scroller, focus-pin) with `<SearchPill config={{ onClick, badge }} actions={<BarActions … />} />`, `<FilterChipRow className="max-sm:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `searchable: true` for long option lists; `sort` and in-place zero-shift `selection` via `useListSelection`), on phones `SearchPill config={{ filters, onChange, onClear, sort, views, resultCount }}` (the one button in the search field for filters, sort and views, also with selection; opens `<FilterSheet>` (one iOS inset grouped bottom sheet: "Đặt lại" · title · "Xong" in the head, a row per group and the sort that pushes its check rows inside the same sheet; a single pick returns to the list; search + `suggested` above 5 options; the results count is a footnote; Back returns to the list, then closes) or, with `config={{ onClick, badge }}`, a panel of the page's own; `PhoneFilterBar` only on a page without a `SearchPill`). Lists show checkboxes by default, no "Select" button; the bulk actions follow the ticks; on phones selection starts with a long press on a row (`Item`, `DataTable`). Controls hug their content; reserved room is free space of the parent, never a widened control. **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>` (one of ≤5: segmented; else chips), also on phones (one scrolling row; sort goes to `config`); labels too long, more options or 2+ filters: leave it off (#385). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
   - `KpiCard`: metric card with a `tabular-nums` value in the style's figure font (`font-figure`), optional neutral icon (`iconTone` only for a status), `featured` for the screen's main number, pulsing `loading` state.
   - `DescriptionList` + `DescriptionItem` (1.11.0+): a record's read-only label / value pairs as a `<dl>`; `label` required, `labelWidth` sm / md / lg (one per page), `card={false}` inside a card panel, `numeric`; term above value in a narrow list; empty value "—".
   - `Modal`: portal dialog with `MODAL_BACKDROP`, `MODAL_PANEL`, `MODAL_HEAD`, `MODAL_CLOSE`, and `footer` (`MODAL_FOOT`).
@@ -267,7 +267,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Loading: `Skeleton` / `SkeletonCard` / `SkeletonGrid` / `SkeletonRows` / `PageSkeleton` (`shape="cards|list|detail|workspace"`, quiet `motion-pulse` opacity pulse, stops under reduced motion; never a shimmer / moving sheen, neither for page loading nor on a register / sign-up page); no "Đang tải…" text or page spinners. Only exception: `BootLoader` (below).
   - States (§13, §13c): `EmptyState variant="first-use"` (one icon, one sentence, one primary action) or `"no-results"` (+ `onClearFilters` → "Xoá lọc"); hide the title-row primary while the empty state shows its own; `ErrorState onRetry`, `NotFound`, `Forbidden` (link home). Each route group ships `loading.tsx` (`<PageSkeleton shape inShell />`), `error.tsx` (`<ErrorState headingLevel={1} onRetry={reset} />`), `not-found.tsx` (`<NotFound />`), plus root `app/error.tsx` and `app/global-error.tsx`; `npx semi example states`.
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
-  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
+  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
@@ -469,7 +469,8 @@ The brand primary (`bg-primary` + `text-on-primary`) and the optional brand seco
    asked for that case (say so in a comment).
 2. **The nav's one main action** (`mainAction` of `AppShell`).
 3. **The active underline of big text tabs** (`decoration-primary`).
-4. **Attention marks:** count badges and dots (on nav items: "Nav marks", §4) and "Mới" tags.
+4. **Attention marks:** count badges and dots (on nav items: "Nav marks", §4). A "Mới" / "New" tag (`NewTag`) is
+   neutral grey, not the brand fill (C-008 narrowed).
 5. **A case the app's owner asks for** (say so in a comment where it is used).
 
 Nothing else of the agent's own accord. Links, check marks, active tabs, selection, focus rings, toggles, icons and headings are
@@ -677,10 +678,12 @@ Surfaces stay flat: no `shadow-sm/md` on cards (`shadow-card` is none). Local st
 ### Theme switching
 
 Themes are set by `data-theme` on `<html>` (with `.dark` / `.light` classes); `data-theme="system"` follows the OS in
-pure CSS. Any element can pin a theme for its subtree with `data-theme="light|dark"`. Users pick one with
-the account avatar menu of AppShell's route header (Light / Dark / System as radio items, from the internal `useThemeChoices`: the default place in an app),
-`<ThemeSwitcher />` (Sáng · Tối · Hệ thống; `variant="menu"`: one icon button with a Menu), `useThemeUtility()` (the same
-Menu as an AppShell `tools` item, for an app without an account) or `<ThemeToggle />` (one tap). Apps render `<ThemeScript />` in `<head>` (no flash of the wrong theme) and
+pure CSS. Any element can pin a theme for its subtree with `data-theme="light|dark"`. In an app users pick one in one
+place, the account avatar menu of AppShell's route header (Light / Dark / System as radio items, from the internal
+`useThemeChoices`); only an app with no avatar menu puts `<ThemeSwitcher />` (Sáng · Tối · Hệ thống) in its settings page.
+`useThemeUtility()` (Light / Dark / System as an AppShell `tools` item) only when the app has neither an avatar menu nor a
+settings page. `<ThemeSwitcher variant="menu" />` (one icon button with a Menu) and `<ThemeToggle />` (one tap) are for
+screens outside an app, such as a docs or marketing header. Apps render `<ThemeScript />` in `<head>` (no flash of the wrong theme) and
 wrap the body in `<ThemeProvider>` with the **same options**:
 
 ```tsx
@@ -851,7 +854,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   default) it is the default, expanded from it; the user's toggle is one stored value (`storageKey`, "rail" / "full")
   for every width; a 0.x value ("1" / "0", or the old `semi_sidebar_collapsed` key) is upgraded once on load. The width is CSS (media queries plus the stored choice, set on `<html>` before paint), and what the
   rail hides is a container query on the panel, so the server HTML is exact and nothing remounts when the width
-  crosses a breakpoint or the nav collapses. (2) Below `md` a page's `SubNav` is a trigger under the title that opens it in a sheet. (3) Phones
+  crosses a breakpoint or the nav collapses. (2) Below `md` a page's `SubNav` is the page's main screen: its list, then one item's screen with a way back (§4a). (3) Phones
   get the drawer and no frame padding. In the rail every item keeps its name (the label is `sr-only`) and shows it in
   a `Tooltip` on the right with its shortcut. An item without `icon` shows its initials (`shortLabel`).
 - **Slots are components:** `mainAction`, `header.left`, `header.middle`, `header.actions`, `header.account` and `header.right` take an element or a
@@ -883,6 +886,25 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   (the first ones without it). `mobileTabIds` alone still keeps the tab bar (C-034) but warns in development. With a tab
   bar the shell draws no `mainAction`, `tools` or `pinned` group on phones: the page where that job starts carries it as
   its title-row action.
+- **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
+  product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
+  number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
+- **With the tab bar a phone has no header bar (C-105).** Below `md` `AppShell` hides the `RouteHeader` (the top safe area
+  stays) and the page carries what it did; from `md`, and with the drawer, nothing changes.
+  - **Way back:** a round `‹` at the start of the title row, to the parent crumb, only on a screen deeper than a nav item
+    (a record named by `useRecordCrumb`, a sub-item, your own `header.crumbs`). A nav item's own screen has none.
+  - **Header actions** (`header.actions`, or `header.right`): at the end of the title row of the home screen only, so
+    search and the assistant open from there. `homeId` names it (default: the first nav item); an app without a dashboard
+    sets `homeId={false}` and they go on Settings. They are the header's own nodes, moved: state and hotkeys keep working
+    on every screen (a dialog they open must be a Semi overlay or a portal).
+  - **Account:** a row on top of Settings (`settingsId`, default `settings`; on a two-column page it is on the list, not
+    on an item's screen). No such nav item: the avatar stays with the actions on home. With `header.right` there is no
+    account of its own: pass `header.account` to have the row.
+  - **Title bar:** once a page's title has scrolled away a 44px bar over the card shows `‹` and the title on one line
+    (every title; `largeTitle` only changes its size at rest). Sticky tabs and toolbars stick under it.
+  - `header.left` and `header.middle` are not shown; `header.banner` is the page's first row as before. A page with no
+    title row (`PageTitle`, `Page title`, `TextTabs` heading, `SubpageToolbar title`) gets the way back and the actions
+    in a row at its top.
 - **One button per job: `mainAction` wins from `md`.** The page where that job starts does not repeat it in its title
   row while the nav button is on screen. Below `md` (drawer or tab bar: the nav button is out of sight) the page carries
   it in the title row, hidden from `md` (`<Button className="md:hidden" …>`, with `href` when it goes to a page). Another
@@ -916,8 +938,8 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 - **A page never narrows itself:** no `max-w-*` on `Page`, on its `className` or on its body. Only a form column or a section inside it may be narrow (`max-w-2xl`, `FORM_PAGE`), at the left edge of the container (never `mx-auto`: it would centre the column). No box of your own around a page or inside it that repeats a container (`max-w-*` with `mx-auto`, side padding), and no margin above the title. Lint warns (`page-narrowed`).
 - **Work** (`layout="work"`, default: lists, tables, workspaces, settings, catalogues): the container and nothing else (keep a settings or form column narrow with `max-w-2xl` on its sections); 16px bottom, the gap between the panels, when the body holds two or more panels in a row as a direct child (`data-panels`: `ListReaderLayout`, horizontal `ResizablePanels`; one CSS rule, nothing to pass; `WorkspaceLayout` keeps the page's bottom).
 - **Reading** (`layout="reading"`: article pages only): the same container, without a column of its own (running text keeps its measure through `Prose`); pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
-- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): the same container as every page. The title row (with tabs, intro and toolbar) spans it on top, so **the title sits where every other page has it**; under it a 240px sub-nav card (`md:w-60`, `bg-card`, padding `py-card px-2`), a 16px gap and the content. On a page that scrolls as a whole the card sticks under the bars. Below `md` the `SubNav` card gives way to a select-like trigger **under the title** that opens it in a sheet (below); a custom `subNav` element stacks above the content, so use `SubNav`. When the content holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the layout's side-by-side width (920 / 984 / 1032px for `listWidth` sm / md / lg), the SubNav card hides and the same trigger (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row `h-control`, optional 16px icon actions on the right), then items (`h-control`, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
-- **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **reply box** is the reader's last child: a `form` with `sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card` holding a `Textarea autoGrow` and the send button (the list-reader reply example); the header then has no "Trả lời" action. Messages are `Card`s (a card in a card takes the next fill, §5). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
+- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): the same container as every page. The title row (with tabs, intro and toolbar) spans it on top, so **the title sits where every other page has it**; under it a 240px sub-nav card (`md:w-60`, `bg-card`, padding `py-card px-2`), a 16px gap and the content. On a page that scrolls as a whole the card sticks under the bars. Below `md` (phones) the `SubNav` is the page's main screen (owner decision, C-102): the list of its items (sections, labels, icons or logos, counts, a `›` at the end of each row) under the title row, and nothing of the content; a tap opens that item's screen: the content, with a back row under the title (`‹` + the item's name, `data-page-subnav-back`) that returns to the list. No sheet, no dropdown, no tab row. Which screen shows is in the URL: `?sub=<id>` for an item without `href` (a tap pushes it, so the browser's Back returns to the list), the item's own route for an `href` item, `?sub=` (empty) for the list where that route is the page's own URL, and a URL that opens something in the content (`?open=`, `?tab=`) is the item's screen. An inline script marks the page column (`data-sub-screen`) before the first paint, so a deep link never shows the wrong screen; a deep link `?sub=<id>` selects the item (its `onClick` or `onSelect`). A window that narrows to a phone stays on the active item's screen. Focus moves to the back row when an item opens and back to the item's row when the list returns. Title the page after the area ("Cài đặt", "Hộp thư"), not the active item: the list screen shows that title, the back row names the item. A custom `subNav` element stacks above the content, so use `SubNav`. From `md`, when the content holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the layout's side-by-side width (920 / 984 / 1032px for `listWidth` sm / md / lg), the SubNav card hides and the same trigger (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). The wide-window case keeps the sheet: there list and reader are the work surface of a mouse and keyboard, and a full-screen folder list would put one more click before the mail on every visit. It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row `h-control`, optional 16px icon actions on the right), then items (`h-control`, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. A source item (a Facebook page, a Zalo OA) shows its brand with `leading` (`<Logo name="facebook" size="sm" />` from `@semi/ui/logos`, 24px) in place of `icon`. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
+- **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); on a phone the title row stays when it holds the page's `actions`, so the page's main action (compose) stays one tap away; the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **reply box** is the reader's last child: a `form` with `sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card` holding a `Textarea autoGrow` and the send button (the list-reader reply example); the header then has no "Trả lời" action. Messages are `Card`s (a card in a card takes the next fill, §5). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
   `StickyContextBar` (`SearchPill`, filters in its `config` / a `FilterChipRow`), above both panes, never inside one;
   never a `SearchInput` there (it is the folded search of a `SubpageToolbar` and shows as a bare icon).
 - **Workspace header that collapses** (`Page fixed collapseHeader`, with `ListReaderLayout`; default off): for a workspace of independently scrolling panels (e.g. `ListReaderLayout`) the panels scroll alone and the page does not, so the title row, the sub-nav trigger, the intro and the toolbar above them go away together when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; never a scroll the app starts, such as `scrollIntoView` on the selected row) and the panels grow into the freed height. It comes back on a new upward gesture (wheel, touch, ↑ / PageUp / Home, after 120ms without scroll input so momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body (focus then lands on the last control of the header), and by itself when no panel scrolls any more (content fits, a search left a short list, a wider window). While it is collapsed the page draws a "Hiện đầu trang" / "Show page header" button (`data-page-reveal`, `aria-expanded="false"`, visually hidden until focused, the first tab stop of the body): the way back for a screen reader or switch user, who never scrolls; it opens the header and moves the focus to its first control. ↑ on a row opens it only when the row's own handler did not take the key. It collapses only when a panel still scrolls after growing, so it never flickers. The hidden header is `inert`. Put the search at the top of the list panel (`sticky top-0`) and the page's main action in `SubNav header` (pinned at the top of the card, e.g. a full-width compose `Button`): both stay when the header has gone. A page that scrolls as a whole keeps `StickyContextBar` (§4e). Demo and measurements: `/demo/collapse-reader/`.
@@ -940,6 +962,8 @@ label above one card and a title inside the next.
 crumb (principle 2); it shows the crumb when the page has no title and once scrolling has taken the title away. Big
 `TextTabs` (`heading`, the default) are a page title too: a `Page` headed by them draws no `PageTitle`, and the page's
 `actions` sit at the end of the tab row. A title the app draws itself does not report to the header.
+
+On a phone under `AppShell`'s tab bar the header is hidden and a thin bar over the card does its part for every title (C-105, "With the tab bar" above).
 
 **Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people open from the nav or read long. Below 640px (`semi-large:`, with or without a text size) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 600, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
 - **What wins** in the header when it is short: the actions and the account, then the app's own `left`, then the banner / `middle`, then the title. The title only takes what its left slot has over and truncates there; no other box changes (a `left` that itself grows, `flex-1`, shares its slot with the title). The current crumb is left out while the title is on screen; the chevron before it goes with it. Phones show no parent crumbs, so the copy has the left slot. With no crumbs the title has the whole slot.
@@ -1033,7 +1057,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   fade, a chosen chip off the edge scrolled into view on load or a change from outside (never after a tap).
   **On a phone (below 640px)** the page renders this one `FilterChipRow` (no `max-sm:hidden`, no `PhoneFilterBar`):
   the choices alone, without `sort` and `trailing`, and without "Xoá lọc" beside a segmented control ("Tất cả"
-  does it). The sort is `SearchPill config` opening a sort-only `OptionSheet` (not `FilterSheet`, whose "Xoá lọc" would
+  does it). The sort is `SearchPill config` opening a sort-only `OptionSheet` (not `FilterSheet`, whose "Đặt lại" would
   clear the row's filter). With a `selection`, ticking a row (on phones a long press first) shows the
   bar ("n đã chọn", `•••`, the bulk button, "Xong") in the choices' place on the same line, at the same height.
   The "Tất cả" that is not counted is the `clearValue` option, also when it is a default view. `inline` does nothing
@@ -1050,7 +1074,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   the first few. **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
   or the time stays there and the status goes into the description as a `<Badge size="sm">` (it keeps its filled icon;
   never bare text), never a Badge beside an amount. A mark beside the name ("Mới", a count) is the `badge` prop, never
-  part of `title`. **A bulk action's
+  part of `title`: it sits inline after the title's last word and wraps with it, the title keeping the full width. **A bulk action's
   label** is a short verb with an `icon` ("Duyệt", "Xuất CSV"): the bar already says how many, and a longer one is cut
   on a phone. **The way into a table row** is the record's name as a plain `<button type="button">` or `Link`
   (`FOCUS_RING`), never `Button`, whose padding and border push it off the column's edge. **Selection:** a list whose rows
@@ -1059,7 +1083,9 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   lie on the filter row at the same height (on phones over the search): nothing pushes the list down, and in a
   `StickyContextBar` it takes no extra width (§4e) (replacing the `DataTable` bulk bar on list pages). **On phones the
   checkboxes are hidden until a long press** on a row (`Item`, `DataTable`): that ticks it, then a tap ticks, and
-  unticking the last one leaves; a focused box still shows (the keyboard and screen-reader way in). A list that must
+  unticking the last one leaves; a focused box still shows (the keyboard and screen-reader way in). This holds in an
+  `ItemGroup` and for bare `Item` rows alike: the list is the group, or the rows' shared parent, so keep selectable rows
+  siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). A list that must
   hide them until asked takes `useListSelection([], { checkboxes: false })`: a "Chọn" button. Checked rows/cards use
   `bg-item-checked`, the open record's row (`DataTable activeRowId`, `Card selected`, `Item selected`) uses
   `bg-item-selected`. `Card selectable` and `Item` share the same non-nested, keyboard-accessible selection model.
@@ -1115,7 +1141,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 - **Under a sticky `RouteHeader` in the document scroller (1.5.0+, #246).** The bar sticks at the top of the scroller, so there it goes under the header: the frame sets the header's height in its style attribute. The header is 56px, 60 from `lg`, so the value is a variable of the frame's own: `style={{ "--semi-bar-top": "var(--bar)" }} className="[--bar:3.5rem] lg:[--bar:3.75rem]"` (`--semi-bar-top` itself in an inline style, not a class; on the frame, not on `<html>`, or the bars of other scrollers move too). Then every `StickyContextBar` inside sticks under it, except in a `Page fixed`. Unset: at the top, as before. `AppShell` needs none: its header is outside the scroller.
 - **Actions when pinned (`BarActions`).** Pass `<BarActions actions={…} menu={…} />` in `SearchPill`'s `actions` prop (outside the pill, at its right; the pill and the actions are one row). While pinned and not searching (`[data-stuck]:not([data-searching])`) the title row's actions appear there: **one action is its own round button, more than one are all in one round `•••` menu button** (filled dots; the `primary` first, then the others in order, then `menu`; the menu is a bottom sheet on phones). The buttons are 44px, as high as the pill (#355: they no longer fill the pill and overflow its border); the lone button is `inverse` for the `primary` (or `primary` only if the title row itself uses the brand button), `surface` otherwise, and icon-only: the label is its accessible name and tooltip, kept visible only with `showLabel`, where the icon alone is unclear, could be mistaken for another or several buttons look alike. Hidden while unpinned or while the search field has focus (150ms fade, opacity-only under reduced motion, out of flow and out of the accessibility tree: the pill takes the whole row, `"/"` never shifts). BarActions left in `trailing` (inside the pill, before 1.13.0) still renders there, but its 44px buttons overflow the pill's border (#355) and it logs a development warning: move it to `actions`. A `showLabel` button is at most 24rem wide: a longer label is cut with an ellipsis, the tooltip and the accessible name have it all.
 - **Phone config button (`SearchPill config`).** Below 640px the filter row is replaced by ONE round button at the right end of the pill (`config={{ onClick, badge, open }}`; a 36px round button inside the pill, sliders icon, `aria-haspopup="dialog"`, its touch area an invisible 44px): filters and sort in one panel (`FilterSheet`, a bottom sheet, which `config={{ filters, onChange, onClear, sort, views, resultCount }}` owns, or a panel of the page's own; no search field in the panel: the pill is the search). The badge is the number of filter groups with a selection, plus 1 when the sort is not the default (0 hides it); its accessible name says the count. The page keeps `FilterChipRow` (`max-sm:hidden`) for 640px and up. Views and selection change nothing: views are the sheet's first row, and the selection bar lies over the search while rows are ticked. Exception: with `FilterChipRow inline` (§4d) the row stays on phones, with its selection, and `config` holds only the sort.
-- **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379).** On a phone the config button opens `FilterSheet`: a bottom sheet (`Drawer side="bottom"`, detents medium and large, no X, footer "Xoá lọc" · "Xem N kết quả") with one iOS row per filter group and the sort (the current value + a chevron; a switch is a toggle in its row). A row opens that group's `OptionSheet` on top: check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default), footer "Bỏ chọn" · "Xong". A `single` pick closes the sheet; a `multi` pick keeps it open. Only above 5 options the sheet gets a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); a sheet with a search opens at large, except a list of more than 12 options (it always has a search): that one opens at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at medium. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. Every sheet owns one history entry (`Drawer history`): the back swipe closes the top sheet only and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet has `history` on too, so on a phone Back closes it; a sheet whose open state is in the URL (`useDetailParam`) must not use it. A sheet must not be opened at a route that is left while it is open without being closed: its entry is then stepped over by Back. Form selects follow: below 640px every `CustomSelect` is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
+- **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379; Apple's sheets, owner feedback).** On a phone the config button opens `FilterSheet`: one bottom sheet (`Drawer side="bottom" grouped`, detents medium and large) in iOS's inset grouped look: the surface is `bg-canvas`, rows sit in rounded `bg-panel` groups (`rounded-card`) with space between groups, and a row's separator is inset to where its text starts (never edge to edge). The head has "Đặt lại" at the leading side (clears the filters, disabled while none is set; views stay), the title centred and "Xong" (primary) at the trailing side; there is no X and no footer. The first group holds the page's views and the sort, the next the filters (a filter row shows the current value + a chevron, a switch is a toggle in its row); the number of results is a footnote under the last group ("12 kết quả", `role="status"`). **Icons:** every row of a group carries one or none does (a switch row too): one row without an icon drops them all. A row **pushes** that group's options inside the same sheet (no second sheet on top): the head becomes a round back button, the group's name and "Xong" (which closes the whole sheet); focus moves onto the options and back to the row on return. Options are check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default) in the same rounded groups (one group per `group` heading); a `multi` page ends with a "Bỏ chọn" row. A `single` pick returns to the list; a `multi` pick stays. Back (the back swipe, Escape, the back button) returns to the list; the next Back closes the sheet. `OptionSheet` on its own (a form's `CustomSelect` sheet, a sort-only sheet) has the same look and head: "Bỏ chọn" at the leading side (disabled while nothing is chosen; none with `clearable={false}`), "Xong" at the trailing side; a `single` pick closes it. Only above 5 options the options get a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); options with a search open (or raise the sheet) at large, except a list of more than 12 options (it always has a search): that one stays at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at the height the sheet has. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. The sheet owns one history entry (`Drawer history`) and a pushed page one more: the back swipe returns to the list, then closes the sheet, and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet has `history` on too, so on a phone Back closes it; a sheet whose open state is in the URL (`useDetailParam`) must not use it. A sheet must not be opened at a route that is left while it is open without being closed: its entry is then stepped over by Back. Form selects follow: below 640px every `CustomSelect` is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
 - **URL state (`useFilterParams`, `filterParams`, `urlState`).** `useFilterParams(specs, { prefix, legacy, sort })` supports `legacy` (rewritten once after hydration via `replaceState`, zero extra history entries), `patch(values, mode)` (change several filters in one history entry), and URL-backed `?sort=key.dir` (`sort`, `setSort`, `sortDef` shared by `FilterChipRow`, `PhoneFilterBar`, `FilterPanel` and `DataTable`, plus pure helpers `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`). Outside the hook, use `replaceFilters` and `writeSearch`. `DataTable` reports its searched + sorted rows via `onResultsChange` (alongside pure `sortRows` / `searchRows`) so a `DetailOverlay`'s ‹ › walks the table's exact order. In `FilterPanel`, `single` radio groups have an accessible name directly on `role="radiogroup"` and write with `"replace"` so arrowing adds no history entries; a `single` `FilterChip` with no options is disabled.
 
 ## 4f. Workspace pages
@@ -1259,7 +1285,7 @@ Card header row: `IconTile` (or the item's image) · name (`text-lead font-semib
 ## 7. Icon tile
 
 `<IconTile name="box" tone="green" size="sm|md|lg" />`: rounded square with a soft tint of the area's tone.
-`sm` 28px (list rows) · `md` 36px (card headers) · `lg` 44px (dialogs, empty states). Nav items use a grey 16px icon in
+`sm` 28px (list rows) · `md` 36px (card headers) · `lg` 44px (dialogs, empty states). Decorative by default (`aria-hidden`): the text beside it names the thing. When the tile alone carries meaning (the channel of a customer message, a file type, a status with no word beside it), pass `title`: it becomes `role="img"` with that name and a native tooltip. Nav items use a grey 16px icon in
 an `h-control` row; the active item is `bg-item-selected text-strong` (§4). Dashboard quick feature tiles use `w-11 h-11
 rounded-card` with their area's `TILE_TONES`.
 
@@ -1306,7 +1332,7 @@ neutral for every variant, at least 44 × 44px on a phone with a touch screen (`
 | `outline` | `BTN_OUTLINE` | transparent, 1px `outline-line` | beside an inverse one (Chia sẻ) |
 | `ghost` | `BTN_GHOST` | no fill, `item-hover` on hover | icon buttons, the nav bottom row, quiet row actions |
 | `primary` / `secondary` | `BTN_PRIMARY` / `BTN_SECONDARY` | the brand fills with their on-colours | only the one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav, or a case the app's owner asks for; `secondary` is the brand secondary (the primary when the brand has none) |
-| `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | destructive actions; the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`) |
+| `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | deleting a stored record for real (it asks first); the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`). Not for discarding a draft or anything with an undo: that is `subtle` (§9b) |
 | `danger-subtle` | `BTN_DANGER_SUBTLE` | the danger status fill (tint, line, danger text): the pre-#189 `danger` | a destructive action that is not the main one (remove from a group beside other actions) |
 
 Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 500, the control radius: the one call to
@@ -1335,7 +1361,7 @@ Related actions are one control, not a row of separate buttons (`Menu`, `SplitBu
 | G5 | Destructive items sit last in a menu, after a divider, with `danger` (`Menu` puts them there for you). |
 | G6 | An empty state repeats at most the toolbar's primary action, never a second way to create. |
 | G7 | One filled primary per view (toolbar or card); a `SplitButton` counts as one. |
-| G8 | Icon-only buttons have a `title` and an `aria-label`; three or more icon-only buttons in a row go into ⋯. |
+| G8 | Icon-only buttons have a `title` and an `aria-label`; at most two icon-only buttons in a row beside ⋯ (⋯ does not count): a third goes into ⋯. |
 | G9 | A bulk bar has one primary + ⋯, danger last. |
 | G10 | Refresh comes only from `SubpageToolbar` `onRefresh`, never an extra button. |
 | G11 | On a `SubpageToolbar`, more than two `filters` collapse into "Bộ lọc" with the active ones as chips (D6); a `FilterChipRow` scrolls instead (§4d). |
@@ -1355,7 +1381,10 @@ Forms behave the same everywhere and nobody loses typed work (owner decision C-0
 it form by form; the four lint rules below are warnings until 1.0.
 
 - **`FormActions`** is the action row: `Huỷ` (ghost) then `Lưu` (edit) or `Tạo` (`create`, a new record) as the primary,
-  right-aligned, with any destructive action (`destructive`, a `variant="danger"` button) alone on the left. On a page it
+  right-aligned, with any destructive action (`destructive`) alone on the left. Its weight follows what it destroys:
+  discarding what is being typed or anything with an undo (a mail draft's "Bỏ thư", removing an attachment) is a quiet
+  `variant="subtle"` button with `trash` and asks nothing; deleting a stored record for real (Xoá máy in) is solid
+  `variant="danger"` and asks first (`confirmDelete`). A draft never gets a red button. On a page it
   is **sticky** at the bottom of the page (`FORM_ACTIONS_STICKY`: `sticky bottom-0 z-sticky bg-app`, a line above), lifted
   above the on-screen keyboard (it follows `visualViewport`) and padded by the safe-area inset; buttons are `h-11` below
   `sm`. In a `Modal` pass `placement="modal"` and put it in `footer`; the primary is then `type="button"` with `onSubmit`
@@ -1383,7 +1412,7 @@ it form by form; the four lint rules below are warnings until 1.0.
   80%, double-click resets to auto; phones auto-grow only).
 - **Layout and validation.** Labels sit above fields, required fields get `*` (`Field required`), the error shows under the
   field (`Field error`). Group related fields with a `text-overline text-muted` section label (never on a single field's
-  `<label>`). Use `MultiCombobox` for searchable multi-select with removable chips (supports `group`), `<MultiCombobox single>` for a strict searchable single pick from a long list (values only from the list, never free text; `clearable`, `emptyOption`), `OptionCards` for
+  `<label>`). Use `MultiCombobox` for searchable multi-select with removable chips (supports `group`), `<MultiCombobox single>` for a strict searchable single pick from a long list (values only from the list, never free text; `clearable`, `emptyOption`), `<MultiCombobox freeEntry>` for typed values that need not be in a list (a mail's To / Cc, tags: Enter, comma or leaving the field adds, a paste of several adds each, `validate` marks invalid chips, `options` only suggest), `OptionCards` for
   selectable radio-group cards (neutral `item-selected`, 8px grid gap). Validation runs on blur, then on every change (`useFormValidation`: `form.errors`, `onBlur={form.blur("x")}`,
   `form.validate()` on submit). With more than one error `FormErrorSummary` puts an `Alert` above `FormActions`; one error is
   shown only under its field. A problem inside a field is never a toast. Page forms are at most `max-w-2xl` (`FORM_PAGE`).
@@ -1506,7 +1535,7 @@ click (`pointer-events-none`, `aria-hidden`). Your own scroller on
 `SCROLL_EDGE.top` / `.bottom` span per edge in a `relative` wrapper (doc `scroll-edge`). It is one form of the only gradient Semi allows (§0): never copy its value (`semi-lint` `gradient` stays an error for the forms 1.3 blocked; Tailwind 4's `bg-linear-*` / `bg-radial` / `bg-conic` and `conic-gradient` are the warning `gradient-form`; only Semi's own lines pass both). **Other vertical scroll areas** (page card, nav, drawers, popovers, menus, option
 lists, `ScrollArea`, panels) fade at the bottom edge while there is more (an overlay, the scroller's own `::after`: a sticky box of no net height
 painted in the surface the scroller sits on, so it works on any surface, in a fixed popover or sheet as in a page, adds no node to
-the parent and never masks the content; gone at the end). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`. `confirmDialog` stays inside the
+the parent and never masks the content; gone at the end). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`; `Drawer grouped` (the inset grouped phone sheets) paints its surface and fades `bg-canvas`. `headStart` / `headEnd` put actions at both sides of a `Drawer` head (iOS: "Đặt lại" or a back button, "Xong") with the title centred between them, and no X. `confirmDialog` stays inside the
 screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
@@ -1747,7 +1776,7 @@ with `aria-describedby`, sets `aria-invalid` and announces the error (`role="ale
 ```
 
 Input surface: `FIELD_INPUT` (quiet 1.0 field: `bg-field border border-field-line rounded-control px-3 h-field text-ui max-sm:text-input`; on focus `border-field-line-focus bg-field-focus`, no glow ring; on keyboard focus `:focus-visible` a 2px `outline-focus` outline shared with buttons); invalid adds `border-danger-fg` (`danger-border` is too faint for an input's edge). Never `outline-none` without a visible focus indicator. Choices: `Checkbox` (with `indeterminate`), `Switch` (settings that apply at once), `RadioGroup` (2–5 exclusive
-options; more → `CustomSelect`; it reads its `Field`: label, hint, error, `required`; without one pass `hint` / `error`, #233), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups; `single`: strict searchable single pick, a field-styled button with chevron). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
+options; more → `CustomSelect`; it reads its `Field`: label, hint, error, `required`; without one pass `hint` / `error`, #233), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups; `single`: strict searchable single pick, a field-styled button with chevron; `freeEntry`: typed values as chips in a field, `validate`). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
 table row) gets `aria-labelledby` (the title's id) or `aria-label`; `label` wins, and in development an unnamed one logs
 a warning. Both get `HIT_AREA`: a 24 × 24 px click area (44 × 44 px on touch screens) from a pseudo-element, so the
 visible size (`size="sm" | "md"`) and the layout stay the same.
@@ -1766,7 +1795,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
 | Feedback after an action | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
 | A job the user must wait for | `startTask({ label, onCancel, timer })` + `<TaskHost />` in the layout |
-| Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": brand at 18%, AA-picked text) |
+| Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": neutral grey, the strong text) |
 | Persistent message in a page | `Alert` (tone, title, action, `onDismiss`) |
 | Save / Cancel under a form; losing typed work; field errors | `FormActions`, `useUnsavedGuard`, `useFormValidation` + `FormErrorSummary` (§9b) |
 | Secondary task beside the page | `Drawer` (right / left / bottom / top sheet; `detents` on a bottom sheet for phones, 1.5.0+, §14) |
@@ -2031,7 +2060,7 @@ catches and what it must not:
   control). The fixtures are `lint/test/patterns.test.mjs`.
 - **The 1.0 design rules (#145, warnings, fixtures in `lint/test/v1-rules.test.mjs`):**
   - **`one-brand-button`:** warns on a second filled brand button (`variant="primary"` / `"secondary"`, `BTN_PRIMARY`, `BTN_SECONDARY`, `MODAL_BTN_PRIMARY`, `MODAL_BTN_SECONDARY`) in the same standalone page or modal. `AppShell` `mainAction`, separate modals, neutral variants and mutually exclusive branches (`tab === "a" && (...)`, ternaries) are excluded. Fix by moving ordinary actions to neutral variants (`subtle`, `surface`, `inverse`, `outline`, `ghost`).
-  - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (main buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`, `NewTag`). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`; focus is `FOCUS_RING`).
+  - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (main buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`; `NewTag` is neutral grey). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`; focus is `FOCUS_RING`).
   - **`text-size`** (#249): warns on a `data-text-size` / `"textSize"` that is not `dense`, `standard` or `legacy` (it renders as dense), on a computed `data-text-size` with an `undefined` / `null` branch (that branch is now dense, not the v1.4.0 sizes), on `legacy` on an element other than `<html>` (it does nothing there), and on a root layout (the first `<html>` of an `app/**/layout` file; not email or print templates) that does not say what `semi-lint.json` says (a value the code computes is not checked).
   - **`text-control-place`** (#249): warns on `text-control` on an element nobody presses (`label`, `p`, a heading, a cell …): content is `text-ui`, meta is `text-chrome`.
   - **`text-chrome-pressed`** (#249): unless the app set `"textSize": "legacy"` (nothing set is dense, 1.6.0+), warns on `text-chrome` in the `className` of an element people press (`button`, `a`, `summary`, a name that ends in `Button`, `Link` or `Tab`, `motion.button`, or a pressed `role`): chrome you press is `text-control`, a row or a sentence is `text-ui`. Under `legacy` the two are the same 12 / 18 and nothing is said. Not checked: a class constant, text inside the pressed element (a count, a hint), a pressed count or time (`tabular-nums`), a footnote link, a string that also names `text-control` (`text-chrome max-lg:text-control`), a `label`, an element pressed only through `onClick` (a row is content), a text size set only on a wrapper.
@@ -2298,6 +2327,10 @@ Khi cần hiển thị biểu tượng cho một hành động hoặc trạng th
 | **Gửi lệnh / Gửi tin nhắn** | `send` | `<Icon name="send" />` | Dùng cho chat AI / G-code terminal, thư mục Đã gửi |
 | **Thư / Hộp thư** | `mail` | `<Icon name="mail" />` | Mục menu Hộp thư / Email, tài khoản email |
 | **Hộp thư đến** | `inbox` | `<Icon name="inbox" />` | Thư mục Hộp thư đến, danh sách yêu cầu mới |
+| **Trả lời / Trả lời tất cả** | `reply` / `replyAll` | `<Icon name="reply" />` | Thư, tin nhắn khách hàng, bình luận; không dùng `undo` hay `back` |
+| **Chuyển tiếp thư / tin nhắn** | `forward` | `<Icon name="forward" />` | Không dùng `arrowRight` (bước tiếp theo) hay `send` (gửi đi) |
+| **Lưu trữ thư / mục đã xong** | `archive` | `<Icon name="archive" />` | Cất khỏi danh sách, không xoá; tệp nén là `fileArchive`, thư mục là `folder` |
+| **Báo thư rác / Thư mục Thư rác** | `spam` | `<Icon name="spam" />` | Không dùng `shieldAlert` (cảnh báo an toàn) hay `alert` |
 | **Bắt đầu / Khởi chạy tác vụ** | `play` | `<Icon name="play" />` | Nút Bắt đầu in / Chạy script / Video stream |
 | **Tạm dừng in / Tác vụ** | `pause` | `<Icon name="pause" />` | Không dùng cho nút dừng hẳn (dùng `stop`) |
 | **Dừng hẳn / Huỷ in khẩn cấp** | `stop` | `<Icon name="stop" />` | Nút Huỷ lệnh in khẩn cấp (kết hợp BTN_DANGER) |
@@ -2737,7 +2770,7 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 | `safety_alert`, `door_open` | `shieldAlert` | Cảnh báo an toàn / sự cố dùng `shieldAlert` |
 | `document`, `doc`, `pdf`, `txt` | `fileText` | Tài liệu văn bản / PDF dùng `fileText` |
 | `gcode`, `gcode_file`, `source_code` | `fileCode` | Tệp mã nguồn / script lập trình dùng `fileCode` |
-| `zip`, `archive`, `tar` | `fileArchive` | Tệp nén / gói lưu trữ dùng `fileArchive` |
+| `zip`, `tar` | `fileArchive` | Tệp nén / gói lưu trữ dùng `fileArchive` |
 | `verified_file` | `fileCheck` | Tệp đã kiểm tra / checksum OK dùng `fileCheck` |
 | `new_file`, `add_file` | `filePlus` | Tạo tệp mới dùng `filePlus` |
 | `excel`, `csv`, `spreadsheet` | `fileSpreadsheet`| Bảng tính Excel / CSV dùng `fileSpreadsheet` |
@@ -2787,6 +2820,8 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 | `public`, `world`, `earth` | `globe` | Công khai dùng `globe` |
 | `thumb_up`, `thumbs_up` | `thumbsUp` | Đánh giá nội dung tốt dùng `thumbsUp` (`like` vẫn là `heart`) |
 | `dislike`, `thumb_down`, `thumbs_down` | `thumbsDown` | Đánh giá nội dung chưa tốt dùng `thumbsDown` |
+| `reply_all`, `reply-all` | `replyAll` | Trả lời tất cả dùng `replyAll` |
+| `junk`, `report_spam`, `octagon-alert` | `spam` | Thư rác dùng `spam` |
 
 ---
 
@@ -2804,7 +2839,7 @@ Nếu một dự án mới thực sự cần một icon mới chưa có trong da
 
 ## 5. Nguồn hình và giấy phép (Icon sources & licence)
 
-Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 của Semi (nét theo vai trò, mặc định 2); vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown` là hình Lucide (ISC); vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
+Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 của Semi (nét theo vai trò, mặc định 2); vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown`, `reply`, `replyAll`, `forward`, `archive` là hình Lucide (ISC), `spam` là `octagon-alert` của Lucide; vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
 
 > Lucide: ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Feather: MIT License, Copyright (c) 2013-present Cole Bemis. Permission to use, copy, modify, and/or distribute these icons is granted provided that the above copyright notices and the licence permission notices (ISC and MIT) are retained in all copies; the icons are provided "as is", without warranty.
 
@@ -2901,8 +2936,8 @@ Sản phẩm (Manager, Store, …)       chỉ dùng: không tự chọn màu / 
 
 - **Bạn chỉ quyết định vài thứ**, một lần, trong repo brand: brief (sản phẩm, người dùng, tính cách), logo, màu chính,
   màu phụ (tuỳ chọn), font, giọng văn. Chữ trên nút và màu hover do Semi tự chọn. Từ 1.0 màu thương hiệu **chỉ** cho nút
-  chính (của trang, hộp thoại, thanh điều hướng), badge đếm cần chú ý, nhãn "Mới" và gạch chân tab lớn đang chọn; mặt
-  nền, chữ, đường viền, mục đang chọn và focus là xám trung tính của Semi, giống nhau cho mọi thương hiệu (`docs/TOKENS.md`).
+  chính (của trang, hộp thoại, thanh điều hướng), badge đếm cần chú ý và gạch chân tab lớn đang chọn; mặt nền, chữ,
+  đường viền, mục đang chọn, nhãn "Mới" và focus là xám trung tính của Semi, giống nhau cho mọi thương hiệu (`docs/TOKENS.md`).
 - **Chữ trên nút luôn đạt chuẩn đọc rõ (WCAG AA, 4.5:1):** bộ sinh chọn chữ trắng, gần đen hoặc đen, và báo lỗi nếu chữ
   bạn tự chọn (`"on"`) không đạt.
 - **Sản phẩm không thể đi lệch:** `semi-lint` chặn việc ghi đè màu thương hiệu trong sản phẩm (`brand-override`),
@@ -3169,7 +3204,7 @@ dải của brand cùng cách sửa: chạy `/semi-brand update` trong repo bran
 | Khoá | Giá trị | Quy chuẩn |
 |---|---|---|
 | `name`, `package` | Tên hiển thị, tên npm (`@scope/brand`) | Bắt buộc |
-| `primary` | Hex, hoặc `{ "color": "#hex", "on": "#hex" }` | Bắt buộc. Màu của nút chính, badge đếm cần chú ý, nhãn "Mới", gạch chân tab lớn đang chọn. Cùng một màu ở cả hai theme. `on` (tuỳ chọn) là chữ trên nút, phải đạt 4.5:1; bỏ qua thì bộ sinh chọn |
+| `primary` | Hex, hoặc `{ "color": "#hex", "on": "#hex" }` | Bắt buộc. Màu của nút chính, badge đếm cần chú ý, gạch chân tab lớn đang chọn. Cùng một màu ở cả hai theme. `on` (tuỳ chọn) là chữ trên nút, phải đạt 4.5:1; bỏ qua thì bộ sinh chọn |
 | `secondary` | Như `primary`, hoặc `null` | Tuỳ chọn: chỉ cho nút chính thứ hai (`bg-secondary` + `text-on-secondary`). Không có thì các token `secondary` lấy giá trị của `primary` |
 | `fonts.sans` | Tên Google Font | Bắt buộc: font giao diện (`font-sans`) |
 | `fonts.display` | Tên Google Font | Tuỳ chọn: font hiển thị (`font-display`) cho hero, tiêu đề trang đọc, tab lớn, tiêu đề mục kiểu tạp chí. Không có thì dùng font giao diện. Tiêu đề 400 / 500, tab lớn 700: font không có bản variable cần `"weight": ["400", "500", "700"]` (thiếu 700 thì kit tự thêm vào font hiển thị) |
@@ -3195,11 +3230,10 @@ Từ 1.0 bộ sinh **chỉ** làm hai việc cho mỗi màu (`primary`, `seconda
   không thì chữ trắng, rồi gần đen `#0c0d0e`, rồi đen: cái đầu tiên đạt 4.5:1 (luôn có một cái đạt).
 - **Hover** (`primary-hover`, `secondary-hover`): cùng sắc, độ sáng OKLCH lệch `hoverStep` (0.06, `brand/params.mjs`)
   ra xa chữ trên nút (tối hơn dưới chữ trắng, sáng hơn dưới chữ tối), nên chữ vẫn đạt 4.5:1.
-- **Chữ của nhãn “Mới”** (`new-tag-text-dark`, `new-tag-text-light`, 1.0 #146): nhãn là màu chính 18%; chữ là màu chính nếu
-  đạt 4.5:1 trên nền đó (trên canvas, app, panel và card của theme), không thì màu chữ đậm của theme.
+- **Nhãn “Mới”** không theo thương hiệu: nền xám trung tính (`track`), chữ đậm của theme, đạt 4.5:1 ở mọi bộ nhận diện.
 
 `dist/brand.css` chỉ đặt `--semi-primary`, `--semi-primary-hover`, `--semi-on-primary`, `--semi-secondary`,
-`--semi-secondary-hover`, `--semi-on-secondary`, `--semi-new-tag-text-dark`, `--semi-new-tag-text-light` (trên `:root`, `[data-theme]`, `.dark`, `.light`) và
+`--semi-secondary-hover`, `--semi-on-secondary` (trên `:root`, `[data-theme]`, `.dark`, `.light`) và
 `--font-sans-family`, `--font-display-family` (chỉ khi có `fonts.display`). Không sinh thang màu, màu trung tính, chữ màu
 chính, nền chọn, focus hay màu trạng thái: đó là của Semi, giống nhau cho mọi thương hiệu (`docs/TOKENS.md`).
 
@@ -3279,7 +3313,7 @@ migration rewrites, the hand fixes, and the stand-ins it replaces.
 **What changed.** One look: the Flat / Sharp / Soft styles and `data-style` are gone. Surfaces, text, lines and focus
 are pure neutral greys, the same for every brand. No colour is derived from the brand: the brand fills are only
 `bg-primary` / `bg-secondary` (+ `text-on-*`), for the main button of a page, a modal or the nav, attention count
-badges, "Mới" tags and the active big-tab underline. Headings are not bold (`font-title` 500). New type scale and
+badges and the active big-tab underline (a "Mới" tag is neutral grey since 1.13). Headings are not bold (`font-title` 500). New type scale and
 motion tokens. Full list: CHANGELOG "Unreleased" → "1.0 foundation".
 
 **The migration (`1.0.0-foundation`) renames** these, in classes (any variant prefix, any `/opacity`) and in CSS
@@ -3686,7 +3720,7 @@ There is no brand-derived colour anywhere: `accent`, `accent-hover`, `on-accent`
 |---|---|
 | `bg-primary` / `hover:bg-primary-hover` / `text-on-primary` | the one main button of a page, a modal or the nav; attention count badges, "New" tags, the active big-tab underline (`decoration-primary`) |
 | `bg-secondary` / `hover:bg-secondary-hover` / `text-on-secondary` | the secondary main button, only when the brand has a secondary (otherwise it equals primary) |
-| `bg-new-tag` / `text-on-new-tag` | the "Mới" / "New" tag (`NewTag`, `NEW_TAG`): the primary at 18%; its text is the primary where that reaches 4.5:1 on the tag over canvas, app, panel and card, else the strong text, per theme (`new-tag-text-dark` / `-light`: the token build checks Semi's default, the brand generator picks a kit's). Semi's default green is not AA on its tint over the dark card, so the default text is the strong text in both themes |
+| `bg-new-tag` / `text-on-new-tag` | the "Mới" / "New" tag (`NewTag`, `NEW_TAG`): neutral grey in every brand, the track fill with the strong text (the token build checks 4.5:1 over canvas, app, panel and card in both themes). `new-tag-text-dark` / `-light` are deprecated and unused; a kit sets nothing for the tag |
 | `COUNT_BADGE` (`CountBadge`, Button `badge`) | an attention count: `bg-primary` + `text-on-primary`, `text-badge`, "99+" cap; a plain count is `tone="neutral"` (`bg-raised` + strong text) |
 
 Buttons (1.0, #146): `subtle` = `bg-subtle-button` (hover `tint-hover`), `surface` = `bg-raised` (hover `raised-2`), `inverse` = `bg-inverted` + `text-on-inverted`, `outline` = transparent + `border-outline-line`, `ghost` = `item-hover` on hover, `primary` / `secondary` = the brand fills, `danger` = solid red `danger-fill` (hover `danger-fill-hover`, one red step darker) with `text-on-solid` (#189: red-600 #dc2626 / red-700 #b91c1c in both themes, the lightest red step with white text at 4.5:1, 4.83:1 and 6.47:1), `danger-subtle` = the danger status fill (hover `danger-bg-hover`); disabled = `bg-subtle-button` + `text-muted` for every variant. The token build checks each variant's text on its fill and hover fill (and the count badge and New tag) at 4.5:1 over canvas, app, panel and card in both themes (`buttonAaErrors`).
@@ -3968,7 +4002,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 - Not the generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.
 
 ## Colour
-- **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, attention badges / "Mới" tags. Other buttons, selection, links, check marks, tabs (not the big `TextTabs` underline) and focus are neutral.
+- **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, attention count badges. Other buttons, selection, links, check marks, tabs (not the big `TextTabs` underline) and focus are neutral.
 - Tokens only: card in content `bg-card`; `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open / active, `bg-item-checked` = checked rows; status `bg-*-bg border-*-border text-*-fg`; status is a filled icon + short text with no fill, category `tone` only on tags, tiles, dots; gradients only as Semi's edge fade; a checkbox or radio of your own is edged `border-control-line`. Text / background pairs reach 4.5:1 in both themes.
 
 ## Type, space, shape
@@ -6326,7 +6360,7 @@ export default function FilterChipRowInline() {
         <FilterChipRow inline filters={f.filters} onChange={f.onChange} onClear={f.onClear} sort={f.sortDef} />
       </StickyContextBar>
       <p className="text-ui text-muted">{rows.map((o) => `#${o.id}`).join(" · ") || "—"}</p>
-      {/* the sort alone: a FilterSheet would add "Xoá lọc", which clears the filter on the row */}
+      {/* the sort alone: a FilterSheet would add "Đặt lại", which clears the filter on the row */}
       <OptionSheet
         open={open}
         onClose={() => setOpen(false)}
@@ -6611,7 +6645,7 @@ export default function FilterPanelSearchable() {
 
 ### Bottom sheet (FilterSheet)
 
-The phone config panel behind SearchPill config: one iOS row per filter group and the sort, each opening its own option sheet.
+The phone config panel behind SearchPill config: one iOS sheet with inset rounded groups; a row pushes that group's options inside the same sheet.
 
 ```tsx
 "use client";
@@ -6626,7 +6660,7 @@ const SPECS: Omit<FilterDef, "selected">[] = [
   { key: "big", label: "Từ 100 tấn/năm", kind: "switch" },
 ];
 
-/** Every group and the sort is a row (the value + a chevron) that opens its own bottom sheet: check rows, a search and "Gợi ý" above 5 options, "Bỏ chọn" · "Xong". */
+/** One iOS sheet: "Đặt lại" · title · "Xong" in the head, inset rounded groups; a row (the value + a chevron) pushes its options inside the same sheet (check rows, a search and "Gợi ý" above 5 options); the count is a footnote. */
 export default function FilterSheetExample() {
   const [sel, setSel] = useState<Record<string, string[]>>({ status: ["new"] });
   const [sort, setSort] = useState("recent");
@@ -6701,11 +6735,11 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 | `onClose` * | `() => void` |  |  |
 | `filters` * | `FilterDef[]` |  |  |
 | `onChange` * | `(key: string, selected: string[], mode?: "push" \| "replace") => void` |  |  |
-| `onClear` * | `() => void` |  |  |
-| `sort` | `SortDef` |  | Sort choices: a row that opens a single-choice sheet. |
-| `views` | `ViewDef` |  | The page's views (not a filter: "Xoá lọc" leaves them): the first row; the first option is the default. |
-| `resultCount` | `number` |  | Rows matching now, on the bottom button ("Xem 12 kết quả"); without it the button says "Xong". |
-| `title` | `string` |  | Heading (default "Bộ lọc"). |
+| `onClear` * | `() => void` |  | "Đặt lại" at the leading side of the head (disabled while no filter is set). |
+| `sort` | `SortDef` |  | Sort choices: a row that pushes its single-choice options. |
+| `views` | `ViewDef` |  | The page's views (not a filter: "Đặt lại" leaves them): the first row; the first option is the default. |
+| `resultCount` | `number` |  | Rows matching now: a footnote under the last group ("12 kết quả"). |
+| `title` | `string` |  | Heading of the list (default "Bộ lọc"). |
 | `children` | `React.ReactNode` |  | More settings under the filters (a ViewSwitch, a date range). |
 
 ## Accessibility
@@ -6721,7 +6755,7 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 - The accordions of filters that are on start open (at most two).
 - A page with a SearchPill has no PhoneFilterBar: the pill's `config` button holds filters, sort and views.
 - The type menu (typeItems) lists the page's views: give its items radio: true and checked, so they are menuitemradio and the menu opens on the current one.
-- FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props: every group and the sort is a row (value + chevron) that opens an OptionSheet (check rows; a search and "Gợi ý" above 5 options; a single group closes on a pick). A group's kind (single or multi) decides it. It owns one history entry: the back swipe closes the top sheet and the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.
+- FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props, in iOS's inset grouped look: "Đặt lại" (disabled while no filter is set) · the title · "Xong" in the head, no footer; the views and the sort in one rounded group, the filters in the next (every row of a group has an icon or none does, a switch row too); the number of results is a footnote under the last group. A row pushes its options inside the same sheet (check rows; a search and "Gợi ý" above 5 options; a single pick returns to the list; a multi page ends with "Bỏ chọn"). A group's kind (single or multi) decides it. The sheet owns one history entry and a pushed page one more: the back swipe returns to the list, then closes the sheet; the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.
 - FilterPanel `search` pins a node (the page's search field) under the heading; `history` makes the back swipe close it (1.13.0+).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/filter-panel/ and the types in src/ -->
@@ -6828,7 +6862,7 @@ export default function FormActionsPageForm() {
 
 ### Destructive action on the left
 
-Editing an existing record: Xoá is alone on the left, away from Lưu, and asks first (after the unsaved-changes question, if the form is dirty).
+Editing an existing record: Xoá is alone on the left, away from Lưu, solid red because it deletes a stored record, and asks first (after the unsaved-changes question, if the form is dirty).
 
 ```tsx
 "use client";
@@ -6862,6 +6896,64 @@ export default function FormActionsDestructive() {
         destructive={
           <Button variant="danger" icon="trash" onClick={() => confirmLeave(remove)}>
             Xoá máy in
+          </Button>
+        }
+      />
+    </form>
+  );
+}
+```
+
+### Discarding a draft is quiet
+
+A mail composer: "Bỏ thư" is a subtle button with trash on the left, no question, an undo toast after. Solid red is only for deleting a stored record (the example above).
+
+```tsx
+"use client";
+
+import { Button, Field, FormActions, Input, Textarea, toast, useUnsavedGuard } from "@semi/ui";
+import { useState } from "react";
+
+export default function FormActionsDiscard() {
+  const [subject, setSubject] = useState("Báo giá bàn gỗ sồi");
+  const [body, setBody] = useState("Chào anh Minh,\nEm gửi báo giá như đã trao đổi.");
+  // the draft as last saved (an app autosaves it): typing since then is what the guard protects
+  const [saved, setSaved] = useState({ subject, body });
+  useUnsavedGuard(subject !== saved.subject || body !== saved.body);
+
+  const discard = () => {
+    const kept = { subject, body };
+    setSubject("");
+    setBody("");
+    setSaved({ subject: "", body: "" });
+    toast.undo("Đã bỏ thư nháp", () => {
+      setSubject(kept.subject);
+      setBody(kept.body);
+      setSaved(kept);
+    });
+  };
+
+  return (
+    <form
+      data-form="discard"
+      className="w-full max-w-2xl flex flex-col gap-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved({ subject, body });
+        toast.success("Đã gửi thư");
+      }}
+    >
+      <Field label="Tiêu đề">
+        <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+      </Field>
+      <Field label="Nội dung">
+        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
+      </Field>
+      <FormActions
+        submitLabel="Gửi"
+        destructive={
+          <Button variant="subtle" icon="trash" onClick={discard}>
+            Bỏ thư
           </Button>
         }
       />
@@ -6920,7 +7012,7 @@ of the screen, above the on-screen keyboard and the home indicator; in a Modal p
 | `onSubmit` | `() => void` |  | Runs when the primary is pressed. Omit it inside a `<form>`: the button is then `type="submit"` and the form's `onSubmit` handles it (Enter in a field works too). Pass it in a Modal footer, which sits outside the form. |
 | `loading` | `boolean` | `false` | The save is running: the primary shows a spinner and blocks clicks. |
 | `disabled` | `boolean` | `false` | Disables the primary (nothing changed, or the form is invalid and the screen chose not to say so on press). |
-| `destructive` | `React.ReactNode` |  | A destructive action (Xoá…) shown alone on the left, away from the primary. A `variant="danger"` Button. |
+| `destructive` | `React.ReactNode` |  | A destructive action shown alone on the left, away from the primary. How loud it is depends on what it destroys: - quiet, `<Button variant="subtle" icon="trash">`: throwing away what is being typed or anything with an undo (discard a draft, "Bỏ thư", remove an attachment); no question first, `toast.undo` after when there is something to bring back; - solid red, `<Button variant="danger">`: deleting a stored record for real (Xoá máy in); it asks first (`confirmDelete`), and that dialog's confirm is the red button too. Never solid red for a draft: every composer would carry a red button beside its Gửi. |
 | `placement` | `'modal' \| 'page'` | `"page"` | `page` (default): sticky at the bottom of the page. `modal`: the footer of a Modal (not sticky, stretched on phones by the footer). |
 | `className` | `string` |  |  |
 
@@ -6955,6 +7047,7 @@ under its field (the summary renders nothing), so a form never says the same thi
 
 ## Notes
 
+- Destructive weight: discarding what is being typed or anything with an undo ("Bỏ thư", remove an attachment) is `variant="subtle" icon="trash"`, no question; deleting a stored record for real is solid `variant="danger"` after `confirmDelete`. A composer never shows a red button beside Gửi.
 - Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. "Tạo" (`create`) when the form makes something new, "Lưu" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).
 - Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement="modal"` as the footer.
 - Validation timing: nothing while a field is first filled, its error on blur, then on every change (it clears the moment it is fixed). On submit `form.validate()` touches every field. One error shows only under its field; two or more also show a FormErrorSummary above FormActions.
@@ -7305,18 +7398,19 @@ export default function InputOTPBasic() {
 
 # Multi combobox
 
-Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list.
+Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. With `freeEntry` it takes typed values that are not in the list (a mail's To / Cc, tags): chips inside a field with an inline input, the list only suggests.
 
 ## When to use
 
 - Picking several values from a long or grouped list in a form (supplied goods, tags, assignees, repositories).
 - Picking exactly one value that must come from a long list (country, province, currency, code list) with search and no free text: use `single`.
+- Values the user types that need not be in a list (a mail's To / Cc / Bcc, tags, keywords): use `freeEntry`, with `validate` for addresses.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
-| Pick one value with search where any typed text may become the value (select or create) | CustomCombobox |
+| One free-text value with suggestions (select or create) | CustomCombobox |
 | Pick one value from a long list, strict, with search | MultiCombobox single |
 | Pick one value from a short fixed list | CustomSelect |
 | Filter a list page in a toolbar | FilterChipRow |
@@ -7351,6 +7445,41 @@ export default function MultiComboboxBasic() {
     <div className="max-w-lg">
       <Field label="Mặt hàng cung ứng">
         <MultiCombobox label="Mặt hàng cung ứng" value={selected} onChange={setSelected} options={GOODS} />
+      </Field>
+    </div>
+  );
+}
+```
+
+### Free entry: mail recipients
+
+`freeEntry` with `validate`: type an address and press Enter, a comma or leave the field; paste several at once; contacts are suggestions. An invalid address stays as a red chip; say so in the `Field` error and block sending.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Field, MultiCombobox, type MultiComboboxOption } from "@semi/ui";
+
+const CONTACTS: MultiComboboxOption[] = [
+  { value: "lan.nguyen@lamson.vn", label: "Nguyễn Thị Lan" },
+  { value: "minh.tran@minhchau.vn", label: "Trần Văn Minh" },
+  { value: "ketoan@lamson.vn", label: "Kế toán Lam Sơn" },
+];
+
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+export default function MultiComboboxFreeEntry() {
+  const [to, setTo] = useState<string[]>(["lan.nguyen@lamson.vn"]);
+  const [cc, setCc] = useState<string[]>([]);
+  const bad = (list: string[]) => (list.some((v) => !isEmail(v)) ? "Có địa chỉ không hợp lệ: sửa hoặc bỏ trước khi gửi." : undefined);
+  return (
+    <div className="max-w-lg flex flex-col gap-4">
+      <Field label="Đến" error={bad(to)}>
+        <MultiCombobox freeEntry validate={isEmail} value={to} onChange={setTo} options={CONTACTS} placeholder="Nhập địa chỉ email" />
+      </Field>
+      <Field label="Cc" error={bad(cc)}>
+        <MultiCombobox freeEntry validate={isEmail} value={cc} onChange={setCc} options={CONTACTS} />
       </Field>
     </div>
   );
@@ -7460,6 +7589,7 @@ export default function MultiComboboxSingleFilter() {
 Searchable multi-select with removable chips and a portaled search + checkbox popover.
 Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition.
 With `single` it is a strict searchable single pick (values only from the list, never free text).
+With `freeEntry` any typed value is taken (mail recipients, tags), the list only suggests.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -7472,6 +7602,8 @@ With `single` it is a strict searchable single pick (values only from the list, 
 | `placeholder` | `string` |  | `single` only: shown on the button while nothing is chosen (defaults to "Chọn..." / "Select…"). |
 | `clearable` | `boolean` | `false` | `single` only: show a clear control that calls `onChange([])`. Omit for required fields so they never go empty. |
 | `emptyOption` | `string` |  | `single` only: label of a first option that means "no value" ("Mọi quốc gia"); picking it calls `onChange([])`. |
+| `freeEntry` | `boolean` | `false` | Free entry: chips sit inside a field with an inline text input and any typed value is taken (a mail's To / Cc, tags). Enter, a comma or semicolon, or leaving the field adds the typed text; a paste adds each part split at commas, semicolons and line breaks (and at spaces when every part passes `validate`); Backspace in the empty input removes the last chip. `options` become suggestions under the field while typing (↑/↓, Enter picks one). `placeholder` shows while the field is empty. IME-safe (Vietnamese Telex). Not with `single`. |
+| `validate` | `(value: string) => boolean` |  | `freeEntry` only: whether a value is valid (an e-mail address). Invalid values stay as chips, drawn in the danger colour with an alert icon and named "<value>, không hợp lệ", and the input gets `aria-invalid`; block sending while any is invalid and say so in the `Field` error. |
 | `searchPlaceholder` | `string` |  | Placeholder inside the popover's search input. |
 | `empty` | `React.ReactNode` |  | Shown when nothing matches the search query. |
 | `disabled` | `boolean` | `false` |  |
@@ -7483,6 +7615,7 @@ With `single` it is a strict searchable single pick (values only from the list, 
 - Each removable chip has a remove button with an accessible name (“Bỏ chọn <label>” / “Remove <label>”).
 - Inside the popover: the search input is a combobox owning a multi-select listbox (↑/↓ skip group headings, Enter / Space toggle, Escape closes and returns focus to the add button; IME composition keys are ignored).
 - `single`: the trigger is a button with a chevron (`aria-haspopup`, `aria-expanded`); the listbox has no `aria-multiselectable` and no checkboxes, the chosen option has `aria-selected="true"` and a check icon; Enter picks and closes, Space types in the search, Escape closes without change and returns focus; `clearable` adds a clear button named “Bỏ chọn …”.
+- `freeEntry`: the inline input is a combobox (`aria-expanded`, `aria-activedescendant`) over the suggestions; Enter / comma / semicolon / leaving the field add the typed text, a paste of several adds each, Backspace in the empty input removes the last chip; IME composition keys are ignored. An invalid chip has an alert icon and reads “<value>, không hợp lệ”, and the input gets `aria-invalid`.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/multi-combobox/ and the types in src/ -->
 
@@ -8053,7 +8186,7 @@ openDetail during the debounce sends the pending text first, so the query stays 
 - One search per page, feeding the list or DataTable (C-021 D5): never a second search in the table header.
 - debounce={0} sends every key (a small local list).
 - Opening a row (useDetailParam().open, openDetail) or a filter chip inside the debounce sends the pending text first, onto the list's history entry: Back keeps the query, no need for debounce={0}. Text typed before a navigation to another route is dropped. This needs an onChange that writes the URL at once: useFilterParams().setParams({ q: v }, "replace"). router.replace, nuqs or state + an effect still land after the push.
-- Where the page's one filter is shown in full (`<FilterChipRow inline>`, #385), `config` holds only the sort: a sort-only `OptionSheet` with `config.label` (not `FilterSheet`, whose "Xoá lọc" clears the row's filter), and no `config` without a sort.
+- Where the page's one filter is shown in full (`<FilterChipRow inline>`, #385), `config` holds only the sort: a sort-only `OptionSheet` with `config.label` (not `FilterSheet`, whose "Đặt lại" clears the row's filter), and no `config` without a sort.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/search-pill/ and the types in src/ -->
 
@@ -8160,7 +8293,7 @@ export default function SelectToolbar() {
 | `id` | `string` |  |  |
 | `aria-label` | `string` |  | What the select chooses (e.g. "Sắp xếp") when no visible label names it. The button is announced as this name followed by the value it shows, so speech users can say what they see. |
 | `title` | `string` |  |  |
-| `sheet` | `boolean` | `true` | Below 640px the list is a bottom sheet (OptionSheet: check rows, a search above 5 options, "Bỏ chọn" · "Xong"); from there up, the popover. `false` keeps the popover on phones too. |
+| `sheet` | `boolean` | `true` | Below 640px the list is a bottom sheet (OptionSheet: check rows in an inset rounded group, a search above 5 options, "Xong" in the head; its heading is `aria-label`, else the `Field` label, else the placeholder); from there up, the popover. `false` keeps the popover on phones too. |
 
 ## Accessibility
 
@@ -9260,7 +9393,7 @@ export default function DetailOverlayLarge() {
 | `largeTitle` | `boolean` | `false` | Below 640px the title and subtitle are whole on top of the content, the title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog. Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes. |
 | `barTitle` | `string` |  | The text in the header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
 | `children` * | `React.ReactNode` |  | The item itself. |
-| `actions` | `React.ReactNode` |  | The record's actions: one main `Button` or `SplitButton` first, then a row of icon buttons and a ⋯ `Menu`. From 1024px they top the side column; below it they are a bar pinned at the bottom of the dialog (the first one takes the room left), so the main action is on screen whatever the record's length. Never also in `side` or `children`. |
+| `actions` | `React.ReactNode` |  | The record's actions: one main `Button` or `SplitButton` first, then at most two icon buttons and a ⋯ `Menu`. From 1024px they top the side column; below it they are a bar pinned at the bottom of the dialog (the first one takes the room left), so the main action is on screen whatever the record's length. Never also in `side` or `children`. |
 | `side` | `React.ReactNode` |  | Facts beside the record. Right column from `lg`, below the content before. |
 | `related` | `React.ReactNode` |  | Related items, under the main content. |
 
@@ -9273,7 +9406,7 @@ export default function DetailOverlayLarge() {
 
 ## Notes
 
-- The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton, then icon buttons and a ⋯ Menu.
+- The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton, then at most two icon buttons and a ⋯ Menu.
 - Open a record from elsewhere on the same route (a CommandPalette item, a notification) with the hook's `open(id)` or `openDetail(id)`, not `router.push("?open=…")`: browsers without the Navigation API (Firefox, Safari < 26) do not tell the hook about Next's own same-route navigation, so the overlay would not open unless the list re-renders. To another route, navigate with the param in the URL; the hook reads it when the list mounts.
 - Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.
 - Walk the results the list shows: for a DataTable build them with its own helpers, `sortRows(searchRows(rows, columns, search), columns, sort)` (all pages, the table's comparator), never a copy of the comparator. Keep filters and the query in the URL too (useFilterParams), so ‹ › and a shared link walk the same results.
@@ -9549,6 +9682,9 @@ export default function DrawerNonModal() {
 | `closeButton` | `boolean` | `true` | The X in the head. `false` for a sheet that has its own "Xong" (Escape, the scrim and a drag down still close it). |
 | `history` | `boolean` | `false` | The sheet owns one history entry while it is open: the back swipe / Back button closes it (calls `onClose`) instead of leaving the page; closing by hand pops the entry. Filters written to the URL meanwhile (`useFilterParams`) are kept. Stacked sheets close one at a time. Not for a sheet whose open state is already in the URL (`useDetailParam`). |
 | `onBodyScroll` | `(scrollTop: number) => void` |  | The body (the scrolling part between the head and the footer) scrolled: `OptionSheet` grows a long list to large by it. |
+| `headStart` | `React.ReactNode` |  | The leading side of the head (iOS style): "Đặt lại", a back button. With `headStart` or `headEnd` the title is centred between them and there is no X (`closeButton` is ignored). |
+| `headEnd` | `React.ReactNode` |  | The trailing side of the head: "Xong". See `headStart`. |
+| `grouped` | `boolean` | `false` | The inset grouped look of the phone sheets (`FilterSheet`, `OptionSheet`): the surface is `bg-canvas` and the head has no line under it, so the content's rounded `bg-panel` groups stand out. |
 | `children` * | `React.ReactNode` |  |  |
 
 ## Accessibility
@@ -9572,6 +9708,7 @@ export default function DrawerNonModal() {
 - With nonModalAtMedium, --semi-sheet-inset on the root element is the covered height while it is open. AppShell uses it by itself (1.5.0+); a page without AppShell gives its scroller pb-(--semi-sheet-inset) and scroll-pb-(--semi-sheet-inset).
 - Limits of inert with detents: page or Suspense content mounted as a new child of body while a sheet is open stays usable; a new sibling inside a container the inert walk went into is not inert until the next walk; a library that saves and restores inert itself can leave a node inert.
 - closeButton={false} (1.13.0+) hides the X for a sheet that has its own "Xong"; history (1.13.0+) gives the open sheet one history entry so the back swipe closes it, filters written to the URL meanwhile stay (stacked sheets close one at a time). Not for a sheet whose open state is already in the URL (useDetailParam).
+- headStart / headEnd (1.13.0+) put actions at the two sides of the head, iOS style ("Đặt lại" or a back button, "Xong"): the title is centred between them and there is no X. grouped (1.13.0+) is the inset grouped look of the phone sheets (FilterSheet, OptionSheet): a bg-canvas surface and fades, no line under the head, content in rounded bg-panel groups.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/drawer/ and the types in src/ -->
 
@@ -10174,12 +10311,12 @@ export default function ModalLongContent() {
 
 # Option sheet
 
-A bottom sheet to choose among options, iOS style: check rows, a search field and suggestions only above 5 options, "Bỏ chọn" · "Xong" in the footer. One choice closes on a pick, several stay open. The sheet of every filter group on a phone (FilterSheet) and of every CustomSelect below 640px.
+A bottom sheet to choose among options, iOS style: "Bỏ chọn" · the title · "Xong" in the head, check rows in inset rounded groups, a search field and suggestions only above 5 options. One choice closes on a pick, several stay open. The sheet of every CustomSelect below 640px and of a sort-only config; FilterSheet shows the same list on a page pushed inside its own sheet.
 
 ## When to use
 
 - A choice among many options on a phone: a filter group, a field of a form, a long list a popover would crop.
-- Any sheet of check rows: CheckRow is the row (radio with mode="single", checkbox with "multi"); MatchText bolds the part of a label that matches the search.
+- Any sheet of check rows: CheckRow is the row (radio with mode="single", checkbox with "multi") of a rounded `bg-panel` group on a `Drawer grouped` sheet; MatchText bolds the part of a label that matches the search.
 
 ## Use something else when
 
@@ -10256,19 +10393,21 @@ export default function OptionSheetMany() {
 |---|---|---|---|
 | `open` * | `boolean` |  |  |
 | `onClose` * | `() => void` |  |  |
-| `title` * | `string` |  | Names the sheet (its heading). |
-| `options` * | `SheetOption[]` |  |  |
+| `title` * | `string` |  | Names the sheet (its centred heading). |
+| `options` * | `SheetOption[]` |  | The options. Rows of one `group` share a rounded group; in a group either every option has an `icon` / `leading` or none is shown. |
 | `selected` * | `string[]` |  | The chosen values (none while `clearValue` is in effect). |
 | `onChange` * | `(selected: string[]) => void` |  |  |
 | `single` | `boolean` | `false` | One choice: a pick replaces the selection and closes the sheet. |
 | `clearValue` | `string` |  | `single`: the option shown while nothing is chosen ("All"); picking it gives `[]`. |
-| `clearable` | `boolean` | `true` | Show "Bỏ chọn" in the footer. |
+| `clearable` | `boolean` | `true` | Show "Bỏ chọn" at the leading side of the head (disabled while nothing is chosen). |
 | `searchAbove` | `number` | `SHEET_SEARCH_ABOVE` | Options above which the search field and suggestions show. |
 | `history` | `boolean` | `true` | The back swipe closes the sheet (Drawer `history`). |
 
 ### CheckRow
 
-One choice of a list in a sheet (iOS style): the label, its count and a check mark at the end while chosen. A radio
+One choice of a list in a sheet (iOS inset grouped style): a row of a rounded group, its separator inset to the text,
+the label, its count and a check mark at the end while chosen. Put the rows of one group in one `rounded-card bg-panel`
+box on a `bg-canvas` surface (`Drawer grouped`); give every row of a group an icon or none. A radio
 (`mode="single"`, put in a `role="radiogroup"`) or a checkbox (`"multi"`, in a `role="group"`). `query` bolds the
 matching part of the label. At least 44px high.
 
@@ -10298,15 +10437,16 @@ matching part of the label. At least 44px high.
 
 ## Accessibility
 
-- The sheet is a modal dialog named by its title; the rows are a radiogroup (single) or a group of checkboxes (multi) with the same name. A row is one button of at least 44px; the check mark is decoration (aria-checked says it).
+- The sheet is a modal dialog named by its centred title; the rows are a radiogroup (single) or a group of checkboxes (multi) with the same name. A row is one button of at least 44px; the check mark is decoration (aria-checked says it).
 - The back swipe or Back closes the sheet (it owns one history entry), Escape clears a non-empty search first and then closes. The search field does not take focus on touch (no keyboard opens until it is tapped).
-- There is no X: "Xong" closes, and so do Escape, the backdrop and a drag down.
+- There is no X: "Xong" at the trailing side of the head closes, and so do Escape, the backdrop and a drag down. "Bỏ chọn" at the leading side is disabled while nothing is chosen.
 
 ## Notes
 
 - More than 5 options: the search field and "Gợi ý" (the options with suggested: true, listed again at the top while the search is empty). 5 or fewer: check rows only. With a search the sheet opens at large; a list of more than 12 options opens at medium and grows to large when scrolled; a short list stays at medium. All options are rendered: above about 200, a windowed list is a follow-up. The height is chosen when the sheet opens: one opened while its options still load stays at medium when they arrive (on purpose, so it never jumps under the finger; a long list still grows to large on scroll).
 - Owner to confirm: what "suggestions" are. The kit only shows what the app flags (suggested: true); it never ranks.
-- single: onChange gets [value], or [] for the clearValue; the sheet closes. Without a clearValue "Bỏ chọn" gives []; pass clearable={false} when a value is always needed (a sort, a form select).
+- single: onChange gets [value], or [] for the clearValue; the sheet closes. Without a clearValue "Bỏ chọn" (the head's leading action) gives []; pass clearable={false} when a value is always needed (a sort, a form select).
+- Look: the sheet's surface is bg-canvas, the rows sit in rounded bg-panel groups (one per `group` heading, "Gợi ý" its own) with separators inset to the text. In a group every option has an icon (`icon` or `leading`) or none is shown: one option without drops them all.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/option-sheet/ and the types in src/ -->
 
@@ -10856,6 +10996,7 @@ export default function FullShell() {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("open");
 
   return (
+    // more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs"
     <AppShell
       productName="Sales Hub"
       logoIcon="bag"
@@ -10953,6 +11094,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       logoIcon="printer"
       sections={SECTIONS}
       activeId={active}
+      // phones use the drawer here. With mobileNav="tabs" there is no header bar on a phone: the account becomes a row on
+      // top of the "settings" item (settingsId) and header.actions sit on the title row of the first item (homeId)
       tools={[{ id: "help", label: "Trợ giúp", icon: "info", href: "/help" }]}
       // the account avatar menu holds the theme (Light / Dark / System), the app's items and sign-out
       header={{ account: { name: "Minh Trần", detail: "minh@example.com", items: [{ label: "Tài khoản", icon: "user", href: "/account" }], onSignOut: () => {} } }}
@@ -11174,8 +11317,10 @@ export default function OwnThemeShell({ initialMode = "system", children }: { in
 | `railBelow` | `number` | `1280` | Below this width (px, at least 1024) the nav starts as the rail while the user has not chosen; from it, expanded. Between md and lg it is always the rail. Default 1280. |
 | `railWidth` | `number` | `72` | Width of the rail in px (default 72; the icons are one control wide (34px, 44px on touch), centred). |
 | `shortcuts` | `boolean` | `true` | ⌥ / Alt + 1…9 opens the nth nav item (⌘ / Ctrl + digit in an installed app). Default true. |
-| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. |
+| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`) are in the title row of the home screen (`homeId`), the account is a row on top of Settings (`settingsId`), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
 | `mobileTabIds` | `string[]` |  | With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). |
+| `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search, assistant…): they open from that screen only. Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
+| `settingsId` | `string` | `"settings"` | With the tab bar, on phones: the nav item that is Settings; the account is a row on top of it. With no such item the account sits with the header's actions on the home screen. |
 | `storageKey` | `string` | `"semi-nav"` | localStorage key of the user's collapse choice ("rail" / "full"; one value for every width). A 0.x value ("1" / "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load. |
 | `children` * | `React.ReactNode` |  |  |
 | `containerClassName` | `string` | `""` | Classes added to the page container inside the content card. |
@@ -11210,9 +11355,9 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 | `name` * | `string` |  | The person's name: the avatar shows its first letter, the menu header shows it whole. |
 | `detail` | `string` |  | One line under the name in the menu header: a role or an email. |
 | `avatarSrc` | `string` |  | A photo in place of the letter. |
-| `items` | `MenuItem[]` | `[]` | The app's own items (Tài khoản, Cài đặt…), between the theme choices and sign-out. |
+| `items` | `MenuItem[]` |  | The app's own items (Tài khoản, Cài đặt…), between the theme choices and sign-out. |
 | `onSignOut` | `() => void` |  | Adds the last item, "Đăng xuất" (locale `signOut`), after a divider. |
-| `theme` | `boolean` | `true` | Light / Dark / System as radio items at the top (default true), from Semi's `ThemeProvider`. `false`: no theme choices and no theme read, so the menu also works without a ThemeProvider: an app that pins one theme, or owns its theme (a cookie the server reads, next-themes) and puts its own radio items (`radio`, `checked`) in `items`. `true` without a ThemeProvider shows no choices and warns in development. |
+| `theme` | `boolean` |  | Light / Dark / System as radio items at the top (default true), from Semi's `ThemeProvider`. `false`: no theme choices and no theme read, so the menu also works without a ThemeProvider: an app that pins one theme, or owns its theme (a cookie the server reads, next-themes) and puts its own radio items (`radio`, `checked`) in `items`. `true` without a ThemeProvider shows no choices and warns in development. |
 
 ### MobileTabBar
 
@@ -11230,6 +11375,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 
 - The nav is a complementary landmark named after the product with nav landmarks inside; the active item has aria-current; the collapse choice is one stored value (storageKey).
 - In the rail every item keeps its name (the label is visually hidden, never removed) and shows it in a Tooltip on the right with its shortcut, on hover and focus.
+- Phones with the tab bar: the way back is a link named "Quay lại: <parent>", the account row is a menu button named after the account, and the thin bar's copy of the title is hidden from assistive technology (the h1 stays the one heading).
 - The route header's trail is a navigation named "Đường dẫn" with aria-current on the last crumb; the account avatar is a named button opening a menu (a header that is not an item, radio items for the theme, account items, sign-out) by keyboard.
 - An item with sub-items has aria-expanded; its sub-items are a list named after it. A mega item has aria-haspopup="dialog" and aria-expanded.
 - Bottom-row tools are named with their count ("Thông báo (12)"); the badge itself is hidden from assistive tech.
@@ -11240,6 +11386,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 ## Notes
 
 - Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.
+- With mobileNav="tabs" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings), header.account is a row on top of the Settings item (settingsId), the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
 - Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).
 - Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).
 - Top to bottom: logo + collapse, mainAction (the one brand-filled button: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).
@@ -11249,7 +11396,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - While a non-modal sheet is open (Drawer nonModalAtMedium, phones, 1.5.0+) the card's end and scroll padding are the sheet's height (with page="fixed", and with flush without Page, the card is that much shorter): last rows and focus clear it, the bottom bars inside sit on it, MobileTabBar is under it and inert. No prop; nothing without such a sheet.
 - page="fixed": the card does not scroll; give the page h-full min-h-0 flex flex-col and let its panels scroll. flush: no centred max-width container or padding.
 - 1.0 breaking: create → mainAction and utilities → tools (the 1.0.0-app-shell migration renames them); account / footer are gone from the nav (move the account to header.account); the stored collapse key is now semi-nav (a 0.x choice is upgraded once on load).
-- Phones use the drawer (the header's menu button) unless the app sets mobileNav="tabs", with mobileTabIds naming the items on MobileTabBar. In the drawer a parent with its own href is the first row of its level.
+- Phones use the drawer (the header's menu button, the default) or, with mobileNav="tabs", MobileTabBar with the items in mobileTabIds. Tabs when the product owner says phones are a main way of use; when they say nothing, tabs for 5 nav items or fewer, the drawer above 5; an explicit request from the owner wins. With tabs the page where the main job starts carries mainAction in its title row on phones. In the drawer a parent with its own href is the first row of its level.
 - Sub-items (children) open under their parent while the parent or one of them is the activeId. The rail and widths below lg never show them: read useAppShell().submenuVisible and give the page its own picker when it is false.
 - Pinned items in the rail: give each a distinct icon, or none so the rail shows its initials (shortLabel to choose them).
 - Shortcut hints in a CommandPalette: shortcut: useAppShell().shortcuts[id] inside the shell, or navShortcutKeys(n) outside it.
@@ -11865,7 +12012,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
 - A reply box is the last child of the reader: `<form className="sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card">` with a `Textarea autoGrow` and the send button (the reply example). With a reply box the header has no "Trả lời" action: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
-- A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (a sheet trigger) before the reader replaces the list.
+- A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
 - Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one.
 
@@ -12333,7 +12480,7 @@ Where the actions appear: the right end of the page header row.
 
 # Page layouts
 
-Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; a sheet trigger under the title below md). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).
+Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; on a phone the sub-nav is the page's list screen and an item opens its own screen). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).
 
 ## When to use
 
@@ -12420,6 +12567,7 @@ export default function PageReadingExample() {
 
 import { useState } from "react";
 import { Button, Card, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
+import { Logo } from "@semi/ui/logos";
 
 export default function PageTwoColumnExample() {
   const [active, setActive] = useState("inbox");
@@ -12440,13 +12588,22 @@ export default function PageTwoColumnExample() {
         { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
       ],
     },
+    {
+      // a source inbox shows its brand: `leading` takes a Logo in place of the icon
+      label: "Nguồn",
+      items: [
+        { id: "facebook", label: "Facebook", leading: <Logo name="facebook" size="sm" />, meta: 3 },
+        { id: "zalo", label: "Zalo OA", leading: <Logo name="zalo" size="sm" />, meta: 5 },
+      ],
+    },
   ];
   const current = sections.flatMap((s) => s.items).find((i) => i.id === active);
   return (
     <Page
       layout="two-column"
       subNav={<SubNav sections={sections} activeId={active} onSelect={setActive} label="Thư mục hộp thư" />}
-      title={current?.label ?? "Hộp thư"}
+      // the area, not the active item: on a phone the title heads the list screen, the back row names the item
+      title="Hộp thư"
       actions={
         <Button variant="inverse" icon="plus" onClick={() => toast({ title: "Soạn thư mới" })}>
           Soạn thư
@@ -12476,11 +12633,14 @@ on every page. A page never narrows itself; only a form column or a section insi
 - `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
 - `layout="two-column"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both
   columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
-  Below `md`, and beside a `ListReaderLayout` that needs the room, the `SubNav` is a trigger under the title that opens
-  it in a sheet (a custom `subNav` stacks above the content instead).
+  Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (the content
+  and a back row naming the item), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
+  `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav`
+  stacks above the content instead.
 
 On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
-list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen.
+list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen. On a
+phone the title row stays when it holds `actions`, so the page's main action (compose) stays one tap away.
 
 Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
@@ -12491,8 +12651,8 @@ Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px 
 | `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
 | `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
 | `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
-| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). With a `ListReaderLayout` in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). |
-| `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. Where the sub-nav stacks or becomes a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
+| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's list screen and a tap opens the item's screen with a back row (C-102): `?sub=<id>` for an item without `href`, the item's route for one with it; title the page after the area, not the item. From `md`, with a `ListReaderLayout` in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). |
+| `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. On a phone's screens or as a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
 | `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. |
 | `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
 | `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
@@ -12567,17 +12727,20 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 - SubNav icon actions carry aria-label, Tooltip, HIT_AREA and FOCUS_RING.
 - `hideSubNav` (1.5.0+): one toggle at the end of the title row hides and brings back the SubNav (the title never moves), so focus stays on it; its name says what it does now (Ẩn / Hiện menu phụ). A hidden SubNav is out of the tab order; hidden by the shortcut from inside it, focus moves to the toggle.
 - SubNav group actions (20px) are 24px apart wherever their hit area is 44px (a touch screen, or a text size at a touch width), so no tap is shared.
+- Phone screens (C-102): the back row is a button named "Về danh sách: <item>"; opening an item moves focus to it, returning to the list moves focus to the item's row; rows are links or buttons with aria-current, Enter opens them.
 
 ## Notes
 
+- Phones (below md, C-102): a <SubNav> is the page's main screen, its items as rows with ›; a tap opens the item's screen with a back row (‹ + the item's name) under the title. In the URL: `?sub=<id>` for an item without `href` (Back returns to the list; a deep link selects it), an `href` item's own route, `?sub=` (empty) for the list at an item's own URL; a URL with `?open=` / `?tab=` is the item's screen. Set before paint, so no wrong screen on load. Title the page after the area, not the active item.
 - Inside AppShell every route view is a Page: do not mix PageTitle / SubpageToolbar with plain divs (no Page, no card padding rules; /semi-check warns, check `page-wrapper`). With Next 16 cacheComponents / React Activity the previous route stays mounted with display: none; a hidden Page beside the visible view no longer changes the shell padding (1.10.1, #343), but keep one Page per route view.
 - Inside AppShell, a direct-child Page automatically overrides the default 1440px container and switches two-column / fixed modes in CSS without remounting AppShell (also works when wrapped in PageEnter).
 - Wrap AppShell children in PageEnter (or pass enter on Page) to run motion-enter + motion-stagger on top blocks and the first ~10 rows / cards once per route. PageEnter renders display: contents so fixed-height chains and inner scrollers keep working; filter, search, sort and ?tab= changes never replay it.
 - A page never narrows itself (no max-w-* on Page or its body): only a form column or a section inside it may (max-w-2xl).
 - Vertical rhythm from the card top: 16px on phones / 24px from sm to the header block, 28px title/tabs to intro or toolbar, 16px toolbar to list, 32px between blocks, 16px heading to content (PageSection), 8px inside grids (PageGrid).
-- two-column + ListReaderLayout (#196): where list + reader + SubNav do not fit (page narrower than 920 / 984 / 1032px for listWidth sm / md / lg), the SubNav card hides and a trigger naming the active item opens it in a left Drawer; at 1024 with the rail, list and reader then sit side by side. Only a <SubNav> element collapses; pages without a ListReaderLayout keep the card.
-- `hideSubNav` (1.5.0+, off by default) on two-column pages that need the width: Alt / ⌥ + [ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while the SubNav sits beside the content: stacked below md and as the sheet trigger it is as without the prop. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once.
+- two-column + ListReaderLayout (#196), from md: where list + reader + SubNav do not fit (page narrower than 920 / 984 / 1032px for listWidth sm / md / lg), the SubNav card hides and a trigger naming the active item opens it in a left Drawer; at 1024 with the rail, list and reader then sit side by side. Only a <SubNav> element collapses; pages without a ListReaderLayout keep the card.
+- `hideSubNav` (1.5.0+, off by default) on two-column pages that need the width: Alt / ⌥ + [ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while the SubNav sits beside the content: on a phone's screens and as the sheet trigger it is as without the prop. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once.
 - `largeTitle` / `barTitle` (1.5.0+, off by default): on touch the title is large and collapses into the route header (see Page title). A `fixed` page ignores it.
+- SubNav items take `leading` in place of `icon` for a brand mark: a source inbox shows `<Logo name="zalo" size="sm" />` (`@semi/ui/logos`, 24px; the label names the item, so the logo is decorative).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/page/ and the types in src/ -->
 
@@ -15436,7 +15599,7 @@ A count in the brand colour (text-badge, 700), "99+" cap. A plain count that is 
 
 ### NewTag
 
-"Mới" / "New" tag: the brand colour at 18% behind brand text (or the strong text where the brand text is not AA on it).
+"Mới" / "New" tag: neutral grey (the track fill) with the strong text, in every brand. The one way to mark something new, in an `Item`'s `badge` too.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -16522,6 +16685,7 @@ export default function IconBasic() {
       <Icon name="refresh" size="lg" className="text-strong" />
       <IconTile name="box" tone="green" />
       <IconTile name="camera" tone="sky" size="lg" />
+      <IconTile name="mail" tone="blue" size="sm" title="Kênh: email" />
     </div>
   );
 }
@@ -16584,7 +16748,7 @@ export default function IconRoles() {
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'md-control'` |  | Its role: `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` (nav, button, menu) · `md-control` beside `text-control` · `lg` icon-only bar button, tab bar · `xl` empty state. The size follows the text size of the app (12 / 14 / 16 / 16 / 20 / 24px without one). A `w-* h-*` or `size-*` class wins. Without `size` and `className` the icon is 16px. |
 | `className` | `string` |  |  |
 | `strokeWidth` | `number` |  | In the 24 box. Default: 1.75, or the role's own under a text size. |
-| `title` | `string` |  |  |
+| `title` | `string` |  | Accessible name, also the native tooltip: the icon becomes `role="img"`. Omit for a decorative icon beside text. |
 
 ### IconTile
 
@@ -16595,11 +16759,13 @@ Rounded square with an icon: the leading visual of cards, list rows and dialogs.
 | `name` * | `IconName` |  |  |
 | `tone` | `TileTone` |  |  |
 | `size` | `'sm' \| 'md' \| 'lg'` | `"md"` |  |
+| `title` | `string` |  | Accessible name when the tile alone says something the text beside it does not (a channel, a file type, a status in a row with no word for it): the tile becomes `role="img"` with this name and shows it as the native tooltip. Omit it when a title or label beside the tile already says it: the tile is then decorative (`aria-hidden`). |
 | `className` | `string` | `""` |  |
 
 ## Accessibility
 
 - Decorative by default (aria-hidden); pass title when the icon alone carries meaning.
+- `IconTile` is decorative too (aria-hidden) unless it gets `title`: then it is `role="img"` named by the title, with a native tooltip (the channel of a message, a file type).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/icon/ and the types in src/ -->
 
@@ -16643,6 +16809,43 @@ export default function ItemSettings() {
       <Item media={<IconTile name="printer" tone="green" size="sm" />} title="X1 Carbon 03" description="Xưởng A · Online" meta={<Badge tone="emerald" size="sm">Online</Badge>} href="#printer" />
       <Item icon="bell" title="Thông báo" description="Khi in xong hoặc gặp lỗi" actions={<Switch checked onChange={() => undefined} label={<span className="sr-only">Thông báo</span>} />} />
       <Item icon="fileText" title="Nhật ký in" badge={<Badge tone="blue" size="sm">Mới</Badge>} description="Lưu 30 ngày" meta="2,4 GB" />
+    </ItemGroup>
+  );
+}
+```
+
+### Selectable rows
+
+onCheckedChange shows the checkboxes; on phones they stay hidden until a long press on a row, in an ItemGroup and for bare rows alike. A NewTag badge follows the title's last word when the title wraps.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Item, ItemGroup, NewTag } from "@semi/ui";
+
+const MESSAGES = [
+  { id: "m1", from: "Công ty Nội thất Lam Sơn", subject: "Hỏi giá bàn gỗ sồi 1m6", time: "09:12", unread: true },
+  { id: "m2", from: "Lò gốm Minh Châu", subject: "Xác nhận đơn hàng tháng 12", time: "Hôm qua", unread: true },
+  { id: "m3", from: "Nguyễn Thị Lan", subject: "Đổi địa chỉ giao hàng", time: "12/12", unread: false },
+];
+
+export default function ItemSelection() {
+  const [ticked, setTicked] = useState<string[]>([]);
+  return (
+    <ItemGroup label="Tin nhắn khách hàng" className="max-w-lg">
+      {MESSAGES.map((m) => (
+        <Item
+          key={m.id}
+          title={m.from}
+          badge={m.unread ? <NewTag /> : undefined}
+          description={m.subject}
+          meta={m.time}
+          onClick={() => undefined}
+          checked={ticked.includes(m.id)}
+          onCheckedChange={(on) => setTicked((t) => (on ? [...t, m.id] : t.filter((x) => x !== m.id)))}
+        />
+      ))}
     </ItemGroup>
   );
 }
@@ -16696,13 +16899,13 @@ export default function ItemLocked() {
 | `icon` | `IconName` |  | A leading icon (or pass `media` for an Avatar, IconTile or image). |
 | `media` | `React.ReactNode` |  |  |
 | `title` * | `React.ReactNode` |  |  |
-| `badge` | `React.ReactNode` |  | One small mark after the title, on its first line (`<Badge size="sm">`: "Mới", a count). Never inside `title`, where it wraps to a line of its own in a narrow list. |
+| `badge` | `React.ReactNode` |  | One small mark right after the title's last word (`<NewTag />` for "Mới", `<CountBadge>` for a count): inline, so a wrapping title takes the row's full width and the mark follows its last line. Pass it here, never inside `title`. |
 | `description` | `React.ReactNode` |  | The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. |
 | `meta` | `React.ReactNode` |  | Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a status keeps the amount here and says the status in `description`, or it grows to three lines. |
 | `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). |
 | `href` | `string` |  | Make the whole row a link (next/link). |
 | `onClick` | `() => void` |  | Make the whole row a button. |
-| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes of an `ItemGroup` are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. |
+| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). |
 | `checked` | `boolean` | `false` | Checked state in selection mode (`bg-item-checked`). |
 | `onCheckedChange` | `(checked: boolean) => void` |  | Called when the selection checkbox changes. |
 | `selectLabel` | `string` |  | Accessible name for the selection checkbox (defaults to `"Chọn <title>"` when `title` is text). |
@@ -16731,7 +16934,7 @@ Rows in a card with dividers; `label` names the list for screen readers (and sho
 
 ## Notes
 
-- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.
+- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves. This holds in an ItemGroup and for bare rows (their shared parent is the list); a wrapper per row (an li) needs data-item-list on the list.
 - A mark beside the title ("Mới", a count) goes in `badge`, never inside `title`.
 - A status in `description` is a `<Badge size="sm">` (filled icon + short text), never bare text: `description={<><Badge tone="amber" size="sm">Chờ xử lý</Badge> · Nguyễn An</>}`.
 
@@ -20445,7 +20648,7 @@ Light / dark / system: ThemeScript applies the stored theme before paint, ThemeP
 
 ## When to use
 
-- Once in every app's root layout; the segmented switcher in settings, variant="menu" in a header or toolbar, useThemeUtility() in AppShell's `tools` only when there is no account menu.
+- Once in every app's root layout. In an app the theme is chosen in the route header's account avatar menu; only an app with no avatar menu puts the segmented ThemeSwitcher in its settings page. useThemeUtility() in AppShell's `tools` only when the app has neither an avatar menu nor a settings page; variant="menu" and ThemeToggle are for screens outside an app (a docs or marketing header).
 
 ## Import
 
@@ -20560,7 +20763,7 @@ Three-way theme picker (Sáng · Tối · Hệ thống): segmented for settings 
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `variant` | `'menu' \| 'segmented'` | `"segmented"` | `segmented` (default): the three choices side by side, for settings pages and sidebar footers. `menu`: one icon button (the chosen mode's icon) whose Menu lists the three with the current one checked, for headers, toolbars and other tight spots; in AppShell the account avatar menu already holds the theme (`useThemeUtility()` for `tools` when there is no account). |
+| `variant` | `'menu' \| 'segmented'` | `"segmented"` | `segmented` (default): the three choices side by side, for the settings page of an app with no avatar menu. `menu`: one icon button (the chosen mode's icon) whose Menu lists the three with the current one checked, for the header of a screen outside an app (docs, marketing). In an app the route header's account avatar menu holds the theme. |
 | `showLabels` | `boolean` |  | Show the text label next to each icon (default: icons only, label in the tooltip). `segmented` only. |
 | `fullWidth` | `boolean` |  | Stretch to the container width (sidebar footers, settings rows). `segmented` only. |
 | `labels` | `Record<Theme, string>` |  | Override the labels (default: the SemiLocaleProvider strings). |

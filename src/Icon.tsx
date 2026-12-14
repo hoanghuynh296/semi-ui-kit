@@ -291,6 +291,12 @@ export const ICONS = {
     "M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z M7 10v12",
   thumbsDown:
     "M9 18.12L10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z M17 14V2",
+  // Mail actions: geometry from Lucide (ISC); `spam` is Lucide's octagon-alert
+  reply: "M20 18v-2a4 4 0 0 0-4-4H4 M9 17l-5-5 5-5",
+  replyAll: "M12 17l-5-5 5-5 M22 18v-2a4 4 0 0 0-4-4H7 M7 17l-5-5 5-5",
+  forward: "M15 17l5-5-5-5 M4 18v-2a4 4 0 0 1 4-4h12",
+  archive: "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8 M10 12h4",
+  spam: "M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z M12 8v4 M12 16h.01",
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -470,6 +476,7 @@ export function Icon({
   className?: string;
   /** In the 24 box. Default: 1.75, or the role's own under a text size. */
   strokeWidth?: number;
+  /** Accessible name, also the native tooltip: the icon becomes `role="img"`. Omit for a decorative icon beside text. */
   title?: string;
 }) {
   const role = size ? ICON_SIZES[size] : undefined;
@@ -581,18 +588,32 @@ export function IconTile({
   name,
   tone,
   size = "md",
+  title,
   className = "",
 }: {
   name: IconName;
   tone?: TileTone;
   size?: "sm" | "md" | "lg";
+  /**
+   * Accessible name when the tile alone says something the text beside it does not (a channel, a file type, a status
+   * in a row with no word for it): the tile becomes `role="img"` with this name and shows it as the native tooltip.
+   * Omit it when a title or label beside the tile already says it: the tile is then decorative (`aria-hidden`).
+   */
+  title?: string;
   className?: string;
 }) {
   const resolvedTone = tone ?? (BRAND_TONES[name] || "green");
   const box = size === "sm" ? "w-8 h-8 rounded-control" : size === "lg" ? "w-12 h-12 rounded-card" : "w-10 h-10 rounded-control";
   const ico = size === "sm" ? "w-4 h-4" : size === "lg" ? "w-6 h-6" : "w-5 h-5";
   return (
-    <span data-semi="IconTile" className={`${box} ${TILE_TONES[resolvedTone]} flex items-center justify-center shrink-0 ${className}`}>
+    <span
+      data-semi="IconTile"
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+      title={title}
+      className={`${box} ${TILE_TONES[resolvedTone]} flex items-center justify-center shrink-0 ${className}`}
+    >
       <Icon name={name} className={ico} />
     </span>
   );

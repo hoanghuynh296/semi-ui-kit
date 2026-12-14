@@ -174,6 +174,16 @@
   .semi-sheet[data-closing] { transform: none !important; opacity: 0 !important; transition: opacity var(--motion-disclosure-close); }
 }
 
+/* A page pushed inside a phone sheet (FilterSheet: a filter's options) comes in from the trailing side; going back,
+   the list comes in from the leading side. Reduced motion: a fade. */
+@keyframes semi-sheet-push { from { transform: translateX(2rem); opacity: 0; } }
+@keyframes semi-sheet-pop { from { transform: translateX(-2rem); opacity: 0; } }
+.semi-sheet-push { animation: semi-sheet-push var(--motion-disclosure) both; }
+.semi-sheet-pop { animation: semi-sheet-pop var(--motion-disclosure) both; }
+@media (prefers-reduced-motion: reduce) {
+  .semi-sheet-push, .semi-sheet-pop { animation-name: semi-fade-in; }
+}
+
 /* AppShell route header: the leaving breadcrumb fades out (motion-crumb-out, opacity only) while the new one enters. */
 @keyframes semi-crumb-out { to { opacity: 0; } }
 .semi-crumb-out { animation: semi-crumb-out var(--motion-crumb-out) both; }
@@ -288,6 +298,14 @@ html[data-shell-screen] body {
   max-width: none;
   margin: 0;
   padding: 0;
+}
+/* A scrolling Page: the container is as tall as its page (also over `flush`'s min-h-0), so what ends the card's scroll
+   content after it (the scroll fade's sticky ::after, a sheet's inset padding) is at the end of the page, not at the
+   card's height in the middle of it. A fixed Page: the container is the card's height and the page scrolls inside. */
+[data-shell-container]:has(> [data-page-layout]:not([data-page-fixed]):not([style*="display: none"]), > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([data-page-fixed]):not([style*="display: none"])) {
+  min-height: auto;
+}
+[data-shell-container]:has(> [data-page-fixed]:not([style*="display: none"]), > [data-motion-enter]:not([style*="display: none"]) > [data-page-fixed]:not([style*="display: none"])) {
   min-height: 0;
 }
 [data-shell-card]:has(> [data-shell-container] > [data-page-fixed]:not([style*="display: none"])),
@@ -302,10 +320,6 @@ html[data-shell-screen] body {
   --semi-bottom-bar: 0px;
   padding-bottom: var(--semi-sheet-inset);
   scroll-padding-bottom: var(--semi-sheet-inset);
-}
-/* That padding follows the container, so a scrolling Page's container is as tall as its page. */
-:root[style*="--semi-sheet-inset"] [data-shell-container]:has(> [data-page-layout]:not([data-page-fixed]):not([style*="display: none"]), > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([data-page-fixed]):not([style*="display: none"])) {
-  min-height: auto;
 }
 /* Any other `flush` page may run past its own wrappers, or scroll in them: the card itself is that much shorter. */
 :root[style*="--semi-sheet-inset"] [data-shell-card]:has(> .min-h-0):not(:has(> * > [data-page-layout]:not([style*="display: none"]), > * > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([style*="display: none"]))) {
@@ -340,13 +354,38 @@ html[data-shell-screen] body {
   background-color: var(--color-card-field);
 }
 
+/* A phone's list screen of a two-column page (Page.tsx SUB_PARAM): the header and the SubNav; the content's toolbar
+   and sticky tabs go with the content. */
+@media (width < 48rem) {
+  [data-page-column][data-sub-screen="list"] > :not([data-page-header], [data-page-columns], [data-shell-account], script) {
+    display: none;
+  }
+  /* the account row is the list's (C-105) */
+  [data-page-column][data-sub-screen="item"] > [data-shell-account] {
+    display: none;
+  }
+}
+
 /* A record open in place of its list (ListReaderLayout narrower than its split, ListReader.tsx SPLIT): the page's header,
    sub-nav trigger, search and filters leave the screen, the record has it. Back brings them with the list. Only for a
-   layout that is a direct child of the Page body. */
+   layout that is a direct child of the Page body. On a phone the title row stays when it holds the page's actions (the
+   page's main action, e.g. compose, stays one tap away); the way back to a SubNav list waits for the reader's Back. */
 @container (width < 41.5rem) {
   :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="sm"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="sm"][data-reader-open])
     > :not([data-page-body], [data-page-columns], [data-page-footer]) {
     display: none;
+  }
+}
+@container (width < 41.5rem) {
+  @media (width < 48rem) {
+    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="sm"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="sm"][data-reader-open])
+      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) {
+      display: flex;
+    }
+    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="sm"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="sm"][data-reader-open])
+      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) > :not([data-page-title-row]) {
+      display: none;
+    }
   }
 }
 @container (width < 45.5rem) {
@@ -355,12 +394,54 @@ html[data-shell-screen] body {
     display: none;
   }
 }
+@container (width < 45.5rem) {
+  @media (width < 48rem) {
+    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="md"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="md"][data-reader-open])
+      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) {
+      display: flex;
+    }
+    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="md"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="md"][data-reader-open])
+      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) > :not([data-page-title-row]) {
+      display: none;
+    }
+  }
+}
 @container (width < 48.5rem) {
   :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="lg"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="lg"][data-reader-open])
     > :not([data-page-body], [data-page-columns], [data-page-footer]) {
     display: none;
   }
 }
+@container (width < 48.5rem) {
+  @media (width < 48rem) {
+    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="lg"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="lg"][data-reader-open])
+      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) {
+      display: flex;
+    }
+    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="lg"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="lg"][data-reader-open])
+      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) > :not([data-page-title-row]) {
+      display: none;
+    }
+  }
+}
+/* A phone under the tab bar, no header bar (C-105, src/shellPhone.tsx). A page with a title row has the way back and the
+   header's actions there, a <Page> has the account row under its title: AppShell's own copies at the top are for the
+   others. An open record has its own way back and header. */
+@media (width < 48rem) {
+  [data-shell-container]:has([data-shell-mark]) > [data-shell-fallback],
+  [data-shell-container]:has([data-shell-account="page"]) > [data-shell-account="fallback"] {
+    display: none;
+  }
+  [data-shell-container]:is([data-shell-flush], :has(> [data-page-layout], > [data-motion-enter] > [data-page-layout])) > :is([data-shell-fallback], [data-shell-account="fallback"]) {
+    margin-bottom: 0;
+    padding: calc(var(--semi-spacing) * 4) calc(var(--semi-spacing) * 4) 0;
+  }
+  [data-shell-column]:has([data-reader-open]) > [data-shell-bar],
+  [data-shell-column]:has([data-reader-open]) [data-shell-back] {
+    display: none;
+  }
+}
+
 /* The bottom fade of a scroller (src/scrollFade.ts, the one gradient exception): the scroller's own ::after, a sticky box of
    no net height at the end of its content, painted --semi-fade-h tall over the bottom of the view in the surface it sits
    on (--semi-fade-bg). An overlay, so it neither moves with the content nor adds a node to the parent; inside the
@@ -398,6 +479,10 @@ html[data-shell-screen] body {
 /* Under a sticky RouteHeader in the document scroller (#246) the frame sets --semi-bar-top, the header's height, in its
    style attribute. A Page fixed does not scroll under it. */
 [style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
+  top: var(--semi-bar-top);
+}
+/* AppShell's thin bar on a phone under the tab bar (C-105) sets it on the card while it shows: sticky tabs and toolbars go under too. */
+[data-shell-card][style*="--semi-bar-top:"] :is([data-sticky-tabs], [data-sticky-toolbar]):not([data-page-fixed] *) {
   top: var(--semi-bar-top);
 }
 /* A ListReader under the bar stays in that one scroller: the list and, in one pane, the reader are part of the page (no

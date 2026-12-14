@@ -2,6 +2,7 @@
 // this checks behaviour (roles, history, URL state), not geometry. iPhone behaviour (keyboard, back swipe, touch) is UNVERIFIED.
 import { expect, test } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { a11yAudit } from "../lint/a11y.mjs";
 
 const URL_ = `http://127.0.0.1:${PRERENDER_PORT}/sticky/sheet`;
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -13,29 +14,36 @@ async function start(page: import("@playwright/test").Page) {
 }
 const dlg = (page: import("@playwright/test").Page, name: string) => page.getByRole("dialog", { name, exact: true });
 
-test("rows open an option sheet; a single group closes on a pick, a multi group stays and keeps the URL", async ({ page }) => {
+test("a row pushes its options inside the same sheet; a single pick returns to the list, a multi page stays and keeps the URL", async ({ page }) => {
   await start(page);
   await page.getByTestId("open-config").click();
   const main = dlg(page, "Bộ lọc");
   await expect(main).toBeVisible();
   await expect(main.getByRole("button", { name: /Trạng thái/ })).toContainText("Tất cả");
-  // no X in the head
+  // head: "Đặt lại" (disabled, nothing set) · title · "Xong"; no X, no footer buttons; the count is a footnote
   await expect(main.getByRole("button", { name: "Đóng" })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+  await expect(main.getByRole("button", { name: /Xem .* kết quả/ })).toHaveCount(0);
+  await expect(main.getByRole("status").filter({ hasText: "12 kết quả" })).toHaveCount(1);
 
-  // multi: stays open, two picks
+  // multi: the page stays, two picks; one dialog only (no sheet on top)
   await main.getByRole("button", { name: /Trạng thái/ }).click();
   const status = dlg(page, "Trạng thái");
   await expect(status.getByRole("group", { name: "Trạng thái" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(status.getByRole("checkbox").first()).toBeFocused(); // focus moves onto the page's list
   await expect(status.getByRole("textbox", { name: /Tìm/ })).toHaveCount(0); // 2 options: no search
   await status.getByRole("checkbox", { name: "Đang xử lý" }).click();
   await status.getByRole("checkbox", { name: "Đã xong" }).click();
   await expect(status).toBeVisible();
   await expect(page.getByTestId("url-state")).toContainText("f.status=open");
-  await status.getByRole("button", { name: "Xong" }).click();
-  await expect(status).toBeHidden();
+  await status.getByRole("button", { name: "Quay lại" }).click();
+  await expect(main).toBeVisible();
   await expect(main.getByRole("button", { name: /Trạng thái/ })).toContainText("Đang xử lý, Đã xong");
+  await expect(main.getByRole("button", { name: /Trạng thái/ })).toBeFocused(); // back on the row that pushed it
+  await expect(main.getByRole("button", { name: "Đặt lại" })).toBeEnabled();
 
-  // single: the pick closes the sheet
+  // single: the pick returns to the list
   await main.getByRole("button", { name: /Hộp thư/ }).click();
   const box = dlg(page, "Hộp thư");
   await expect(box.getByRole("radiogroup", { name: "Hộp thư" })).toBeVisible();
@@ -43,6 +51,25 @@ test("rows open an option sheet; a single group closes on a pick, a multi group 
   await expect(box).toBeHidden();
   await expect(main.getByRole("button", { name: /Hộp thư/ })).toContainText("Bán hàng");
   await expect(page.getByTestId("url-state")).toContainText("f.box=sales");
+
+  // "Đặt lại" clears every filter; the sheet stays
+  await main.getByRole("button", { name: "Đặt lại" }).click();
+  await expect(page.getByTestId("url-state")).not.toContainText("f.");
+  await expect(main.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
+  await expect(main).toBeVisible();
+});
+
+test("\"Xong\" on a pushed page closes the whole sheet; it opens at the list again", async ({ page }) => {
+  await start(page);
+  const at = await entry(page);
+  await page.getByTestId("open-config").click();
+  await dlg(page, "Bộ lọc").getByRole("button", { name: /Trạng thái/ }).click();
+  await expect.poll(() => entry(page)).toBe(at + 2);
+  await dlg(page, "Trạng thái").getByRole("button", { name: "Xong" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => entry(page)).toBe(at); // both entries popped
+  await page.getByTestId("open-config").click();
+  await expect(dlg(page, "Bộ lọc")).toBeVisible();
 });
 
 test("more than 5 options: search, suggestions and highlight; Escape clears the search first", async ({ page }) => {
@@ -63,11 +90,12 @@ test("more than 5 options: search, suggestions and highlight; Escape clears the 
   await search.fill("zzz");
   await expect(sheet.getByText("Không có kết quả")).toBeVisible();
   await page.keyboard.press("Escape"); // clears
-  await page.keyboard.press("Escape"); // closes
+  await page.keyboard.press("Escape"); // back to the list
   await expect(sheet).toBeHidden();
+  await expect(dlg(page, "Bộ lọc")).toBeVisible();
 });
 
-test("Back closes the top sheet only and keeps the filters in the URL", async ({ page }) => {
+test("Back returns to the list, then closes the sheet, and keeps the filters in the URL", async ({ page }) => {
   await start(page);
   const before = page.url();
   await page.getByTestId("open-config").click();
@@ -95,7 +123,7 @@ test("closing by hand pops the entry it added: Back leaves the page, not an empt
   const at = await entry(page);
   await page.getByTestId("open-config").click();
   await expect.poll(() => entry(page)).toBe(at + 1);
-  await dlg(page, "Bộ lọc").getByRole("button", { name: "Xem 12 kết quả" }).click();
+  await dlg(page, "Bộ lọc").getByRole("button", { name: "Xong" }).click();
   await expect(dlg(page, "Bộ lọc")).toBeHidden();
   await expect.poll(() => entry(page)).toBe(at); // the entry was popped, none left forward as a stop
   await page.goBack({ waitUntil: "commit" });
@@ -107,7 +135,7 @@ test("close and reopen at once leaves exactly one entry, and Back closes the she
   const at = await entry(page);
   const open = page.getByTestId("open-config");
   await open.click();
-  await dlg(page, "Bộ lọc").getByRole("button", { name: "Xem 12 kết quả" }).click();
+  await dlg(page, "Bộ lọc").getByRole("button", { name: "Xong" }).click();
   await open.click({ noWaitAfter: true }); // before the pop of the first one settled
   await expect(dlg(page, "Bộ lọc")).toBeVisible();
   await expect.poll(() => entry(page)).toBe(at + 1);
@@ -139,43 +167,43 @@ test("a filter written with push while a sheet is open: Back undoes it first; cl
   await expect(page.getByTestId("url-state")).toHaveText("f.status=open");
 });
 
-test("detents: 5 options no search at medium, 6 with search at large, a long list at medium that grows on scroll", async ({ page }) => {
+test("detents: the list and 5 options at medium, 6 with search raise it to large, a long list stays at medium and grows on scroll", async ({ page }) => {
   await start(page);
   await page.getByTestId("open-config").click();
   const main = dlg(page, "Bộ lọc");
+  expect(await detent(page, "Bộ lọc")).toBe("medium");
   await main.getByRole("button", { name: /Năm lựa chọn/ }).click();
   const five = dlg(page, "Năm lựa chọn");
   await expect(five.getByRole("textbox", { name: /Tìm/ })).toHaveCount(0);
   expect(await detent(page, "Năm lựa chọn")).toBe("medium");
-  await five.getByRole("button", { name: "Xong" }).click();
+  await five.getByRole("button", { name: "Quay lại" }).click();
 
   await main.getByRole("button", { name: /Sáu lựa chọn/ }).click();
   const six = dlg(page, "Sáu lựa chọn");
   await expect(six.getByRole("textbox", { name: /Tìm/ })).toBeVisible();
   expect(await detent(page, "Sáu lựa chọn")).toBe("large");
-  await six.getByRole("button", { name: "Xong" }).click();
-
-  // 9 options: a search and not long: large
-  await main.getByRole("button", { name: /Quốc gia/ }).click();
-  expect(await detent(page, "Quốc gia")).toBe("large");
-  await dlg(page, "Quốc gia").getByRole("button", { name: "Xong" }).click();
+  await six.getByRole("button", { name: "Quay lại" }).click();
+  expect(await detent(page, "Bộ lọc")).toBe("large"); // back keeps the height the person has
 
   // 30 options: a search and a long list: medium, then large once its body scrolls (the app has no CSS: give the body a height)
+  await main.getByRole("button", { name: "Xong" }).click();
+  await expect(main).toBeHidden();
+  await page.getByTestId("open-config").click();
   await main.getByRole("button", { name: /Thành phố/ }).click();
   const city = dlg(page, "Thành phố");
   await expect(city.getByRole("textbox", { name: /Tìm/ })).toBeVisible();
   expect(await detent(page, "Thành phố")).toBe("medium");
   await city.evaluate((el) => {
-    const body = el.querySelector<HTMLElement>("[data-row]")!.closest<HTMLElement>(".overflow-y-auto")!;
+    const body = el.querySelector<HTMLElement>("[data-sheet-body]")!;
     body.style.cssText = "overflow-y:auto;height:200px";
     body.scrollTop = 120;
   });
   await expect.poll(() => detent(page, "Thành phố")).toBe("large");
-  // reopened: back at medium
+  // reopened: at the list, at medium
   await city.getByRole("button", { name: "Xong" }).click();
   await expect(city).toBeHidden();
-  await main.getByRole("button", { name: /Thành phố/ }).click();
-  await expect.poll(() => detent(page, "Thành phố")).toBe("medium");
+  await page.getByTestId("open-config").click();
+  await expect.poll(() => detent(page, "Bộ lọc")).toBe("medium");
 });
 
 test("searchable: false on a long list: no search, stays at medium", async ({ page }) => {
@@ -187,7 +215,7 @@ test("searchable: false on a long list: no search, stays at medium", async ({ pa
   await expect(tags.getByRole("textbox", { name: /Tìm/ })).toHaveCount(0);
 });
 
-test("Escape closes the top sheet only; in a single-choice sheet it closes without a pick", async ({ page }) => {
+test("Escape on a pushed page returns to the list; in a single-choice page without a pick; on the list it closes", async ({ page }) => {
   await start(page);
   await page.getByTestId("open-config").click();
   const main = dlg(page, "Bộ lọc");
@@ -209,18 +237,31 @@ test("Escape closes the top sheet only; in a single-choice sheet it closes witho
   await expect(main).toBeHidden();
 });
 
-test("a parent sheet closing takes its open child with it", async ({ page }) => {
+test("closed by Back with a page pushed, it opens at the list next time", async ({ page }) => {
   await start(page);
   await page.getByTestId("open-config").click();
   const main = dlg(page, "Bộ lọc");
   await main.getByRole("button", { name: /Trạng thái/ }).click();
   await expect(dlg(page, "Trạng thái")).toBeVisible();
-  await page.goBack(); // child
-  await page.goBack(); // parent
+  await page.goBack(); // the page
+  await page.goBack(); // the sheet
   await expect(main).toBeHidden();
   await page.getByTestId("open-config").click();
   await expect(main).toBeVisible();
   await expect(dlg(page, "Trạng thái")).toBeHidden();
+});
+
+test("a standalone OptionSheet: \"Bỏ chọn\" leads the head (disabled while nothing is chosen), \"Xong\" trails it", async ({ page }) => {
+  await start(page);
+  await page.getByTestId("open-push").click();
+  const sheet = dlg(page, "Đẩy");
+  await expect(sheet.getByRole("button", { name: "Bỏ chọn" })).toBeDisabled();
+  await sheet.getByRole("checkbox", { name: "Đang xử lý" }).click();
+  await expect(sheet.getByRole("button", { name: "Bỏ chọn" })).toBeEnabled();
+  await sheet.getByRole("button", { name: "Bỏ chọn" }).click();
+  await expect(sheet.getByRole("checkbox", { name: "Đang xử lý" })).not.toBeChecked();
+  await sheet.getByRole("button", { name: "Xong" }).click();
+  await expect(sheet).toBeHidden();
 });
 
 test("the list is one tab stop with arrow keys; the search result count is spoken", async ({ page }) => {
@@ -283,3 +324,21 @@ test("options that change while the sheet is open keep the search query and the 
   await expect(search).toHaveValue("Mục 1");
   expect(await detent(page, "Tải dần")).toBe("large");
 });
+
+// (focus-ring is left out: the grabber draws its ring on its bar, which the audit does not see)
+const AUDIT = ["contrast", "edge", "name", "target-size", "touch-spacing"];
+// The docs site has the CSS: the grouped sheet (canvas surface, panel groups, head actions, footnote) in both themes.
+for (const theme of ["dark", "light"] as const)
+  test(`the grouped sheet and a pushed page pass the audit (contrast, edges, names), ${theme}`, async ({ page }) => {
+    await page.goto("/components/filter-panel/");
+    await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+    await page.locator('[data-example="filter-panel/sheet"]').getByRole("button", { name: /Bộ lọc và sắp xếp/ }).click();
+    const main = page.getByRole("dialog", { name: "Bộ lọc" });
+    await expect(main).toBeVisible();
+    await page.waitForTimeout(500); // the sheet's slide
+    expect(await page.evaluate(a11yAudit, { scope: "[role=dialog]", only: AUDIT })).toEqual([]);
+    await main.getByRole("button", { name: /Quốc gia/ }).click();
+    await expect(page.getByRole("dialog", { name: "Quốc gia" }).getByRole("textbox")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(a11yAudit, { scope: "[role=dialog]", only: AUDIT })).toEqual([]);
+  });
