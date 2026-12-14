@@ -58,7 +58,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Hint textarea](./components/hint-textarea/) ([markdown](./docs/components/hint-textarea.md)): A text area that says what it can do (L15): a hint row under the text (“Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu”) and a suggestion list while the word at the caret starts with a trigger; the chosen item is inserted with a space after it. Components: HintTextarea.
 - [Input group](./components/input-group/) ([markdown](./docs/components/input-group.md)): An input with fixed parts around it: a prefix (https://), a unit (kg, ₫), an icon or a small button (copy, show password). Components: InputGroup.
 - [Input OTP](./components/input-otp/) ([markdown](./docs/components/input-otp.md)): One-time code entry (OTP, PIN, 2FA): boxes on screen, one real input underneath, so paste, SMS autofill, screen readers and the number keypad work like a normal field. Components: InputOTP.
-- [Multi combobox](./components/multi-combobox/) ([markdown](./docs/components/multi-combobox.md)): Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. Components: MultiCombobox.
+- [Multi combobox](./components/multi-combobox/) ([markdown](./docs/components/multi-combobox.md)): Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. With `freeEntry` it takes typed values that are not in the list (a mail's To / Cc, tags): chips inside a field with an inline input, the list only suggests. Components: MultiCombobox.
 - [Number input](./components/number-input/) ([markdown](./docs/components/number-input.md)): NumberInput: numbers with a touch keypad (NumPadPopup) on phones and tablets, plain typing elsewhere. Never type="number". Components: NumberInput, NumPadPopup.
 - [Option cards](./components/option-cards/) ([markdown](./docs/components/option-cards.md)): Selectable cards with radio-group semantics (arrow keys, single tab stop): icon, name, optional description, neutral selected state (`bg-item-selected` + `border-outline-line` + `text-strong`, no brand tint) and 8px grid gap. Components: OptionCards.
 - [Radio group](./components/radio-group/) ([markdown](./docs/components/radio-group.md)): Exactly one option of a few, each with an optional description; vertical by default. Components: RadioGroup.
@@ -267,7 +267,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Loading: `Skeleton` / `SkeletonCard` / `SkeletonGrid` / `SkeletonRows` / `PageSkeleton` (`shape="cards|list|detail|workspace"`, quiet `motion-pulse` opacity pulse, stops under reduced motion; never a shimmer / moving sheen, neither for page loading nor on a register / sign-up page); no "Đang tải…" text or page spinners. Only exception: `BootLoader` (below).
   - States (§13, §13c): `EmptyState variant="first-use"` (one icon, one sentence, one primary action) or `"no-results"` (+ `onClearFilters` → "Xoá lọc"); hide the title-row primary while the empty state shows its own; `ErrorState onRetry`, `NotFound`, `Forbidden` (link home). Each route group ships `loading.tsx` (`<PageSkeleton shape inShell />`), `error.tsx` (`<ErrorState headingLevel={1} onRetry={reset} />`), `not-found.tsx` (`<NotFound />`), plus root `app/error.tsx` and `app/global-error.tsx`; `npx semi example states`.
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
-  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
+  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
@@ -1056,7 +1056,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   the first few. **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
   or the time stays there and the status goes into the description as a `<Badge size="sm">` (it keeps its filled icon;
   never bare text), never a Badge beside an amount. A mark beside the name ("Mới", a count) is the `badge` prop, never
-  part of `title`. **A bulk action's
+  part of `title`: it sits inline after the title's last word and wraps with it, the title keeping the full width. **A bulk action's
   label** is a short verb with an `icon` ("Duyệt", "Xuất CSV"): the bar already says how many, and a longer one is cut
   on a phone. **The way into a table row** is the record's name as a plain `<button type="button">` or `Link`
   (`FOCUS_RING`), never `Button`, whose padding and border push it off the column's edge. **Selection:** a list whose rows
@@ -1065,7 +1065,9 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   lie on the filter row at the same height (on phones over the search): nothing pushes the list down, and in a
   `StickyContextBar` it takes no extra width (§4e) (replacing the `DataTable` bulk bar on list pages). **On phones the
   checkboxes are hidden until a long press** on a row (`Item`, `DataTable`): that ticks it, then a tap ticks, and
-  unticking the last one leaves; a focused box still shows (the keyboard and screen-reader way in). A list that must
+  unticking the last one leaves; a focused box still shows (the keyboard and screen-reader way in). This holds in an
+  `ItemGroup` and for bare `Item` rows alike: the list is the group, or the rows' shared parent, so keep selectable rows
+  siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). A list that must
   hide them until asked takes `useListSelection([], { checkboxes: false })`: a "Chọn" button. Checked rows/cards use
   `bg-item-checked`, the open record's row (`DataTable activeRowId`, `Card selected`, `Item selected`) uses
   `bg-item-selected`. `Card selectable` and `Item` share the same non-nested, keyboard-accessible selection model.
@@ -1265,7 +1267,7 @@ Card header row: `IconTile` (or the item's image) · name (`text-lead font-semib
 ## 7. Icon tile
 
 `<IconTile name="box" tone="green" size="sm|md|lg" />`: rounded square with a soft tint of the area's tone.
-`sm` 28px (list rows) · `md` 36px (card headers) · `lg` 44px (dialogs, empty states). Nav items use a grey 16px icon in
+`sm` 28px (list rows) · `md` 36px (card headers) · `lg` 44px (dialogs, empty states). Decorative by default (`aria-hidden`): the text beside it names the thing. When the tile alone carries meaning (the channel of a customer message, a file type, a status with no word beside it), pass `title`: it becomes `role="img"` with that name and a native tooltip. Nav items use a grey 16px icon in
 an `h-control` row; the active item is `bg-item-selected text-strong` (§4). Dashboard quick feature tiles use `w-11 h-11
 rounded-card` with their area's `TILE_TONES`.
 
@@ -1312,7 +1314,7 @@ neutral for every variant, at least 44 × 44px on a phone with a touch screen (`
 | `outline` | `BTN_OUTLINE` | transparent, 1px `outline-line` | beside an inverse one (Chia sẻ) |
 | `ghost` | `BTN_GHOST` | no fill, `item-hover` on hover | icon buttons, the nav bottom row, quiet row actions |
 | `primary` / `secondary` | `BTN_PRIMARY` / `BTN_SECONDARY` | the brand fills with their on-colours | only the one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav, or a case the app's owner asks for; `secondary` is the brand secondary (the primary when the brand has none) |
-| `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | destructive actions; the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`) |
+| `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | deleting a stored record for real (it asks first); the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`). Not for discarding a draft or anything with an undo: that is `subtle` (§9b) |
 | `danger-subtle` | `BTN_DANGER_SUBTLE` | the danger status fill (tint, line, danger text): the pre-#189 `danger` | a destructive action that is not the main one (remove from a group beside other actions) |
 
 Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 500, the control radius: the one call to
@@ -1361,7 +1363,10 @@ Forms behave the same everywhere and nobody loses typed work (owner decision C-0
 it form by form; the four lint rules below are warnings until 1.0.
 
 - **`FormActions`** is the action row: `Huỷ` (ghost) then `Lưu` (edit) or `Tạo` (`create`, a new record) as the primary,
-  right-aligned, with any destructive action (`destructive`, a `variant="danger"` button) alone on the left. On a page it
+  right-aligned, with any destructive action (`destructive`) alone on the left. Its weight follows what it destroys:
+  discarding what is being typed or anything with an undo (a mail draft's "Bỏ thư", removing an attachment) is a quiet
+  `variant="subtle"` button with `trash` and asks nothing; deleting a stored record for real (Xoá máy in) is solid
+  `variant="danger"` and asks first (`confirmDelete`). A draft never gets a red button. On a page it
   is **sticky** at the bottom of the page (`FORM_ACTIONS_STICKY`: `sticky bottom-0 z-sticky bg-app`, a line above), lifted
   above the on-screen keyboard (it follows `visualViewport`) and padded by the safe-area inset; buttons are `h-11` below
   `sm`. In a `Modal` pass `placement="modal"` and put it in `footer`; the primary is then `type="button"` with `onSubmit`
@@ -1389,7 +1394,7 @@ it form by form; the four lint rules below are warnings until 1.0.
   80%, double-click resets to auto; phones auto-grow only).
 - **Layout and validation.** Labels sit above fields, required fields get `*` (`Field required`), the error shows under the
   field (`Field error`). Group related fields with a `text-overline text-muted` section label (never on a single field's
-  `<label>`). Use `MultiCombobox` for searchable multi-select with removable chips (supports `group`), `<MultiCombobox single>` for a strict searchable single pick from a long list (values only from the list, never free text; `clearable`, `emptyOption`), `OptionCards` for
+  `<label>`). Use `MultiCombobox` for searchable multi-select with removable chips (supports `group`), `<MultiCombobox single>` for a strict searchable single pick from a long list (values only from the list, never free text; `clearable`, `emptyOption`), `<MultiCombobox freeEntry>` for typed values that need not be in a list (a mail's To / Cc, tags: Enter, comma or leaving the field adds, a paste of several adds each, `validate` marks invalid chips, `options` only suggest), `OptionCards` for
   selectable radio-group cards (neutral `item-selected`, 8px grid gap). Validation runs on blur, then on every change (`useFormValidation`: `form.errors`, `onBlur={form.blur("x")}`,
   `form.validate()` on submit). With more than one error `FormErrorSummary` puts an `Alert` above `FormActions`; one error is
   shown only under its field. A problem inside a field is never a toast. Page forms are at most `max-w-2xl` (`FORM_PAGE`).
@@ -1753,7 +1758,7 @@ with `aria-describedby`, sets `aria-invalid` and announces the error (`role="ale
 ```
 
 Input surface: `FIELD_INPUT` (quiet 1.0 field: `bg-field border border-field-line rounded-control px-3 h-field text-ui max-sm:text-input`; on focus `border-field-line-focus bg-field-focus`, no glow ring; on keyboard focus `:focus-visible` a 2px `outline-focus` outline shared with buttons); invalid adds `border-danger-fg` (`danger-border` is too faint for an input's edge). Never `outline-none` without a visible focus indicator. Choices: `Checkbox` (with `indeterminate`), `Switch` (settings that apply at once), `RadioGroup` (2–5 exclusive
-options; more → `CustomSelect`; it reads its `Field`: label, hint, error, `required`; without one pass `hint` / `error`, #233), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups; `single`: strict searchable single pick, a field-styled button with chevron). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
+options; more → `CustomSelect`; it reads its `Field`: label, hint, error, `required`; without one pass `hint` / `error`, #233), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups; `single`: strict searchable single pick, a field-styled button with chevron; `freeEntry`: typed values as chips in a field, `validate`). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
 table row) gets `aria-labelledby` (the title's id) or `aria-label`; `label` wins, and in development an unnamed one logs
 a warning. Both get `HIT_AREA`: a 24 × 24 px click area (44 × 44 px on touch screens) from a pseudo-element, so the
 visible size (`size="sm" | "md"`) and the layout stay the same.
@@ -2304,6 +2309,10 @@ Khi cần hiển thị biểu tượng cho một hành động hoặc trạng th
 | **Gửi lệnh / Gửi tin nhắn** | `send` | `<Icon name="send" />` | Dùng cho chat AI / G-code terminal, thư mục Đã gửi |
 | **Thư / Hộp thư** | `mail` | `<Icon name="mail" />` | Mục menu Hộp thư / Email, tài khoản email |
 | **Hộp thư đến** | `inbox` | `<Icon name="inbox" />` | Thư mục Hộp thư đến, danh sách yêu cầu mới |
+| **Trả lời / Trả lời tất cả** | `reply` / `replyAll` | `<Icon name="reply" />` | Thư, tin nhắn khách hàng, bình luận; không dùng `undo` hay `back` |
+| **Chuyển tiếp thư / tin nhắn** | `forward` | `<Icon name="forward" />` | Không dùng `arrowRight` (bước tiếp theo) hay `send` (gửi đi) |
+| **Lưu trữ thư / mục đã xong** | `archive` | `<Icon name="archive" />` | Cất khỏi danh sách, không xoá; tệp nén là `fileArchive`, thư mục là `folder` |
+| **Báo thư rác / Thư mục Thư rác** | `spam` | `<Icon name="spam" />` | Không dùng `shieldAlert` (cảnh báo an toàn) hay `alert` |
 | **Bắt đầu / Khởi chạy tác vụ** | `play` | `<Icon name="play" />` | Nút Bắt đầu in / Chạy script / Video stream |
 | **Tạm dừng in / Tác vụ** | `pause` | `<Icon name="pause" />` | Không dùng cho nút dừng hẳn (dùng `stop`) |
 | **Dừng hẳn / Huỷ in khẩn cấp** | `stop` | `<Icon name="stop" />` | Nút Huỷ lệnh in khẩn cấp (kết hợp BTN_DANGER) |
@@ -2743,7 +2752,7 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 | `safety_alert`, `door_open` | `shieldAlert` | Cảnh báo an toàn / sự cố dùng `shieldAlert` |
 | `document`, `doc`, `pdf`, `txt` | `fileText` | Tài liệu văn bản / PDF dùng `fileText` |
 | `gcode`, `gcode_file`, `source_code` | `fileCode` | Tệp mã nguồn / script lập trình dùng `fileCode` |
-| `zip`, `archive`, `tar` | `fileArchive` | Tệp nén / gói lưu trữ dùng `fileArchive` |
+| `zip`, `tar` | `fileArchive` | Tệp nén / gói lưu trữ dùng `fileArchive` |
 | `verified_file` | `fileCheck` | Tệp đã kiểm tra / checksum OK dùng `fileCheck` |
 | `new_file`, `add_file` | `filePlus` | Tạo tệp mới dùng `filePlus` |
 | `excel`, `csv`, `spreadsheet` | `fileSpreadsheet`| Bảng tính Excel / CSV dùng `fileSpreadsheet` |
@@ -2793,6 +2802,8 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 | `public`, `world`, `earth` | `globe` | Công khai dùng `globe` |
 | `thumb_up`, `thumbs_up` | `thumbsUp` | Đánh giá nội dung tốt dùng `thumbsUp` (`like` vẫn là `heart`) |
 | `dislike`, `thumb_down`, `thumbs_down` | `thumbsDown` | Đánh giá nội dung chưa tốt dùng `thumbsDown` |
+| `reply_all`, `reply-all` | `replyAll` | Trả lời tất cả dùng `replyAll` |
+| `junk`, `report_spam`, `octagon-alert` | `spam` | Thư rác dùng `spam` |
 
 ---
 
@@ -2810,7 +2821,7 @@ Nếu một dự án mới thực sự cần một icon mới chưa có trong da
 
 ## 5. Nguồn hình và giấy phép (Icon sources & licence)
 
-Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 của Semi (nét theo vai trò, mặc định 2); vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown` là hình Lucide (ISC); vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
+Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 của Semi (nét theo vai trò, mặc định 2); vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown`, `reply`, `replyAll`, `forward`, `archive` là hình Lucide (ISC), `spam` là `octagon-alert` của Lucide; vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
 
 > Lucide: ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Feather: MIT License, Copyright (c) 2013-present Cole Bemis. Permission to use, copy, modify, and/or distribute these icons is granted provided that the above copyright notices and the licence permission notices (ISC and MIT) are retained in all copies; the icons are provided "as is", without warranty.
 
@@ -6833,7 +6844,7 @@ export default function FormActionsPageForm() {
 
 ### Destructive action on the left
 
-Editing an existing record: Xoá is alone on the left, away from Lưu, and asks first (after the unsaved-changes question, if the form is dirty).
+Editing an existing record: Xoá is alone on the left, away from Lưu, solid red because it deletes a stored record, and asks first (after the unsaved-changes question, if the form is dirty).
 
 ```tsx
 "use client";
@@ -6867,6 +6878,64 @@ export default function FormActionsDestructive() {
         destructive={
           <Button variant="danger" icon="trash" onClick={() => confirmLeave(remove)}>
             Xoá máy in
+          </Button>
+        }
+      />
+    </form>
+  );
+}
+```
+
+### Discarding a draft is quiet
+
+A mail composer: "Bỏ thư" is a subtle button with trash on the left, no question, an undo toast after. Solid red is only for deleting a stored record (the example above).
+
+```tsx
+"use client";
+
+import { Button, Field, FormActions, Input, Textarea, toast, useUnsavedGuard } from "@semi/ui";
+import { useState } from "react";
+
+export default function FormActionsDiscard() {
+  const [subject, setSubject] = useState("Báo giá bàn gỗ sồi");
+  const [body, setBody] = useState("Chào anh Minh,\nEm gửi báo giá như đã trao đổi.");
+  // the draft as last saved (an app autosaves it): typing since then is what the guard protects
+  const [saved, setSaved] = useState({ subject, body });
+  useUnsavedGuard(subject !== saved.subject || body !== saved.body);
+
+  const discard = () => {
+    const kept = { subject, body };
+    setSubject("");
+    setBody("");
+    setSaved({ subject: "", body: "" });
+    toast.undo("Đã bỏ thư nháp", () => {
+      setSubject(kept.subject);
+      setBody(kept.body);
+      setSaved(kept);
+    });
+  };
+
+  return (
+    <form
+      data-form="discard"
+      className="w-full max-w-2xl flex flex-col gap-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved({ subject, body });
+        toast.success("Đã gửi thư");
+      }}
+    >
+      <Field label="Tiêu đề">
+        <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+      </Field>
+      <Field label="Nội dung">
+        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
+      </Field>
+      <FormActions
+        submitLabel="Gửi"
+        destructive={
+          <Button variant="subtle" icon="trash" onClick={discard}>
+            Bỏ thư
           </Button>
         }
       />
@@ -6925,7 +6994,7 @@ of the screen, above the on-screen keyboard and the home indicator; in a Modal p
 | `onSubmit` | `() => void` |  | Runs when the primary is pressed. Omit it inside a `<form>`: the button is then `type="submit"` and the form's `onSubmit` handles it (Enter in a field works too). Pass it in a Modal footer, which sits outside the form. |
 | `loading` | `boolean` | `false` | The save is running: the primary shows a spinner and blocks clicks. |
 | `disabled` | `boolean` | `false` | Disables the primary (nothing changed, or the form is invalid and the screen chose not to say so on press). |
-| `destructive` | `React.ReactNode` |  | A destructive action (Xoá…) shown alone on the left, away from the primary. A `variant="danger"` Button. |
+| `destructive` | `React.ReactNode` |  | A destructive action shown alone on the left, away from the primary. How loud it is depends on what it destroys: - quiet, `<Button variant="subtle" icon="trash">`: throwing away what is being typed or anything with an undo (discard a draft, "Bỏ thư", remove an attachment); no question first, `toast.undo` after when there is something to bring back; - solid red, `<Button variant="danger">`: deleting a stored record for real (Xoá máy in); it asks first (`confirmDelete`), and that dialog's confirm is the red button too. Never solid red for a draft: every composer would carry a red button beside its Gửi. |
 | `placement` | `'modal' \| 'page'` | `"page"` | `page` (default): sticky at the bottom of the page. `modal`: the footer of a Modal (not sticky, stretched on phones by the footer). |
 | `className` | `string` |  |  |
 
@@ -6960,6 +7029,7 @@ under its field (the summary renders nothing), so a form never says the same thi
 
 ## Notes
 
+- Destructive weight: discarding what is being typed or anything with an undo ("Bỏ thư", remove an attachment) is `variant="subtle" icon="trash"`, no question; deleting a stored record for real is solid `variant="danger"` after `confirmDelete`. A composer never shows a red button beside Gửi.
 - Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. "Tạo" (`create`) when the form makes something new, "Lưu" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).
 - Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement="modal"` as the footer.
 - Validation timing: nothing while a field is first filled, its error on blur, then on every change (it clears the moment it is fixed). On submit `form.validate()` touches every field. One error shows only under its field; two or more also show a FormErrorSummary above FormActions.
@@ -7310,18 +7380,19 @@ export default function InputOTPBasic() {
 
 # Multi combobox
 
-Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list.
+Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. With `freeEntry` it takes typed values that are not in the list (a mail's To / Cc, tags): chips inside a field with an inline input, the list only suggests.
 
 ## When to use
 
 - Picking several values from a long or grouped list in a form (supplied goods, tags, assignees, repositories).
 - Picking exactly one value that must come from a long list (country, province, currency, code list) with search and no free text: use `single`.
+- Values the user types that need not be in a list (a mail's To / Cc / Bcc, tags, keywords): use `freeEntry`, with `validate` for addresses.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
-| Pick one value with search where any typed text may become the value (select or create) | CustomCombobox |
+| One free-text value with suggestions (select or create) | CustomCombobox |
 | Pick one value from a long list, strict, with search | MultiCombobox single |
 | Pick one value from a short fixed list | CustomSelect |
 | Filter a list page in a toolbar | FilterChipRow |
@@ -7356,6 +7427,41 @@ export default function MultiComboboxBasic() {
     <div className="max-w-lg">
       <Field label="Mặt hàng cung ứng">
         <MultiCombobox label="Mặt hàng cung ứng" value={selected} onChange={setSelected} options={GOODS} />
+      </Field>
+    </div>
+  );
+}
+```
+
+### Free entry: mail recipients
+
+`freeEntry` with `validate`: type an address and press Enter, a comma or leave the field; paste several at once; contacts are suggestions. An invalid address stays as a red chip; say so in the `Field` error and block sending.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Field, MultiCombobox, type MultiComboboxOption } from "@semi/ui";
+
+const CONTACTS: MultiComboboxOption[] = [
+  { value: "lan.nguyen@lamson.vn", label: "Nguyễn Thị Lan" },
+  { value: "minh.tran@minhchau.vn", label: "Trần Văn Minh" },
+  { value: "ketoan@lamson.vn", label: "Kế toán Lam Sơn" },
+];
+
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+export default function MultiComboboxFreeEntry() {
+  const [to, setTo] = useState<string[]>(["lan.nguyen@lamson.vn"]);
+  const [cc, setCc] = useState<string[]>([]);
+  const bad = (list: string[]) => (list.some((v) => !isEmail(v)) ? "Có địa chỉ không hợp lệ: sửa hoặc bỏ trước khi gửi." : undefined);
+  return (
+    <div className="max-w-lg flex flex-col gap-4">
+      <Field label="Đến" error={bad(to)}>
+        <MultiCombobox freeEntry validate={isEmail} value={to} onChange={setTo} options={CONTACTS} placeholder="Nhập địa chỉ email" />
+      </Field>
+      <Field label="Cc" error={bad(cc)}>
+        <MultiCombobox freeEntry validate={isEmail} value={cc} onChange={setCc} options={CONTACTS} />
       </Field>
     </div>
   );
@@ -7465,6 +7571,7 @@ export default function MultiComboboxSingleFilter() {
 Searchable multi-select with removable chips and a portaled search + checkbox popover.
 Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition.
 With `single` it is a strict searchable single pick (values only from the list, never free text).
+With `freeEntry` any typed value is taken (mail recipients, tags), the list only suggests.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -7477,6 +7584,8 @@ With `single` it is a strict searchable single pick (values only from the list, 
 | `placeholder` | `string` |  | `single` only: shown on the button while nothing is chosen (defaults to "Chọn..." / "Select…"). |
 | `clearable` | `boolean` | `false` | `single` only: show a clear control that calls `onChange([])`. Omit for required fields so they never go empty. |
 | `emptyOption` | `string` |  | `single` only: label of a first option that means "no value" ("Mọi quốc gia"); picking it calls `onChange([])`. |
+| `freeEntry` | `boolean` | `false` | Free entry: chips sit inside a field with an inline text input and any typed value is taken (a mail's To / Cc, tags). Enter, a comma or semicolon, or leaving the field adds the typed text; a paste adds each part split at commas, semicolons and line breaks (and at spaces when every part passes `validate`); Backspace in the empty input removes the last chip. `options` become suggestions under the field while typing (↑/↓, Enter picks one). `placeholder` shows while the field is empty. IME-safe (Vietnamese Telex). Not with `single`. |
+| `validate` | `(value: string) => boolean` |  | `freeEntry` only: whether a value is valid (an e-mail address). Invalid values stay as chips, drawn in the danger colour with an alert icon and named "<value>, không hợp lệ", and the input gets `aria-invalid`; block sending while any is invalid and say so in the `Field` error. |
 | `searchPlaceholder` | `string` |  | Placeholder inside the popover's search input. |
 | `empty` | `React.ReactNode` |  | Shown when nothing matches the search query. |
 | `disabled` | `boolean` | `false` |  |
@@ -7488,6 +7597,7 @@ With `single` it is a strict searchable single pick (values only from the list, 
 - Each removable chip has a remove button with an accessible name (“Bỏ chọn <label>” / “Remove <label>”).
 - Inside the popover: the search input is a combobox owning a multi-select listbox (↑/↓ skip group headings, Enter / Space toggle, Escape closes and returns focus to the add button; IME composition keys are ignored).
 - `single`: the trigger is a button with a chevron (`aria-haspopup`, `aria-expanded`); the listbox has no `aria-multiselectable` and no checkboxes, the chosen option has `aria-selected="true"` and a check icon; Enter picks and closes, Space types in the search, Escape closes without change and returns focus; `clearable` adds a clear button named “Bỏ chọn …”.
+- `freeEntry`: the inline input is a combobox (`aria-expanded`, `aria-activedescendant`) over the suggestions; Enter / comma / semicolon / leaving the field add the typed text, a paste of several adds each, Backspace in the empty input removes the last chip; IME composition keys are ignored. An invalid chip has an alert icon and reads “<value>, không hợp lệ”, and the input gets `aria-invalid`.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/multi-combobox/ and the types in src/ -->
 
@@ -16544,6 +16654,7 @@ export default function IconBasic() {
       <Icon name="refresh" size="lg" className="text-strong" />
       <IconTile name="box" tone="green" />
       <IconTile name="camera" tone="sky" size="lg" />
+      <IconTile name="mail" tone="blue" size="sm" title="Kênh: email" />
     </div>
   );
 }
@@ -16606,7 +16717,7 @@ export default function IconRoles() {
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'md-control'` |  | Its role: `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` (nav, button, menu) · `md-control` beside `text-control` · `lg` icon-only bar button, tab bar · `xl` empty state. The size follows the text size of the app (12 / 14 / 16 / 16 / 20 / 24px without one). A `w-* h-*` or `size-*` class wins. Without `size` and `className` the icon is 16px. |
 | `className` | `string` |  |  |
 | `strokeWidth` | `number` |  | In the 24 box. Default: 1.75, or the role's own under a text size. |
-| `title` | `string` |  |  |
+| `title` | `string` |  | Accessible name, also the native tooltip: the icon becomes `role="img"`. Omit for a decorative icon beside text. |
 
 ### IconTile
 
@@ -16617,11 +16728,13 @@ Rounded square with an icon: the leading visual of cards, list rows and dialogs.
 | `name` * | `IconName` |  |  |
 | `tone` | `TileTone` |  |  |
 | `size` | `'sm' \| 'md' \| 'lg'` | `"md"` |  |
+| `title` | `string` |  | Accessible name when the tile alone says something the text beside it does not (a channel, a file type, a status in a row with no word for it): the tile becomes `role="img"` with this name and shows it as the native tooltip. Omit it when a title or label beside the tile already says it: the tile is then decorative (`aria-hidden`). |
 | `className` | `string` | `""` |  |
 
 ## Accessibility
 
 - Decorative by default (aria-hidden); pass title when the icon alone carries meaning.
+- `IconTile` is decorative too (aria-hidden) unless it gets `title`: then it is `role="img"` named by the title, with a native tooltip (the channel of a message, a file type).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/icon/ and the types in src/ -->
 
@@ -16665,6 +16778,43 @@ export default function ItemSettings() {
       <Item media={<IconTile name="printer" tone="green" size="sm" />} title="X1 Carbon 03" description="Xưởng A · Online" meta={<Badge tone="emerald" size="sm">Online</Badge>} href="#printer" />
       <Item icon="bell" title="Thông báo" description="Khi in xong hoặc gặp lỗi" actions={<Switch checked onChange={() => undefined} label={<span className="sr-only">Thông báo</span>} />} />
       <Item icon="fileText" title="Nhật ký in" badge={<Badge tone="blue" size="sm">Mới</Badge>} description="Lưu 30 ngày" meta="2,4 GB" />
+    </ItemGroup>
+  );
+}
+```
+
+### Selectable rows
+
+onCheckedChange shows the checkboxes; on phones they stay hidden until a long press on a row, in an ItemGroup and for bare rows alike. A NewTag badge follows the title's last word when the title wraps.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Item, ItemGroup, NewTag } from "@semi/ui";
+
+const MESSAGES = [
+  { id: "m1", from: "Công ty Nội thất Lam Sơn", subject: "Hỏi giá bàn gỗ sồi 1m6", time: "09:12", unread: true },
+  { id: "m2", from: "Lò gốm Minh Châu", subject: "Xác nhận đơn hàng tháng 12", time: "Hôm qua", unread: true },
+  { id: "m3", from: "Nguyễn Thị Lan", subject: "Đổi địa chỉ giao hàng", time: "12/12", unread: false },
+];
+
+export default function ItemSelection() {
+  const [ticked, setTicked] = useState<string[]>([]);
+  return (
+    <ItemGroup label="Tin nhắn khách hàng" className="max-w-lg">
+      {MESSAGES.map((m) => (
+        <Item
+          key={m.id}
+          title={m.from}
+          badge={m.unread ? <NewTag /> : undefined}
+          description={m.subject}
+          meta={m.time}
+          onClick={() => undefined}
+          checked={ticked.includes(m.id)}
+          onCheckedChange={(on) => setTicked((t) => (on ? [...t, m.id] : t.filter((x) => x !== m.id)))}
+        />
+      ))}
     </ItemGroup>
   );
 }
@@ -16718,13 +16868,13 @@ export default function ItemLocked() {
 | `icon` | `IconName` |  | A leading icon (or pass `media` for an Avatar, IconTile or image). |
 | `media` | `React.ReactNode` |  |  |
 | `title` * | `React.ReactNode` |  |  |
-| `badge` | `React.ReactNode` |  | One small mark after the title, on its first line (`<NewTag />` for "Mới", `<CountBadge>` for a count). Never inside `title`, where it wraps to a line of its own in a narrow list. |
+| `badge` | `React.ReactNode` |  | One small mark right after the title's last word (`<NewTag />` for "Mới", `<CountBadge>` for a count): inline, so a wrapping title takes the row's full width and the mark follows its last line. Pass it here, never inside `title`. |
 | `description` | `React.ReactNode` |  | The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. |
 | `meta` | `React.ReactNode` |  | Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a status keeps the amount here and says the status in `description`, or it grows to three lines. |
 | `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). |
 | `href` | `string` |  | Make the whole row a link (next/link). |
 | `onClick` | `() => void` |  | Make the whole row a button. |
-| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes of an `ItemGroup` are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. |
+| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). |
 | `checked` | `boolean` | `false` | Checked state in selection mode (`bg-item-checked`). |
 | `onCheckedChange` | `(checked: boolean) => void` |  | Called when the selection checkbox changes. |
 | `selectLabel` | `string` |  | Accessible name for the selection checkbox (defaults to `"Chọn <title>"` when `title` is text). |
@@ -16753,7 +16903,7 @@ Rows in a card with dividers; `label` names the list for screen readers (and sho
 
 ## Notes
 
-- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.
+- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves. This holds in an ItemGroup and for bare rows (their shared parent is the list); a wrapper per row (an li) needs data-item-list on the list.
 - A mark beside the title ("Mới", a count) goes in `badge`, never inside `title`.
 - A status in `description` is a `<Badge size="sm">` (filled icon + short text), never bare text: `description={<><Badge tone="amber" size="sm">Chờ xử lý</Badge> · Nguyễn An</>}`.
 

@@ -1,7 +1,7 @@
 "use client";
 
 // The action row of a form (docs/DESIGN_SYSTEM.md §9b): Huỷ (ghost) then Lưu / Tạo (primary), right-aligned, a destructive
-// action alone on the left. On a page it sticks to the bottom (above the keyboard and the safe area on phones); in a
+// action alone on the left (quiet for a draft or anything with an undo, solid red only for a real delete). On a page it sticks to the bottom (above the keyboard and the safe area on phones); in a
 // Modal it is the footer.
 //   <form onSubmit={save}>
 //     …fields…
@@ -54,7 +54,15 @@ export interface FormActionsProps {
   loading?: boolean;
   /** Disables the primary (nothing changed, or the form is invalid and the screen chose not to say so on press). */
   disabled?: boolean;
-  /** A destructive action (Xoá…) shown alone on the left, away from the primary. A `variant="danger"` Button. */
+  /**
+   * A destructive action shown alone on the left, away from the primary. How loud it is depends on what it destroys:
+   * - quiet, `<Button variant="subtle" icon="trash">`: throwing away what is being typed or anything with an undo
+   *   (discard a draft, "Bỏ thư", remove an attachment); no question first, `toast.undo` after when there is something
+   *   to bring back;
+   * - solid red, `<Button variant="danger">`: deleting a stored record for real (Xoá máy in); it asks first
+   *   (`confirmDelete`), and that dialog's confirm is the red button too.
+   * Never solid red for a draft: every composer would carry a red button beside its Gửi.
+   */
   destructive?: React.ReactNode;
   /** `page` (default): sticky at the bottom of the page. `modal`: the footer of a Modal (not sticky, stretched on phones by the footer). */
   placement?: "page" | "modal";

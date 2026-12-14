@@ -38,6 +38,43 @@ export default function ItemSettings() {
 }
 ```
 
+### Selectable rows
+
+onCheckedChange shows the checkboxes; on phones they stay hidden until a long press on a row, in an ItemGroup and for bare rows alike. A NewTag badge follows the title's last word when the title wraps.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Item, ItemGroup, NewTag } from "@semi/ui";
+
+const MESSAGES = [
+  { id: "m1", from: "Công ty Nội thất Lam Sơn", subject: "Hỏi giá bàn gỗ sồi 1m6", time: "09:12", unread: true },
+  { id: "m2", from: "Lò gốm Minh Châu", subject: "Xác nhận đơn hàng tháng 12", time: "Hôm qua", unread: true },
+  { id: "m3", from: "Nguyễn Thị Lan", subject: "Đổi địa chỉ giao hàng", time: "12/12", unread: false },
+];
+
+export default function ItemSelection() {
+  const [ticked, setTicked] = useState<string[]>([]);
+  return (
+    <ItemGroup label="Tin nhắn khách hàng" className="max-w-lg">
+      {MESSAGES.map((m) => (
+        <Item
+          key={m.id}
+          title={m.from}
+          badge={m.unread ? <NewTag /> : undefined}
+          description={m.subject}
+          meta={m.time}
+          onClick={() => undefined}
+          checked={ticked.includes(m.id)}
+          onCheckedChange={(on) => setTicked((t) => (on ? [...t, m.id] : t.filter((x) => x !== m.id)))}
+        />
+      ))}
+    </ItemGroup>
+  );
+}
+```
+
 ### Own name and locked rows
 
 ```tsx
@@ -86,13 +123,13 @@ export default function ItemLocked() {
 | `icon` | `IconName` |  | A leading icon (or pass `media` for an Avatar, IconTile or image). |
 | `media` | `React.ReactNode` |  |  |
 | `title` * | `React.ReactNode` |  |  |
-| `badge` | `React.ReactNode` |  | One small mark after the title, on its first line (`<NewTag />` for "Mới", `<CountBadge>` for a count). Never inside `title`, where it wraps to a line of its own in a narrow list. |
+| `badge` | `React.ReactNode` |  | One small mark right after the title's last word (`<NewTag />` for "Mới", `<CountBadge>` for a count): inline, so a wrapping title takes the row's full width and the mark follows its last line. Pass it here, never inside `title`. |
 | `description` | `React.ReactNode` |  | The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. |
 | `meta` | `React.ReactNode` |  | Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a status keeps the amount here and says the status in `description`, or it grows to three lines. |
 | `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). |
 | `href` | `string` |  | Make the whole row a link (next/link). |
 | `onClick` | `() => void` |  | Make the whole row a button. |
-| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes of an `ItemGroup` are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. |
+| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). |
 | `checked` | `boolean` | `false` | Checked state in selection mode (`bg-item-checked`). |
 | `onCheckedChange` | `(checked: boolean) => void` |  | Called when the selection checkbox changes. |
 | `selectLabel` | `string` |  | Accessible name for the selection checkbox (defaults to `"Chọn <title>"` when `title` is text). |
@@ -121,7 +158,7 @@ Rows in a card with dividers; `label` names the list for screen readers (and sho
 
 ## Notes
 
-- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.
+- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves. This holds in an ItemGroup and for bare rows (their shared parent is the list); a wrapper per row (an li) needs data-item-list on the list.
 - A mark beside the title ("Mới", a count) goes in `badge`, never inside `title`.
 - A status in `description` is a `<Badge size="sm">` (filled icon + short text), never bare text: `description={<><Badge tone="amber" size="sm">Chờ xử lý</Badge> · Nguyễn An</>}`.
 

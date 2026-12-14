@@ -472,7 +472,12 @@
     "equal",
     "globe",
     "thumbsUp",
-    "thumbsDown"
+    "thumbsDown",
+    "reply",
+    "replyAll",
+    "forward",
+    "archive",
+    "spam"
   ],
   "components": [
     {
@@ -1934,6 +1939,7 @@
         "name",
         "tone",
         "size",
+        "title",
         "className"
       ],
       "doc": "docs/components/icon.md"
@@ -2209,7 +2215,7 @@
       "kind": "component",
       "module": "src/MultiCombobox.tsx",
       "client": true,
-      "summary": "Searchable multi-select with removable chips and a portaled search + checkbox popover. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition. With `single` it is a strict searchable single pick (values only from the list, never free text).",
+      "summary": "Searchable multi-select with removable chips and a portaled search + checkbox popover. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition. With `single` it is a strict searchable single pick (values only from the list, never free text). With `freeEntry` any typed value is taken (mail recipients, tags), the list only suggests.",
       "props": [
         "value",
         "onChange",
@@ -2220,6 +2226,8 @@
         "placeholder",
         "clearable",
         "emptyOption",
+        "freeEntry",
+        "validate",
         "searchPlaceholder",
         "empty",
         "disabled",

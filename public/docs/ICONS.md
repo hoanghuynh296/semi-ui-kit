@@ -40,6 +40,10 @@ Khi cần hiển thị biểu tượng cho một hành động hoặc trạng th
 | **Gửi lệnh / Gửi tin nhắn** | `send` | `<Icon name="send" />` | Dùng cho chat AI / G-code terminal, thư mục Đã gửi |
 | **Thư / Hộp thư** | `mail` | `<Icon name="mail" />` | Mục menu Hộp thư / Email, tài khoản email |
 | **Hộp thư đến** | `inbox` | `<Icon name="inbox" />` | Thư mục Hộp thư đến, danh sách yêu cầu mới |
+| **Trả lời / Trả lời tất cả** | `reply` / `replyAll` | `<Icon name="reply" />` | Thư, tin nhắn khách hàng, bình luận; không dùng `undo` hay `back` |
+| **Chuyển tiếp thư / tin nhắn** | `forward` | `<Icon name="forward" />` | Không dùng `arrowRight` (bước tiếp theo) hay `send` (gửi đi) |
+| **Lưu trữ thư / mục đã xong** | `archive` | `<Icon name="archive" />` | Cất khỏi danh sách, không xoá; tệp nén là `fileArchive`, thư mục là `folder` |
+| **Báo thư rác / Thư mục Thư rác** | `spam` | `<Icon name="spam" />` | Không dùng `shieldAlert` (cảnh báo an toàn) hay `alert` |
 | **Bắt đầu / Khởi chạy tác vụ** | `play` | `<Icon name="play" />` | Nút Bắt đầu in / Chạy script / Video stream |
 | **Tạm dừng in / Tác vụ** | `pause` | `<Icon name="pause" />` | Không dùng cho nút dừng hẳn (dùng `stop`) |
 | **Dừng hẳn / Huỷ in khẩn cấp** | `stop` | `<Icon name="stop" />` | Nút Huỷ lệnh in khẩn cấp (kết hợp BTN_DANGER) |
@@ -479,7 +483,7 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 | `safety_alert`, `door_open` | `shieldAlert` | Cảnh báo an toàn / sự cố dùng `shieldAlert` |
 | `document`, `doc`, `pdf`, `txt` | `fileText` | Tài liệu văn bản / PDF dùng `fileText` |
 | `gcode`, `gcode_file`, `source_code` | `fileCode` | Tệp mã nguồn / script lập trình dùng `fileCode` |
-| `zip`, `archive`, `tar` | `fileArchive` | Tệp nén / gói lưu trữ dùng `fileArchive` |
+| `zip`, `tar` | `fileArchive` | Tệp nén / gói lưu trữ dùng `fileArchive` |
 | `verified_file` | `fileCheck` | Tệp đã kiểm tra / checksum OK dùng `fileCheck` |
 | `new_file`, `add_file` | `filePlus` | Tạo tệp mới dùng `filePlus` |
 | `excel`, `csv`, `spreadsheet` | `fileSpreadsheet`| Bảng tính Excel / CSV dùng `fileSpreadsheet` |
@@ -529,6 +533,8 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 | `public`, `world`, `earth` | `globe` | Công khai dùng `globe` |
 | `thumb_up`, `thumbs_up` | `thumbsUp` | Đánh giá nội dung tốt dùng `thumbsUp` (`like` vẫn là `heart`) |
 | `dislike`, `thumb_down`, `thumbs_down` | `thumbsDown` | Đánh giá nội dung chưa tốt dùng `thumbsDown` |
+| `reply_all`, `reply-all` | `replyAll` | Trả lời tất cả dùng `replyAll` |
+| `junk`, `report_spam`, `octagon-alert` | `spam` | Thư rác dùng `spam` |
 
 ---
 
@@ -546,6 +552,6 @@ Nếu một dự án mới thực sự cần một icon mới chưa có trong da
 
 ## 5. Nguồn hình và giấy phép (Icon sources & licence)
 
-Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 của Semi (nét theo vai trò, mặc định 2); vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown` là hình Lucide (ISC); vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
+Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 của Semi (nét theo vai trò, mặc định 2); vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown`, `reply`, `replyAll`, `forward`, `archive` là hình Lucide (ISC), `spam` là `octagon-alert` của Lucide; vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
 
 > Lucide: ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Feather: MIT License, Copyright (c) 2013-present Cole Bemis. Permission to use, copy, modify, and/or distribute these icons is granted provided that the above copyright notices and the licence permission notices (ISC and MIT) are retained in all copies; the icons are provided "as is", without warranty.

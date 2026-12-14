@@ -5,6 +5,9 @@
 // focus; search is IME-safe (Vietnamese Telex) and diacritic-aware; supports `group` headings like CustomSelect.
 // `single` turns it into a strict searchable single pick: a field-styled button (chosen label + chevron) opens the same
 // popover with a single-select listbox; picking replaces the value, closes and returns focus to the button.
+// `freeEntry` takes values that are not in the list (mail To / Cc, tags): chips sit in a field with an inline input;
+// Enter, a comma / semicolon or leaving the field adds the typed text, a paste of several adds each, `validate` marks
+// the invalid ones; `options` become suggestions under the field.
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
@@ -41,6 +44,7 @@ const SINGLE_TRIGGER =
  * Searchable multi-select with removable chips and a portaled search + checkbox popover.
  * Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition.
  * With `single` it is a strict searchable single pick (values only from the list, never free text).
+ * With `freeEntry` any typed value is taken (mail recipients, tags), the list only suggests.
  */
 export function MultiCombobox({
   value,
@@ -52,6 +56,8 @@ export function MultiCombobox({
   placeholder,
   clearable = false,
   emptyOption,
+  freeEntry = false,
+  validate,
   searchPlaceholder,
   empty,
   disabled = false,
@@ -78,6 +84,20 @@ export function MultiCombobox({
   clearable?: boolean;
   /** `single` only: label of a first option that means "no value" ("Mọi quốc gia"); picking it calls `onChange([])`. */
   emptyOption?: string;
+  /**
+   * Free entry: chips sit inside a field with an inline text input and any typed value is taken (a mail's To / Cc,
+   * tags). Enter, a comma or semicolon, or leaving the field adds the typed text; a paste adds each part split at
+   * commas, semicolons and line breaks (and at spaces when every part passes `validate`); Backspace in the empty input
+   * removes the last chip. `options` become suggestions under the field while typing (↑/↓, Enter picks one).
+   * `placeholder` shows while the field is empty. IME-safe (Vietnamese Telex). Not with `single`.
+   */
+  freeEntry?: boolean;
+  /**
+   * `freeEntry` only: whether a value is valid (an e-mail address). Invalid values stay as chips, drawn in the danger
+   * colour with an alert icon and named "<value>, không hợp lệ", and the input gets `aria-invalid`; block sending
+   * while any is invalid and say so in the `Field` error.
+   */
+  validate?: (value: string) => boolean;
   /** Placeholder inside the popover's search input. */
   searchPlaceholder?: string;
   /** Shown when nothing matches the search query. */
@@ -261,6 +281,22 @@ export function MultiCombobox({
     );
   };
 
+  if (freeEntry && !single)
+    return (
+      <FreeEntryField
+        value={value}
+        onChange={onChange}
+        options={options}
+        label={label}
+        placeholder={placeholder}
+        validate={validate}
+        empty={empty}
+        disabled={disabled}
+        id={id}
+        className={className}
+      />
+    );
+
   const selectedOpt = single && current !== undefined ? all.find((o) => o.value === current) ?? { value: current, label: current } : undefined;
   const hasValue = single && value.length > 0;
   const singleText = selectedOpt?.label ?? placeholder ?? t.select;
@@ -419,6 +455,279 @@ export function MultiCombobox({
               )}
             </div>
             {!single && <div className="text-chrome text-muted px-2 pt-1.5 border-t border-divider tabular-nums">{t.selectedCount(value.length)}</div>}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+const SPLIT = /[,;\n\r\t]+/;
+
+// `freeEntry`: chips + inline input inside one field box; suggestions from `options` in a portaled listbox.
+function FreeEntryField({
+  value,
+  onChange,
+  options,
+  label,
+  placeholder,
+  validate,
+  disabled,
+  id,
+  className,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  options: MultiComboboxOption[];
+  label?: string;
+  placeholder?: string;
+  validate?: (value: string) => boolean;
+  empty?: React.ReactNode;
+  disabled: boolean;
+  id?: string;
+  className?: string;
+}) {
+  const t = useSemiLocale();
+  const field = useField();
+  const auto = useId();
+  const listId = `${auto}-list`;
+  const [q, setQ] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [active, setActive] = useState(-1);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  // the latest value, so several adds in one event (a paste, then blur) never drop each other
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
+  const labels = useMemo(() => new Map(options.map((o) => [o.value, o.label])), [options]);
+  const needle = normalizeSearch(q.trim());
+  const taken = useMemo(() => new Set(value.map((v) => v.toLocaleLowerCase())), [value]);
+  const shown = useMemo(
+    () =>
+      !needle
+        ? []
+        : options
+            .filter((o) => !o.disabled && !taken.has(o.value.toLocaleLowerCase()))
+            .filter(
+              (o) =>
+                normalizeSearch(o.label).includes(needle) ||
+                normalizeSearch(o.value).includes(needle) ||
+                (o.hint ? normalizeSearch(o.hint).includes(needle) : false),
+            )
+            .slice(0, 50),
+    [options, needle, taken],
+  );
+  const open = focused && shown.length > 0;
+  const pos = useAnchoredPosition(boxRef, open, { minWidth: 0, gap: 6 });
+
+  useEffect(() => {
+    if (open && active >= 0) listRef.current?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
+
+  const add = (parts: string[]) => {
+    const next = [...valueRef.current];
+    const seen = new Set(next.map((v) => v.toLocaleLowerCase()));
+    for (const raw of parts) {
+      const v = raw.trim();
+      if (!v || seen.has(v.toLocaleLowerCase())) continue;
+      seen.add(v.toLocaleLowerCase());
+      next.push(v);
+    }
+    if (next.length !== valueRef.current.length) {
+      valueRef.current = next;
+      onChange(next);
+    }
+  };
+  const commit = () => {
+    if (q.trim()) add([q]);
+    setQ("");
+    setActive(-1);
+  };
+  const remove = (v: string) => {
+    const next = valueRef.current.filter((x) => x !== v);
+    valueRef.current = next;
+    onChange(next);
+  };
+  const invalid = (v: string) => (validate ? !validate(v) : false);
+  const anyInvalid = value.some(invalid);
+  const optionId = (i: number) => `${listId}-opt-${i}`;
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // Ignore keys while an IME (Vietnamese Telex / VNI) is composing, including Safari's trailing keyCode 229 Enter.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const n = shown.length;
+      setActive(active < 0 ? (e.key === "ArrowDown" ? 0 : n - 1) : (active + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
+    } else if (e.key === "Enter") {
+      if (open && active >= 0 && shown[active]) {
+        e.preventDefault();
+        add([shown[active].value]);
+        setQ("");
+        setActive(-1);
+      } else if (q.trim()) {
+        e.preventDefault();
+        commit();
+      }
+    } else if ((e.key === "," || e.key === ";") && q.trim()) {
+      e.preventDefault();
+      commit();
+    } else if (e.key === "Backspace" && q === "" && valueRef.current.length > 0) {
+      e.preventDefault();
+      remove(valueRef.current[valueRef.current.length - 1]);
+    } else if (e.key === "Escape" && open) {
+      e.preventDefault();
+      e.stopPropagation();
+      setActive(-1);
+      setFocused(false);
+    }
+  };
+
+  return (
+    <div
+      data-semi="MultiCombobox"
+      ref={boxRef}
+      role="group"
+      aria-label={field ? undefined : label}
+      aria-labelledby={field ? field.labelId : undefined}
+      onMouseDown={(e) => {
+        // a press on the field's empty room focuses the input (chips' buttons keep their own focus)
+        if (e.target === e.currentTarget && !disabled) {
+          e.preventDefault();
+          inputRef.current?.focus();
+        }
+      }}
+      className={cn(
+        "w-full min-w-0 min-h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) flex flex-wrap items-center gap-1 px-1 py-0.5 bg-field border border-field-line rounded-control transition-hover cursor-text focus-within:border-field-line-focus focus-within:bg-field-focus focus-within:outline-solid focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus",
+        (anyInvalid || field?.invalid) && "border-danger-fg focus-within:border-danger-fg",
+        disabled && "opacity-40 cursor-not-allowed",
+        className,
+      )}
+    >
+      {value.map((v) => {
+        const bad = invalid(v);
+        const text = labels.get(v) ?? v;
+        return (
+          <span
+            key={v}
+            data-invalid={bad || undefined}
+            className={cn(
+              "inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full border text-ui max-w-full",
+              bad ? "bg-danger-bg border-danger-border text-danger-fg" : "bg-raised border-field-line text-strong",
+            )}
+          >
+            {bad && <Icon name="alert" size="xs" className="shrink-0" />}
+            <span className="truncate semi-marks" title={text !== v ? v : undefined}>
+              {text}
+              {bad && <span className="sr-only">{`, ${t.invalidEntry}`}</span>}
+            </span>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                remove(v);
+                inputRef.current?.focus();
+              }}
+              aria-label={t.removeChoice(text)}
+              title={t.removeChoice(text)}
+              className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", bad ? "text-danger-fg" : "text-muted hover:text-strong", HIT_AREA)}
+            >
+              <Icon name="close" size="xs" />
+            </button>
+          </span>
+        );
+      })}
+      <input
+        ref={inputRef}
+        id={id ?? field?.id}
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
+        aria-label={field ? undefined : label}
+        aria-describedby={field?.describedBy}
+        aria-invalid={anyInvalid || field?.invalid || undefined}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        disabled={disabled}
+        value={q}
+        placeholder={value.length === 0 ? placeholder : undefined}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          const next = e.relatedTarget as Node | null;
+          if (next && listRef.current?.contains(next)) return;
+          setFocused(false);
+          commit();
+        }}
+        onChange={(e) => {
+          const text = e.target.value;
+          // a separator typed on a keyboard that sends no key (Android IMEs send keyCode 229) still adds the value
+          if (!(e.nativeEvent as InputEvent).isComposing && SPLIT.test(text)) {
+            const parts = text.split(SPLIT);
+            add(parts.slice(0, -1));
+            setQ(parts[parts.length - 1].trimStart());
+          } else setQ(text);
+          setFocused(true);
+          setActive(-1);
+        }}
+        onPaste={(e) => {
+          const text = e.clipboardData.getData("text");
+          let parts = text.split(SPLIT).map((x) => x.trim()).filter(Boolean);
+          if (validate) {
+            const words = parts.flatMap((x) => x.split(/\s+/));
+            if (words.length > parts.length && words.every(validate)) parts = words;
+          }
+          if (parts.length < 2 && !SPLIT.test(text)) return; // one plain value: let it land in the input
+          e.preventDefault();
+          add(q.trim() ? [q, ...parts] : parts);
+          setQ("");
+        }}
+        onKeyDown={onKeyDown}
+        className="flex-1 min-w-24 h-7 px-1.5 bg-transparent border-0 outline-none text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted disabled:cursor-not-allowed"
+      />
+      {open &&
+        pos &&
+        createPortal(
+          <div
+            {...FLOATING_LAYER} data-control-size="regular"
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-label={label ?? t.select}
+            style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.minWidth, maxHeight: Math.min(256, pos.maxHeight) }}
+            className="fixed overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay z-popover p-1 flex flex-col gap-0.5"
+          >
+            {shown.map((o, i) => (
+              <div
+                key={o.value}
+                id={optionId(i)}
+                data-idx={i}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  add([o.value]);
+                  setQ("");
+                  setActive(-1);
+                  inputRef.current?.focus();
+                }}
+                onPointerEnter={() => setActive(i)}
+                className={cn(
+                  "w-full min-h-control semi-touch:min-h-(--semi-touch-target) px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-1.5 rounded-control text-ui transition-hover cursor-pointer select-none",
+                  i === active ? "bg-item-hover text-strong" : "text-body hover:bg-item-hover hover:text-strong",
+                )}
+              >
+                <span className="block break-words semi-marks">{o.label}</span>
+                {(o.hint ?? (o.label !== o.value ? o.value : undefined)) && (
+                  <span className="block text-chrome text-muted break-words">{o.hint ?? o.value}</span>
+                )}
+              </div>
+            ))}
           </div>,
           document.body,
         )}

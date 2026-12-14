@@ -29,7 +29,8 @@
     }
   ],
   "a11y": [
-    "Decorative by default (aria-hidden); pass title when the icon alone carries meaning."
+    "Decorative by default (aria-hidden); pass title when the icon alone carries meaning.",
+    "`IconTile` is decorative too (aria-hidden) unless it gets `title`: then it is `role=\"img\"` named by the title, with a native tooltip (the channel of a message, a file type)."
   ],
   "examples": [
     {
