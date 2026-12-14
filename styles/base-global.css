@@ -374,24 +374,11 @@ html[data-shell-screen] body {
 
 /* A record open in place of its list (ListReaderLayout narrower than its split, ListReader.tsx SPLIT): the page's header,
    sub-nav trigger, search and filters leave the screen, the record has it. Back brings them with the list. Only for a
-   layout that is a direct child of the Page body. On a phone the title row stays when it holds the page's actions (the
-   page's main action, e.g. compose, stays one tap away); the way back to a SubNav list waits for the reader's Back. */
+   layout that is a direct child of the Page body. */
 @container (width < 41.5rem) {
   :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="sm"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="sm"][data-reader-open])
     > :not([data-page-body], [data-page-columns], [data-page-footer]) {
     display: none;
-  }
-}
-@container (width < 41.5rem) {
-  @media (width < 48rem) {
-    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="sm"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="sm"][data-reader-open])
-      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) {
-      display: flex;
-    }
-    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="sm"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="sm"][data-reader-open])
-      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) > :not([data-page-title-row]) {
-      display: none;
-    }
   }
 }
 @container (width < 45.5rem) {
@@ -400,40 +387,43 @@ html[data-shell-screen] body {
     display: none;
   }
 }
-@container (width < 45.5rem) {
-  @media (width < 48rem) {
-    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="md"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="md"][data-reader-open])
-      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) {
-      display: flex;
-    }
-    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="md"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="md"][data-reader-open])
-      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) > :not([data-page-title-row]) {
-      display: none;
-    }
-  }
-}
 @container (width < 48.5rem) {
   :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="lg"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="lg"][data-reader-open])
     > :not([data-page-body], [data-page-columns], [data-page-footer]) {
     display: none;
   }
 }
-@container (width < 48.5rem) {
-  @media (width < 48rem) {
-    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="lg"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="lg"][data-reader-open])
-      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) {
-      display: flex;
-    }
-    :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="lg"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="lg"][data-reader-open])
-      > [data-page-header]:has(> [data-page-title-row] [data-page-actions]) > :not([data-page-title-row]) {
-      display: none;
-    }
+/* A phone: the open record is a screen of its own, edge to edge down to the tab bar, not a card in a page (as
+   DetailOverlay is). Below the smallest split (41.5rem), so losing the sides never brings the list back beside it. */
+@media (width < 41.5rem) {
+  :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-reader][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-reader][data-reader-open]),
+  [data-shell-container]:has(> [data-list-reader][data-reader-open]) {
+    padding: 0;
+  }
+  [data-shell-container]:has([data-list-reader][data-reader-open]) > :is([data-shell-fallback], [data-shell-account], [data-semi="PageActionsSlot"]) {
+    display: none;
+  }
+  :is([data-page-body], [data-shell-container]) > [data-list-reader][data-reader-open] [data-reader-pane] {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: var(--color-panel);
+    --semi-app: var(--semi-panel);
+  }
+}
+/* "Menu" of the tab bar over a record screen (DetailOverlay): its sheet lies over the record, above the bar. */
+@media (width < 48rem) {
+  body:has([data-semi="DetailOverlay"]) [data-more-sheet] {
+    z-index: calc(var(--z-modal) + 1);
+    bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
+    padding-bottom: 0;
   }
 }
 /* A phone under the tab bar, no header bar (C-105, src/shellPhone.tsx). A page with a title row has the way back and the
    header's actions there, a <Page> has the account row under its title: AppShell's own copies at the top are for the
    others. An open record has its own way back and header. */
 @media (width < 48rem) {
+  [data-shell-container]:has([data-subnav-appearance]) [data-appearance-row="card"],
   [data-shell-container]:has([data-shell-mark]) > [data-shell-fallback],
   [data-shell-container]:has([data-shell-account="page"]) > [data-shell-account="fallback"] {
     display: none;

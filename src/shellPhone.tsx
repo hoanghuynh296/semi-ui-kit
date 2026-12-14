@@ -1,8 +1,9 @@
 "use client";
 
 // A phone under the bottom tab bar has no route header (owner decision, C-105, docs/DECISIONS.md). What the header did
-// is in the page: the way back and the header's actions in the title row, the account on top of Settings, and a thin bar
-// with the title once it has scrolled away. Internal: nothing here is exported.
+// is in the page: the way back and the header's actions in the title row, the account on top of Settings, "Giao diện"
+// (theme and the app's preferences) as an item of its own there, and a thin bar with the title once it has scrolled away.
+// Internal: nothing here is exported.
 //
 // The header's `actions` and `account` are not rendered a second time. Their DOM nodes move between the (hidden) header
 // and the place in the page, so a slot keeps one instance: its state, its effects, its hotkeys, across a route change and
@@ -10,12 +11,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useAccountMenu } from "./accountMenu";
+import { DetailOverlay } from "./DetailOverlay";
+import { RadioGroup } from "./Choice";
 import { LetterAvatar } from "./Feedback";
 import { Icon } from "./Icon";
 import { Menu } from "./Overlay";
 import type { ShellAccount } from "./RouteHeader";
 import { BarTitle, LargeTitleContext, useLargeTitleBar } from "./largeTitle";
 import { useSemiLocale } from "./locale";
+import { themeChoices, useOptionalTheme } from "./ThemeProvider";
+import type { Theme } from "./ThemeScript";
+import { APPEARANCE_PARAM, APPEARANCE_STEP, currentSearch, isStep, patchSearch, popEntry, subscribeUrl } from "./urlState";
+import { CARD } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
 /** Below md: the range of the tab bar (`md:hidden`). */
@@ -92,6 +99,8 @@ export interface ShellPhone {
   take: ShellPart[] | null;
   /** This screen has the account row on top (Settings). `fallback`: the copy for a page that is not a `<Page>`. */
   account: ((fallback: boolean) => React.ReactNode) | null;
+  /** This screen (Settings) lists "Giao diện": there is a theme or a preference to choose. */
+  appearance: boolean;
 }
 
 /** Set by AppShell for its pages, only with the tab bar and a header. */
@@ -150,9 +159,95 @@ export function ShellAccountRow({ where }: { where: "page" | "fallback" }) {
   const account = useContext(ShellPhoneContext)?.account;
   if (!account) return null;
   return (
-    <div data-shell-account={where} className="md:hidden shrink-0 min-w-0 mb-4">
+    <div data-shell-account={where} className="md:hidden shrink-0 min-w-0 mb-4 flex flex-col gap-2">
       {account(where === "fallback")}
+      {/* where a SubNav lists it, this one goes (base-global.css) */}
+      <AppearanceRow card />
     </div>
+  );
+}
+
+const openAppearance = () => patchSearch({ [APPEARANCE_PARAM]: "1" }, "push", APPEARANCE_STEP);
+const closeAppearance = () => (isStep(APPEARANCE_STEP) ? popEntry() : patchSearch({ [APPEARANCE_PARAM]: null }, "replace"));
+
+/** The item of Settings that opens the "Giao diện" screen: a card under the account row, or the SubNav's last row. */
+export function AppearanceRow({ card = false, className }: { card?: boolean; className?: string }) {
+  const shell = useContext(ShellPhoneContext);
+  const t = useSemiLocale();
+  if (!shell?.appearance) return null;
+  return (
+    <button
+      type="button"
+      data-appearance-row={card ? "card" : "subnav"}
+      aria-haspopup="dialog"
+      onClick={openAppearance}
+      className={cn(
+        "w-full min-w-0 flex items-center text-left font-medium hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
+        card ? "min-h-12 px-4 gap-3 rounded-card bg-card-field text-ui text-strong" : "h-control semi-touch:min-h-(--semi-touch-target) px-4 gap-2 rounded-control text-control text-muted hover:text-strong",
+        FOCUS_RING,
+        className,
+      )}
+    >
+      <Icon name="palette" size={card ? "md" : "md-control"} className={cn("shrink-0", card && "text-muted w-8")} />
+      <span className="flex-1 min-w-0 truncate semi-marks">{t.appearance}</span>
+      <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
+    </button>
+  );
+}
+
+const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
+function subscribePhone(onChange: () => void) {
+  const query = window.matchMedia?.(PHONE);
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
+/**
+ * The "Giao diện" screen (`?appearance=1`, its own history entry): the theme and the app's preferences, as radios. A
+ * record screen (DetailOverlay), so ‹ and Back leave it and the tab bar stays. Mounted once by AppShell.
+ */
+export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellAccount, "theme" | "preferences">) {
+  const t = useSemiLocale();
+  const ctx = useOptionalTheme();
+  const search = useSyncExternalStore(subscribeUrl, currentSearch, () => "");
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const mode = theme && ctx ? themeChoices(ctx, t) : null;
+  const groups = [
+    ...(mode
+      ? [
+          {
+            label: t.themeMode,
+            value: mode.mounted ? ctx!.theme : "",
+            onChange: (v: string) => ctx!.setTheme(v as Theme),
+            options: (["light", "dark", "system"] as const).map((value, i) => ({ value, label: mode.items[i].label, icon: mode.items[i].icon })),
+          },
+        ]
+      : []),
+    ...preferences,
+  ];
+  return (
+    <DetailOverlay open={phone && new URLSearchParams(search).has(APPEARANCE_PARAM)} onClose={closeAppearance} title={t.appearance}>
+      {groups.map((g) => (
+        <section key={g.label} className="flex flex-col gap-2 min-w-0">
+          <h3 aria-hidden className="px-4 text-ui font-medium text-muted">{g.label}</h3>
+          <RadioGroup
+            aria-label={g.label}
+            value={g.value}
+            onChange={g.onChange}
+            options={g.options.map((o) => ({
+              value: o.value,
+              label: (
+                <span className="flex items-center gap-2">
+                  {o.icon && <Icon name={o.icon} size="md" className="shrink-0 text-muted" />}
+                  {o.label}
+                </span>
+              ),
+            }))}
+            className={cn(CARD, "px-4 py-2")}
+          />
+        </section>
+      ))}
+    </DetailOverlay>
   );
 }
 
@@ -160,12 +255,14 @@ const pathOf = (href: string) => href.split(/[?#]/)[0].replace(/\/+$/, "");
 
 /**
  * The account menu as a row (avatar, name, detail): what a data account draws on top of Settings. It is a menu, not a way
- * to a screen: an item that links into Settings is left out here, the Settings list under the row has that screen.
+ * to a screen: an item that links into Settings is left out here, the Settings list under the row has that screen. So are
+ * the theme and the preferences: "Giao diện" has them.
  */
 export function AccountRow({ settingsHref, ...props }: ShellAccount & { settingsHref?: string }) {
   const here = settingsHref === undefined ? null : pathOf(settingsHref);
   const items = props.items?.filter((i) => !i.href || here === null || pathOf(i.href) !== here && !(here && pathOf(i.href).startsWith(`${here}/`)));
-  const menu = useAccountMenu({ ...props, items });
+  // the theme and the preferences have their own screen (AppearanceScreen): the row keeps account things only
+  const menu = useAccountMenu({ ...props, items, theme: false, preferences: [] });
   const { name, detail, avatarSrc } = props;
   // the name holds every word the row shows (WCAG 2.5.3, label in name)
   const label = detail ? `${menu.label}, ${detail}` : menu.label;

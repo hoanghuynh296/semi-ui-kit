@@ -261,7 +261,7 @@ export default function DetailOverlayLarge() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `open` * | `boolean` |  | Drive it from the URL: `open={openId !== null}` with useDetailParam. |
-| `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. |
+| `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a full screen, the button is ‹ and ‹ › point up and down; under AppShell's tab bar it stops above the bar, which stays usable (the dialog is not modal there, the rest of the page is inert). |
 | `title` * | `React.ReactNode` |  | The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). |
 | `subtitle` | `React.ReactNode` |  | One line under the title (region, category). |
 | `index` | `number` |  | Place of the item in the current result set (0-based) and its size: shows "n / N". |

@@ -53,9 +53,10 @@ for (const width of [320, 390, 430]) {
       await expect(backs(page)).toHaveCount(1);
       await expect(backs(page)).toHaveAccessibleName(`Về danh sách: ${name}`);
       await expect(backs(page)).toBeFocused();
-      // a labelled action shows its icon alone here, and keeps its name
+      // a labelled action keeps its label while the name has its line; else it shows its icon alone, and keeps its name
       await expect(action(page)).toBeVisible();
-      await expect.poll(async () => (await action(page).boundingBox())!.width).toBeLessThanOrEqual(48);
+      if (width === 320 || name.startsWith("Giao hàng")) await expect.poll(async () => (await action(page).boundingBox())!.width).toBeLessThanOrEqual(48);
+      else expect((await action(page).boundingBox())!.width).toBeGreaterThan(100);
       expect(await oneRow(page)).toMatchObject({ centred: true, sameLine: true, whole: true, inside: true, target: true });
       await page.keyboard.press("Enter");
       await expect(h1(page)).toHaveText("Thư");
@@ -65,7 +66,7 @@ for (const width of [320, 390, 430]) {
   });
 }
 
-test("an open record has one back control, the reader's; the page's action stays", async ({ browser }) => {
+test("an open record has one back control, the reader's, and no title row or page action", async ({ browser }) => {
   const page = await open(browser, "history");
   await press(page, "Zalo");
   await col(page).getByRole("button", { name: "Thư zalo-a" }).click();
@@ -73,8 +74,7 @@ test("an open record has one back control, the reader's; the page's action stays
   await expect(backs(page)).toHaveCount(1);
   await expect(backs(page)).toHaveAccessibleName("Về danh sách");
   await expect(col(page).locator("[data-page-title-row] h1").filter({ visible: true })).toHaveCount(0);
-  const [button, width] = [await action(page).boundingBox(), page.viewportSize()!.width];
-  expect(button!.x + button!.width).toBeGreaterThan(width - 20);
+  await expect(action(page)).toBeHidden();
   await backs(page).click();
   await expect(h1(page)).toHaveText("Zalo");
   await page.close();

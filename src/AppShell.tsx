@@ -16,6 +16,7 @@ import React, { createContext, useCallback, useContext, useEffect, useId, useMem
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSemiLocale } from "./locale";
+import { useOptionalTheme } from "./ThemeProvider";
 import { Icon, type IconName } from "./Icon";
 import { MegaMenu, type MegaMenuContent } from "./MegaMenu";
 import { MobileTabBar, TAB_BAR_PAD, type MobileTabItem } from "./MobileTabBar";
@@ -24,7 +25,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
-import { AccountRow, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone } from "./shellPhone";
+import { AccountRow, AppearanceScreen, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone } from "./shellPhone";
 import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
@@ -941,6 +942,7 @@ export function AppShell({
 
   // ─── Phones under the tab bar (C-105): no header bar, shellPhone.tsx ─────────────────────────────────────────
   const [phoneStore] = useState(() => new ShellPhoneStore());
+  const themed = useOptionalTheme() !== null;
   const given = (v: unknown) => v !== undefined && v !== null && v !== false;
   const hasActions = given(headerConf.right) || given(headerConf.actions);
   const hasAccount = !given(headerConf.right) && given(accountSlot);
@@ -960,12 +962,15 @@ export function AppShell({
     const parent = crumbs.slice(from, -1).reverse().find((c) => c.href);
     const onSettings = !record && activeId === settingsItem?.id;
     const withAccount = hasAccount && !settingsItem;
+    // the account row keeps account things: the theme and the app's preferences are "Giao diện" under it
+    const appearance = hasAccount && onSettings && isAccount(accountSlot) && Boolean((accountSlot.theme !== false && themed) || accountSlot.preferences?.length);
     const onHome = !record && activeId === homeItem?.id && (hasActions || withAccount);
     return {
       store: phoneStore,
       back: parent?.href ? { href: parent.href, label: parent.label } : null,
       take: onHome ? (withAccount ? ["actions", "account"] : ["actions"]) : null,
       account: hasAccount && onSettings ? (fallback) => (isAccount(accountSlot) ? <AccountRow {...accountSlot} settingsHref={settingsItem?.href} /> : <ShellAccountSlot fallback={fallback} />) : null,
+      appearance,
     };
   })();
   const middleSlot = headerConf.middle !== undefined && headerConf.middle !== null ? <SlotHost slot={headerConf.middle} state={slotState} /> : undefined;
@@ -1211,6 +1216,7 @@ export function AppShell({
               </main>
               <ShellPhoneContext.Provider value={phone}>
                 <ShellBar />
+                {phone?.appearance && isAccount(accountSlot) && <AppearanceScreen theme={accountSlot.theme} preferences={accountSlot.preferences} />}
               </ShellPhoneContext.Provider>
             </div>
 
@@ -1249,7 +1255,7 @@ export function AppShell({
 
             {/* tabs mode: the bottom sheet when the app has more routes than fit on MobileTabBar */}
             {hasMoreSheet && moreOpen && (
-              <div className="md:hidden fixed inset-0 z-sticky bg-overlay backdrop-blur-sm flex flex-col justify-end pb-16" role="presentation" onClick={() => setMoreOpen(false)}>
+              <div data-more-sheet="" className="md:hidden fixed inset-0 z-sticky bg-overlay backdrop-blur-sm flex flex-col justify-end pb-16" role="presentation" onClick={() => setMoreOpen(false)}>
                 <div ref={scrollFade} className="bg-panel border-t border-line rounded-t-panel p-4 max-h-[75dvh] overflow-y-auto space-y-3" role="presentation" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-between px-1">
                     <span className="font-display text-lead font-semibold text-strong">{productName}</span>

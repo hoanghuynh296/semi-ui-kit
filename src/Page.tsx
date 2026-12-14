@@ -19,7 +19,7 @@ import { Icon, type IconName } from "./Icon";
 import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
-import { ShellAccountRow, ShellPhoneContext } from "./shellPhone";
+import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";
 import { SubHeading, SubTitleContext } from "./subTitle";
 import { InlineScript } from "./inlineScript";
 import { useSemiLocale } from "./locale";
@@ -49,6 +49,12 @@ export interface SubNavItem {
   onClick?: () => void;
   /** Quiet trailing count or short meta (`text-chrome tabular-nums`). */
   meta?: React.ReactNode;
+  /**
+   * The actions of this item's own ("Mời người" of a team), for `Page layout="two-column"`: at the end of the title row,
+   * after the page's `actions`, while this item is the active one, and never on a phone's list screen. No `section ===`
+   * test in the page's `actions` and no `useSubScreen()` for them. The row draws them, `SubNav` does not.
+   */
+  actions?: React.ReactNode;
 }
 
 /** A 16px icon action on the right of a `SubNavSection` group label (e.g. `+` to create a mail group). */
@@ -95,6 +101,7 @@ export function SubNav({
   const t = useSemiLocale();
   // a phone's list of screens (two-column Page): nothing is chosen there, so nothing is current
   const listScreen = useSubScreen() === "list";
+  const appearance = useContext(ShellPhoneContext)?.appearance;
   // one column for icons and marks: 24px for every item once one has a mark
   const marks = sections.some((s) => s.items.some((i) => i.leading));
   const itemBase = cn(
@@ -194,6 +201,13 @@ export function SubNav({
           </React.Fragment>
         );
       })}
+      {/* Settings on a phone with the tab bar: "Giao diện" is the list's last item (shellPhone.tsx), on that screen only */}
+      {appearance && (
+        <div data-subnav-appearance="" className="hidden max-md:in-data-[sub-screen=list]:block">
+          <div aria-hidden className="my-3 mx-1.5 h-px bg-raised" />
+          <AppearanceRow />
+        </div>
+      )}
     </aside>
   );
 }
@@ -660,8 +674,9 @@ export function Page({
   enter?: boolean | string;
   /**
    * Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's
-   * list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` at
-   * its end (a labelled action with an icon shows the icon alone there). In the URL: `?sub=<id>` for an item without `href`, the
+   * list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` and
+   * the item's own (`SubNavItem.actions`) at its end (a labelled action with an icon keeps its label while the name still
+   * fits its line, else shows the icon alone). In the URL: `?sub=<id>` for an item without `href`, the
    * item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId`
    * in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow
    * it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId`
@@ -691,7 +706,10 @@ export function Page({
   largeTitle?: boolean;
   /** The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). */
   barTitle?: string;
-  /** Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). */
+  /**
+   * Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`).
+   * Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`).
+   */
   actions?: React.ReactNode;
   /**
    * Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while
@@ -721,7 +739,24 @@ export function Page({
   const screens = useSubScreens(columnRef, isSubNav ? (subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>) : null);
   // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
   const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
-  const rowActions = headTabs ? null : actions;
+  const items = screens.subNav?.props.sections.flatMap((s) => s.items) ?? [];
+  const activeItem = items.find((i) => i.id === screens.subNav?.props.activeId);
+  // the active item's own actions follow the page's. The same nodes for every item of a page that has any, so the title
+  // is not mounted anew on a switch; a phone's list screen hides them
+  const headActions =
+    items.some((i) => i.actions) && (activeItem?.actions || actions || (title !== undefined && title !== null && title !== false)) ? (
+      <>
+        {actions}
+        {activeItem?.actions ? (
+          <div key={activeItem.id} data-item-screen-actions="" className="contents max-md:in-data-[sub-screen=list]:hidden">
+            {activeItem.actions}
+          </div>
+        ) : null}
+      </>
+    ) : (
+      actions
+    );
+  const rowActions = headTabs ? null : headActions;
   const hasTitle = !headTabs && title !== undefined && title !== null && title !== false;
   // only while the SubNav sits beside the content: not stacked (below md), not the sheet trigger (#196)
   const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0", SUBNAV_COLLAPSE.hide)} /> : null;
@@ -731,7 +766,7 @@ export function Page({
   // no title row to end: the toggle has a small row of its own
   const looseToggle = paneToggle && !hasTitle && !rowActions && !headTabs;
   const titleEnd = headTabs || looseToggle ? undefined : layout === "two-column" ? rowEnd(rowActions) : rowActions;
-  const tabsEnd = !headTabs ? undefined : layout === "two-column" ? rowEnd(actions) : actions;
+  const tabsEnd = !headTabs ? undefined : layout === "two-column" ? rowEnd(headActions) : actions;
   const hasTabs = tabs !== undefined && tabs !== null && tabs !== false;
   const hasIntro = intro !== undefined && intro !== null && intro !== false;
   const hasToolbar = toolbar !== undefined && toolbar !== null && toolbar !== false;
@@ -740,7 +775,7 @@ export function Page({
   // sticky layer at a time: not with a toolbar (StickyContextBar), not over an intro, not on a fixed page
   const stickyAsked = React.isValidElement<{ sticky?: boolean }>(tabs) && Boolean(tabs.props.sticky);
   const liftTabs = stickyAsked && !hasToolbar && !hasIntro && !fixed;
-  const hasHeader = hasTitle || (hasTabs && !liftTabs) || hasIntro || Boolean(actions);
+  const hasHeader = hasTitle || (hasTabs && !liftTabs) || hasIntro || Boolean(headActions);
   const resolvedVariant = layout === "reading" ? titleVariant : "work";
 
   const large = { largeTitle: largeTitle && !fixed, barTitle };
@@ -752,8 +787,7 @@ export function Page({
       : tabs;
 
   // a phone's item screen (two-column): its title row is ‹ + the item's name, not the page title (subTitle.tsx)
-  const activeItem = screens.subNav?.props.sections.flatMap((s) => s.items).find((i) => i.id === screens.subNav?.props.activeId);
-  const sub = activeItem ? { label: activeItem.label, back: screens.back, actions: Boolean(rowActions) } : null;
+  const sub = activeItem ? { label: activeItem.label, back: screens.back } : null;
   // the title row draws it; a page without one (or with big tabs as its title) gets a row of its own
   const subInTitle = Boolean(hasTitle || titleEnd);
   // under AppShell's tab bar the thin bar of a scrolled title keeps the way back

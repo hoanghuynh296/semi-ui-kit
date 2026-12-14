@@ -85,7 +85,7 @@ test("route items on a wide screen: the menu beside the content, the active item
   await expect(col.locator("[data-page-subnav] svg").filter({ visible: true })).toHaveCount(3); // the icons, no chevrons
 });
 
-test("in-page items (?sub=): keyboard in and out, Back, a deep link, and the page's action beside an open record", async ({ browser }) => {
+test("in-page items (?sub=): keyboard in and out, Back, a deep link, and an open record", async ({ browser }) => {
   const page = await phone(browser);
   await page.goto("/demo/list-reader/");
   const nav = page.locator("[data-page-subnav]");
@@ -116,10 +116,10 @@ test("in-page items (?sub=): keyboard in and out, Back, a deep link, and the pag
   await expect(page.getByRole("button", { name: "Về danh sách: Lưu trữ" })).toBeVisible();
   await expect(nav.getByRole("button", { name: /Lưu trữ/, includeHidden: true })).toHaveAttribute("aria-current", "true");
 
-  // an open record has the screen, but the title row keeps the page's main action; its Back returns to the folder
+  // an open record has the screen: no title row; its Back returns to the folder
   await page.locator("[data-reader-list] :is(a, button)").first().click();
   await expect(page.locator("[data-reader-pane]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Soạn thư" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Soạn thư" })).toBeHidden();
   await expect(page.locator("[data-page-subnav-back]")).toBeHidden();
   await expect(page.locator("[data-sticky-bar]")).toBeHidden();
   await page.getByRole("button", { name: "Về danh sách", exact: true }).click();

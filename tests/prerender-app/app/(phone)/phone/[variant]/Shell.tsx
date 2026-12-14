@@ -17,6 +17,7 @@ function OwnAccount() {
 }
 
 export function Shell({ variant, children }: { variant: string; children: React.ReactNode }) {
+  const [lang, setLang] = useState("vi");
   const base = `/phone/${variant}`;
   const [, , , section = "", record] = usePathname().replace(/\/$/, "").split("/");
   const activeId = section || "home";
@@ -25,6 +26,7 @@ export function Shell({ variant, children }: { variant: string; children: React.
       productName="Phone"
       mobileNav="tabs"
       homeId={variant === "slot" ? false : undefined}
+      settingsId={variant === "flat" ? "report" : undefined}
       activeId={record ? section : activeId}
       header={{
         actions: <Assistant />,
@@ -40,6 +42,7 @@ export function Shell({ variant, children }: { variant: string; children: React.
               { label: "Trợ giúp", href: `${base}/report` },
             ],
             onSignOut: () => {},
+            preferences: [{ label: "Ngôn ngữ", value: lang, onChange: setLang, options: [{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }] }],
           },
       }}
       sections={[

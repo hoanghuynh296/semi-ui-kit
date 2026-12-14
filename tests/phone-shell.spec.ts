@@ -149,12 +149,12 @@ test("no Settings item: the account stays with the actions on home", async ({ br
   await expect(title.getByRole("button", { name: "Tài khoản: Lan Anh" })).toBeVisible();
 });
 
-test("an open record over the list keeps the page's action and has one way back", async ({ browser }) => {
+test("an open record over the list has the screen: no title row, one way back", async ({ browser }) => {
   const page = await phone(browser);
   await ready(page, `${APP}/data/inbox`);
   await page.getByRole("button", { name: "Thư đầu" }).click();
-  await expect(page.getByRole("button", { name: "Soạn" })).toBeVisible();
   await expect(page.getByText("Nội dung thư")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Soạn" })).toBeHidden();
   await expect(page.locator("[data-shell-back]:visible")).toHaveCount(0);
   await expect(bar(page)).toBeHidden();
 });

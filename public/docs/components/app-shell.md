@@ -489,7 +489,8 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 | `avatarSrc` | `string` |  | A photo in place of the letter. |
 | `items` | `MenuItem[]` |  | The app's own items (Hồ sơ, Cài đặt…), between the theme choices and sign-out. On a phone with the tab bar the menu is the row on top of Settings: there an item whose `href` is in Settings is left out (the list under the row has it). |
 | `onSignOut` | `() => void` |  | Adds the last item, "Đăng xuất" (locale `signOut`), after a divider. |
-| `theme` | `boolean` |  | Light / Dark / System as radio items at the top (default true), from Semi's `ThemeProvider`. `false`: no theme choices and no theme read, so the menu also works without a ThemeProvider: an app that pins one theme, or owns its theme (a cookie the server reads, next-themes) and puts its own radio items (`radio`, `checked`) in `items`. `true` without a ThemeProvider shows no choices and warns in development. |
+| `theme` | `boolean` |  | Light / Dark / System as radio items at the top (default true), from Semi's `ThemeProvider`. `false`: no theme choices and no theme read, so the menu also works without a ThemeProvider: an app that pins one theme, or owns its theme (a cookie the server reads, next-themes) and puts its own radio items (`radio`, `checked`) in `items`. `true` without a ThemeProvider shows no choices and warns in development. On a phone with the tab bar the theme and `preferences` are not in the account row: they are "Giao diện" (locale `appearance`), an item of its own on the Settings screen, with its own screen. |
+| `preferences` | `AccountPreference[]` |  | The app's own choices on how it looks or reads (language…): radio groups after the theme in the menu; on a phone with the tab bar, on the "Giao diện" screen of Settings. |
 
 ### MobileTabBar
 

@@ -68,6 +68,10 @@ export const vi = {
   collapsePanel: "Thu gọn bảng cài đặt",
   expandPanel: "Mở rộng bảng cài đặt",
   theme: "Giao diện",
+  /** The item of a phone's Settings for theme, language… and its screen's title. */
+  appearance: "Giao diện",
+  /** The group of Light / Dark / System on that screen. */
+  themeMode: "Chế độ màu",
   themeLight: "Sáng",
   themeDark: "Tối",
   themeSystem: "Hệ thống",
@@ -302,6 +306,8 @@ export const en: SemiStrings = {
   collapsePanel: "Collapse panel",
   expandPanel: "Expand panel",
   theme: "Theme",
+  appearance: "Appearance",
+  themeMode: "Colour mode",
   themeLight: "Light",
   themeDark: "Dark",
   themeSystem: "System",

@@ -4418,6 +4418,13 @@
       "summary": "A two-column Page's item (`?sub=`)."
     },
     {
+      "name": "APPEARANCE_PARAM",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "A phone's \"Giao diện\" screen of Settings, under the tab bar (shellPhone.tsx). Not a view param: the page under it stays."
+    },
+    {
       "name": "LIST_STEP",
       "kind": "constant",
       "module": "src/urlState.ts",
@@ -4430,6 +4437,13 @@
       "module": "src/urlState.ts",
       "client": true,
       "summary": "A record pushed over its list (openDetail): closing it goes back."
+    },
+    {
+      "name": "APPEARANCE_STEP",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The \"Giao diện\" screen pushed over Settings."
     },
     {
       "name": "UNDER_GUARD",
