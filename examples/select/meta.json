@@ -1,7 +1,7 @@
 {
   "title": "Select",
   "group": "Forms",
-  "description": "CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. Below 640px it opens as a bottom sheet (sheet={false} keeps the popover).",
+  "description": "CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. A form field's list is anchored under the field at every width; a toolbar or filter select opens as a bottom sheet below 640px (`sheet` forces either).",
   "components": [
     "CustomSelect"
   ],
@@ -25,7 +25,8 @@
   ],
   "a11y": [
     "A listbox button: Enter / Space / arrows open it, type-ahead jumps, Escape closes and returns focus.",
-    "Without a visible label (toolbar, inline) pass aria-label naming what it chooses; the button is announced as that label followed by the value it shows, so speech users can say what they see."
+    "Without a visible label (toolbar, inline) pass aria-label naming what it chooses; the button is announced as that label followed by the value it shows, so speech users can say what they see.",
+    "On a phone a field's list never covers its field: it keeps to what the on-screen keyboard leaves visible and scrolls the field up when needed."
   ],
   "examples": [
     {
@@ -35,6 +36,16 @@
     {
       "file": "toolbar",
       "title": "In a toolbar"
+    },
+    {
+      "file": "form",
+      "title": "Pickers in a create form",
+      "description": "Combobox, single MultiCombobox, a channel select with marks and payment cards with a check on phones.",
+      "preview": "none"
     }
+  ],
+  "imports": [],
+  "notes": [
+    "Pass each option's mark as `icon` (a channel, a bank): the chosen one shows in the field; `iconsInList` shows them in the list."
   ]
 }

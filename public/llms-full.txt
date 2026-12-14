@@ -64,7 +64,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Radio group](./components/radio-group/) ([markdown](./docs/components/radio-group.md)): Exactly one option of a few, each with an optional description; vertical by default. Components: RadioGroup.
 - [Search input](./components/search-input/) ([markdown](./docs/components/search-input.md)): The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again on a click outside when empty and no search is applied. SubpageToolbar includes one. Components: SearchInput.
 - [Search pill](./components/search-pill/) ([markdown](./docs/components/search-pill.md)): The wide pill search of a list page (one per page), with an optional round `config` button (filters and sort in one panel, below 640px) and an `actions` slot outside the pill for `<BarActions>` when pinned in StickyContextBar. Typing is debounced (250 ms), Escape and the clear button clear at once, an optional key (/) focuses it. Components: SearchPill.
-- [Select](./components/select/) ([markdown](./docs/components/select.md)): CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. Below 640px it opens as a bottom sheet (sheet={false} keeps the popover). Components: CustomSelect.
+- [Select](./components/select/) ([markdown](./docs/components/select.md)): CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. A form field's list is anchored under the field at every width; a toolbar or filter select opens as a bottom sheet below 640px (`sheet` forces either). Components: CustomSelect.
 - [Slider](./components/slider/) ([markdown](./docs/components/slider.md)): Pick a number in a range by dragging: one thumb, or two with range for a min–max pair. Components: Slider.
 - [Stepper](./components/stepper/) ([markdown](./docs/components/stepper.md)): − value + for a small count (quantities, copies, seats) in a workspace panel or a card: one tap per step, a unit after the value, min and max. Components: Stepper.
 - [Switch](./components/switch/) ([markdown](./docs/components/switch.md)): An on / off toggle for settings that apply immediately. Components: Switch.
@@ -7886,7 +7886,7 @@ export default function OptionCardsDescriptions() {
 
 Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected
 fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus;
-the group is one tab stop.
+the group is one tab stop. Below md the chosen card also carries a check.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -8292,7 +8292,7 @@ openDetail during the debounce sends the pending text first, so the query stays 
 
 # Select
 
-CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. Below 640px it opens as a bottom sheet (sheet={false} keeps the popover).
+CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. A form field's list is anchored under the field at every width; a toolbar or filter select opens as a bottom sheet below 640px (`sheet` forces either).
 
 ## When to use
 
@@ -8368,6 +8368,64 @@ export default function SelectToolbar() {
 }
 ```
 
+### Pickers in a create form
+
+Combobox, single MultiCombobox, a channel select with marks and payment cards with a check on phones.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { CustomCombobox, CustomSelect, Field, MultiCombobox, OptionCards, Textarea } from "@semi/ui";
+import { Logo } from "@semi/ui/logos";
+
+const CUSTOMERS = ["Phạm Ngọc Mai", "Đỗ Minh Khang", "Hoàng Bích Ngọc", "Trần Quốc Bảo", "Vũ Thu Hà", "Lý Gia Hân"];
+const CHANNELS = [
+  { value: "facebook", label: "Facebook", icon: <Logo name="facebook" size="sm" /> },
+  { value: "zalo", label: "Zalo", icon: <Logo name="zalo" size="sm" /> },
+  { value: "shopee", label: "Shopee", icon: <Logo name="shopee" size="sm" /> },
+];
+
+/** The pickers of a create form. On a phone each list stands beside its field, inside what the keyboard leaves visible,
+ *  and never over it; a chosen channel shows its mark, a chosen payment card carries a check. */
+export default function SelectForm() {
+  const [customer, setCustomer] = useState("");
+  const [buyer, setBuyer] = useState<string[]>([]);
+  const [channel, setChannel] = useState("zalo");
+  const [payment, setPayment] = useState("cod");
+  const [note, setNote] = useState("");
+
+  return (
+    <div className="flex w-full max-w-md flex-col gap-stack p-card">
+      <Field label="Tên khách">
+        <CustomCombobox value={customer} onChange={setCustomer} options={CUSTOMERS} placeholder="Gõ tên khách" />
+      </Field>
+      <Field label="Người nhận">
+        <MultiCombobox single value={buyer} onChange={setBuyer} options={CUSTOMERS.map((c) => ({ value: c, label: c }))} placeholder="Chọn khách…" />
+      </Field>
+      <Field label="Kênh">
+        <CustomSelect variant="field" value={channel} onChange={setChannel} options={CHANNELS} iconsInList />
+      </Field>
+      <Field label="Thanh toán">
+        <OptionCards
+          value={payment}
+          onChange={setPayment}
+          columns={3}
+          options={[
+            { value: "cod", label: "Khi nhận hàng" },
+            { value: "bank", label: "Chuyển khoản" },
+            { value: "momo", label: "Ví MoMo" },
+          ]}
+        />
+      </Field>
+      <Field label="Ghi chú">
+        <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+    </div>
+  );
+}
+```
+
 ## API
 
 ### CustomSelect
@@ -8388,12 +8446,17 @@ export default function SelectToolbar() {
 | `id` | `string` |  |  |
 | `aria-label` | `string` |  | What the select chooses (e.g. "Sắp xếp") when no visible label names it. The button is announced as this name followed by the value it shows, so speech users can say what they see. |
 | `title` | `string` |  |  |
-| `sheet` | `boolean` | `true` | Below 640px the list is a bottom sheet (OptionSheet: check rows in an inset rounded group, a search above 5 options, "Xong" in the head; its heading is `aria-label`, else the `Field` label, else the placeholder); from there up, the popover. `false` keeps the popover on phones too. |
+| `sheet` | `boolean` | `false for a form field, else true` | Below 640px the list is a bottom sheet (OptionSheet: check rows in an inset rounded group, a search above 5 options, "Xong" in the head; its heading is `aria-label`, else the placeholder), for filters and toolbar selects. A form field (`variant="field"`, or inside a `Field`) is the anchored list under the field at every width: on a phone it stays inside what the keyboard leaves visible, scrolling the field up when needed, never over it. A long list that needs a search is a `MultiCombobox single`. `true` forces the sheet, `false` the list. |
 
 ## Accessibility
 
 - A listbox button: Enter / Space / arrows open it, type-ahead jumps, Escape closes and returns focus.
 - Without a visible label (toolbar, inline) pass aria-label naming what it chooses; the button is announced as that label followed by the value it shows, so speech users can say what they see.
+- On a phone a field's list never covers its field: it keeps to what the on-screen keyboard leaves visible and scrolls the field up when needed.
+
+## Notes
+
+- Pass each option's mark as `icon` (a channel, a bank): the chosen one shows in the field; `iconsInList` shows them in the list.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/select/ and the types in src/ -->
 
@@ -11721,15 +11784,15 @@ export default function ListReaderInboxExample() {
 }
 ```
 
-### A thread with a reply box
+### A customer's thread with a reply box
 
-Messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.
+Messages as Cards; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
 
 ```tsx
 "use client";
 
 import { useState } from "react";
-import { Button, Card, EmptyState, Item, ListReaderLayout, ReaderHeader, Textarea, toast, useDetailParam } from "@semi/ui";
+import { Card, ChatComposer, EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam, type HintTrigger } from "@semi/ui";
 
 type Message = { from: string; time: string; text: string };
 const TICKETS = [
@@ -11738,8 +11801,21 @@ const TICKETS = [
   { id: "t-3", customer: "Hoàng Bích Ngọc", subject: "Cốc gốm dùng được lò vi sóng không?", time: "12/12" },
 ];
 
-/** A thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step), the box stays
- *  at the bottom of the reader pane while a long thread scrolls. */
+/** Answers used often: typed as "/" in the reply. */
+const SNIPPETS: HintTrigger[] = [
+  {
+    char: "/",
+    hint: "để chèn câu mẫu",
+    items: [
+      { value: "/giao", insert: "Đơn được gửi trong hôm nay, nội thành 1–2 ngày ạ.", label: "Thời gian giao", icon: "clock" },
+      { value: "/doi", insert: "Shop đổi mới miễn phí cho hàng sứt vỡ trong 7 ngày ạ.", label: "Đổi hàng vỡ", icon: "refresh" },
+    ],
+  },
+];
+
+/** A customer's thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step),
+ *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
+ *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
   const detail = useDetailParam("ticket");
   const active = TICKETS.find((t) => t.id === detail.openId) ?? null;
@@ -11747,14 +11823,14 @@ export default function ListReaderReplyExample() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sent, setSent] = useState<Record<string, Message[]>>({});
   const draft = active ? (drafts[active.id] ?? "") : "";
+  const setDraft = (text: string) => active && setDrafts((d) => ({ ...d, [active.id]: text }));
   const messages: Message[] = active
     ? [{ from: active.customer, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
     : [];
-  const send = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!active || !draft.trim()) return;
-    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text: draft.trim() }] }));
-    setDrafts((d) => ({ ...d, [active.id]: "" }));
+  const send = (text: string) => {
+    if (!active) return;
+    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text }] }));
+    setDraft("");
   };
 
   return (
@@ -11790,24 +11866,100 @@ export default function ListReaderReplyExample() {
                   </article>
                 ))}
               </div>
-              {/* semi-lint-allow form-no-guard: each thread keeps its draft; Back and switching threads lose nothing */}
-              <form onSubmit={send} className="sticky bottom-0 mt-auto shrink-0 flex items-end gap-2 border-t border-divider bg-app p-card">
-                <Textarea
-                  aria-label={`Trả lời ${active.customer}`}
-                  placeholder="Viết trả lời…"
-                  rows={1}
-                  autoGrow
-                  className="flex-1"
-                  value={draft}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [active.id]: e.target.value }))}
-                />
-                <Button type="submit" variant="primary" iconOnly icon="send" aria-label="Gửi" disabled={!draft.trim()} />
-              </form>
+              {/* each thread keeps its draft: Back and switching threads lose nothing */}
+              <ChatComposer
+                sticky
+                key={active.id}
+                value={draft}
+                onChange={setDraft}
+                onSend={send}
+                ariaLabel={`Trả lời ${active.customer}`}
+                placeholder="Viết trả lời, / chèn mẫu"
+                triggers={SNIPPETS}
+                emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: () => setDraft(`Chào ${active.customer}, shop đã nhận được tin và kiểm tra ngay ạ.`) }}
+              />
             </>
           )
         }
       />
     </div>
+  );
+}
+```
+
+### The reply box in an app
+
+AppShell page="fixed": on a phone the thread is a screen and only the box rises over the keyboard.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { AppShell, Card, ChatComposer, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, useDetailParam } from "@semi/ui";
+
+const THREADS = [
+  { id: "m-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?" },
+  { id: "m-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc" },
+];
+
+/** The reply box in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
+ *  the header stays and the messages scroll. Nothing to write for it. */
+export default function ListReaderReplyShell() {
+  const detail = useDetailParam("open");
+  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
+  const [draft, setDraft] = useState("");
+  const [sent, setSent] = useState<string[]>([]);
+  const messages = [...Array.from({ length: 12 }, (_, i) => `Tin ${i + 1}: ${active?.subject ?? ""} Shop trả lời giúp mình nhé.`), ...sent];
+
+  return (
+    <AppShell
+      page="fixed"
+      productName="Gốm Mộc"
+      logoIcon="mail"
+      activeId="inbox"
+      sections={[{ items: [{ id: "inbox", label: "Thư khách", icon: "mail", href: "/demo/example/list-reader/reply-shell/" }] }]}
+      header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị" } }}
+    >
+      <Page fixed title="Thư khách">
+        <ListReaderLayout
+          open={active !== null}
+          openKey={active?.id}
+          recordTitle={active?.customer}
+          onClose={detail.close}
+          listLabel="Danh sách thư"
+          readerLabel="Nội dung thư"
+          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
+          list={THREADS.map((t) => (
+            <Item key={t.id} title={t.customer} description={t.subject} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
+          ))}
+          reader={
+            active && (
+              <>
+                <ReaderHeader title={active.subject} meta={active.customer} />
+                <div className="flex flex-col gap-group p-card">
+                  {messages.map((text, i) => (
+                    <Card key={i}>
+                      <p className="text-ui text-body whitespace-pre-wrap">{text}</p>
+                    </Card>
+                  ))}
+                </div>
+                <ChatComposer
+                  sticky
+                  value={draft}
+                  onChange={setDraft}
+                  onSend={(text) => {
+                    setSent((s) => [...s, text]);
+                    setDraft("");
+                  }}
+                  ariaLabel={`Trả lời ${active.customer}`}
+                  placeholder="Viết trả lời…"
+                />
+              </>
+            )
+          }
+        />
+      </Page>
+    </AppShell>
   );
 }
 ```
@@ -12131,7 +12283,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
-- A reply box is the last child of the reader: `<form className="sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card">` with a `Textarea autoGrow` and the send button (the reply example). With a reply box the header has no "Trả lời" action: one way to start one job.
+- A reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. With a reply box the header has no "Trả lời" action: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
@@ -19242,6 +19394,8 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 | `empty` | `React.ReactNode` |  | Shown while there is no message (ChatIntro, ChatSuggestions). |
 | `listEnd` | `React.ReactNode` |  | Under the last message (follow-up choices, a note). |
 | `toolbar` | `React.ReactNode` |  | Under the field (model picker, attachments). |
+| `emptyAction` | `ChatComposerAction` |  | The composer's action while its field is empty (see ChatComposer). |
+| `triggers` | `HintTrigger[]` |  | "/" snippets and "@" mentions of the composer (see ChatComposer). |
 | `actions` | `React.ReactNode` |  |  |
 | `renderUser` | `(m: M) => ReactNode` |  |  |
 | `renderAnswer` | `(m: M) => ReactNode` |  |  |
@@ -19306,6 +19460,7 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 - The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
 - Minimised: a title bar from md, a round float button on phones. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example): one button on phones, on every screen.
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
+- The composer takes `emptyAction` (in send's place while the field is empty) and `triggers` (/ snippets). On a phone the full-screen chat fits what the keyboard leaves visible: its header stays, the list scrolls, the box rides the keyboard.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/ai-chat/ and the types in src/ -->
 
@@ -19321,12 +19476,14 @@ The parts of a conversation, to compose your own chat: UserMessage, AssistantMes
 ## When to use
 
 - A chat that does not fit AIChat's layout; AI output inside another feature.
+- A reply to a person (inbox, ticket, comment): ChatComposer sticky under the thread, with triggers for / snippets and emptyAction for "draft for me" (the List + reader doc's reply examples).
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
 | A standard assistant panel | AIChat |
+| A reply box | ChatComposer, not a Textarea (or HintTextarea) beside a send button |
 
 ## Import
 
@@ -19391,6 +19548,52 @@ export default function ChatMessagesCompose() {
           placeholder="Viết ghi chú…"
         />
       </div>
+    </div>
+  );
+}
+```
+
+### A reply box
+
+Send inside the box; "Soạn giúp" while it is empty; / inserts a saved answer.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { ChatComposer, type HintTrigger } from "@semi/ui";
+
+const SNIPPETS: HintTrigger[] = [
+  {
+    char: "/",
+    hint: "để chèn câu mẫu",
+    items: [
+      { value: "/giao", insert: "Đơn được gửi trong hôm nay ạ.", label: "Thời gian giao", icon: "clock" },
+      { value: "/doi", insert: "Shop đổi mới miễn phí trong 7 ngày ạ.", label: "Đổi hàng vỡ", icon: "refresh" },
+    ],
+  },
+];
+
+export default function ChatMessagesReply() {
+  const [text, setText] = useState("");
+  const [sent, setSent] = useState("");
+  return (
+    <div className="max-w-xl rounded-card border border-line bg-panel pt-24">
+      <p className="px-card pb-2 text-ui text-muted" role="status">
+        {sent ? `Đã gửi: ${sent}` : "Chưa gửi gì."}
+      </p>
+      <ChatComposer
+        value={text}
+        onChange={setText}
+        onSend={(t) => {
+          setSent(t);
+          setText("");
+        }}
+        ariaLabel="Trả lời khách"
+        placeholder="Viết trả lời, / chèn mẫu"
+        triggers={SNIPPETS}
+        emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: () => setText("Chào bạn, shop đã nhận được tin ạ.") }}
+      />
     </div>
   );
 }
@@ -19510,11 +19713,17 @@ showing) keeps it at the top so the intro is read from its start.
 
 ### ChatComposer
 
-The question field with send / stop, and an optional `toolbar` under it (model picker, attachments). Controlled:
-the caller keeps the text (so it can fill it, e.g. from a suggestion). Enter sends, Shift+Enter breaks the line, and
-Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the
-field once the answer to a typed question is done (not after one the app started itself: that would pop up the
-keyboard on a tablet).
+One box with the field and, inside it, send / stop: the composer of every chat and reply (a customer's message, a
+ticket, a comment thread), not only of an AI chat; never a `Textarea` beside a button. Controlled: the caller keeps
+the text (so it can fill it, e.g. from a suggestion). `emptyAction` takes send's place while the field is empty;
+`triggers` add "/" snippets or "@" mentions; `toolbar` is a row under the field (model picker, attachments).
+
+A reply box under a thread is `sticky`, the last child of the scrolling view. On a phone with the keyboard up the
+screen that holds the composer (modal, chat, record, AppShell) fits what stays visible: only the composer rises.
+
+Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK)
+only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app
+started itself: that would pop up the keyboard on a tablet).
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -19529,11 +19738,14 @@ keyboard on a tablet).
 | `maxLength` | `number` | `4000` |  |
 | `rows` | `number` | `1` |  |
 | `inputRef` | `RefObject<HTMLTextAreaElement \| null>` |  |  |
-| `toolbar` | `React.ReactNode` |  |  |
+| `toolbar` | `React.ReactNode` |  | A row under the field, inside the box. |
+| `emptyAction` | `ChatComposerAction` |  | While the field is empty (and not `busy`), this stands where send does; typing swaps send back in. |
+| `triggers` | `HintTrigger[]` |  | "/" snippets, "@" mentions: the suggestion list of `HintTextarea`, opening above the box. Say it in `placeholder`. |
+| `sticky` | `boolean` | `false` | A reply box that ends a scrolling view (a reader, a record, a page): stays at its bottom, on the view's surface. |
 
 ## Accessibility
 
-- ChatList keeps scroll position while the user reads up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop buttons.
+- ChatList keeps scroll position while the user reads up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop inside the box, `emptyAction` as a named button, / suggestions as a listbox (arrows, Enter, Escape).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/chat-messages/ and the types in src/ -->
 

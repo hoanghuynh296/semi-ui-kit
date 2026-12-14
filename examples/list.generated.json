@@ -263,7 +263,7 @@
     "id": "select",
     "title": "Select",
     "group": "Forms",
-    "description": "CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. Below 640px it opens as a bottom sheet (sheet={false} keeps the popover).",
+    "description": "CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. A form field's list is anchored under the field at every width; a toolbar or filter select opens as a bottom sheet below 640px (`sheet` forces either).",
     "components": [
       "CustomSelect"
     ]
