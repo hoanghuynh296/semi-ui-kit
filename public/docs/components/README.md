@@ -163,5 +163,5 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | Doc | Components | When to use |
 |---|---|---|
 | [Locale](locale.md) | `SemiLocaleProvider` | An app in English, or one that renames a built-in label. |
-| [Theme](theme.md) | `ThemeProvider`, `ThemeScript`, `ThemeSwitcher`, `ThemeToggle` | Once in every app's root layout; the segmented switcher in settings, variant="menu" in a header or toolbar, useThemeUtility() in AppShell's `tools` only when there is no account menu. |
+| [Theme](theme.md) | `ThemeProvider`, `ThemeScript`, `ThemeSwitcher`, `ThemeToggle` | Once in every app's root layout. In an app the theme is chosen in the route header's account avatar menu; only an app with no avatar menu puts the segmented ThemeSwitcher in its settings page. useThemeUtility() in AppShell's `tools` only when the app has neither an avatar menu nor a settings page; variant="menu" and ThemeToggle are for screens outside an app (a docs or marketing header). |
 

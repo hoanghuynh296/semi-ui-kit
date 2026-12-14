@@ -219,7 +219,7 @@ drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, w
 
 *CSS:* one `app/globals.css` (`@import "tailwindcss"` + `@semi/ui/tokens.css` + `@semi/ui/base.css` + `@source`). An existing app moving to Semi in stages, with legacy screens on their own Tailwind build: `@semi/ui/scoped.css` (Semi's theme and utilities in a `semi` layer after `utilities`) from a sheet linked only by the migrated routes, every file rendered there `@source`d in it; transitional, back to one `globals.css` after the last legacy screen (`docs/BRANDS.md`, "Migrating an app in stages").
 
-*Theme:* `<html suppressHydrationWarning>` + `<ThemeScript />` in `<head>` (no flash) + `<ThemeProvider defaultTheme="dark">` (same options); `<ThemeSwitcher />` (Sáng · Tối · Hệ thống, settings / sidebar footer), `<ThemeSwitcher variant="menu" />` (one icon button + Menu: headers), the account avatar menu of the route header (the default place), `useThemeUtility()` (the same in AppShell `tools`, for an app without an account) or `<ThemeToggle />` (one-tap dark/light), or `const { theme, resolvedTheme, mounted, setTheme } = useTheme()`. `data-theme="system"` follows the OS.
+*Theme:* `<html suppressHydrationWarning>` + `<ThemeScript />` in `<head>` (no flash) + `<ThemeProvider defaultTheme="dark">` (same options); people choose the theme in one place, the account avatar menu of the route header (`header.account`); only an app with no avatar menu puts `<ThemeSwitcher />` (Sáng · Tối · Hệ thống) in its settings page. `useThemeUtility()` (an AppShell `tools` item) only when the app has neither an avatar menu nor a settings page; `<ThemeSwitcher variant="menu" />` and `<ThemeToggle />` are for screens outside an app (a docs or marketing header); in code `const { theme, resolvedTheme, mounted, setTheme } = useTheme()`. `data-theme="system"` follows the OS.
 
 **Logos:** a bank, merchant or tech product is `<Logo name>` from `@semi/ui/logos` (id from `semi logos search`, files from `semi logos add`, `docs/LOGOS.md`); never drawn or hotlinked.
 
@@ -677,10 +677,12 @@ Surfaces stay flat: no `shadow-sm/md` on cards (`shadow-card` is none). Local st
 ### Theme switching
 
 Themes are set by `data-theme` on `<html>` (with `.dark` / `.light` classes); `data-theme="system"` follows the OS in
-pure CSS. Any element can pin a theme for its subtree with `data-theme="light|dark"`. Users pick one with
-the account avatar menu of AppShell's route header (Light / Dark / System as radio items, from the internal `useThemeChoices`: the default place in an app),
-`<ThemeSwitcher />` (Sáng · Tối · Hệ thống; `variant="menu"`: one icon button with a Menu), `useThemeUtility()` (the same
-Menu as an AppShell `tools` item, for an app without an account) or `<ThemeToggle />` (one tap). Apps render `<ThemeScript />` in `<head>` (no flash of the wrong theme) and
+pure CSS. Any element can pin a theme for its subtree with `data-theme="light|dark"`. In an app users pick one in one
+place, the account avatar menu of AppShell's route header (Light / Dark / System as radio items, from the internal
+`useThemeChoices`); only an app with no avatar menu puts `<ThemeSwitcher />` (Sáng · Tối · Hệ thống) in its settings page.
+`useThemeUtility()` (Light / Dark / System as an AppShell `tools` item) only when the app has neither an avatar menu nor a
+settings page. `<ThemeSwitcher variant="menu" />` (one icon button with a Menu) and `<ThemeToggle />` (one tap) are for
+screens outside an app, such as a docs or marketing header. Apps render `<ThemeScript />` in `<head>` (no flash of the wrong theme) and
 wrap the body in `<ThemeProvider>` with the **same options**:
 
 ```tsx
@@ -20445,7 +20447,7 @@ Light / dark / system: ThemeScript applies the stored theme before paint, ThemeP
 
 ## When to use
 
-- Once in every app's root layout; the segmented switcher in settings, variant="menu" in a header or toolbar, useThemeUtility() in AppShell's `tools` only when there is no account menu.
+- Once in every app's root layout. In an app the theme is chosen in the route header's account avatar menu; only an app with no avatar menu puts the segmented ThemeSwitcher in its settings page. useThemeUtility() in AppShell's `tools` only when the app has neither an avatar menu nor a settings page; variant="menu" and ThemeToggle are for screens outside an app (a docs or marketing header).
 
 ## Import
 
@@ -20560,7 +20562,7 @@ Three-way theme picker (Sáng · Tối · Hệ thống): segmented for settings 
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `variant` | `'menu' \| 'segmented'` | `"segmented"` | `segmented` (default): the three choices side by side, for settings pages and sidebar footers. `menu`: one icon button (the chosen mode's icon) whose Menu lists the three with the current one checked, for headers, toolbars and other tight spots; in AppShell the account avatar menu already holds the theme (`useThemeUtility()` for `tools` when there is no account). |
+| `variant` | `'menu' \| 'segmented'` | `"segmented"` | `segmented` (default): the three choices side by side, for the settings page of an app with no avatar menu. `menu`: one icon button (the chosen mode's icon) whose Menu lists the three with the current one checked, for the header of a screen outside an app (docs, marketing). In an app the route header's account avatar menu holds the theme. |
 | `showLabels` | `boolean` |  | Show the text label next to each icon (default: icons only, label in the tooltip). `segmented` only. |
 | `fullWidth` | `boolean` |  | Stretch to the container width (sidebar footers, settings rows). `segmented` only. |
 | `labels` | `Record<Theme, string>` |  | Override the labels (default: the SemiLocaleProvider strings). |

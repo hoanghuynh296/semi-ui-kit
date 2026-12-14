@@ -171,8 +171,8 @@ export function useThemeChoices(labelsProp?: Record<Theme, string>) {
 }
 
 /**
- * The theme as an AppShell `tools` item (for an app without an account; otherwise the route header's account menu
- * holds the theme): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the
+ * The theme as an AppShell `tools` item, only for an app with neither an avatar menu nor a settings page (the route
+ * header's account menu holds the theme; with no avatar menu, a `ThemeSwitcher` in the settings page): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the
  * phone drawer. Keeps "system", unlike a `toggleTheme` item.
  *
  * ```tsx
@@ -187,9 +187,9 @@ export function useThemeUtility({ id = "theme", label, labels }: { id?: string; 
 
 export interface ThemeSwitcherProps {
   /**
-   * `segmented` (default): the three choices side by side, for settings pages and sidebar footers. `menu`: one icon
-   * button (the chosen mode's icon) whose Menu lists the three with the current one checked, for headers, toolbars
-   * and other tight spots; in AppShell the account avatar menu already holds the theme (`useThemeUtility()` for `tools` when there is no account).
+   * `segmented` (default): the three choices side by side, for the settings page of an app with no avatar menu. `menu`:
+   * one icon button (the chosen mode's icon) whose Menu lists the three with the current one checked, for the header
+   * of a screen outside an app (docs, marketing). In an app the route header's account avatar menu holds the theme.
    * @default "segmented"
    */
   variant?: "segmented" | "menu";

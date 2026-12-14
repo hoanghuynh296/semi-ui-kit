@@ -3656,7 +3656,7 @@
       "kind": "hook",
       "module": "src/ThemeProvider.tsx",
       "client": true,
-      "summary": "The theme as an AppShell `tools` item (for an app without an account; otherwise the route header's account menu holds the theme): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the phone drawer. Keeps \"system\", unlike a `toggleTheme` item. ```tsx const theme = useThemeUtility(); ```"
+      "summary": "The theme as an AppShell `tools` item, only for an app with neither an avatar menu nor a settings page (the route header's account menu holds the theme; with no avatar menu, a `ThemeSwitcher` in the settings page): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the phone drawer. Keeps \"system\", unlike a `toggleTheme` item. ```tsx const theme = useThemeUtility(); ```"
     },
     {
       "name": "useScrollLock",

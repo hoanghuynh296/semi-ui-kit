@@ -243,10 +243,12 @@ Surfaces stay flat: no `shadow-sm/md` on cards (`shadow-card` is none). Local st
 ### Theme switching
 
 Themes are set by `data-theme` on `<html>` (with `.dark` / `.light` classes); `data-theme="system"` follows the OS in
-pure CSS. Any element can pin a theme for its subtree with `data-theme="light|dark"`. Users pick one with
-the account avatar menu of AppShell's route header (Light / Dark / System as radio items, from the internal `useThemeChoices`: the default place in an app),
-`<ThemeSwitcher />` (Sáng · Tối · Hệ thống; `variant="menu"`: one icon button with a Menu), `useThemeUtility()` (the same
-Menu as an AppShell `tools` item, for an app without an account) or `<ThemeToggle />` (one tap). Apps render `<ThemeScript />` in `<head>` (no flash of the wrong theme) and
+pure CSS. Any element can pin a theme for its subtree with `data-theme="light|dark"`. In an app users pick one in one
+place, the account avatar menu of AppShell's route header (Light / Dark / System as radio items, from the internal
+`useThemeChoices`); only an app with no avatar menu puts `<ThemeSwitcher />` (Sáng · Tối · Hệ thống) in its settings page.
+`useThemeUtility()` (Light / Dark / System as an AppShell `tools` item) only when the app has neither an avatar menu nor a
+settings page. `<ThemeSwitcher variant="menu" />` (one icon button with a Menu) and `<ThemeToggle />` (one tap) are for
+screens outside an app, such as a docs or marketing header. Apps render `<ThemeScript />` in `<head>` (no flash of the wrong theme) and
 wrap the body in `<ThemeProvider>` with the **same options**:
 
 ```tsx

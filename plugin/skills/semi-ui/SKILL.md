@@ -53,7 +53,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   the session check runs once in that layout (best on the server) with `BootLoader` as the only centred spinner, and
   content loading is a `loading.tsx` with `PageSkeleton` inside the shell, never a skeleton gate around it. The nav's
   one brand action is `mainAction`, its bottom row `tools` / `toolsMenu`; the account and the theme are the route
-  header's avatar menu (`header.account`; the nav has no account); phones use its drawer. Sub-views of one area are nav
+  header's avatar menu (`header.account`; the nav has no account; only an app with no avatar menu puts `ThemeSwitcher` in its settings page); phones use its drawer. Sub-views of one area are nav
   `children` (closed until the parent is chosen, optional grey icon, no colour; when
   `useAppShell().submenuVisible` is false, add a page picker). A detail page names its record with
   `useRecordCrumb(label)`; never draw a breadcrumb of your own at the top. A nav item or sub-item that asks for
