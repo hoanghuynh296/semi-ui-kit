@@ -111,6 +111,7 @@ export * from "./NavigationMenu";
 export * from "./CodeBlock";
 export * from "./Prose";
 export * from "./Item";
+export * from "./MessageThread";
 export * from "./Attachment";
 export * from "./locale";
 export { focusFirstField, useDialog, useFocusTrap, useScrollLock } from "./a11y";

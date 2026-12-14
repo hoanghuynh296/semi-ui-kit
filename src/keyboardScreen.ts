@@ -6,6 +6,11 @@
 // AppShell) is made as tall as what stays visible (`visualViewport`), at its offset: the header stays, the content
 // scrolls, the field stands on the keyboard (styles/base-global.css `[data-semi-kb-screen]`). A field in no such screen
 // (a page that scrolls the document) lifts itself by what the keyboard covers, when it is one that sticks to the bottom.
+//
+// iPhone (round 113v R1): Safari pans the screen on focus, before `visualViewport` says anything, so following it moved
+// the header down again afterwards. The pan is prevented instead: while focus lands, the field is drawn far up, where
+// nothing needs panning to. A tap must do that before the focus, so it focuses the field itself. Then only the bottom
+// of the screen moves, when the keyboard's size is known.
 import { useEffect, useState, type RefObject } from "react";
 import { isPhone } from "./phoneQuery";
 
@@ -15,13 +20,30 @@ const TYPED =
 /** px: a smaller change is the browser's own bars. */
 const KEYBOARD = 80;
 
-/** The focused text field, when it is `root`'s: inside it, or in a picker's list opened from in it (portaled). */
-function typingIn(root: HTMLElement): HTMLElement | null {
-  const at = document.activeElement as HTMLElement | null;
-  if (!at?.matches(TYPED) || at.hasAttribute("readonly")) return null;
+/** `at` when it is a text field of `root`: inside it, or in a picker's list opened from in it (portaled). */
+function fieldOf(root: HTMLElement, at: HTMLElement | null): HTMLElement | null {
+  if (!at?.matches?.(TYPED) || at.hasAttribute("readonly")) return null;
   if (root.contains(at)) return at;
   const layer = at.closest("[data-semi-floating][id]");
   return layer && root.querySelector(`[aria-controls~="${CSS.escape(layer.id)}"]`) ? at : null;
+}
+
+const typingIn = (root: HTMLElement) => fieldOf(root, document.activeElement as HTMLElement | null);
+
+/** Safari on an iPhone: the one that pans before it says how tall the keyboard is. */
+const pans = () => /iPhone|iPod/.test(navigator.userAgent);
+
+const held = new WeakSet<HTMLElement>();
+/** Draws `field` far up for the frame in which Safari decides whether to pan to it. */
+function holdPan(field: HTMLElement) {
+  if (held.has(field)) return;
+  held.add(field);
+  const before = field.style.transform;
+  field.style.transform = "translateY(-2000px)";
+  requestAnimationFrame(() => {
+    field.style.transform = before;
+    held.delete(field);
+  });
 }
 
 /** The screen that holds `root`: its outermost fixed ancestor when that covers the screen, else the AppShell. */
@@ -54,17 +76,23 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
     if (!active || !vv) return;
     let frame = 0;
     let marked: HTMLElement | null = null;
+    let shown: HTMLElement | null = null;
+    let touch: { x: number; y: number; at: number } | null = null;
+    const layoutHeight = () => Math.max(window.innerHeight, document.documentElement.clientHeight);
+    const elsewhere = (root: HTMLElement) => nested && Boolean(root.parentElement?.closest('.semi-sheet,[data-semi-kb-owner],[data-semi-chat][role="dialog"]'));
     const clear = () => {
       if (marked) unmark(marked);
       marked = null;
+      shown = null;
       setLifted(0);
     };
     const update = () => {
+      cancelAnimationFrame(frame);
       frame = 0;
       const root = ref.current;
-      if (!root || (nested && root.parentElement?.closest('.semi-sheet,[data-semi-kb-owner],[data-semi-chat][role="dialog"]'))) return clear();
+      if (!root || elsewhere(root)) return clear();
       const field = typingIn(root);
-      const layout = Math.max(window.innerHeight, document.documentElement.clientHeight);
+      const layout = layoutHeight();
       // pinch zoom is no keyboard
       if (!field || !isPhone() || vv.scale > 1.01 || layout - vv.height <= KEYBOARD) return clear();
       const { screen, bar } = screenOf(root, layout);
@@ -76,11 +104,9 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
         screen.style.setProperty("--semi-vv-top", `${Math.round(vv.offsetTop)}px`);
         screen.style.setProperty("--semi-vv-height", `${Math.round(vv.height)}px`);
         setLifted(0);
-        // the screen just shrank: the field may now be past the end of its scroller
-        if (first) {
-          const r = field.getBoundingClientRect();
-          if (r.bottom > vv.offsetTop + vv.height || r.top < vv.offsetTop) field.scrollIntoView({ block: "nearest" });
-        }
+        // the screen just shrank, or focus moved: the field may be past the end of its scroller (nothing to do while typing)
+        if (first || shown !== field) field.scrollIntoView({ block: "nearest" });
+        shown = field;
       } else if (bar || lift) {
         const now = parseFloat(getComputedStyle(root).bottom) || 0;
         const covered = Math.round(root.getBoundingClientRect().bottom + now - (vv.offsetTop + vv.height));
@@ -90,18 +116,54 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
     const soon = () => {
       frame ||= requestAnimationFrame(update);
     };
+    /** The field of ours a phone's keyboard is about to open for, when this hook will fit the screen to it. */
+    const opening = (at: EventTarget | null): HTMLElement | null => {
+      const root = ref.current;
+      if (!root || !pans() || !isPhone() || vv.scale > 1.01 || elsewhere(root)) return null;
+      const field = fieldOf(root, at as HTMLElement | null);
+      if (!field || layoutHeight() - vv.height > KEYBOARD) return null;
+      const { screen, bar } = screenOf(root, layoutHeight());
+      return screen || bar || lift ? field : null;
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      const field = opening(e.target);
+      if (field) holdPan(field);
+      soon();
+    };
+    const onTouchStart = (e: TouchEvent) => {
+      const at = e.touches[0];
+      touch = e.touches.length === 1 ? { x: at.clientX, y: at.clientY, at: e.timeStamp } : null;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const from = touch;
+      const to = e.changedTouches[0];
+      touch = null;
+      // a tap only: a scroll or a long press that ends on the field stays the browser's
+      if (!from || e.defaultPrevented || !e.cancelable || e.timeStamp - from.at > 500 || Math.hypot(to.clientX - from.x, to.clientY - from.y) > 10) return;
+      const field = opening(e.target);
+      if (!field || field === document.activeElement || (field as HTMLInputElement).disabled) return;
+      e.preventDefault();
+      holdPan(field);
+      field.focus();
+      field.click(); // the app's own tap handler (a picker that opens on click)
+    };
     soon();
-    vv.addEventListener("resize", soon);
-    vv.addEventListener("scroll", soon);
-    window.addEventListener("resize", soon);
-    document.addEventListener("focusin", soon);
+    // applied in the event itself: a frame later the old size was painted once more
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchend", onTouchEnd, { passive: false });
+    document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", soon);
     return () => {
       cancelAnimationFrame(frame);
-      vv.removeEventListener("resize", soon);
-      vv.removeEventListener("scroll", soon);
-      window.removeEventListener("resize", soon);
-      document.removeEventListener("focusin", soon);
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchend", onTouchEnd);
+      document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", soon);
       clear();
     };

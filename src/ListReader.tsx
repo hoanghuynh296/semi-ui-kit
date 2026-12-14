@@ -26,6 +26,7 @@ import { CARD } from "../styles/surfaces";
 import { cn, TOUCH_ROW } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
 import { flows } from "./stickyBar";
+import { OneLineRows, ReaderKey } from "./readerContext";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).
@@ -357,7 +358,8 @@ export function ListReaderLayout({
   useRecordCrumb(open ? recordTitle : null);
 
   useEffect(() => {
-    if (open) readerRef.current?.scrollTo?.({ top: 0 });
+    // a thread opens at its newest message (MessageThread)
+    if (open && !readerRef.current?.querySelector("[data-message-thread]")) readerRef.current?.scrollTo?.({ top: 0 });
   }, [open, openKey]);
 
   // remember the open row while it is marked (Item: aria-current="true")
@@ -399,7 +401,11 @@ export function ListReaderLayout({
 
   const split = SPLIT[listWidth];
   const paneToggle = pane.enabled && open ? <PaneToggle kind="list" pane={pane} className={cn(split.toggle, "shrink-0 -ml-1.5")} /> : undefined;
-  const readerNode = <React.Fragment key="reader">{reader}</React.Fragment>;
+  const readerNode = (
+    <ReaderKey.Provider key="reader" value={openKey}>
+      {reader}
+    </ReaderKey.Provider>
+  );
   return (
     <ReaderContext.Provider value={{ onClose, backHidden: split.back, openKey, paneToggle }}>
       {/* the container: its width (not the viewport) decides side by side or one pane */}
@@ -422,7 +428,7 @@ export function ListReaderLayout({
               listHidden && "!hidden",
             )}
           >
-            {list}
+            <OneLineRows.Provider value>{list}</OneLineRows.Provider>
           </section>
           <section
             ref={readerRef}

@@ -106,6 +106,8 @@
   body {
     font-family: var(--font-sans);
     font-feature-settings: "ss02" on;
+    /* what people write never breaks the layout: a long unbroken string wraps (one-line places cut it, `truncate`) */
+    overflow-wrap: break-word;
   }
   .font-display {
     font-family: var(--font-display) !important;
