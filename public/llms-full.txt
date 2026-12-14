@@ -8,7 +8,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ## Machine-readable
 
-- [components.json](./components.json): all 190 components, hooks and constants with props, summaries and their doc page
+- [components.json](./components.json): all 191 components, hooks and constants with props, summaries and their doc page
 - [docs/components/README.md](./docs/components/README.md): every component doc by group, with when to use it
 - [QUICK_REF.md](./docs/QUICK_REF.md): Quick reference: the rules and imports to read before any UI change
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md): Full design system rules (layout, colour, components, accessibility, anti-patterns)
@@ -64,7 +64,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Radio group](./components/radio-group/) ([markdown](./docs/components/radio-group.md)): Exactly one option of a few, each with an optional description; vertical by default. Components: RadioGroup.
 - [Search input](./components/search-input/) ([markdown](./docs/components/search-input.md)): The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again on a click outside when empty and no search is applied. SubpageToolbar includes one. Components: SearchInput.
 - [Search pill](./components/search-pill/) ([markdown](./docs/components/search-pill.md)): The wide pill search of a list page (one per page), with an optional round `config` button (filters and sort in one panel, below 640px) and an `actions` slot outside the pill for `<BarActions>` when pinned in StickyContextBar. Typing is debounced (250 ms), Escape and the clear button clear at once, an optional key (/) focuses it. Components: SearchPill.
-- [Select](./components/select/) ([markdown](./docs/components/select.md)): CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. Below 640px it opens as a bottom sheet (sheet={false} keeps the popover). Components: CustomSelect.
+- [Select](./components/select/) ([markdown](./docs/components/select.md)): CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. A form field's list is anchored under the field at every width; a toolbar or filter select opens as a bottom sheet below 640px (`sheet` forces either). Components: CustomSelect.
 - [Slider](./components/slider/) ([markdown](./docs/components/slider.md)): Pick a number in a range by dragging: one thumb, or two with range for a min–max pair. Components: Slider.
 - [Stepper](./components/stepper/) ([markdown](./docs/components/stepper.md)): − value + for a small count (quantities, copies, seats) in a workspace panel or a card: one tap per step, a unit after the value, min and max. Components: Stepper.
 - [Switch](./components/switch/) ([markdown](./docs/components/switch.md)): An on / off toggle for settings that apply immediately. Components: Switch.
@@ -119,6 +119,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 - [Accordion](./components/accordion/) ([markdown](./docs/components/accordion.md)): A list of sections where one (or several) open at a time: FAQs, settings groups, help. Components: Accordion.
 - [Aspect ratio](./components/aspect-ratio/) ([markdown](./docs/components/aspect-ratio.md)): Keeps media at a fixed ratio while its width follows the layout (images, video, maps, 3D previews). Components: AspectRatio.
+- [Attachment](./components/attachment/) ([markdown](./docs/components/attachment.md)): A file that came with a mail, a message or a record: its name as a link, its size under it and a download button. The name opens and downloads; the button only downloads. Components: Attachment.
 - [Avatar & LetterAvatar](./components/avatar/) ([markdown](./docs/components/avatar.md)): A person or team: their image, two initials on a stable tone (`Avatar`), or one upper-cased letter (`vi` locale, "?" when empty) on a neutral fill (`LetterAvatar`, or `Avatar initials={1}`). Components: Avatar, LetterAvatar.
 - [Badge](./components/badge/) ([markdown](./docs/components/badge.md)): A read-only status or tag in a tone (no fill or border: a status is a filled tone icon + short text, a category a muted label; one fixed palette for every brand), tone="overlay" for text on an image or video, and the attention marks in the brand colour: CountBadge (unread, to approve; 99+ cap) and NewTag ("Mới"). Components: Badge, CountBadge, NewTag.
 - [Card](./components/card/) ([markdown](./docs/components/card.md)): The bento content card: the card surface (bg-card, separated from the page by tone: no border, no shadow, rounded-card). bordered frames a dense data view; interactive adds hover / press, active marks the selected or running item. Components: Card.
@@ -221,9 +222,10 @@ drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, w
 
 *Theme:* `<html suppressHydrationWarning>` + `<ThemeScript />` in `<head>` (no flash) + `<ThemeProvider defaultTheme="dark">` (same options); people choose the theme in one place, the account avatar menu of the route header (`header.account`); only an app with no avatar menu puts `<ThemeSwitcher />` (Sáng · Tối · Hệ thống) in its settings page. `useThemeUtility()` (an AppShell `tools` item) only when the app has neither an avatar menu nor a settings page; `<ThemeSwitcher variant="menu" />` and `<ThemeToggle />` are for screens outside an app (a docs or marketing header); in code `const { theme, resolvedTheme, mounted, setTheme } = useTheme()`. `data-theme="system"` follows the OS.
 
-**Logos:** a bank, merchant or tech product is `<Logo name>` from `@semi/ui/logos` (id from `semi logos search`, files from `semi logos add`, `docs/LOGOS.md`); never drawn or hotlinked.
+**Logos:** a bank, merchant or tech product is `<Logo name>` from `@semi/ui/logos` (id from `semi logos search`, files from `semi logos add`, `docs/LOGOS.md`); never drawn or hotlinked. A thing with a known mark (sales channel, payment method, bank) shows the mark, not its name as text: `<Logo size="xs" title="Shopee">` (name accessible).
+**Phones:** the status bar is the screen's ground and a tap on the active tab goes back to its first screen, then to the top (both drawn by Semi). A file someone attached is `<Attachment name size href>` in an `ItemGroup` (name underlined = open and download, button = download).
 
-**Colour:** neutral everywhere; the brand fill (Semi default `#00AE42`; a product gets its own from its brand kit, never in its own CSS) only on the main button and attention marks (`bg-primary`). Status tokens carry meaning only: success = online/done · warning = busy/paused · danger = error/destructive · info = news/cost. Category tints on tags, tiles and dots: `<Badge tone>`, `TONAL_SURFACE`, `text-tone-<hue>` (§3). Nav menu: grey 16px icons; a nav item's `count` only when how many changes what the person does next, else `dot` for something new (both drawn by Semi: nav, rail, tab bar, drawer), active = `bg-item-selected text-strong`.
+**Colour:** neutral everywhere; the brand fill (Semi default `#00AE42`; a product gets its own from its brand kit, never in its own CSS) only on the main button and attention marks (`bg-primary`). Status tokens carry meaning only: success = online/done · warning = busy/paused · danger = error/destructive · info = news/cost. Category tints on tags, tiles and dots: `<Badge tone>`, `TONAL_SURFACE`, `text-tone-<hue>` (§3). Nav menu: grey 16px icons; a nav item with something new takes `dot`, a number (`count`) only when the owner asks (both drawn by Semi: nav, rail, tab bar, drawer), active = `bg-item-selected text-strong`.
 Chips (`Chip`, `chipClass(active)`): `rounded-full h-control px-3.5`, no border; off = `bg-subtle-button`, on = `bg-raised` (or the tone's tint) + a leading check (`CHIP_CHECK`); 44px on a phone. Tags (`TAG`, `<Badge>`) have no border; `<Badge tone="overlay">` only on images / video. Colour only on a
 leading dot or icon (`TONE_DOT`, `chipIconClass(tone)`). Card tiles keep their area tint. No gradients but the edge fade that signals more content, no glow
 blobs, no `shadow-[0_0_…]` (status dots and power buttons too). Active card = `CARD_ACTIVE` (`border-outline-line`).
@@ -274,6 +276,8 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
+  - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too).
+  - Pickers on phones (§9b): a form field's list sits beside the field, never over it (no sheet; sheets are for filters); option `icon` = the chosen mark; a chosen option has a check.
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (minimised: a title bar from `md`, a float button on phones; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
   - `surfaces.ts`: `SHELL_OUTER`, `SHELL_ASIDE`, `SHELL_MAIN`, `SHELL_CONTAINER`, `CARD`, `PRESSABLE` (an app's own clickable tile / row on a link), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN*`, `STATUS_PILL`, `STATUS_DOT`, `TONAL_SURFACE`, `TONAL_CONTAINER`, `TONAL_HOVER`, `BADGE_BASE`, `BADGE_OVERLAY`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`.
@@ -321,12 +325,13 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (190)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (191)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
 - `AppShell`: `AppShell`
 - `AspectRatio`: `AspectRatio`
+- `Attachment`: `Attachment`
 - `Badge`: `Badge`
 - `Breadcrumb`: `Breadcrumb`
 - `Button`: `Spinner`, `Button`
@@ -872,10 +877,9 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   contenteditable, and when the app already took the key; `shortcuts={false}` turns them off. The keys are in the
   expanded nav's titles, the rail tooltips, `useAppShell().shortcuts` and `navShortcutKeys(n)` (for a CommandPalette
   item's `shortcut`).
-- **Nav marks** (`count` / `dot` on a nav item, a sub-item, a `MobileTabItem`): an item shows a **count** only when how
-  many changes what the person does next; when it only matters that there is something new, a **dot**; otherwise
-  nothing. Judge it from the product: who opens this nav, and would they act differently at 2 than at 20? The mark goes
-  away once it is seen or done. Semi draws it (brand fill, "99+", nothing at 0; a count wins over a dot) in the nav, on
+- **Nav marks** (`count` / `dot` on a nav item, a sub-item, a `MobileTabItem`): an item with something new or waiting
+  shows a **dot**, without a number; otherwise nothing. A **count** only when the app's owner asks for a number, never
+  because a number looks useful (C-123). The mark goes away once it is seen or done. Semi draws it (brand fill, "99+", nothing at 0; a count wins over a dot) in the nav, on
   the icon's corner in the rail and the tab bar, and in the phone drawer, and puts it in the item's accessible name
   ("Đơn hàng 3", "Hộp thư Có mới"); never a number or a dot of your own in `right`. What is not on screen is a dot,
   never a sum: on a parent whose sub-items are closed or cannot show, on a collapsed group's heading, on the tab bar's
@@ -890,9 +894,17 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   (the first ones without it). `mobileTabIds` alone still keeps the tab bar (C-034) but warns in development. With a tab
   bar the shell draws no `mainAction`, `tools` or `pinned` group on phones: the page where that job starts carries it as
   its title-row action.
+- **A tap on the active tab** (C-123, nothing to write): on a screen over the tab's first one it goes back there
+  (another route of the tab: its `href`; a record in a `DetailOverlay`, "Giao diện": closed; a two-column
+  page's item screen: the list), and on the first screen it scrolls the page to the top (smooth; at once under reduced
+  motion). The query of the first screen (filters) stays, and `onSelect` runs as on any tap.
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
+- **The phone's status bar is the screen's ground** (C-123), in both themes, nothing to write: Safari takes it from the
+  body or from what is fixed at the top (iOS 26 ignores `theme-color`), so below `md` Semi paints the body with the ground
+  of the screen on show (the panel under the tab bar, else `app`) and a `DetailOverlay` with its own. Do not set a
+  `theme-color` meta of another colour.
 - **On a phone the title is the top of a main screen** (no back button; a screen with one: "A phone's headers" below).
   Below `md` nothing renders above a page's or a screen's title: no
   action row, banner, breadcrumb, eyebrow, tabs or tool bar. What would be there joins the title row or goes under it,
@@ -1255,7 +1267,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 - **Under a sticky `RouteHeader` in the document scroller (1.5.0+, #246).** The bar sticks at the top of the scroller, so there it goes under the header: the frame sets the header's height in its style attribute. The header is 56px, 60 from `lg`, so the value is a variable of the frame's own: `style={{ "--semi-bar-top": "var(--bar)" }} className="[--bar:3.5rem] lg:[--bar:3.75rem]"` (`--semi-bar-top` itself in an inline style, not a class; on the frame, not on `<html>`, or the bars of other scrollers move too). Then every `StickyContextBar` inside sticks under it, except in a `Page fixed`. Unset: at the top, as before. `AppShell` needs none: its header is outside the scroller.
 - **Actions when pinned (`BarActions`).** Pass `<BarActions actions={…} menu={…} />` in `SearchPill`'s `actions` prop (outside the pill, at its right; the pill and the actions are one row). While pinned and not searching (`[data-stuck]:not([data-searching])`) the title row's actions appear there: **one action is its own round button, more than one are all in one round `•••` menu button** (filled dots; the `primary` first, then the others in order, then `menu`; the menu is a bottom sheet on phones). The buttons are 44px, as high as the pill (#355: they no longer fill the pill and overflow its border); the lone button is `inverse` for the `primary` (or `primary` only if the title row itself uses the brand button), `surface` otherwise, and icon-only: the label is its accessible name and tooltip, kept visible only with `showLabel`, where the icon alone is unclear, could be mistaken for another or several buttons look alike. Hidden while unpinned or while the search field has focus (150ms fade, opacity-only under reduced motion, out of flow and out of the accessibility tree: the pill takes the whole row, `"/"` never shifts). BarActions left in `trailing` (inside the pill, before 1.13.0) still renders there, but its 44px buttons overflow the pill's border (#355) and it logs a development warning: move it to `actions`. A `showLabel` button is at most 24rem wide: a longer label is cut with an ellipsis, the tooltip and the accessible name have it all.
 - **Phone config button (`SearchPill config`).** Below 640px the filter row is replaced by ONE round button at the right end of the pill (`config={{ onClick, badge, open }}`; a 36px round button inside the pill, sliders icon, `aria-haspopup="dialog"`, its touch area an invisible 44px): filters and sort in one panel (`FilterSheet`, a bottom sheet, which `config={{ filters, onChange, onClear, sort, views, resultCount }}` owns, or a panel of the page's own; no search field in the panel: the pill is the search). The badge is the number of filter groups with a selection, plus 1 when the sort is not the default (0 hides it); its accessible name says the count. The page keeps `FilterChipRow` (`max-sm:hidden`) for 640px and up. Views and selection change nothing: views are the sheet's first row, and the selection bar lies over the search while rows are ticked. Exception: with `FilterChipRow inline` (§4d) the row stays on phones, with its selection, and `config` holds only the sort.
-- **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379; Apple's sheets, owner feedback).** On a phone the config button opens `FilterSheet`: one bottom sheet (`Drawer side="bottom" grouped`, detents medium and large) in iOS's inset grouped look: the surface is `bg-canvas`, rows sit in rounded `bg-panel` groups (`rounded-card`) with space between groups, and a row's separator is inset to where its text starts (never edge to edge). The head has "Đặt lại" at the leading side (clears the filters, disabled while none is set; views stay), the title centred and "Xong" (primary) at the trailing side; there is no X and no footer. The first group holds the page's views and the sort, the next the filters (a filter row shows the current value + a chevron, a switch is a toggle in its row); the number of results is a footnote under the last group ("12 kết quả", `role="status"`). **Icons:** every row of a group carries one or none does (a switch row too): one row without an icon drops them all. A row **pushes** that group's options inside the same sheet (no second sheet on top): the head becomes a round back button, the group's name and "Xong" (which closes the whole sheet); focus moves onto the options and back to the row on return. Options are check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default) in the same rounded groups (one group per `group` heading); a `multi` page ends with a "Bỏ chọn" row. A `single` pick returns to the list; a `multi` pick stays. Back (the back swipe, Escape, the back button) returns to the list; the next Back closes the sheet. `OptionSheet` on its own (a form's `CustomSelect` sheet, a sort-only sheet) has the same look and head: "Bỏ chọn" at the leading side (disabled while nothing is chosen; none with `clearable={false}`), "Xong" at the trailing side; a `single` pick closes it. Only above 5 options the options get a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); options with a search open (or raise the sheet) at large, except a list of more than 12 options (it always has a search): that one stays at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at the height the sheet has. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. The sheet owns one history entry (`Drawer history`) and a pushed page one more: the back swipe returns to the list, then closes the sheet, and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet has `history` on too, so on a phone Back closes it; a sheet whose open state is in the URL (`useDetailParam`) must not use it. A sheet must not be opened at a route that is left while it is open without being closed: its entry is then stepped over by Back. Form selects follow: below 640px every `CustomSelect` is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
+- **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379; Apple's sheets, owner feedback).** On a phone the config button opens `FilterSheet`: one bottom sheet (`Drawer side="bottom" grouped`, detents medium and large) in iOS's inset grouped look: the surface is `bg-canvas`, rows sit in rounded `bg-panel` groups (`rounded-card`) with space between groups, and a row's separator is inset to where its text starts (never edge to edge). The head has "Đặt lại" at the leading side (clears the filters, disabled while none is set; views stay), the title centred and "Xong" (primary) at the trailing side; there is no X and no footer. The first group holds the page's views and the sort, the next the filters (a filter row shows the current value + a chevron, a switch is a toggle in its row); the number of results is a footnote under the last group ("12 kết quả", `role="status"`). **Icons:** every row of a group carries one or none does (a switch row too): one row without an icon drops them all. A row **pushes** that group's options inside the same sheet (no second sheet on top): the head becomes a round back button, the group's name and "Xong" (which closes the whole sheet); focus moves onto the options and back to the row on return. Options are check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default) in the same rounded groups (one group per `group` heading); a `multi` page ends with a "Bỏ chọn" row. A `single` pick returns to the list; a `multi` pick stays. Back (the back swipe, Escape, the back button) returns to the list; the next Back closes the sheet. `OptionSheet` on its own (a form's `CustomSelect` sheet, a sort-only sheet) has the same look and head: "Bỏ chọn" at the leading side (disabled while nothing is chosen; none with `clearable={false}`), "Xong" at the trailing side; a `single` pick closes it. Only above 5 options the options get a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); options with a search open (or raise the sheet) at large, except a list of more than 12 options (it always has a search): that one stays at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at the height the sheet has. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. The sheet owns one history entry (`Drawer history`) and a pushed page one more: the back swipe returns to the list, then closes the sheet, and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet has `history` on too, so on a phone Back closes it; a sheet whose open state is in the URL (`useDetailParam`) must not use it. A sheet must not be opened at a route that is left while it is open without being closed: its entry is then stepped over by Back. A toolbar or filter `CustomSelect` follows: below 640px it is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. A form field's `CustomSelect` (`variant="field"` or inside a `Field`) is the anchored list at every width (§9b; `sheet` forces the sheet). All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
 - **URL state (`useFilterParams`, `filterParams`, `urlState`).** `useFilterParams(specs, { prefix, legacy, sort })` supports `legacy` (rewritten once after hydration via `replaceState`, zero extra history entries), `patch(values, mode)` (change several filters in one history entry), and URL-backed `?sort=key.dir` (`sort`, `setSort`, `sortDef` shared by `FilterChipRow`, `PhoneFilterBar`, `FilterPanel` and `DataTable`, plus pure helpers `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`). Outside the hook, use `replaceFilters` and `writeSearch`. `DataTable` reports its searched + sorted rows via `onResultsChange` (alongside pure `sortRows` / `searchRows`) so a `DetailOverlay`'s ‹ › walks the table's exact order. In `FilterPanel`, `single` radio groups have an accessible name directly on `role="radiogroup"` and write with `"replace"` so arrowing adds no history entries; a `single` `FilterChip` with no options is disabled.
 
 ## 4f. Workspace pages
@@ -1524,9 +1536,17 @@ it form by form; the four lint rules below are warnings until 1.0.
   a hint row under the text ("Gõ @ để nhắc người liên quan · Gõ / để chèn mẫu") and a suggestion list positioned with the Popover
   engine (portaled at `z-popover`, flips above near the bottom, never clipped by a pane or modal; `HintToken.insert` overrides
   what is inserted, `showValue` controls the right-hand key column, long values truncate; keyCode 229 / composing keys are left
-  to the input method). For a reply box, pass `autoGrow` / `resizable` on `Textarea` or `HintTextarea` (grows from 3 rows up to
-  50% of its container, then scrolls; from `md` a top `role="separator"` resizes by drag or ArrowUp / ArrowDown ±24px up to
-  80%, double-click resets to auto; phones auto-grow only).
+  to the input method). A reply to a person with its own send button is `ChatComposer` (§14b), not a `Textarea` or
+  `HintTextarea` beside a button. A long writing field inside a form takes `autoGrow` / `resizable` on `Textarea` or
+  `HintTextarea` (grows from 3 rows up to 50% of its container, then scrolls; from `md` a top `role="separator"` resizes by
+  drag or ArrowUp / ArrowDown ±24px up to 80%, double-click resets to auto; phones auto-grow only).
+- **Pickers in a form (phones, below `md`).** A field's picker (`CustomSelect` as `variant="field"` or inside a `Field`,
+  `CustomCombobox`, `MultiCombobox`) is the **anchored list under its field, never a bottom sheet and never over the
+  field**: it keeps to what the on-screen keyboard leaves visible (`visualViewport`), scrolls the field up when there is
+  too little room under it, and only when nothing can scroll stands above it. Sheets are for filters and toolbar selects
+  (§4e). The chosen value shows its mark: give each option an `icon` (a channel's or bank's `<Logo>`; `CustomSelect
+  iconsInList` shows the marks in the list too). A chosen option carries a check, not only a fill: the lists have it, and
+  `OptionCards` adds one below `md`. Write none of this: it is built in (`npx semi example select`).
 - **Layout and validation.** Labels sit above fields, required fields get `*` (`Field required`), the error shows under the
   field (`Field error`). Group related fields with a `text-overline text-muted` section label (never on a single field's
   `<label>`). Use `MultiCombobox` for searchable multi-select with removable chips (supports `group`), `<MultiCombobox single>` for a strict searchable single pick from a long list (values only from the list, never free text; `clearable`, `emptyOption`), `<MultiCombobox freeEntry>` for typed values that need not be in a list (a mail's To / Cc, tags: Enter, comma or leaving the field adds, a paste of several adds each, `validate` marks invalid chips, `options` only suggest), `OptionCards` for
@@ -1653,7 +1673,9 @@ click (`pointer-events-none`, `aria-hidden`). Your own scroller on
 `SCROLL_EDGE.top` / `.bottom` span per edge in a `relative` wrapper (doc `scroll-edge`). It is one form of the only gradient Semi allows (§0): never copy its value (`semi-lint` `gradient` stays an error for the forms 1.3 blocked; Tailwind 4's `bg-linear-*` / `bg-radial` / `bg-conic` and `conic-gradient` are the warning `gradient-form`; only Semi's own lines pass both). **Other vertical scroll areas** (page card, nav, drawers, popovers, menus, option
 lists, `ScrollArea`, panels) fade at the bottom edge while there is more (an overlay, the scroller's own `::after`: a sticky box of no net height
 painted in the surface the scroller sits on, so it works on any surface, in a fixed popover or sheet as in a page, adds no node to
-the parent and never masks the content; gone at the end). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`; `Drawer grouped` (the inset grouped phone sheets) paints its surface and fades `bg-canvas`. `headStart` / `headEnd` put actions at both sides of a `Drawer` head (iOS: "Đặt lại" or a back button, "Xong") with the title centred between them, and no X. `confirmDialog` stays inside the
+the parent and never masks the content; gone at the end). It ends at what is over the content at the bottom (a pinned
+footer, the phone's tab bar), found again on every scroll, and below `md` it reaches the scroller's edges past its side
+padding. An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`; `Drawer grouped` (the inset grouped phone sheets) paints its surface and fades `bg-canvas`. `headStart` / `headEnd` put actions at both sides of a `Drawer` head (iOS: "Đặt lại" or a back button, "Xong") with the title centred between them, and no X. `confirmDialog` stays inside the
 screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
@@ -1801,6 +1823,18 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   (label + three dots, before the first token), `ChatError` (status tint, optional retry). Empty conversation:
   `ChatIntro` + `ChatSuggestions` of `ChatSuggestion` rows (`href` = external link). `CHAT_ROW` / `CHAT_CHIP` for
   custom rows and chips.
+- **The composer is every reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
+  `busy`): for the AI chat and for a reply to a person (mail thread, ticket, inbox), so an app never builds the box
+  itself. `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
+  send back in; `triggers` (`HintTrigger`, as `HintTextarea`) give "/" snippets and "@" mentions, the list above the box
+  (say the trigger in `placeholder`); `sticky` makes it the reply box at the bottom of a reader, record or page, clear of
+  the tab bar and the home indicator. `AIChat` takes `emptyAction` and `triggers` too.
+- **The keyboard on a phone (below `md`).** iOS and Android lay the keyboard over the page and Safari pans the whole
+  screen to show a covered field. So while a composer's field is focused, the screen that holds it (the AppShell, a
+  record, the full-screen chat, a `Modal`, which does so for any field in it) is as tall as what stays visible
+  (`visualViewport`): **only the composer rises, the header stays, the content scrolls**, and the tab bar is under the
+  keyboard. A page that scrolls the document lifts a `sticky` composer instead. Built in (`src/keyboardScreen.ts`,
+  `[data-semi-kb-screen]`): write no `visualViewport` code, `interactive-widget` or `position: fixed` of your own.
 - **Agent parts (`Agent.tsx`, `Terminal.tsx`):** what an agent does, in the order it happened, inside the same
   `ChatList`. `Reasoning` (open while it streams, folds to "Đã suy luận trong N giây"), `ToolCall` (name in words +
   status badge: pending / running / done / error / awaiting; opens to the input and output as JSON), `TaskList` (the
@@ -1840,6 +1874,12 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 [`LOGOS.md`](LOGOS.md)). Find the id (`npx semi logos search`, MCP `semi_logo`), then `npx semi logos add <id…>`. Keep the
 name in text beside it; never draw, recolour or hotlink a logo, and a company outside the set is shown as text.
 
+**A thing with a known mark shows the mark** (a sales channel, a payment method, a bank, an e-wallet; C-123): in a row, a
+cell, a card's sub line or a dashboard panel, never its name as text and never several names joined in a line. The name
+stays accessible: `<Logo name="shopee" size="xs" title="Shopee" />` (`xs` sits in a line of text), or `title` left out
+where the name is written beside it (a picker option, a filter, the record's own row). No mark in the set: a semantic
+`Icon` with `title` where one says it (a website: `globe`), else the name.
+
 ## 16. Shared building blocks (`@semi/ui`)
 
 | Import | Exports |
@@ -1866,10 +1906,10 @@ name in text beside it; never draw, recolour or hotlink a logo, and a company ou
 | `TaskHost.tsx` | `startTask()`, `TaskHost`, `TaskOptions`, `TaskHandle` (blocking task overlay, §13b) |
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
-| `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem` (§14b) |
+| `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
-| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap) |
+| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
@@ -1955,9 +1995,16 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Code to read or copy | `CodeBlock` (`title`, `language` for syntax colours, copy button) |
 | A code a phone scans (VietQR, link) | `QRCode` (`value`, `label`, `errorCorrection`, `caption`, `copyValue`, `print` for receipts). Modules are always black on white with a 4-module quiet zone, in both themes: a documented exception, never recolour |
 | Long-form text (articles, Markdown) | `Prose` |
+| A file someone attached, to open or save | `Attachment` (`name`, `size`, `href`, `downloadHref` for another origin, `type`, `onOpen`, `onDownload`) in an `ItemGroup`; picking and uploading is `FileDrop` |
 | List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup`. `aria-label` gives a row one clear name; a locked row is `aria-disabled` with `disabledReason` (stays reachable, does nothing, no hover, #241) |
 
 The full inventory with props is generated into `components.json` (`npm run build:manifest`).
+
+**Attachments** (`Attachment`, in an `ItemGroup`; C-123): a file that came with a mail, a message or a record is a row
+with its **name underlined** as a link and its **size under it**. Pressing the name (or the row) downloads the file and,
+for an image or a PDF, opens it in a new tab; the download button only downloads. A web page cannot open a saved file, so
+other types (SVG too, which would run its own scripts) only download. A file on another origin needs `downloadHref`, a
+URL answered with `Content-Disposition: attachment`: a browser ignores `download` there. Never hand-build this row.
 
 ## 17b. `data-semi`: component names in the DOM (#194)
 
@@ -2223,7 +2270,7 @@ has it) also fails when the baseline, a
 - `AppShell` in a page or in a component a page imports (`app-shell-in-page`); a shell gated behind a page skeleton (`shell-gate`); sidebar routing through `onSelect` + `router.push` instead of item `href` (`shell-nav-href`); `BootLoader` in a page, a `loading.tsx` or shell content (`boot-loader-place`).
 - "Đang tải…" text or a page spinner instead of a skeleton (`loading-text`). A step label of a progress bar (`Progress label`, a call with a `fraction` / `value`), text in a `role="status"` / `role="progressbar"` element and a `TaskHost` label are fine.
 - A Home button in an app header; subtitles under page titles.
-- Coloured nav icons; a count on a nav item when the number changes nothing (a dot, or nothing), or a count or dot drawn
+- Coloured nav icons; a count on a nav item the app's owner did not ask for (a dot), or a count or dot drawn
   by hand (`count` / `dot`, "Nav marks"); the brand fill anywhere the brand colour rule (§0) does not list; chips or tags with different background colours.
 - Narrow `max-w-5xl` page containers that waste horizontal space (a page never narrows itself; only a form column or a section inside it may, §4a) (`narrow-container`; a dialog or drawer with `MODAL_PANEL`, `Modal`, `Drawer` or `role="dialog"` keeps its max width).
 - Copies of `@semi/ui/styles` class strings (app chrome) instead of the constants; `window.open` / bare external links.
@@ -2993,7 +3040,7 @@ import { Logo } from "@semi/ui/logos";
 - `semi logos add --used` copies the ids written as `<Logo name="…">` or `logoSrc("…")` in files that import
   `@semi/ui/logos`. It cannot see ids that come from data: add those by name, or `--banks`, `--brands`, `--tech`, `--all`.
   Run it from the app's folder (`--dir` for another place), and again after an update of `@semi/ui`.
-- Sizes `sm | md | lg | xl` are 24 / 32 / 40 / 48px high. A bank wordmark sits on a white plate 2.5 times as wide, in
+- Sizes `xs | sm | md | lg | xl` are 20 / 24 / 32 / 40 / 48px high; `xs` is the mark in a line of text. A bank wordmark sits on a white plate 2.5 times as wide, in
   both themes; the others are square. Tech logos with a version for dark grounds switch with the theme.
 - An app under a base path sets `NEXT_PUBLIC_SEMI_LOGOS=/base/logos`. `logoSrc(name)` gives the URL itself.
 - Data: `import logos from "@semi/ui/logos.json"` (id, kind, name, brand colour, statement spellings `aliases`,
@@ -4097,25 +4144,26 @@ Under `prefers-reduced-motion: reduce` every entrance is opacity only (no transl
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks what it can; these are mostly the rest.
+Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks some; these are the rest.
 
 **Every Semi rule is a default.** Asked otherwise: say the Semi way, why and theirs' cost; the user decides; then do it, no arguing again. Only an explicit request counts, never your taste. Record it: a line in the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>` where lint fails.
 
-**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`. Details: its `docs/`.
+**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`.
 
 ## Compose
-- Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a company's logo is `<Logo>`.
-- Every AI conversation is `AIChat`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
+- Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a known mark (company, channel, bank, payment) is `<Logo>`, not text.
+- Every AI conversation is `AIChat`, other reply boxes `ChatComposer`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
 
 ## Principles
-- As little text as possible: an icon, image or chart where it says it (with an accessible name). A screen reads at a glance.
+- As little text as possible: an icon, image or chart where it says it (with an accessible name).
 - A list or table shows only what is needed to find, compare and act on a row; sensitive or unneeded data stays in the detail view (show presence, not the value).
 - A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need.
 - Controls hug content; held room is the parent's, never a wider control.
-- One scroll; one sticky layer at most. Group by space and alignment before boxes and lines; truncate last.
+- One scroll; one sticky layer at most. Group by space and alignment before boxes; truncate last.
 
 ## Screens
 - On a phone nothing is above a main page's title.
+- Nav marks are a `dot`; `count` only if the user asks.
 - A header action needed everywhere (assistant): `AppShell header.floatAction`, not your own FAB.
 - Each has its states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
 - A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: your judgment) asks first (`confirmDelete`). Success is a toast, never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
@@ -4124,7 +4172,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - No generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.
 
 ## Colour
-- **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, attention count badges. Other buttons, selection, links, check marks, tabs (not the big `TextTabs` underline) and focus are neutral.
+- **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, attention dots and badges. Other buttons, selection, links, check marks, tabs (not the big `TextTabs` underline) and focus are neutral.
 - Tokens only: card in content `bg-card`; `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open / active, `bg-item-checked` = checked rows; status `bg-*-bg border-*-border text-*-fg`; status is a filled icon + short text with no fill, category `tone` only on tags, tiles, dots; gradients only as Semi's edge fade; a checkbox or radio of your own is edged `border-control-line`. Text / background pairs reach 4.5:1 in both themes.
 
 ## Type, space, shape
@@ -4136,14 +4184,14 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - Controls carry hover, press and focus: add none.
 - Density, type scale and text size are product settings: never hand-tune paddings or text sizes for them.
 
-## Words and access
-- When `semi-lint.json` has `"brand"`: ask `semi_brand` (`npx semi brand voice|color|logo`) before writing UI text or placing colour. Sample data is this product's, never "Lorem".
-- A field's name comes from `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; on a phone (below 640px) every target is 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:` variants (tokens follow the system). Escape closes, Enter submits, Back works.
+## Words, access
+- When `semi-lint.json` has `"brand"`: ask `semi_brand` (`npx semi brand voice|color|logo`) before writing UI text or placing colour. No "Lorem" data.
+- A field's name comes from `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; on a phone (below 640px) every target is 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:` variants. Escape closes, Enter submits, Back works.
 
 ## Process
 - **Never silence lint on your own:** fix the code, no `skip`, disabled rule or bigger baseline. Illustration or data colours: a per-file `skip` with a reason and the user's OK. A false warning: `semi-lint-allow`.
 - A gap in `@semi/ui`: `/semi-sync`, then `/semi-propose`; meanwhile a compliant workaround marked `// TODO(semi#<issue>)`. App-only patterns go in `docs/UI_EXTENSIONS.md`.
-- **Before finishing:** `npx semi-lint`, `npx tsc --noEmit`, the page seen in both themes and phone width, and, if the app runs, `npx semi density <url>` and `npx semi a11y <url>` clean (no Playwright: their `--snippet` in a browser). CI runs `semi-lint --ci` and `tsc` (`.github/workflows/semi.yml`).
+- **Before finishing:** `npx semi-lint`, `npx tsc --noEmit`, the page in both themes and phone width and, if the app runs, `npx semi density <url>` and `npx semi a11y <url>` clean (no Playwright: their `--snippet` in a browser). CI runs `semi-lint --ci` and `tsc` (`.github/workflows/semi.yml`).
 <!-- semi-design-system:end -->
 
 
@@ -7977,7 +8025,7 @@ export default function OptionCardsDescriptions() {
 
 Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected
 fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus;
-the group is one tab stop.
+the group is one tab stop. Below md the chosen card also carries a check.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -8383,7 +8431,7 @@ openDetail during the debounce sends the pending text first, so the query stays 
 
 # Select
 
-CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. Below 640px it opens as a bottom sheet (sheet={false} keeps the popover).
+CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. A form field's list is anchored under the field at every width; a toolbar or filter select opens as a bottom sheet below 640px (`sheet` forces either).
 
 ## When to use
 
@@ -8459,6 +8507,64 @@ export default function SelectToolbar() {
 }
 ```
 
+### Pickers in a create form
+
+Combobox, single MultiCombobox, a channel select with marks and payment cards with a check on phones.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { CustomCombobox, CustomSelect, Field, MultiCombobox, OptionCards, Textarea } from "@semi/ui";
+import { Logo } from "@semi/ui/logos";
+
+const CUSTOMERS = ["Phạm Ngọc Mai", "Đỗ Minh Khang", "Hoàng Bích Ngọc", "Trần Quốc Bảo", "Vũ Thu Hà", "Lý Gia Hân"];
+const CHANNELS = [
+  { value: "facebook", label: "Facebook", icon: <Logo name="facebook" size="sm" /> },
+  { value: "zalo", label: "Zalo", icon: <Logo name="zalo" size="sm" /> },
+  { value: "shopee", label: "Shopee", icon: <Logo name="shopee" size="sm" /> },
+];
+
+/** The pickers of a create form. On a phone each list stands beside its field, inside what the keyboard leaves visible,
+ *  and never over it; a chosen channel shows its mark, a chosen payment card carries a check. */
+export default function SelectForm() {
+  const [customer, setCustomer] = useState("");
+  const [buyer, setBuyer] = useState<string[]>([]);
+  const [channel, setChannel] = useState("zalo");
+  const [payment, setPayment] = useState("cod");
+  const [note, setNote] = useState("");
+
+  return (
+    <div className="flex w-full max-w-md flex-col gap-stack p-card">
+      <Field label="Tên khách">
+        <CustomCombobox value={customer} onChange={setCustomer} options={CUSTOMERS} placeholder="Gõ tên khách" />
+      </Field>
+      <Field label="Người nhận">
+        <MultiCombobox single value={buyer} onChange={setBuyer} options={CUSTOMERS.map((c) => ({ value: c, label: c }))} placeholder="Chọn khách…" />
+      </Field>
+      <Field label="Kênh">
+        <CustomSelect variant="field" value={channel} onChange={setChannel} options={CHANNELS} iconsInList />
+      </Field>
+      <Field label="Thanh toán">
+        <OptionCards
+          value={payment}
+          onChange={setPayment}
+          columns={3}
+          options={[
+            { value: "cod", label: "Khi nhận hàng" },
+            { value: "bank", label: "Chuyển khoản" },
+            { value: "momo", label: "Ví MoMo" },
+          ]}
+        />
+      </Field>
+      <Field label="Ghi chú">
+        <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+    </div>
+  );
+}
+```
+
 ## API
 
 ### CustomSelect
@@ -8479,12 +8585,17 @@ export default function SelectToolbar() {
 | `id` | `string` |  |  |
 | `aria-label` | `string` |  | What the select chooses (e.g. "Sắp xếp") when no visible label names it. The button is announced as this name followed by the value it shows, so speech users can say what they see. |
 | `title` | `string` |  |  |
-| `sheet` | `boolean` | `true` | Below 640px the list is a bottom sheet (OptionSheet: check rows in an inset rounded group, a search above 5 options, "Xong" in the head; its heading is `aria-label`, else the `Field` label, else the placeholder); from there up, the popover. `false` keeps the popover on phones too. |
+| `sheet` | `boolean` | `false for a form field, else true` | Below 640px the list is a bottom sheet (OptionSheet: check rows in an inset rounded group, a search above 5 options, "Xong" in the head; its heading is `aria-label`, else the placeholder), for filters and toolbar selects. A form field (`variant="field"`, or inside a `Field`) is the anchored list under the field at every width: on a phone it stays inside what the keyboard leaves visible, scrolling the field up when needed, never over it. A long list that needs a search is a `MultiCombobox single`. `true` forces the sheet, `false` the list. |
 
 ## Accessibility
 
 - A listbox button: Enter / Space / arrows open it, type-ahead jumps, Escape closes and returns focus.
 - Without a visible label (toolbar, inline) pass aria-label naming what it chooses; the button is announced as that label followed by the value it shows, so speech users can say what they see.
+- On a phone a field's list never covers its field: it keeps to what the on-screen keyboard leaves visible and scrolls the field up when needed.
+
+## Notes
+
+- Pass each option's mark as `icon` (a channel, a bank): the chosen one shows in the field; `iconsInList` shows them in the list.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/select/ and the types in src/ -->
 
@@ -11118,7 +11229,7 @@ const SECTIONS: ShellNavSection[] = [
         icon: "bag",
         href: "#orders",
         children: [
-          // how many orders wait changes what the person does next: a count (the closed parent shows a dot)
+          // a `dot` is the default; this number is here because the shop's owner asked for it (the closed parent shows a dot)
           { id: "orders-open", label: "Đang xử lý", count: 5 },
           { id: "orders-done", label: "Đã giao" },
         ],
@@ -11156,7 +11267,7 @@ const SECTIONS: ShellNavSection[] = [
 const PINNED = {
   label: "Đã ghim",
   items: [
-    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", count: 2 },
+    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", dot: true },
     { id: "pin-vip", label: "Khách VIP", icon: "star" },
   ] satisfies ShellNavItem[],
 };
@@ -11567,6 +11678,10 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 
 ### MobileTabBar
 
+The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a
+deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, "Giao diện"), and on the
+first screen scrolls the page to the top; `onSelect` still runs.
+
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `tabs` * | `MobileTabItem[]` |  |  |
@@ -11608,7 +11723,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - Pinned items in the rail: give each a distinct icon, or none so the rail shows its initials (shortLabel to choose them).
 - Shortcut hints in a CommandPalette: shortcut: useAppShell().shortcuts[id] inside the shell, or navShortcutKeys(n) outside it.
 - The nav's stored choice is set on <html> (data-semi-nav) by an inline script before paint: give <html> suppressHydrationWarning, as ThemeScript already asks. A slot main action is not repeated in the phone drawer (one instance): give phones its action elsewhere, or pass the data form.
-- Nav marks: `count` only when how many changes what the person does next, else `dot` (something new), else nothing. Semi draws them in the nav, rail, tab bar and drawer and names them; never a number of your own in `right`. In tab-bar mode the shell draws no mainAction on phones: the page carries it as its title-row action.
+- Nav marks: `dot` for something new or waiting, else nothing; a number (`count`) only when the app's owner asks for one. Semi draws them in the nav, rail, tab bar and drawer and names them; never a number of your own in `right`. In tab-bar mode the shell draws no mainAction on phones: the page carries it as its title-row action.
 - Two levels at most in the nav: an area and its sub-items (children have no children). What is deeper belongs to the page: a list page when people look for one of many records, a SubNav (Page layout="two-column") for a fixed set of places. One area has either sub-items or a SubNav, not both.
 - A page with `largeTitle` (1.5.0+, touch) collapses into the route header: the title takes the current crumb's place; actions, your own `left` and the banner keep theirs (see Page title).
 
@@ -11812,15 +11927,15 @@ export default function ListReaderInboxExample() {
 }
 ```
 
-### A thread with a reply box
+### A customer's thread with a reply box
 
-The customer's name as the title (large on a phone), messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.
+The customer's name as the title (large on a phone), messages as Cards; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
 
 ```tsx
 "use client";
 
 import { useState } from "react";
-import { Button, Card, EmptyState, Item, ListReaderLayout, ReaderHeader, Textarea, toast, useDetailParam } from "@semi/ui";
+import { Card, ChatComposer, EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam, type HintTrigger } from "@semi/ui";
 
 type Message = { from: string; time: string; text: string };
 const TICKETS = [
@@ -11829,8 +11944,21 @@ const TICKETS = [
   { id: "t-3", customer: "Hoàng Bích Ngọc", subject: "Cốc gốm dùng được lò vi sóng không?", time: "12/12" },
 ];
 
-/** A thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step), the box stays
- *  at the bottom of the reader pane while a long thread scrolls. */
+/** Answers used often: typed as "/" in the reply. */
+const SNIPPETS: HintTrigger[] = [
+  {
+    char: "/",
+    hint: "để chèn câu mẫu",
+    items: [
+      { value: "/giao", insert: "Đơn được gửi trong hôm nay, nội thành 1–2 ngày ạ.", label: "Thời gian giao", icon: "clock" },
+      { value: "/doi", insert: "Shop đổi mới miễn phí cho hàng sứt vỡ trong 7 ngày ạ.", label: "Đổi hàng vỡ", icon: "refresh" },
+    ],
+  },
+];
+
+/** A customer's thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step),
+ *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
+ *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
   const detail = useDetailParam("ticket");
   const active = TICKETS.find((t) => t.id === detail.openId) ?? null;
@@ -11838,14 +11966,14 @@ export default function ListReaderReplyExample() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sent, setSent] = useState<Record<string, Message[]>>({});
   const draft = active ? (drafts[active.id] ?? "") : "";
+  const setDraft = (text: string) => active && setDrafts((d) => ({ ...d, [active.id]: text }));
   const messages: Message[] = active
     ? [{ from: active.customer, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
     : [];
-  const send = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!active || !draft.trim()) return;
-    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text: draft.trim() }] }));
-    setDrafts((d) => ({ ...d, [active.id]: "" }));
+  const send = (text: string) => {
+    if (!active) return;
+    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text }] }));
+    setDraft("");
   };
 
   return (
@@ -11882,24 +12010,100 @@ export default function ListReaderReplyExample() {
                   </article>
                 ))}
               </div>
-              {/* semi-lint-allow form-no-guard: each thread keeps its draft; Back and switching threads lose nothing */}
-              <form onSubmit={send} className="sticky bottom-0 mt-auto shrink-0 flex items-end gap-2 border-t border-divider bg-app p-card">
-                <Textarea
-                  aria-label={`Trả lời ${active.customer}`}
-                  placeholder="Viết trả lời…"
-                  rows={1}
-                  autoGrow
-                  className="flex-1"
-                  value={draft}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [active.id]: e.target.value }))}
-                />
-                <Button type="submit" variant="primary" iconOnly icon="send" aria-label="Gửi" disabled={!draft.trim()} />
-              </form>
+              {/* each thread keeps its draft: Back and switching threads lose nothing */}
+              <ChatComposer
+                sticky
+                key={active.id}
+                value={draft}
+                onChange={setDraft}
+                onSend={send}
+                ariaLabel={`Trả lời ${active.customer}`}
+                placeholder="Viết trả lời, / chèn mẫu"
+                triggers={SNIPPETS}
+                emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: () => setDraft(`Chào ${active.customer}, shop đã nhận được tin và kiểm tra ngay ạ.`) }}
+              />
             </>
           )
         }
       />
     </div>
+  );
+}
+```
+
+### The reply box in an app
+
+AppShell page="fixed": on a phone the thread is a screen and only the box rises over the keyboard.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { AppShell, Card, ChatComposer, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, useDetailParam } from "@semi/ui";
+
+const THREADS = [
+  { id: "m-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?" },
+  { id: "m-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc" },
+];
+
+/** The reply box in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
+ *  the header stays and the messages scroll. Nothing to write for it. */
+export default function ListReaderReplyShell() {
+  const detail = useDetailParam("open");
+  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
+  const [draft, setDraft] = useState("");
+  const [sent, setSent] = useState<string[]>([]);
+  const messages = [...Array.from({ length: 12 }, (_, i) => `Tin ${i + 1}: ${active?.subject ?? ""} Shop trả lời giúp mình nhé.`), ...sent];
+
+  return (
+    <AppShell
+      page="fixed"
+      productName="Gốm Mộc"
+      logoIcon="mail"
+      activeId="inbox"
+      sections={[{ items: [{ id: "inbox", label: "Thư khách", icon: "mail", href: "/demo/example/list-reader/reply-shell/" }] }]}
+      header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị" } }}
+    >
+      <Page fixed title="Thư khách">
+        <ListReaderLayout
+          open={active !== null}
+          openKey={active?.id}
+          recordTitle={active?.customer}
+          onClose={detail.close}
+          listLabel="Danh sách thư"
+          readerLabel="Nội dung thư"
+          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
+          list={THREADS.map((t) => (
+            <Item key={t.id} title={t.customer} description={t.subject} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
+          ))}
+          reader={
+            active && (
+              <>
+                <ReaderHeader title={active.subject} meta={active.customer} />
+                <div className="flex flex-col gap-group p-card">
+                  {messages.map((text, i) => (
+                    <Card key={i}>
+                      <p className="text-ui text-body whitespace-pre-wrap">{text}</p>
+                    </Card>
+                  ))}
+                </div>
+                <ChatComposer
+                  sticky
+                  value={draft}
+                  onChange={setDraft}
+                  onSend={(text) => {
+                    setSent((s) => [...s, text]);
+                    setDraft("");
+                  }}
+                  ariaLabel={`Trả lời ${active.customer}`}
+                  placeholder="Viết trả lời…"
+                />
+              </>
+            )
+          }
+        />
+      </Page>
+    </AppShell>
   );
 }
 ```
@@ -12228,7 +12432,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
-- A reply box is the last child of the reader: `<form className="sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card">` with a `Textarea autoGrow` and the send button (the reply example). With a reply box the header has no "Trả lời" action: one way to start one job.
+- A reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. With a reply box the header has no "Trả lời" action: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
@@ -15625,6 +15829,85 @@ export default function AspectRatioBasic() {
 
 ---
 
+<!-- docs/components/attachment.md -->
+
+# Attachment
+
+A file that came with a mail, a message or a record: its name as a link, its size under it and a download button. The name opens and downloads; the button only downloads.
+
+## When to use
+
+- Files someone sent or attached that the reader opens or saves: in an ItemGroup under the mail, message or record. Never hand-build the row from Item or a button.
+
+## Use something else when
+
+| Need | Use |
+|---|---|
+| Picking or uploading files, with progress and remove | FileDrop |
+| A link to a page, not a file | ExternalLink or a plain link |
+
+## Import
+
+```tsx
+import { Attachment } from "@semi/ui";
+```
+
+## Examples
+
+### Attachments of a mail
+
+```tsx
+"use client";
+
+import { Attachment, ItemGroup } from "@semi/ui";
+import { logoSrc } from "@semi/ui/logos";
+
+// Your files' URLs (add `downloadHref` for one on another origin). Here: a picture this site serves, and a small sheet.
+const PHOTO = logoSrc("momo");
+const SHEET = "data:text/csv;charset=utf-8,sku,stock%0AGM-01,12";
+
+export default function Example() {
+  return (
+    <ItemGroup label="Tệp đính kèm">
+      <Attachment name="anh-san-pham.webp" size={482_000} href={PHOTO} />
+      <Attachment name="ton-kho-thang-12.csv" size={2_150} href={SHEET} />
+    </ItemGroup>
+  );
+}
+```
+
+## API
+
+### Attachment
+
+One attachment row, in an `ItemGroup`. Pressing the name (or the row) downloads the file and, for an image or a PDF,
+opens it in a new tab (a web page cannot open a saved file); the button only downloads.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `name` * | `string` |  | The file name: shown underlined (it can be pressed), and the name it is saved as. |
+| `size` | `string \| number` |  | Bytes (shown as "1.2 MB") or your own text; under the name. |
+| `href` * | `string` |  | The file's URL (`blob:` works too; a `data:` URL only downloads, browsers block a tab on it). |
+| `downloadHref` | `string` |  | Where a download comes from when it is not `href`: a URL the server answers with `Content-Disposition: attachment`. Needed for a file on another origin, which a browser otherwise only opens. |
+| `type` | `string` |  | MIME type; without it the name's extension tells. An image or a PDF also opens in a tab, other types only download. |
+| `onOpen` | `() => void` |  | The name was pressed for a file that opens (an image, a PDF). |
+| `onDownload` | `() => void` |  | A download started, from the name or the button. |
+| `className` | `string` |  |  |
+
+## Accessibility
+
+- The name is a real link (underlined, so it reads as pressable) with the row as its target; the download button is separate and named "Tải <file>".
+
+## Notes
+
+- An image or a PDF (by `type`, else the name's extension) opens in a new tab and is saved; other types (SVG and `data:` URLs included) only download: a web page cannot open a saved file.
+- A file on another origin: pass `downloadHref`, a URL answered with `Content-Disposition: attachment`. Without it the browser can only open the file.
+
+<!-- GENERATED by scripts/build-docs.mjs from examples/attachment/ and the types in src/ -->
+
+
+---
+
 <!-- docs/components/avatar.md -->
 
 # Avatar & LetterAvatar
@@ -17334,12 +17617,24 @@ import { KpiCard } from "@semi/ui";
 
 ```tsx
 import { Button, KpiCard } from "@semi/ui";
+import { Logo } from "@semi/ui/logos";
 
 export default function KpiCardRow() {
   return (
     <div className="grid gap-3 grid-cols-2 @3xl:grid-cols-4">
       <KpiCard featured label="Doanh thu tháng" value="48,2 tr ₫" sub="+8,6% so với tháng trước" tone="good" />
-      <KpiCard label="Đơn mới" value="1.842" sub="+12% so với tuần trước" />
+      {/* channels with a known mark show the mark, named for screen readers, never their names joined as text */}
+      <KpiCard
+        label="Đơn hôm nay"
+        value="18"
+        sub={
+          <span className="flex gap-1">
+            <Logo name="shopee" size="xs" title="Shopee" />
+            <Logo name="tiktok" size="xs" title="TikTok" />
+            <Logo name="facebook" size="xs" title="Facebook" />
+          </span>
+        }
+      />
       <KpiCard label="Đơn trễ" value="14" sub="3 đơn quá 2 ngày" tone="danger" icon="clock" iconTone="amber" action={<Button size="xs" variant="ghost">Xem</Button>} />
     </div>
   );
@@ -17368,6 +17663,10 @@ export default function KpiCardRow() {
 ## Accessibility
 
 - hint becomes the card's title (tooltip); the figure uses tabular-nums.
+
+## Notes
+
+- Sales channels, payment methods or banks in the sub line are their marks (`<Logo size="xs" title>` from `@semi/ui/logos`), not names joined as text.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/kpi-card/ and the types in src/ -->
 
@@ -17456,7 +17755,7 @@ export default function LogoTransactions() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `name` * | `LogoName` |  | The logo's id (`vcb`, `momo`, `react`): find it with `npx semi logos search <words>`. |
-| `size` | `'sm' \| 'md' \| 'lg' \| 'xl'` | `"md"` | Height 24 / 32 / 40 / 48px. A bank wordmark is 2.5 times as wide, the others are square. |
+| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `"md"` | Height 20 / 24 / 32 / 40 / 48px; `xs` sits in a line of text (a sub line, a cell). A bank wordmark is 2.5 times as wide, the others are square. |
 | `title` | `string` |  | The accessible name. Pass it when no text beside the logo names the owner; else the logo is decorative. |
 | `className` | `string` |  |  |
 
@@ -19342,6 +19641,8 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 | `empty` | `React.ReactNode` |  | Shown while there is no message (ChatIntro, ChatSuggestions). |
 | `listEnd` | `React.ReactNode` |  | Under the last message (follow-up choices, a note). |
 | `toolbar` | `React.ReactNode` |  | Under the field (model picker, attachments). |
+| `emptyAction` | `ChatComposerAction` |  | The composer's action while its field is empty (see ChatComposer). |
+| `triggers` | `HintTrigger[]` |  | "/" snippets and "@" mentions of the composer (see ChatComposer). |
 | `actions` | `React.ReactNode` |  |  |
 | `renderUser` | `(m: M) => ReactNode` |  |  |
 | `renderAnswer` | `(m: M) => ReactNode` |  |  |
@@ -19406,6 +19707,7 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 - The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
 - Minimised: a title bar from md, a round float button on phones. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example): one button on phones, on every screen.
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
+- The composer takes `emptyAction` (in send's place while the field is empty) and `triggers` (/ snippets). On a phone the full-screen chat fits what the keyboard leaves visible: its header stays, the list scrolls, the box rides the keyboard.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/ai-chat/ and the types in src/ -->
 
@@ -19421,12 +19723,14 @@ The parts of a conversation, to compose your own chat: UserMessage, AssistantMes
 ## When to use
 
 - A chat that does not fit AIChat's layout; AI output inside another feature.
+- A reply to a person (inbox, ticket, comment): ChatComposer sticky under the thread, with triggers for / snippets and emptyAction for "draft for me" (the List + reader doc's reply examples).
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
 | A standard assistant panel | AIChat |
+| A reply box | ChatComposer, not a Textarea (or HintTextarea) beside a send button |
 
 ## Import
 
@@ -19491,6 +19795,52 @@ export default function ChatMessagesCompose() {
           placeholder="Viết ghi chú…"
         />
       </div>
+    </div>
+  );
+}
+```
+
+### A reply box
+
+Send inside the box; "Soạn giúp" while it is empty; / inserts a saved answer.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { ChatComposer, type HintTrigger } from "@semi/ui";
+
+const SNIPPETS: HintTrigger[] = [
+  {
+    char: "/",
+    hint: "để chèn câu mẫu",
+    items: [
+      { value: "/giao", insert: "Đơn được gửi trong hôm nay ạ.", label: "Thời gian giao", icon: "clock" },
+      { value: "/doi", insert: "Shop đổi mới miễn phí trong 7 ngày ạ.", label: "Đổi hàng vỡ", icon: "refresh" },
+    ],
+  },
+];
+
+export default function ChatMessagesReply() {
+  const [text, setText] = useState("");
+  const [sent, setSent] = useState("");
+  return (
+    <div className="max-w-xl rounded-card border border-line bg-panel pt-24">
+      <p className="px-card pb-2 text-ui text-muted" role="status">
+        {sent ? `Đã gửi: ${sent}` : "Chưa gửi gì."}
+      </p>
+      <ChatComposer
+        value={text}
+        onChange={setText}
+        onSend={(t) => {
+          setSent(t);
+          setText("");
+        }}
+        ariaLabel="Trả lời khách"
+        placeholder="Viết trả lời, / chèn mẫu"
+        triggers={SNIPPETS}
+        emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: () => setText("Chào bạn, shop đã nhận được tin ạ.") }}
+      />
     </div>
   );
 }
@@ -19610,11 +19960,17 @@ showing) keeps it at the top so the intro is read from its start.
 
 ### ChatComposer
 
-The question field with send / stop, and an optional `toolbar` under it (model picker, attachments). Controlled:
-the caller keeps the text (so it can fill it, e.g. from a suggestion). Enter sends, Shift+Enter breaks the line, and
-Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the
-field once the answer to a typed question is done (not after one the app started itself: that would pop up the
-keyboard on a tablet).
+One box with the field and, inside it, send / stop: the composer of every chat and reply (a customer's message, a
+ticket, a comment thread), not only of an AI chat; never a `Textarea` beside a button. Controlled: the caller keeps
+the text (so it can fill it, e.g. from a suggestion). `emptyAction` takes send's place while the field is empty;
+`triggers` add "/" snippets or "@" mentions; `toolbar` is a row under the field (model picker, attachments).
+
+A reply box under a thread is `sticky`, the last child of the scrolling view. On a phone with the keyboard up the
+screen that holds the composer (modal, chat, record, AppShell) fits what stays visible: only the composer rises.
+
+Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK)
+only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app
+started itself: that would pop up the keyboard on a tablet).
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -19629,11 +19985,14 @@ keyboard on a tablet).
 | `maxLength` | `number` | `4000` |  |
 | `rows` | `number` | `1` |  |
 | `inputRef` | `RefObject<HTMLTextAreaElement \| null>` |  |  |
-| `toolbar` | `React.ReactNode` |  |  |
+| `toolbar` | `React.ReactNode` |  | A row under the field, inside the box. |
+| `emptyAction` | `ChatComposerAction` |  | While the field is empty (and not `busy`), this stands where send does; typing swaps send back in. |
+| `triggers` | `HintTrigger[]` |  | "/" snippets, "@" mentions: the suggestion list of `HintTextarea`, opening above the box. Say it in `placeholder`. |
+| `sticky` | `boolean` | `false` | A reply box that ends a scrolling view (a reader, a record, a page): stays at its bottom, on the view's surface. |
 
 ## Accessibility
 
-- ChatList keeps scroll position while the user reads up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop buttons.
+- ChatList keeps scroll position while the user reads up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop inside the box, `emptyAction` as a named button, / suggestions as a listbox (arrows, Enter, Escape).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/chat-messages/ and the types in src/ -->
 

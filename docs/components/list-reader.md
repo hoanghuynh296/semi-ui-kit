@@ -104,15 +104,15 @@ export default function ListReaderInboxExample() {
 }
 ```
 
-### A thread with a reply box
+### A customer's thread with a reply box
 
-The customer's name as the title (large on a phone), messages as Cards; the reply box is a form that sticks to the bottom of the reader pane.
+The customer's name as the title (large on a phone), messages as Cards; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
 
 ```tsx
 "use client";
 
 import { useState } from "react";
-import { Button, Card, EmptyState, Item, ListReaderLayout, ReaderHeader, Textarea, toast, useDetailParam } from "@semi/ui";
+import { Card, ChatComposer, EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam, type HintTrigger } from "@semi/ui";
 
 type Message = { from: string; time: string; text: string };
 const TICKETS = [
@@ -121,8 +121,21 @@ const TICKETS = [
   { id: "t-3", customer: "Hoàng Bích Ngọc", subject: "Cốc gốm dùng được lò vi sóng không?", time: "12/12" },
 ];
 
-/** A thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step), the box stays
- *  at the bottom of the reader pane while a long thread scrolls. */
+/** Answers used often: typed as "/" in the reply. */
+const SNIPPETS: HintTrigger[] = [
+  {
+    char: "/",
+    hint: "để chèn câu mẫu",
+    items: [
+      { value: "/giao", insert: "Đơn được gửi trong hôm nay, nội thành 1–2 ngày ạ.", label: "Thời gian giao", icon: "clock" },
+      { value: "/doi", insert: "Shop đổi mới miễn phí cho hàng sứt vỡ trong 7 ngày ạ.", label: "Đổi hàng vỡ", icon: "refresh" },
+    ],
+  },
+];
+
+/** A customer's thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step),
+ *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
+ *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
   const detail = useDetailParam("ticket");
   const active = TICKETS.find((t) => t.id === detail.openId) ?? null;
@@ -130,14 +143,14 @@ export default function ListReaderReplyExample() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sent, setSent] = useState<Record<string, Message[]>>({});
   const draft = active ? (drafts[active.id] ?? "") : "";
+  const setDraft = (text: string) => active && setDrafts((d) => ({ ...d, [active.id]: text }));
   const messages: Message[] = active
     ? [{ from: active.customer, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
     : [];
-  const send = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!active || !draft.trim()) return;
-    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text: draft.trim() }] }));
-    setDrafts((d) => ({ ...d, [active.id]: "" }));
+  const send = (text: string) => {
+    if (!active) return;
+    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text }] }));
+    setDraft("");
   };
 
   return (
@@ -174,24 +187,100 @@ export default function ListReaderReplyExample() {
                   </article>
                 ))}
               </div>
-              {/* semi-lint-allow form-no-guard: each thread keeps its draft; Back and switching threads lose nothing */}
-              <form onSubmit={send} className="sticky bottom-0 mt-auto shrink-0 flex items-end gap-2 border-t border-divider bg-app p-card">
-                <Textarea
-                  aria-label={`Trả lời ${active.customer}`}
-                  placeholder="Viết trả lời…"
-                  rows={1}
-                  autoGrow
-                  className="flex-1"
-                  value={draft}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [active.id]: e.target.value }))}
-                />
-                <Button type="submit" variant="primary" iconOnly icon="send" aria-label="Gửi" disabled={!draft.trim()} />
-              </form>
+              {/* each thread keeps its draft: Back and switching threads lose nothing */}
+              <ChatComposer
+                sticky
+                key={active.id}
+                value={draft}
+                onChange={setDraft}
+                onSend={send}
+                ariaLabel={`Trả lời ${active.customer}`}
+                placeholder="Viết trả lời, / chèn mẫu"
+                triggers={SNIPPETS}
+                emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: () => setDraft(`Chào ${active.customer}, shop đã nhận được tin và kiểm tra ngay ạ.`) }}
+              />
             </>
           )
         }
       />
     </div>
+  );
+}
+```
+
+### The reply box in an app
+
+AppShell page="fixed": on a phone the thread is a screen and only the box rises over the keyboard.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { AppShell, Card, ChatComposer, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, useDetailParam } from "@semi/ui";
+
+const THREADS = [
+  { id: "m-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?" },
+  { id: "m-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc" },
+];
+
+/** The reply box in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
+ *  the header stays and the messages scroll. Nothing to write for it. */
+export default function ListReaderReplyShell() {
+  const detail = useDetailParam("open");
+  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
+  const [draft, setDraft] = useState("");
+  const [sent, setSent] = useState<string[]>([]);
+  const messages = [...Array.from({ length: 12 }, (_, i) => `Tin ${i + 1}: ${active?.subject ?? ""} Shop trả lời giúp mình nhé.`), ...sent];
+
+  return (
+    <AppShell
+      page="fixed"
+      productName="Gốm Mộc"
+      logoIcon="mail"
+      activeId="inbox"
+      sections={[{ items: [{ id: "inbox", label: "Thư khách", icon: "mail", href: "/demo/example/list-reader/reply-shell/" }] }]}
+      header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị" } }}
+    >
+      <Page fixed title="Thư khách">
+        <ListReaderLayout
+          open={active !== null}
+          openKey={active?.id}
+          recordTitle={active?.customer}
+          onClose={detail.close}
+          listLabel="Danh sách thư"
+          readerLabel="Nội dung thư"
+          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
+          list={THREADS.map((t) => (
+            <Item key={t.id} title={t.customer} description={t.subject} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
+          ))}
+          reader={
+            active && (
+              <>
+                <ReaderHeader title={active.subject} meta={active.customer} />
+                <div className="flex flex-col gap-group p-card">
+                  {messages.map((text, i) => (
+                    <Card key={i}>
+                      <p className="text-ui text-body whitespace-pre-wrap">{text}</p>
+                    </Card>
+                  ))}
+                </div>
+                <ChatComposer
+                  sticky
+                  value={draft}
+                  onChange={setDraft}
+                  onSend={(text) => {
+                    setSent((s) => [...s, text]);
+                    setDraft("");
+                  }}
+                  ariaLabel={`Trả lời ${active.customer}`}
+                  placeholder="Viết trả lời…"
+                />
+              </>
+            )
+          }
+        />
+      </Page>
+    </AppShell>
   );
 }
 ```
@@ -520,7 +609,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
-- A reply box is the last child of the reader: `<form className="sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card">` with a `Textarea autoGrow` and the send button (the reply example). With a reply box the header has no "Trả lời" action: one way to start one job.
+- A reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. With a reply box the header has no "Trả lời" action: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.

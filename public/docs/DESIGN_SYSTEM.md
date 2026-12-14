@@ -434,10 +434,9 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   contenteditable, and when the app already took the key; `shortcuts={false}` turns them off. The keys are in the
   expanded nav's titles, the rail tooltips, `useAppShell().shortcuts` and `navShortcutKeys(n)` (for a CommandPalette
   item's `shortcut`).
-- **Nav marks** (`count` / `dot` on a nav item, a sub-item, a `MobileTabItem`): an item shows a **count** only when how
-  many changes what the person does next; when it only matters that there is something new, a **dot**; otherwise
-  nothing. Judge it from the product: who opens this nav, and would they act differently at 2 than at 20? The mark goes
-  away once it is seen or done. Semi draws it (brand fill, "99+", nothing at 0; a count wins over a dot) in the nav, on
+- **Nav marks** (`count` / `dot` on a nav item, a sub-item, a `MobileTabItem`): an item with something new or waiting
+  shows a **dot**, without a number; otherwise nothing. A **count** only when the app's owner asks for a number, never
+  because a number looks useful (C-123). The mark goes away once it is seen or done. Semi draws it (brand fill, "99+", nothing at 0; a count wins over a dot) in the nav, on
   the icon's corner in the rail and the tab bar, and in the phone drawer, and puts it in the item's accessible name
   ("Đơn hàng 3", "Hộp thư Có mới"); never a number or a dot of your own in `right`. What is not on screen is a dot,
   never a sum: on a parent whose sub-items are closed or cannot show, on a collapsed group's heading, on the tab bar's
@@ -452,9 +451,17 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   (the first ones without it). `mobileTabIds` alone still keeps the tab bar (C-034) but warns in development. With a tab
   bar the shell draws no `mainAction`, `tools` or `pinned` group on phones: the page where that job starts carries it as
   its title-row action.
+- **A tap on the active tab** (C-123, nothing to write): on a screen over the tab's first one it goes back there
+  (another route of the tab: its `href`; a record in a `DetailOverlay`, "Giao diện": closed; a two-column
+  page's item screen: the list), and on the first screen it scrolls the page to the top (smooth; at once under reduced
+  motion). The query of the first screen (filters) stays, and `onSelect` runs as on any tap.
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
+- **The phone's status bar is the screen's ground** (C-123), in both themes, nothing to write: Safari takes it from the
+  body or from what is fixed at the top (iOS 26 ignores `theme-color`), so below `md` Semi paints the body with the ground
+  of the screen on show (the panel under the tab bar, else `app`) and a `DetailOverlay` with its own. Do not set a
+  `theme-color` meta of another colour.
 - **On a phone the title is the top of a main screen** (no back button; a screen with one: "A phone's headers" below).
   Below `md` nothing renders above a page's or a screen's title: no
   action row, banner, breadcrumb, eyebrow, tabs or tool bar. What would be there joins the title row or goes under it,
@@ -1223,7 +1230,9 @@ click (`pointer-events-none`, `aria-hidden`). Your own scroller on
 `SCROLL_EDGE.top` / `.bottom` span per edge in a `relative` wrapper (doc `scroll-edge`). It is one form of the only gradient Semi allows (§0): never copy its value (`semi-lint` `gradient` stays an error for the forms 1.3 blocked; Tailwind 4's `bg-linear-*` / `bg-radial` / `bg-conic` and `conic-gradient` are the warning `gradient-form`; only Semi's own lines pass both). **Other vertical scroll areas** (page card, nav, drawers, popovers, menus, option
 lists, `ScrollArea`, panels) fade at the bottom edge while there is more (an overlay, the scroller's own `::after`: a sticky box of no net height
 painted in the surface the scroller sits on, so it works on any surface, in a fixed popover or sheet as in a page, adds no node to
-the parent and never masks the content; gone at the end). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`; `Drawer grouped` (the inset grouped phone sheets) paints its surface and fades `bg-canvas`. `headStart` / `headEnd` put actions at both sides of a `Drawer` head (iOS: "Đặt lại" or a back button, "Xong") with the title centred between them, and no X. `confirmDialog` stays inside the
+the parent and never masks the content; gone at the end). It ends at what is over the content at the bottom (a pinned
+footer, the phone's tab bar), found again on every scroll, and below `md` it reaches the scroller's edges past its side
+padding. An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`; `Drawer grouped` (the inset grouped phone sheets) paints its surface and fades `bg-canvas`. `headStart` / `headEnd` put actions at both sides of a `Drawer` head (iOS: "Đặt lại" or a back button, "Xong") with the title centred between them, and no X. `confirmDialog` stays inside the
 screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
@@ -1422,6 +1431,12 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 [`LOGOS.md`](LOGOS.md)). Find the id (`npx semi logos search`, MCP `semi_logo`), then `npx semi logos add <id…>`. Keep the
 name in text beside it; never draw, recolour or hotlink a logo, and a company outside the set is shown as text.
 
+**A thing with a known mark shows the mark** (a sales channel, a payment method, a bank, an e-wallet; C-123): in a row, a
+cell, a card's sub line or a dashboard panel, never its name as text and never several names joined in a line. The name
+stays accessible: `<Logo name="shopee" size="xs" title="Shopee" />` (`xs` sits in a line of text), or `title` left out
+where the name is written beside it (a picker option, a filter, the record's own row). No mark in the set: a semantic
+`Icon` with `title` where one says it (a website: `globe`), else the name.
+
 ## 16. Shared building blocks (`@semi/ui`)
 
 | Import | Exports |
@@ -1537,9 +1552,16 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Code to read or copy | `CodeBlock` (`title`, `language` for syntax colours, copy button) |
 | A code a phone scans (VietQR, link) | `QRCode` (`value`, `label`, `errorCorrection`, `caption`, `copyValue`, `print` for receipts). Modules are always black on white with a 4-module quiet zone, in both themes: a documented exception, never recolour |
 | Long-form text (articles, Markdown) | `Prose` |
+| A file someone attached, to open or save | `Attachment` (`name`, `size`, `href`, `downloadHref` for another origin, `type`, `onOpen`, `onDownload`) in an `ItemGroup`; picking and uploading is `FileDrop` |
 | List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup`. `aria-label` gives a row one clear name; a locked row is `aria-disabled` with `disabledReason` (stays reachable, does nothing, no hover, #241) |
 
 The full inventory with props is generated into `components.json` (`npm run build:manifest`).
+
+**Attachments** (`Attachment`, in an `ItemGroup`; C-123): a file that came with a mail, a message or a record is a row
+with its **name underlined** as a link and its **size under it**. Pressing the name (or the row) downloads the file and,
+for an image or a PDF, opens it in a new tab; the download button only downloads. A web page cannot open a saved file, so
+other types (SVG too, which would run its own scripts) only download. A file on another origin needs `downloadHref`, a
+URL answered with `Content-Disposition: attachment`: a browser ignores `download` there. Never hand-build this row.
 
 ## 17b. `data-semi`: component names in the DOM (#194)
 
@@ -1805,7 +1827,7 @@ has it) also fails when the baseline, a
 - `AppShell` in a page or in a component a page imports (`app-shell-in-page`); a shell gated behind a page skeleton (`shell-gate`); sidebar routing through `onSelect` + `router.push` instead of item `href` (`shell-nav-href`); `BootLoader` in a page, a `loading.tsx` or shell content (`boot-loader-place`).
 - "Đang tải…" text or a page spinner instead of a skeleton (`loading-text`). A step label of a progress bar (`Progress label`, a call with a `fraction` / `value`), text in a `role="status"` / `role="progressbar"` element and a `TaskHost` label are fine.
 - A Home button in an app header; subtitles under page titles.
-- Coloured nav icons; a count on a nav item when the number changes nothing (a dot, or nothing), or a count or dot drawn
+- Coloured nav icons; a count on a nav item the app's owner did not ask for (a dot), or a count or dot drawn
   by hand (`count` / `dot`, "Nav marks"); the brand fill anywhere the brand colour rule (§0) does not list; chips or tags with different background colours.
 - Narrow `max-w-5xl` page containers that waste horizontal space (a page never narrows itself; only a form column or a section inside it may, §4a) (`narrow-container`; a dialog or drawer with `MODAL_PANEL`, `Modal`, `Drawer` or `role="dialog"` keeps its max width).
 - Copies of `@semi/ui/styles` class strings (app chrome) instead of the constants; `window.open` / bare external links.
