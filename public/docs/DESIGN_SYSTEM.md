@@ -451,6 +451,9 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   (the first ones without it). `mobileTabIds` alone still keeps the tab bar (C-034) but warns in development. With a tab
   bar the shell draws no `mainAction`, `tools` or `pinned` group on phones: the page where that job starts carries it as
   its title-row action.
+- **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
+  product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
+  number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
 - **One button per job: `mainAction` wins from `md`.** The page where that job starts does not repeat it in its title
   row while the nav button is on screen. Below `md` (drawer or tab bar: the nav button is out of sight) the page carries
   it in the title row, hidden from `md` (`<Button className="md:hidden" …>`, with `href` when it goes to a page). Another

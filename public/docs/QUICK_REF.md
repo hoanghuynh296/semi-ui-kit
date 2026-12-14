@@ -18,7 +18,7 @@ action is a neutral button. **When to use which** (buttons, tabs, page layouts):
 Shell: `AppShell` (the nav panel and the content column on `bg-canvas`; the route header with crumbs and the account
 avatar menu above the content card), every route view a `Page` (title and `actions` through `Page`; a `SubpageToolbar title`
 inside it), list pages with `StickyContextBar`. Phones (`< md`) get the route header's menu button and the full-screen
-drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, with `mobileTabIds` naming its items.
+drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, with `mobileTabIds` naming its items. Which one: tabs when the product owner says phones are a main way of use; when they say nothing, 5 nav items or fewer: tabs, more than 5: the drawer; an explicit request from the owner wins. With tabs the page where the main job starts carries `mainAction` in its title row on phones (`md:hidden`).
 
 **Tokens (1.0, full list and values: `docs/TOKENS.md`):** one look, pure neutral surfaces the same for every brand.
 | Group | Classes |

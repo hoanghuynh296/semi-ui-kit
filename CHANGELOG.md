@@ -4,6 +4,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+- **Changed: which phone navigation an app chooses (rules only, the default stays the drawer):** the bottom tab bar (`mobileNav="tabs"`) when the product owner says phones are a main way of use; when they say nothing, tabs for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With tabs the page where the main job starts carries `mainAction` in its title row on phones.
 - **Fixed: a `CustomSelect` phone sheet is titled by its label, and its search no longer covers the first row:** the sheet's heading (and the popover list's name) is `aria-label`, else the `Field` label, else the placeholder (was the placeholder, "Chọn…"). In an `OptionSheet` with a search (also `FilterSheet`) the search stuck 20px low, inside the sheet body's padding, over the first row (a chosen first row sat half hidden); it now sits at the top edge. `FieldState` gets `label` (the label's text).
 - **Changed: one place for the theme choice (rules only):** in an app, the route header's account avatar menu; only an app with no avatar menu puts `ThemeSwitcher` in its settings page, and `useThemeUtility()` is for an app with neither. `ThemeSwitcher variant="menu"` and `ThemeToggle` are for screens outside an app (docs, marketing).
 - **Changed: icon-only buttons beside ⋯ (rules only):** at most two icon-only buttons in a row beside ⋯, which does not count; a third goes into ⋯ (G8, `semi-ui` skill, `DetailOverlay actions`).

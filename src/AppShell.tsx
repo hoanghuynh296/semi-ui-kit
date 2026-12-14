@@ -265,7 +265,10 @@ export interface AppShellProps {
   shortcuts?: boolean;
   /**
    * Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in
-   * `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`.
+   * `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says
+   * phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit
+   * request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it
+   * in its title row (`md:hidden`).
    */
   mobileNav?: "drawer" | "tabs";
   /** With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). */
