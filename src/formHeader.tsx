@@ -31,6 +31,8 @@ function headerOf(el: HTMLElement, screen: boolean): { row: Element; back: boole
   const rows = (scope: Element | null) => [...(scope?.querySelectorAll("[data-page-title-row]") ?? [])].find((r) => !r.closest('[role="dialog"]') && r.getClientRects().length);
   const row = rows(el.closest("[data-page-column], [data-page-layout]")) ?? rows(el.closest("[data-shell-container]"));
   if (!row) return null;
+  // a form in a box of its own that scrolls or clips (a preview, a panel) is not the screen's: its row stays with it
+  for (let box = el.parentElement; box && !box.contains(row); box = box.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(box).overflow)) return null;
   const back = Boolean(row.querySelector("[data-shell-back]"));
   return screen || back ? { row, back } : null;
 }

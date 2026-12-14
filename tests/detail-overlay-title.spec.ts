@@ -26,6 +26,7 @@ const fine = { viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile
 const dialog = (p: Page) => p.getByRole("dialog");
 const head = (p: Page) => dialog(p).locator("[data-detail-header]").last();
 const copy = (p: Page) => head(p).locator("[data-bar-title]");
+const pill = (p: Page) => dialog(p).locator("[data-detail-pill]").last();
 const h2 = (p: Page) => dialog(p).locator("[data-detail-large-title] h2").last();
 const behind = (p: Page) => p.locator("[data-semi=RouteHeader]");
 const act = (p: Page, what: string) => p.locator(`[data-do=${what}]`).evaluate((el: HTMLElement) => el.click());
@@ -181,12 +182,12 @@ test("‹ › by keyboard and by tap: each item starts at rest with its own titl
       expect((await tree(p)).h2).toHaveLength(1);
       await collapse(p);
       expect(words(await copy(p).textContent())).toBe(mode === "mix-bar" ? "Tên gọn" : name);
-      if (i === 0) { await head(p).getByRole("button", { name: "Mục sau" }).focus(); await p.keyboard.press("Enter"); await expect(head(p).getByRole("button", { name: "Mục sau" })).toBeFocused(); }
-      if (i === 1) { await p.keyboard.press("ArrowRight"); await expect(head(p).getByRole("button", { name: "Mục trước" })).toBeFocused(); } // the last item: › is disabled
+      if (i === 0) { await pill(p).getByRole("button", { name: "Mục sau" }).focus(); await p.keyboard.press("Enter"); await expect(pill(p).getByRole("button", { name: "Mục sau" })).toBeFocused(); }
+      if (i === 1) { await p.keyboard.press("ArrowRight"); await expect(pill(p).getByRole("button", { name: "Mục trước" })).toBeFocused(); } // the last item: › is disabled
       if (i < 2) await expect(h2(p)).not.toHaveText(name);
     }
     expect(new Set(names.map((n) => n.slice(0, 14))).size).toBe(3);
-    await head(p).getByRole("button", { name: "Mục trước" }).tap();
+    await pill(p).getByRole("button", { name: "Mục trước" }).tap();
     await state(p, "rest");
     expect(words(await h2(p).textContent())).toBe(names[1]);
     expect(await (await scroller(p)).evaluate((s) => s.scrollTop)).toBe(0);
@@ -297,7 +298,7 @@ test("StrictMode, the prop turned off and on, a new barTitle, a render of the ap
   await expect(h2(p)).toHaveText("Đơn DH-1041");
   await act(p, "large");
   await expect(dialog(p).locator("h2")).toHaveCount(1);
-  await state(p, (await h2(p).boundingBox())!.y < 0 ? "bar" : "rest");
+  await state(p, "bar");
   await scrollTo(p, 0);
   await state(p, "rest");
   await collapse(p);

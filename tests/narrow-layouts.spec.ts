@@ -41,7 +41,9 @@ for (const path of ["/demo/list-reader/?open=m-1", "/demo/sticky-reader/?open=m-
       await page.goto(path);
       const pane = page.locator("[data-reader-pane]");
       const list = page.locator("[data-reader-list]");
-      const title = pane.locator("[data-reader-header] h2");
+      // a phone (below md, 113u): the title is large under the header row, whole
+      const phone = size.width < 768;
+      const title = pane.locator(phone ? "[data-reader-title] h2" : "[data-reader-header] h2");
       await expect(title).toBeVisible();
 
       // the heading itself keeps at least 60% of the reader pane, beside its expand toggle when it is cut (#196); the
@@ -50,8 +52,10 @@ for (const path of ["/demo/list-reader/?open=m-1", "/demo/sticky-reader/?open=m-
       const titleBox = (await title.boundingBox())!;
       expect(titleBox.width).toBeGreaterThanOrEqual(paneBox.width * 0.6);
       // long titles clamp to 3 lines (line height 24px), the full text stays in the tooltip
-      expect(titleBox.height).toBeLessThanOrEqual(3 * 24 + 1);
-      expect(await title.getAttribute("title")).toBeTruthy();
+      if (!phone) {
+        expect(titleBox.height).toBeLessThanOrEqual(3 * 24 + 1);
+        expect(await title.getAttribute("title")).toBeTruthy();
+      }
 
       // side by side only while the reader keeps 360px; else the reader replaces the list
       if (await list.isVisible()) expect(paneBox.width).toBeGreaterThanOrEqual(360);
@@ -110,16 +114,17 @@ test("ListReaderLayout at 744 (single pane): the reader replaces the list, Back 
   await expect(pane).toBeVisible();
   await expect(list).toBeHidden();
   await expect(page).toHaveURL(/open=m-1/);
-  // focus moved to the reader's title; Shift+Tab reaches Back, Enter gives focus back to the row
-  await expect(pane.locator("[data-reader-header] h2")).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
+  // focus moved to the reader's title; Shift+Tab goes up through the header's actions to Back (they are above the title
+  // on a phone, 113u), Enter gives focus back to the row
+  await expect(pane.locator("[data-reader-title] h2")).toBeFocused();
+  for (let i = 0; i < 4 && !(await back.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Shift+Tab");
   await expect(back).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(list).toBeVisible();
   await expect(first).toBeFocused();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
   await page.keyboard.press("Enter");
-  await expect(pane.locator("[data-reader-header] h2")).toBeFocused();
+  await expect(pane.locator("[data-reader-title] h2")).toBeFocused();
   // wide enough for both: side by side again, the Back button hidden
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(list).toBeVisible();
@@ -144,25 +149,6 @@ test("ReaderHeader with an app's own onBack inside ListReaderLayout at 744 (sing
   }).toPass();
   await expect(pane).toBeHidden();
   await expect(list.getByRole("button", { name: /Thư trao đổi #1 —/ })).toBeFocused();
-  await page.context().close();
-});
-
-test("DetailOverlay on a phone: the title keeps 60% of the header, ‹ › wrap under it (#188)", async ({ browser }) => {
-  const page = await newPage(browser, SIZES[0]);
-  await page.goto("/components/detail-overlay/?item=DH-1041");
-  const dialog = page.getByRole("dialog");
-  const header = dialog.locator("[data-detail-header]");
-  const title = header.locator("[data-detail-title]");
-  const nav = header.locator("[data-detail-nav]");
-  await expect(title).toBeVisible();
-  const [h, tb, nb] = [(await header.boundingBox())!, (await title.boundingBox())!, (await nav.boundingBox())!];
-  // the heading itself, not only its block (#196: room is kept for the expand toggle)
-  expect((await title.locator("h2").boundingBox())!.width).toBeGreaterThanOrEqual(h.width * 0.6);
-  expect(nb.y).toBeGreaterThanOrEqual(tb.y + tb.height - 1);
-  // keyboard still steps through the results from the wrapped row
-  await header.getByRole("button", { name: "Mục sau" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).not.toHaveURL(/item=DH-1041/);
   await page.context().close();
 });
 
@@ -247,7 +233,8 @@ async function expandByKeyboard(page: import("@playwright/test").Page, title: im
   await expect.poll(async () => Math.round((await title.boundingBox())!.height)).toBe(Math.round(cut));
 }
 
-for (const size of [SIZES[0], SIZES[2]]) {
+// from md: a phone's title is large and whole (113u, phone-headers.spec.ts)
+for (const size of [SIZES[2]]) {
   test(`ReaderHeader: a title cut at 3 lines expands by keyboard · ${size.width}px (#196)`, async ({ browser }) => {
     const page = await newPage(browser, size);
     await page.goto("/demo/list-reader/?open=m-2");
@@ -313,7 +300,7 @@ test("a phone width (744): the SubNav is the list screen, a link item navigates 
 
 // #196 review: a constant long title (the heading mounts only when the overlay opens) still gets its toggle, and a new
 // opening starts collapsed.
-for (const size of [SIZES[0], SIZES[2]]) {
+for (const size of [SIZES[2]]) {
   test(`DetailOverlay with a constant title: the toggle shows on every opening · ${size.width}px (#196)`, async ({ browser }) => {
     const page = await newPage(browser, size);
     await page.goto("/demo/title-toggle/");

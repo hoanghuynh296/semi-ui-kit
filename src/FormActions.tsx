@@ -87,7 +87,8 @@ export interface FormActionsProps {
  * `onCancel`, or a screen with a back button; the page's title is Semi's `PageTitle` / `Page title`, not two-column),
  * Submit sits at the top right level with the title, which stays stuck on one line; Cancel is left out, since ‹ / × does
  * that (give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `destructive` and
- * `moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves.
+ * `moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves; one inside a box of its
+ * own that scrolls or clips (a panel) stays where it is.
  */
 export function FormActions({ onCancel, cancelLabel, submitLabel, create = false, onSubmit, loading = false, disabled = false, destructive, moreActions, placement = "page", className }: FormActionsProps) {
   const t = useSemiLocale();
