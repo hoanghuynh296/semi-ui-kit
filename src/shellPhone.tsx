@@ -106,9 +106,12 @@ function BackLink({ className, mark }: { className?: string; mark?: boolean }) {
   );
 }
 
-/** The way back, at the start of a title row. */
-export function ShellBack() {
-  return <BackLink mark className="-ml-2 -my-1" />;
+/**
+ * The way back, at the start of a title row. `line`: in a row that aligns its items at the top (PageTitle without
+ * actions), centre the button on the title's first line (`page-title-back`), not on the row's top.
+ */
+export function ShellBack({ line = false }: { line?: boolean }) {
+  return <BackLink mark className={cn("-ml-2", line ? "page-title-back" : "-my-1")} />;
 }
 
 /**

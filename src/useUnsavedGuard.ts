@@ -6,6 +6,8 @@
 //   a link click inside the app       → one capture-phase click listener asks with `confirmDialog` (mount <ConfirmHost />),
 //                                       then repeats the click, so next/link, basePath and prefetch work as usual
 //   back / forward                    → one history entry is added while dirty; leaving it asks the same question
+// Two moves are not leaving (the history model, urlState.ts): another `?sub=` item of a two-column Page, and Back from a
+// phone's item screen to its list. The page stays mounted, so they do not ask. A record's Back does.
 // A navigation the app starts in code (router.push after a button) is the app's: wrap it in `confirmLeave(() => …)`.
 // Once the user agreed to leave, the guard drops its history entry first and stops warning, so the navigation that
 // follows is the only one: Back is one press, and nothing asks twice. After a save the entry is a "spent" marker:
@@ -14,6 +16,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { confirmDialog } from "./confirmDialog";
 import { GUARD_STATE_KEY, leavesPage } from "./formGuard";
 import { useSemiLocale } from "./locale";
+import { isStep, LIST_STEP, UNDER_GUARD } from "./urlState";
 
 export interface UnsavedGuard {
   /**
@@ -30,6 +33,13 @@ const marked = () => mark() === true;
 /** The current entry is a spent marker: the form was saved, the entry is a plain copy of the page that a later navigation pops first. */
 const spent = () => mark() === "spent";
 const stateWith = (value: true | "spent") => ({ ...(history.state as object | null), [GUARD_STATE_KEY]: value });
+const under = () => (history.state as Record<string, unknown> | null)?.[UNDER_GUARD] === true;
+
+/** Add the guard's entry. Over a phone's item screen, that entry is noted: landing on it again means Back left the guard's. */
+function arm() {
+  if (isStep(LIST_STEP)) history.replaceState({ ...(history.state as object), [UNDER_GUARD]: true }, "");
+  history.pushState(stateWith(true), "");
+}
 
 /** After "Rời đi" a navigation that does not happen (a declined delete, say) must not leave the form unguarded for good. */
 const GRACE_MS = 1000;
@@ -88,7 +98,7 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     setTimeout(() => {
       if (!active.current || !dirtyRef.current) return;
       leaving.current = false;
-      if (!marked()) history.pushState(stateWith(true), "");
+      if (!marked()) arm();
     }, GRACE_MS);
   }, []);
 
@@ -143,15 +153,28 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
 
     // back / forward: one extra entry on top of the page, so the first "back" lands on the page itself and can be asked about
     if (spent()) history.replaceState(stateWith(true), "");
-    else if (!marked()) history.pushState(stateWith(true), "");
+    else if (!marked()) arm();
+    let stepping = false;
     const onPopState = () => {
+      if (stepping) {
+        // on the list: guard it, a Back from there leaves the page
+        stepping = false;
+        if (!marked()) arm();
+        return;
+      }
       if (leaving.current || marked()) return;
+      if (under() && isStep(LIST_STEP)) {
+        // the next Back only shows the phone's list; the content stays mounted
+        stepping = true;
+        history.back();
+        return;
+      }
       void ask().then((ok) => {
         if (ok) {
           leaving.current = true;
           history.back();
         } else if (!marked()) {
-          history.pushState(stateWith(true), "");
+          arm();
         }
       });
     };

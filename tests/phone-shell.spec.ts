@@ -78,6 +78,19 @@ test("a deeper page: the parent crumb is the way back, and the title collapses i
   const [b, h] = await Promise.all([back.boundingBox(), page.getByRole("heading", { level: 1, name: "DH-1042" }).boundingBox()]);
   expect(b!.width).toBeGreaterThanOrEqual(44);
   expect(b!.x + b!.width).toBeLessThanOrEqual(h!.x);
+  // the back button's centre is on the centre of the title's first line, on touch and with a mouse in a narrow window
+  const offCentre = (p: Page) =>
+    p.evaluate(() => {
+      const h1 = document.querySelector("[data-page-title-row] h1")!;
+      const b = document.querySelector("[data-page-title-row] [data-shell-back]")!.getBoundingClientRect();
+      const css = getComputedStyle(h1);
+      return Math.abs(b.y + b.height / 2 - (h1.getBoundingClientRect().y + parseFloat(css.paddingTop) + parseFloat(css.lineHeight) / 2));
+    });
+  expect(await offCentre(page)).toBeLessThan(0.6);
+  const mouse = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  await ready(mouse, `${APP}/data/orders/dh-1042`);
+  expect(await offCentre(mouse)).toBeLessThan(0.6);
+  await mouse.close();
   await expect(bar(page)).toBeHidden();
   await scrollDown(page);
   await expect(bar(page)).toBeVisible();

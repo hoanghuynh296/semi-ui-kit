@@ -73,7 +73,7 @@ export function PageTitle({
     return (
       <div data-semi="PageTitle" data-page-title-row="" className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:items-start max-md:gap-2", className)}>
         {null}
-        {shell && <ShellBack />}
+        {shell && <ShellBack line={variant === "work"} />}
         {heading(shell ? "min-w-0 max-md:flex-1" : undefined)}
         {shell && <ShellActionsSlot />}
       </div>

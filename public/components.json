@@ -3599,7 +3599,7 @@
       "kind": "hook",
       "module": "src/DetailOverlay.tsx",
       "client": true,
-      "summary": "The open item of a DetailOverlay in the URL, on the same URL state as useFilterParams (Next App Router safe: `null` history state, deferred listeners, no `useSearchParams`; it follows Back / Forward). Keep the other list state (filters, query, sort) in the URL too, so a shared link opens the same item over the same results. Opening is a history entry, ‹ › replace it, and close goes back when the entry is one this page opened (also after Back then Forward), else removes the param (a deep link), so the list never gets a duplicate entry."
+      "summary": "The open item of a DetailOverlay in the URL, on the same URL state as useFilterParams (Next App Router safe: no Next history state of our own, deferred listeners, no `useSearchParams`; it follows Back / Forward). Keep the other list state (filters, query, sort) in the URL too, so a shared link opens the same item over the same results. Opening is a history entry, ‹ › replace it, and `close()` goes back when this list pushed the entry (also after a reload or Back then Forward), else removes the param (a deep link), so the list never gets a duplicate entry. `close()` keeps the `?sub=` item of a two-column page (the browser's Back returns to the entry as it was); a URL write right after it lands on the list's entry."
     },
     {
       "name": "useField",
@@ -4038,6 +4038,41 @@
       "summary": ""
     },
     {
+      "name": "hasStep",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The current entry was pushed for this mark (whatever sits on it now)."
+    },
+    {
+      "name": "isStep",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The current entry is the one the kit pushed for this mark, with nothing of ours over it: not a sheet's entry or one pushed above it (historyLayer copies the state), not a dirty form's guard entry."
+    },
+    {
+      "name": "isPopping",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": ""
+    },
+    {
+      "name": "popEntry",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "Go back `-delta` entries once, then run `then` there. While one is on its way, `then` joins it and nothing else goes back."
+    },
+    {
+      "name": "entryId",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "Which history entry this is: the same after a replace, another after a push, Back or Forward."
+    },
+    {
       "name": "resultsSearch",
       "kind": "function",
       "module": "src/urlState.ts",
@@ -4229,13 +4264,6 @@
       "summary": "Height of the bar above the safe area; AppShell pads its main scroll area by this much."
     },
     {
-      "name": "SUB_PARAM",
-      "kind": "constant",
-      "module": "src/Page.tsx",
-      "client": true,
-      "summary": ""
-    },
-    {
       "name": "RecordCrumbContext",
       "kind": "constant",
       "module": "src/RouteHeader.tsx",
@@ -4374,6 +4402,41 @@
       "module": "src/urlState.ts",
       "client": true,
       "summary": "Params that say what is on top of the results (the open record, a tab), not which results there are. useDetailParam and useTabParam add their own names."
+    },
+    {
+      "name": "recordParams",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The view params that name an open record (useDetailParam's keys): a record belongs to the list it was opened from."
+    },
+    {
+      "name": "SUB_PARAM",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "A two-column Page's item (`?sub=`)."
+    },
+    {
+      "name": "LIST_STEP",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "An item's screen pushed over a phone's list (Page): Back only shows the list, which keeps the content mounted."
+    },
+    {
+      "name": "RECORD_STEP",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "A record pushed over its list (openDetail): closing it goes back."
+    },
+    {
+      "name": "UNDER_GUARD",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The entry a dirty form's guard entry sits on, when it is a list step (useUnsavedGuard)."
     },
     {
       "name": "URL_EVENT",

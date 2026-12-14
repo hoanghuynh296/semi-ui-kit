@@ -20,7 +20,7 @@ export interface LinkInfo {
 /**
  * True when a click on a link is an in-app navigation to another page, the kind that unmounts a dirty form: a plain
  * left click, same origin, not a new tab / download / modifier click, and a different path or query (a hash on the
- * same page stays). Anything else (new tab, other site, anchor jump) must not be intercepted.
+ * same page, or only another two-column `?sub=` item, stays). Anything else (new tab, other site, anchor jump) must not be intercepted.
  */
 export function leavesPage(click: ClickInfo, link: LinkInfo, currentHref: string): boolean {
   if (click.defaultPrevented || click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return false;
@@ -34,7 +34,9 @@ export function leavesPage(click: ClickInfo, link: LinkInfo, currentHref: string
     return false;
   }
   if (to.origin !== from.origin || !/^https?:$/.test(to.protocol)) return false;
-  return to.pathname !== from.pathname || to.search !== from.search;
+  // `?sub=` alone is another item of the same two-column Page: the page stays mounted, nothing is lost
+  for (const url of [from, to]) url.searchParams.delete("sub");
+  return to.pathname !== from.pathname || to.searchParams.toString() !== from.searchParams.toString();
 }
 
 /**
