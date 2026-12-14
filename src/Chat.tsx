@@ -17,7 +17,10 @@ import { Markdown } from "./Markdown";
 import { Skeleton } from "./Skeleton";
 import { STATUS_ICON } from "./Toast";
 import { type SemiName } from "./a11y";
+import { useBottomClearance } from "./bottomClearance";
 import { dialogStack } from "./dialogStack";
+import { ChatFloat, focusChatFloat } from "./floatDock";
+import { isPhone, subscribePhone } from "./phoneQuery";
 import { useSemiLocale } from "./locale";
 import { MODAL_CLOSE, MODAL_HEAD, MODAL_TITLE } from "../styles/surfaces";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
@@ -616,9 +619,9 @@ function useKeyboardInset(active: boolean): number {
 }
 
 export const CHAT_PANEL_WIDTH = 380;
-/** Width of a minimised floating chat (phones: two fit side by side). */
-const MIN_BAR = { phone: 184, wide: 256 };
-/** Between floating chats and the screen's edge (8px on phones). */
+/** Width of a minimised floating chat (from md; on phones it is a float button). */
+const MIN_BAR = 256;
+/** Between floating chats and the screen's edge (8px below `sm`). */
 const DOCK_GAP = 16;
 
 // The floating chats side by side, the first opened at the right edge. From `sm` their total width is published as
@@ -660,48 +663,6 @@ function useDockSlot(active: boolean, width: number): number {
     },
     () => 0,
   );
-}
-
-/** What stays docked at the bottom of a page; an app marks its own with `data-semi-bottom-bar`. */
-const BOTTOM_BARS = "[data-form-actions],[data-workspace-action],[data-semi-bottom-bar]";
-
-/** How far up from the bottom of the screen the page's own bottom bars reach, under the floating chat. */
-function useBottomClearance(ref: React.RefObject<HTMLElement | null>, active: boolean): number {
-  const [clear, setClear] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const panel = ref.current;
-      if (!panel) return;
-      // offset*, not the client rect: the slide-in's transform must not move it
-      const left = panel.offsetLeft;
-      const right = left + panel.offsetWidth;
-      let top = window.innerHeight;
-      for (const el of document.querySelectorAll(BOTTOM_BARS)) {
-        const r = el.getBoundingClientRect();
-        if (!r.height || r.right <= left || r.left >= right || r.bottom < window.innerHeight - 96) continue;
-        top = Math.min(top, r.top);
-      }
-      setClear(Math.max(0, Math.round(window.innerHeight - top)));
-    };
-    const soon = () => {
-      frame ||= requestAnimationFrame(measure);
-    };
-    soon();
-    const mo = new MutationObserver(soon);
-    mo.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("resize", soon);
-    window.addEventListener("scroll", soon, true);
-    return () => {
-      cancelAnimationFrame(frame);
-      mo.disconnect();
-      window.removeEventListener("resize", soon);
-      window.removeEventListener("scroll", soon, true);
-    };
-  }, [ref, active]);
-  return clear;
 }
 
 /** Tells a panel that belongs to the route `scope` whether the app is still on it or on one of its child routes. */
@@ -795,7 +756,9 @@ function usePanelWidth(panelRef: React.RefObject<HTMLElement | null>, defaultWid
  * The panel an AI conversation is in. `placement="screen"` (default): a floating chat window at the bottom right, over
  * no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be
  * minimised and closed, and stands clear of bottom bars and toasts. `"workspace"`: docked inside the nearest positioned
- * parent, beside the content (a tool's canvas). Phones get the full screen (minimised: a bar at the bottom).
+ * parent, beside the content (a tool's canvas). Phones get the full screen. Minimised: from md its title bar at the
+ * bottom right; below md a round float button with its `icon` (named by `title`), which brings it back. With AppShell's
+ * `header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`).
  * Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it.
  *
  * Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on
@@ -825,7 +788,7 @@ export function ChatPanel({
   placement?: "workspace" | "screen";
   /** The route this panel belongs to (e.g. `"/orders/"`): shown there and on its child routes, closed on leaving. */
   scope?: string;
-  /** Floating window only: minimised to its title bar (controlled; leave out to let the panel keep it). */
+  /** Floating window only: minimised, to its title bar or (below md) a float button (controlled; leave out to let the panel keep it). */
   minimized?: boolean;
   onMinimizedChange?: (minimized: boolean) => void;
   /** false while the panel animates out. */
@@ -861,8 +824,13 @@ export function ChatPanel({
   const [wasShown, setWasShown] = useState(visible);
   if (visible && !wasShown) setWasShown(true);
   const wide = useSyncExternalStore(subscribeWide, isWide, () => true);
-  const floating = screen && mounted && visible;
-  const barWidth = minimized ? (wide ? MIN_BAR.wide : MIN_BAR.phone) : width;
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  // minimised on a phone: a float button stands for the chat, and the window is only out of sight (draft, scroll, stream)
+  const away = minimized && phone;
+  const bar = minimized && !away;
+  const floatId = useId();
+  const floating = screen && mounted && visible && !away;
+  const barWidth = bar ? MIN_BAR : width;
   const beside = useDockSlot(floating, barWidth);
   const clear = useBottomClearance(panelRef, floating);
   const keyboardInset = useKeyboardInset(visible && !minimized);
@@ -891,7 +859,10 @@ export function ChatPanel({
     const root = panelRef.current;
     if (!root) return;
     if (minimized) {
-      if (!came && root.contains(document.activeElement)) root.querySelector<HTMLElement>("[data-chat-expand]")?.focus();
+      if (!came && root.contains(document.activeElement)) {
+        if (isPhone()) focusChatFloat(floatId);
+        else root.querySelector<HTMLElement>("[data-chat-expand]")?.focus();
+      }
       return;
     }
     const field = window.matchMedia("(pointer: fine)").matches ? root.querySelector<HTMLElement>("[data-autofocus]") : null;
@@ -954,10 +925,13 @@ export function ChatPanel({
   const panel = (
     <aside data-semi={semi}
       ref={panelRef}
-      inert={!visible || leaving}
+      inert={!visible || leaving || away}
       tabIndex={screen ? -1 : undefined}
       role={screen ? "dialog" : "complementary"}
       data-minimized={minimized ? "" : undefined}
+      data-semi-chat=""
+      // open: a phone's float buttons stand back (src/floatDock.tsx)
+      data-chat-open={visible && !leaving && !minimized ? "" : undefined}
       aria-labelledby={titleId}
       // Escape with focus inside closes the chat; a layer inside that handled it first (preventDefault) keeps it open
       onKeyDown={(e) => {
@@ -971,15 +945,16 @@ export function ChatPanel({
         "flex flex-col min-h-0 bg-panel border-line shadow-overlay overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid",
         !screen && "absolute z-drawer sm:z-sticky top-0 right-0 bottom-0 w-full sm:w-(--semi-chat-w) sm:border-l",
         screen && cn("fixed", raised ? "z-dialog" : "z-drawer"),
-        screen && !minimized && "max-sm:inset-x-0 max-sm:top-0 max-sm:bottom-0 max-sm:pt-[env(safe-area-inset-top)] sm:right-[min(var(--semi-chat-right),calc(100vw-var(--semi-chat-w)-0.5rem))] sm:bottom-(--semi-chat-bottom) sm:w-(--semi-chat-w) sm:h-[min(36rem,calc(100dvh-var(--semi-chat-bottom)-4rem))] sm:border sm:rounded-panel",
-        screen && minimized && "right-(--semi-chat-right) bottom-(--semi-chat-bottom) w-(--semi-chat-bar) border rounded-panel",
+        screen && !bar && "max-sm:inset-x-0 max-sm:top-0 max-sm:bottom-0 max-sm:pt-[env(safe-area-inset-top)] sm:right-[min(var(--semi-chat-right),calc(100vw-var(--semi-chat-w)-0.5rem))] sm:bottom-(--semi-chat-bottom) sm:w-(--semi-chat-w) sm:h-[min(36rem,calc(100dvh-var(--semi-chat-bottom)-4rem))] sm:border sm:rounded-panel",
+        screen && bar && "right-(--semi-chat-right) bottom-(--semi-chat-bottom) w-(--semi-chat-bar) border rounded-panel",
         // the window comes up from the bottom edge; the docked panel from its side
         visible && !leaving ? (screen ? "semi-chat-in" : "slide-panel-in") : cn(wasShown && (screen ? "semi-chat-out" : "slide-panel-out"), "pointer-events-none"),
         // hidden once it is out (not only transparent): off assistive tech, find-in-page and tests; with or without motion
         !visible && cn("invisible", wasShown && "[transition:visibility_0s_linear_300ms]"),
+        away && visible && "semi-chat-out pointer-events-none invisible [transition:visibility_0s_linear_300ms]",
       )}
     >
-      {resizable && !minimized && (
+      {resizable && !bar && (
         <div
           {...resizeHandle}
           role="separator"
@@ -1003,20 +978,20 @@ export function ChatPanel({
         </div>
       )}
       {/* the head of Drawer and Modal: title, then round controls */}
-      <div className={cn(MODAL_HEAD, "relative !items-center [&_button]:rounded-full", minimized ? "!p-2 !gap-1" : "border-b border-divider", TOUCH_ROW)}>
+      <div className={cn(MODAL_HEAD, "relative !items-center [&_button]:rounded-full", bar ? "!p-2 !gap-1" : "border-b border-divider", TOUCH_ROW)}>
         {icon && <Icon name={icon} size="md" className="text-muted shrink-0" />}
-        <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 min-w-0", minimized ? "semi-marks truncate pl-2" : "semi-marks line-clamp-2")}>
+        <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 min-w-0", bar ? "semi-marks truncate pl-2" : "semi-marks line-clamp-2")}>
           {title}
         </h2>
-        {!minimized && actions}
-        {!minimized && onNewChat && (
+        {!bar && actions}
+        {!bar && onNewChat && (
           <button type="button" onClick={onNewChat} disabled={newChatDisabled} className={cn(MODAL_CLOSE, "disabled:opacity-40 disabled:pointer-events-none")} title={t.chatNewChat} aria-label={t.chatNewChat}>
             <Icon name="plus" size="sm" className="icon-unset-4" />
           </button>
         )}
         {screen && (
-          <button type="button" data-chat-expand="" onClick={() => setMinimized(!minimized)} className={MODAL_CLOSE} aria-expanded={!minimized} title={minimized ? t.chatExpand : t.chatMinimize} aria-label={minimized ? t.chatExpand : t.chatMinimize}>
-            <Icon name={minimized ? "chevronUp" : "minus"} size="sm" className="icon-unset-4" />
+          <button type="button" data-chat-expand="" onClick={() => setMinimized(!minimized)} className={MODAL_CLOSE} aria-expanded={!minimized} title={bar ? t.chatExpand : t.chatMinimize} aria-label={bar ? t.chatExpand : t.chatMinimize}>
+            <Icon name={bar ? "chevronUp" : "minus"} size="sm" className="icon-unset-4" />
           </button>
         )}
         <button type="button" onClick={close} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
@@ -1024,7 +999,7 @@ export function ChatPanel({
         </button>
       </div>
       {/* kept while minimised: the draft, the scroll position and a streaming answer live on */}
-      <div className={minimized ? "hidden" : "contents"}>{children}</div>
+      <div className={bar ? "hidden" : "contents"}>{children}</div>
     </aside>
   );
 
@@ -1054,6 +1029,9 @@ export function ChatPanel({
           </div>,
           document.body,
         )}
+      {inside && visible && away && (
+        <ChatFloat id={floatId} label={title} icon={icon ?? "sparkles"} appWide={scope === undefined} onRestore={() => setMinimized(false)} />
+      )}
     </>
   );
 }

@@ -910,3 +910,18 @@ html[data-shell-screen] body {
 @utility rounded-in-panel-* {
   border-radius: max(0px, calc(var(--semi-radius-panel) - --spacing(--value(integer))));
 }
+
+/* The float buttons of a phone (src/floatDock.tsx): every page scroll ends clear of them. On a fixed page the panels
+   are that much shorter. */
+@media (width < 48rem) {
+  :root[style*="--semi-float-inset"] :is([data-shell-container], body:not(:has([data-app-shell])))::after {
+    content: "";
+    display: block;
+    flex: none;
+    height: var(--semi-float-inset);
+  }
+  /* a focused control scrolls clear of them too */
+  :root[style*="--semi-float-inset"] [data-shell-card] {
+    scroll-padding-bottom: calc(var(--semi-float-inset) + var(--semi-bottom-bar, 0px));
+  }
+}

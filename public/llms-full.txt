@@ -249,7 +249,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
 **Use the shared blocks (`@semi/ui` and `@semi/ui/styles`) — never create a local `ui.tsx` wrapper barrel:**
 - **Layout & Structure (`@semi/ui`):**
   - `ThemeProvider`, `useTheme`, `ThemeToggle`: Zero-runtime-overhead dual-theme management via `data-theme` attribute and CSS variables.
-  - `AppShell` (+ `MobileTabBar`, `TAB_BAR_PAD` for `mobileNav="tabs"`), 1.0 (#144): a `bg-canvas` frame with the nav panel (224px or the 72px rail; the rail is the default between `lg` and 1280px, `railBelow`, and always between `md` and `lg`) and the content column, which holds the `RouteHeader` (three slot containers, always rendered: crumbs left (`header.left` replaces them), the centre `header.middle` or `header.banner` (a `RouteHeaderBanner` announcement, closed per id; below `md` it is the first row of the page content instead), right `header.actions` icon buttons and the account avatar menu `header.account: { name, detail, items, onSignOut }` with the theme (`header.right` replaces both)) above the content card (`page="fixed"`, `flush`). Nav top to bottom: logo + collapse, `mainAction` (the nav's one brand-filled action), `sections` / `pinned` (labels `text-nav-label`), the bottom row `tools` (`w-control h-control` icon buttons, `count` badges, `toolsMenu` •••). No account in the nav. ⌥ / Alt + 1–9 opens the nth item (`navShortcutKeys`). A detail page names its record with `useRecordCrumb(label)`. Phones: the route header's menu button opens a full-screen drawer; with `mobileNav="tabs"` there is no header bar at all (C-105): `‹` to the parent crumb and, on the home screen (`homeId`, default the first item; `false`: Settings), the header's actions are in the title row (a line above it when the page has `actions`), the account menu is a row on top of Settings (`settingsId`; not a screen: the profile is a `SubNav` item), theme and `account.preferences` (language) are the "Giao diện" item there with a screen of its own, a record (`DetailOverlay`, the reader) is a full screen above the tab bar, and a scrolled-away title collapses into a thin bar. A nav item with `mega` opens a `MegaMenu`. Items may carry `children` (one level, optional grey icon, no colour or count): closed by default, open only while the parent or a child is active; hidden in the rail / below `lg` / phones, so pages check `useAppShell().submenuVisible` and offer their own picker.
+  - `AppShell` (+ `MobileTabBar`, `TAB_BAR_PAD` for `mobileNav="tabs"`), 1.0 (#144): a `bg-canvas` frame with the nav panel (224px or the 72px rail; the rail is the default between `lg` and 1280px, `railBelow`, and always between `md` and `lg`) and the content column, which holds the `RouteHeader` (three slot containers, always rendered: crumbs left (`header.left` replaces them), the centre `header.middle` or `header.banner` (a `RouteHeaderBanner` announcement, closed per id; below `md` it is the first row of the page content instead), right `header.actions` icon buttons, the app's one main action `header.floatAction: { label, icon, onClick, opensChat }` (the assistant: a header button from `md`, a round float button on every screen on phones, hidden on records, create / edit screens, dialogs, sheets, the open chat and with the keyboard up) and the account avatar menu `header.account: { name, detail, items, onSignOut }` with the theme (`header.right` replaces both)) above the content card (`page="fixed"`, `flush`). Nav top to bottom: logo + collapse, `mainAction` (the nav's one brand-filled action), `sections` / `pinned` (labels `text-nav-label`), the bottom row `tools` (`w-control h-control` icon buttons, `count` badges, `toolsMenu` •••). No account in the nav. ⌥ / Alt + 1–9 opens the nth item (`navShortcutKeys`). A detail page names its record with `useRecordCrumb(label)`. Phones: the route header's menu button opens a full-screen drawer; with `mobileNav="tabs"` there is no header bar at all (C-105): `‹` to the parent crumb and, on the home screen (`homeId`, default the first item; `false`: Settings), the header's actions (not `floatAction`) are in the title row (a line above it when the page has `actions`), the account menu is a row on top of Settings (`settingsId`; not a screen: the profile is a `SubNav` item), theme and `account.preferences` (language) are the "Giao diện" item there with a screen of its own, a record (`DetailOverlay`, the reader) is a full screen above the tab bar, and a scrolled-away title collapses into a thin bar. A nav item with `mega` opens a `MegaMenu`. Items may carry `children` (one level, optional grey icon, no colour or count): closed by default, open only while the parent or a child is active; hidden in the rail / below `lg` / phones, so pages check `useAppShell().submenuVisible` and offer their own picker.
   - `PillTabs`, `SegmentedControl`, `TextTabs`, `useTabParam` (§4h, #147): `PillTabs` for 5+ sections or sections with icons (quiet round track, h28 round pills, 400, one soft sliding pill, `tabpanel`); `SegmentedControl` for 2–5 filter values shown in full with tabular-nums counts (the same round track, h34, sliding pill, `radiogroup` / `radio`; replaces deprecated `Pills`); big `TextTabs` for 2–4 top-level views of a discovery or reading page (`font-display text-tab-xl` 700; the page title, with no `PageTitle` above and the page actions on its row; replaces deprecated `PageTabsTitle`). All three share overflow edge cues and an opt-in `sticky` (as `Tabs`), `activation="manual"`, sync/async `onBeforeChange` on button and `href` tabs, `useTabParam` (`?tab=` without history spam per arrow key), and reduced-motion support. Underline `Tabs` (sections of one record) passes the same `{ via }` and skips the current tab (#330): `useTabParam(..., { history: "push" })` plugs in directly.
   - `Page`, `SubNav`, `PageSection`, `PageGrid`, `ListReaderLayout`, `ReaderHeader`, `PageEnter` (§4a, §4g): `Page` (every layout in the shell container: centred max 1440px, content left aligned, sides 16 phone / 24 from `sm` / 64 from 1920px, top 16 / 24, so titles line up; a page never narrows itself, only a form column or section inside it may (`max-w-2xl`); panels side by side keep a 16px bottom; `layout="work"`, settings too; `"reading"` article pages only (display title); `"two-column"` title on top, then a 240px `SubNav` beside the content; below `md` the `SubNav` is the page's list screen and a tap opens the item's screen, one title row ‹ + the item's name with the actions at its end, icons only (`?sub=`, C-102; the Page writes it on every width and closes an open record on a switch: keep `activeId` in useState, no `useTabParam`, no `close()` in `onSelect`; `useSubScreen()` says which screen shows), so title the area, not the item; `fixed`; `enter` runs once-per-route `PageEnter` stagger). `ListReaderLayout` + sticky `ReaderHeader` for list + reader pages (`?open=`, `useRecordCrumb`). 1.5.0+, opt-in: `hideList` / `Page hideSubNav` let people hide the list / the sub-nav (toggle in the pane that stays, Alt / ⌥ + `\` / `[`).
   - `PageTitle`, `PageTabsTitle` (deprecated → `TextTabs`): `PageTitle` (`variant="work"` default) is `text-page-title` 22 / 500 UI sans on the action row (`actions`: `inverse` or `primary` + `•••`), a plain-text title two lines at most, then a toggle shows it in full (no prop; a title with a component or a class is cut on one line, two on touch under a text size); `variant="reading"` opts into 44 / 500 `text-title-xl` display on one-column reading pages; `largeTitle` (also on `Page`, opt-in, 1.5.0+) is `text-hero` on touch and collapses into the route header, `barTitle` its text there (a title with a `Badge`); `DetailOverlay` has both too: there the title is a large `h2` on top of the content that collapses into the overlay's own header.
@@ -273,7 +273,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
-  - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
+  - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (minimised: a title bar from `md`, a float button on phones; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
   - `surfaces.ts`: `SHELL_OUTER`, `SHELL_ASIDE`, `SHELL_MAIN`, `SHELL_CONTAINER`, `CARD`, `PRESSABLE` (an app's own clickable tile / row on a link), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN*`, `STATUS_PILL`, `STATUS_DOT`, `TONAL_SURFACE`, `TONAL_CONTAINER`, `TONAL_HOVER`, `BADGE_BASE`, `BADGE_OVERLAY`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`.
   - `buttons.ts` (1.0 variants): `BTN_SUBTLE` (default), `BTN_SURFACE`, `BTN_INVERSE` (a card's / list title row's main action), `BTN_OUTLINE`, `BTN_GHOST`, `BTN_PRIMARY` / `BTN_SECONDARY` (brand: the one main button of a page, dialog or nav), `BTN_DANGER` (solid red), `BTN_DANGER_SUBTLE` (the danger tint), `BTN_ICON`, `BTN_LG` (40px: the one CTA of a page header), `BTN_SM`, `BTN_XS`, `BTN_PILL` (24px pill), `MODAL_BTN_*` (`MODAL_BTN_SUBTLE` for cancel). Attention: `CountBadge` / Button `badge` (brand fill, 99+), `NewTag` ("Mới").
@@ -900,13 +900,29 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `toolbar`, the body), and every screen has a Semi title (`Page title`, `PageTitle`, a `TextTabs` heading,
   `SubpageToolbar title`, `WorkspaceHeader`). Not this rule: a site's header and hero, the header bar of an app without a
   tab bar (menu button), and a bar that appears once the title has scrolled away.
+- **The main header action floats on phones (`header.floatAction`).** A header action that is the app's main one and is
+  always in the header on desktop (the AI assistant; "Soạn thư" in a mail app) is written once, as
+  `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside
+  `actions`. At most one: Semi cannot guess which. From `md` it is a ghost button with icon and label before `actions`;
+  below `md` it is a round **float button** (56px, neutral `bg-inverted`, never the brand fill: the page keeps its one
+  brand button) at the bottom right, above the tab bar, page `FormActions` and `data-semi-bottom-bar` bars, inside the
+  safe areas, on every screen of the shell, with the tab bar or the drawer; it is not in the home title row. Every page
+  scroll ends clear of it (`page="fixed"` panels are that much shorter) and toasts stand beside it.
+  - **Hidden on every full screen:** a record (`DetailOverlay`, a list's open record, a route with `useRecordCrumb`), a
+    create / edit screen, a modal, drawer, bottom sheet, menu, the More sheet or phone nav, an open chat, and while the
+    on-screen keyboard is up. It stays wherever the tab bar stays (a settings sub-screen, "Giao diện"). Give an edit
+    route its `FormActions` so the shell knows it is one.
+  - **A minimised chat on a phone is the same kind of button** (the chat's `icon`, named by its `title`; no bar, no ×:
+    closing is done from the open chat). With `opensChat: true` the main action's button stands for the app's chat (the
+    `ChatPanel` without `scope`): one button, and pressing it brings the chat back. Any other minimised chat has a button
+    of its own above it, or in its place when the app has no `floatAction`. Never draw a float button yourself.
 - **With the tab bar a phone has no header bar (C-105).** Below `md` `AppShell` hides the `RouteHeader` (the top safe area
   stays) and the page carries what it did; from `md`, and with the drawer, nothing changes.
   - **Way back:** a round `‹` at the start of the title row, to the parent crumb, only on a screen deeper than a nav item
     (a record named by `useRecordCrumb`, a sub-item, your own `header.crumbs`). A nav item's own screen has none. On a
     two-column page's item screen the row's `‹` goes to the list instead (§4a), never a second one to the parent.
-  - **Header actions** (`header.actions`, or `header.right`): in the title row of the home screen only, so search and
-    the assistant open from there. They end the title's line, before the page's own action: title, then search,
+  - **Header actions** (`header.actions`, or `header.right`): in the title row of the home screen only, so search
+    opens from there; the one that must be at hand everywhere is `header.floatAction` (below), never here. They end the title's line, before the page's own action: title, then search,
     assistant, "Tạo đơn". What does not fit (320px, a long title or label, a large text size) goes under the title, at the
     right; the title is not cut to make room. Keep
     them to three icon buttons. `homeId` names it (default: the first nav item); an app without a dashboard
@@ -1738,8 +1754,10 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   question). `CHAT_PICK_CHIP` for any other chip there (attachments).
 - **Panel:** `ChatPanel`. A chat / assistant panel is a **floating window that never blocks the page** (no dimmer, no
   focus trap; the page stays scrollable and clickable): `placement="screen"` (default), at the bottom right, opening from
-  the bottom, minimisable to its title bar, clear of bottom bars and toasts; Escape inside closes it. It is full screen
-  on phones (minimised: a bar at the bottom), lifted above the iOS keyboard. `placement="workspace"` docks it beside a
+  the bottom, minimisable, clear of bottom bars and toasts; Escape inside closes it. It is full screen on phones (below
+  `sm`), lifted above the iOS keyboard. **Minimised:** from `md` its title bar at the bottom right; below `md` a round
+  float button with its `icon` (§14, "The main header action floats on phones"), the draft, scroll and streaming answer
+  living on behind it. `placement="workspace"` docks it beside a
   tool's canvas instead. **Whose chat it is:** the app's chat is mounted once in the shell or root layout and stays
   everywhere; a page's chat is mounted by that page (or given `scope="/orders/"`) and leaves with the page, child routes
   keeping it. Resizable from `sm` by dragging or ←/→ on the edge (320–900px, double click = 380px, remembered per
@@ -4050,30 +4068,31 @@ Under `prefers-reduced-motion: reduce` every entrance is opacity only (no transl
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks what it can; these are mostly the rest.
+Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks what it can; these are mostly the rest.
 
-**Every Semi rule is a default.** Asked otherwise: first say the Semi way, why and what theirs costs; the user decides; then do it, no arguing again. Only an explicit request counts, never your taste. Record it: a line in the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>` where lint fails.
+**Every Semi rule is a default.** Asked otherwise: say the Semi way, why and theirs' cost; the user decides; then do it, no arguing again. Only an explicit request counts, never your taste. Record it: a line in the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>` where lint fails.
 
-**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`. Details: `node_modules/@semi/ui/docs/`.
+**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`. Details: its `docs/`.
 
 ## Compose
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a company's logo is `<Logo>`.
 - Every AI conversation is `AIChat`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
 
 ## Principles (they beat habit)
-- As little text as possible: an icon, image or chart where it says it (with an accessible name). A good screen is understood at a glance.
+- As little text as possible: an icon, image or chart where it says it (with an accessible name). A screen reads at a glance.
 - A list or table shows only what is needed to find, compare and act on a row; sensitive or unneeded data stays in the detail view (show presence, not the value).
 - A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need.
 - Controls hug content; held room is the parent's, never a wider control.
-- One scroll; at most one sticky layer. Group by space and alignment before boxes and lines; truncate last.
+- One scroll; one sticky layer at most. Group by space and alignment before boxes and lines; truncate last.
 
 ## Screens
 - On a phone nothing is above a screen's title.
+- A header action needed everywhere (assistant): `AppShell header.floatAction`, not your own FAB.
 - Each has its states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
-- Every destructive action offers `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: your judgment) asks first (`confirmDelete`). Success is one toast, never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
+- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: your judgment) asks first (`confirmDelete`). Success is a toast, never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
 - One way to start one job; one filled button per view; at most one secondary button beside it, the rest in a ⋯ `Menu`, danger last.
 - In a dialog, never React's `autoFocus` (closing then loses focus); `data-autofocus` opens the phone keyboard, only where typing is the point.
-- Not the generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.
+- No generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.
 
 ## Colour
 - **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, attention count badges. Other buttons, selection, links, check marks, tabs (not the big `TextTabs` underline) and focus are neutral.
@@ -4085,7 +4104,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 - `rounded-chip|control|card|panel`, `h-control` / `h-field` (28/34/40 by tier; 44 touch), never a pixel height; layers by the `z-*` names, never `z-10`…`z-50`.
 - Icons by role (`<Icon size>`, `TOKENS.md`), never `w-*` / `h-*`: outline; all have `filled`, you pick what marks a state.
 - Your own `truncate` / `line-clamp-*` adds `pt-[0.12em] -mt-[0.12em]` (stacked capitals Ẫ, Ổ).
-- Controls carry their own hover, press and focus: add none.
+- Controls carry hover, press and focus: add none.
 - Density, type scale and text size are product settings: never hand-tune paddings or text sizes for them.
 
 ## Words and access
@@ -10969,24 +10988,26 @@ import { AppShell, RouteHeader, AccountMenu, MobileTabBar } from "@semi/ui";
 
 ### Main action, tools, header, account menu
 
-The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a count and a dot on nav items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state and the account avatar menu.
+The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a count and a dot on nav items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state, the assistant as the header's floatAction (a float button on phones) and the account avatar menu.
 
 ```tsx
 "use client";
 
 import { useState } from "react";
 import {
+  AIChat,
   AppShell,
   Button,
   Card,
   TextTabs,
   Tooltip,
+  type ChatItem,
   type ShellNavItem,
   type ShellNavSection,
 } from "@semi/ui";
 
 // The whole 1.0 shell in one screen: main action, groups, sub-items, a mega menu, a pinned group, the bottom row of
-// tools, and the route header with an action and the account avatar menu (theme, account, sign-out). A real app renders AppShell in layout.tsx and gives page items an
+// tools, and the route header with an action, the assistant (floatAction) and the account avatar menu (theme, account, sign-out). A real app renders AppShell in layout.tsx and gives page items an
 // `href` (shell-nav-href); this demo keeps everything on one page with onSelect so it can run anywhere.
 const SECTIONS: ShellNavSection[] = [
   {
@@ -11069,71 +11090,88 @@ function StarAction() {
 export default function FullShell() {
   const [active, setActive] = useState("orders-open");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("open");
+  const [chat, setChat] = useState({ open: false, minimized: false });
+  const [messages, setMessages] = useState<ChatItem[]>([]);
 
   return (
-    // more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs"
-    <AppShell
-      productName="Sales Hub"
-      logoIcon="bag"
-      sections={SECTIONS}
-      activeId={active}
-      onSelect={setActive}
-      mainAction={{
-        label: "Tạo mới",
-        items: [
-          // not available on this plan: shown, but disabled (the phone drawer focuses the first enabled row)
-          { label: "Báo giá", icon: "fileText", disabled: true, onSelect: () => {} },
-          { label: "Đơn hàng", icon: "bag", onSelect: () => setActive("orders-open") },
-          { label: "Khách hàng", icon: "users", onSelect: () => setActive("customers") },
-          { label: "Sản phẩm", icon: "box", onSelect: () => {} },
-          { label: "Phiếu nhập", icon: "receipt", onSelect: () => {} },
-        ],
-      }}
-      pinned={PINNED}
-      tools={[
-        { id: "notifications", label: "Thông báo", icon: "bell", count: 12, onClick: () => {} },
-        { id: "help", label: "Trợ giúp", icon: "info", onClick: () => {} },
-      ]}
-      toolsMenu={[
-        { label: "Cài đặt", icon: "settings", onSelect: () => {} },
-        { label: "Phím tắt", icon: "layers", onSelect: () => {} },
-      ]}
-      header={{
-        actions: <StarAction />,
-        account: {
-          name: "Lan Phạm",
-          detail: "Cửa hàng Quận 1",
-          items: [{ label: "Tài khoản", icon: "user", onSelect: () => {} }],
-          onSignOut: () => {},
-        },
-      }}
-    >
-      <TextTabs
-        label="Đơn hàng"
-        items={[...TABS]}
-        value={tab}
-        onChange={setTab}
-        actions={
-          <Button variant="inverse" icon="plus">
-            Tạo đơn
-          </Button>
-        }
+    <>
+      {/* more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs" */}
+      <AppShell
+        productName="Sales Hub"
+        logoIcon="bag"
+        sections={SECTIONS}
+        activeId={active}
+        onSelect={setActive}
+        mainAction={{
+          label: "Tạo mới",
+          items: [
+            // not available on this plan: shown, but disabled (the phone drawer focuses the first enabled row)
+            { label: "Báo giá", icon: "fileText", disabled: true, onSelect: () => {} },
+            { label: "Đơn hàng", icon: "bag", onSelect: () => setActive("orders-open") },
+            { label: "Khách hàng", icon: "users", onSelect: () => setActive("customers") },
+            { label: "Sản phẩm", icon: "box", onSelect: () => {} },
+            { label: "Phiếu nhập", icon: "receipt", onSelect: () => {} },
+          ],
+        }}
+        pinned={PINNED}
+        tools={[
+          { id: "notifications", label: "Thông báo", icon: "bell", count: 12, onClick: () => {} },
+          { id: "help", label: "Trợ giúp", icon: "info", onClick: () => {} },
+        ]}
+        toolsMenu={[
+          { label: "Cài đặt", icon: "settings", onSelect: () => {} },
+          { label: "Phím tắt", icon: "layers", onSelect: () => {} },
+        ]}
+        header={{
+          // the app's one main action: a header button from md, a float button on every phone screen
+          floatAction: { label: "Trợ lý", icon: "sparkles", onClick: () => setChat({ open: true, minimized: false }), opensChat: true },
+          actions: <StarAction />,
+          account: {
+            name: "Lan Phạm",
+            detail: "Cửa hàng Quận 1",
+            items: [{ label: "Tài khoản", icon: "user", onSelect: () => {} }],
+            onSignOut: () => {},
+          },
+        }}
       >
-        <div className="@container">
-        <div className="grid gap-group @2xl:grid-cols-2 @5xl:grid-cols-3">
-          {["DH-1042", "DH-1041", "DH-1039", "DH-1037", "DH-1036", "DH-1033"].map((id, i) => (
-            <Card key={id} className="flex flex-col gap-stack">
-              <div className="flex items-center justify-between gap-3 min-w-0">
-                <span className="text-ui font-medium text-strong truncate">{id}</span>
-                <span className="text-ui text-muted tabular-nums shrink-0">{PRICE.format((i + 2) * 450_000)}</span>
-              </div>
-              <p className="text-ui text-body truncate">{["Bambu Lab A1 mini", "PLA Basic 1kg × 4", "Combo AMS Lite", "PETG HF 1kg × 2", "Bàn in PEI", "TPU 95A 1kg"][i]}</p>
-            </Card>
-          ))}
-        </div>
-        </div>
-      </TextTabs>
-    </AppShell>
+        <TextTabs
+          label="Đơn hàng"
+          items={[...TABS]}
+          value={tab}
+          onChange={setTab}
+          actions={
+            <Button variant="inverse" icon="plus">
+              Tạo đơn
+            </Button>
+          }
+        >
+          <div className="@container">
+          <div className="grid gap-group @2xl:grid-cols-2 @5xl:grid-cols-3">
+            {["DH-1042", "DH-1041", "DH-1039", "DH-1037", "DH-1036", "DH-1033"].map((id, i) => (
+              <Card key={id} className="flex flex-col gap-stack">
+                <div className="flex items-center justify-between gap-3 min-w-0">
+                  <span className="text-ui font-medium text-strong truncate">{id}</span>
+                  <span className="text-ui text-muted tabular-nums shrink-0">{PRICE.format((i + 2) * 450_000)}</span>
+                </div>
+                <p className="text-ui text-body truncate">{["Bambu Lab A1 mini", "PLA Basic 1kg × 4", "Combo AMS Lite", "PETG HF 1kg × 2", "Bàn in PEI", "TPU 95A 1kg"][i]}</p>
+              </Card>
+            ))}
+          </div>
+          </div>
+        </TextTabs>
+      </AppShell>
+      {chat.open && (
+        <AIChat
+          title="Trợ lý"
+          minimized={chat.minimized}
+          onMinimizedChange={(minimized) => setChat((c) => ({ ...c, minimized }))}
+          onClose={() => setChat({ open: false, minimized: false })}
+          messages={messages}
+          busy={false}
+          onSend={(text) => setMessages((m) => [...m, { role: "user", content: text }])}
+        />
+      )}
+    </>
   );
 }
 ```
@@ -11392,9 +11430,9 @@ export default function OwnThemeShell({ initialMode = "system", children }: { in
 | `railBelow` | `number` | `1280` | Below this width (px, at least 1024) the nav starts as the rail while the user has not chosen; from it, expanded. Between md and lg it is always the rail. Default 1280. |
 | `railWidth` | `number` | `72` | Width of the rail in px (default 72; the icons are one control wide (34px, 44px on touch), centred). |
 | `shortcuts` | `boolean` | `true` | ⌥ / Alt + 1…9 opens the nth nav item (⌘ / Ctrl + digit in an installed app). Default true. |
-| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
+| `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`; not `floatAction`, which floats on every screen) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
 | `mobileTabIds` | `string[]` |  | With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). |
-| `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search, assistant…): they open from that screen only. Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
+| `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search…): they open from that screen only (the app's main one, such as the assistant, is `header.floatAction`). Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
 | `settingsId` | `string` | `"settings"` | With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row). With no such item the account sits with the header's actions on the home screen. |
 | `storageKey` | `string` | `"semi-nav"` | localStorage key of the user's collapse choice ("rail" / "full"; one value for every width). A 0.x value ("1" / "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load. |
 | `children` * | `React.ReactNode` |  |  |
@@ -11462,8 +11500,9 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 ## Notes
 
 - Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.
-- With mobileNav="tabs" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings; before the page's action; what does not fit goes under the title, nothing is above it), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), theme and account.preferences (language…) are its "Giao diện" item with a screen of its own, the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
+- With mobileNav="tabs" a phone has no header bar (C-105): header.actions (not floatAction) sit on the title row of the home screen (homeId, default the first item; false: Settings; before the page's action; what does not fit goes under the title, nothing is above it), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), theme and account.preferences (language…) are its "Giao diện" item with a screen of its own, the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
 - Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).
+- header.floatAction: { label, icon, onClick | href, opensChat } is the app's one main header action (the AI assistant): a header button from md, on phones a round float button at the bottom right on every screen (tabs or drawer), hidden on records, create / edit screens, dialogs, sheets, menus, the open chat and with the on-screen keyboard up. opensChat: true when it opens the app-wide AIChat: a minimised chat then has this one button and pressing it brings it back. Do not repeat it in header.actions and never build a float button yourself.
 - Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).
 - Top to bottom: logo + collapse, mainAction (the one brand-filled button: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).
 - header: crumbs (default from the active item; useRecordCrumb(label) in a detail page adds its record), middle (search field; hidden below md), banner (a RouteHeaderBanner announcement: the header's centre from md, under the title in the content below md), actions (control-size ghost icon buttons) and account ({ name, detail, items, onSignOut }: the theme is in that menu, from ThemeProvider; an app that owns its theme passes theme: false and its own radio items in items, and then needs no ThemeProvider); left / right replace the trail / actions + account. The three slot containers are always rendered, so closing a banner never moves the right group. header={false} drops the row.
@@ -19215,7 +19254,9 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 The panel an AI conversation is in. `placement="screen"` (default): a floating chat window at the bottom right, over
 no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be
 minimised and closed, and stands clear of bottom bars and toasts. `"workspace"`: docked inside the nearest positioned
-parent, beside the content (a tool's canvas). Phones get the full screen (minimised: a bar at the bottom).
+parent, beside the content (a tool's canvas). Phones get the full screen. Minimised: from md its title bar at the
+bottom right; below md a round float button with its `icon` (named by `title`), which brings it back. With AppShell's
+`header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`).
 Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it.
 
 Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on
@@ -19228,7 +19269,7 @@ it: it shows on that route and its child routes, and closes (`onClose`) when the
 | `icon` | `IconName` |  |  |
 | `placement` | `'workspace' \| 'screen'` | `"screen"` |  |
 | `scope` | `string` |  | The route this panel belongs to (e.g. `"/orders/"`): shown there and on its child routes, closed on leaving. |
-| `minimized` | `boolean` |  | Floating window only: minimised to its title bar (controlled; leave out to let the panel keep it). |
+| `minimized` | `boolean` |  | Floating window only: minimised, to its title bar or (below md) a float button (controlled; leave out to let the panel keep it). |
 | `onMinimizedChange` | `(minimized: boolean) => void` |  |  |
 | `shown` | `boolean` | `true` | false while the panel animates out. |
 | `onClose` * | `() => void` |  |  |
@@ -19262,6 +19303,7 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 ## Notes
 
 - The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
+- Minimised: a title bar from md, a round float button on phones. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example): one button on phones, on every screen.
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/ai-chat/ and the types in src/ -->

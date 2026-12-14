@@ -321,7 +321,7 @@ export function ToastHost({ label, durationScale = 1, hotkey = "Alt+T" }: ToastH
         ref={region}
         aria-keyshortcuts={hotkey || undefined}
         aria-label={label ?? t.notifications}
-        className="fixed z-toast inset-x-0 top-0 sm:top-auto sm:bottom-0 sm:left-auto sm:right-[min(var(--semi-chat-dock,0px),calc(100vw-22rem))] p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col gap-2 items-stretch sm:items-end pointer-events-none"
+        className="fixed z-toast inset-x-0 top-0 sm:top-auto sm:bottom-0 sm:left-auto sm:right-[min(max(var(--semi-chat-dock,0px),var(--semi-float-dock,0px)),calc(100vw-22rem))] p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col gap-2 items-stretch sm:items-end pointer-events-none"
       >
         <div aria-live="assertive" className={col}>
           {list.filter((it) => it.tone === "danger").map((item) => (

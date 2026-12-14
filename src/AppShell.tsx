@@ -12,7 +12,7 @@
 //   what the rail hides is a container query on the panel. The server HTML is exact, and nothing remounts when the
 //   width crosses a breakpoint or the nav collapses: every slot is rendered once, in one place.
 // - ⌥ / Alt + 1…9 opens the nth nav item (navShortcuts.ts); holding the modifier shows the numbers.
-import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { Suspense, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSemiLocale } from "./locale";
@@ -25,10 +25,13 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
-import { AccountRow, AppearanceScreen, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, subscribePhone, type ShellPhone, DrawerAccountContext } from "./shellPhone";
+import { AccountRow, AppearanceScreen, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
+import { subscribePhone } from "./phoneQuery";
 import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
+import { Button } from "./Button";
+import { MainFloat, type ShellFloatAction } from "./floatDock";
 import { sheetCovers } from "./sheetInset";
 import { navShortcutKeys, shortcutText, useNavShortcuts } from "./navShortcuts";
 
@@ -147,6 +150,8 @@ export interface ShellSlotState {
  */
 export type ShellSlot = React.ReactNode | ((state: ShellSlotState) => React.ReactNode);
 
+export type { ShellFloatAction };
+
 /** The route header on top of the content column. */
 export interface ShellHeader {
   /**
@@ -168,6 +173,16 @@ export interface ShellHeader {
   right?: ShellSlot;
   /** Action icon buttons (32×32, ghost or outline), before the account. In its own Suspense. */
   actions?: ShellSlot;
+  /**
+   * The app's one main header action, at most one (the AI assistant, "Soạn thư"…): the one that is always in the header
+   * on desktop and must be at hand everywhere. Write it here, not in `actions`. From md it is a ghost button with its
+   * icon and label before `actions`; below md a round float button at the bottom right, above the tab bar and other
+   * bottom bars, on every screen of the shell (drawer layout too), never in the home screen's title row. The float
+   * button is hidden on a full screen (a record, a create / edit screen, a list's open record), while a modal, drawer,
+   * sheet, the menu or a chat is open, and while the on-screen keyboard is up. Neutral, never the brand fill. When it
+   * opens the app's chat set `opensChat: true`, so a minimised chat has this one button and no second one.
+   */
+  floatAction?: ShellFloatAction;
   /** The account avatar menu: who is signed in (theme, the app's items and sign-out in its Menu), or your own slot. */
   account?: ShellAccount | ShellSlot;
 }
@@ -274,7 +289,7 @@ export interface AppShellProps {
    * in its title row (`md:hidden`).
    *
    * With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions`
-   * (or `right`) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they
+   * (or `right`; not `floatAction`, which floats on every screen) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they
    * do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and
    * `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
    * shown there. From md, and with the drawer, the route header is as ever.
@@ -283,8 +298,8 @@ export interface AppShellProps {
   /** With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). */
   mobileTabIds?: string[];
   /**
-   * With the tab bar, on phones: the nav item whose title row holds the header's actions (search, assistant…): they
-   * open from that screen only. Default: the first nav item. `false`: the app has no dashboard, they go on the Settings
+   * With the tab bar, on phones: the nav item whose title row holds the header's actions (search…): they
+   * open from that screen only (the app's main one, such as the assistant, is `header.floatAction`). Default: the first nav item. `false`: the app has no dashboard, they go on the Settings
    * screen.
    */
   homeId?: string | false;
@@ -958,11 +973,11 @@ export function AppShell({
     if (homeMissing && process.env.NODE_ENV !== "production")
       console.warn(`@semi/ui AppShell: no home screen for the header's actions on phones (${homeId === false ? `homeId={false} and no nav item "${settingsId}"` : `homeId "${homeId}" is not a nav item`}). They go on the first nav item; set homeId.`);
   }, [homeMissing, homeId, settingsId]);
+  // the parent crumb, on a screen deeper than a nav item; a default trail's group is not a parent
+  const from = header && header.crumbs ? 0 : sections.concat(pinned ? [pinned] : []).find((g) => g.items.some((i) => i.id === activeTopId))?.label ? 1 : 0;
+  const parentCrumb = headerOn ? crumbs.slice(from, -1).reverse().find((c) => c.href) : undefined;
   const phone = ((): ShellPhone | null => {
     if (!tabs || !headerOn) return null;
-    // the parent crumb, on a screen deeper than a nav item; a default trail's group is not a parent
-    const from = header && header.crumbs ? 0 : sections.concat(pinned ? [pinned] : []).find((g) => g.items.some((i) => i.id === activeTopId))?.label ? 1 : 0;
-    const parent = crumbs.slice(from, -1).reverse().find((c) => c.href);
     const onSettings = !record && activeId === settingsItem?.id;
     const withAccount = hasAccount && !settingsItem;
     // the account row keeps account things: the theme and the app's preferences are "Giao diện" under it
@@ -970,7 +985,7 @@ export function AppShell({
     const onHome = !record && activeId === homeItem?.id && (hasActions || withAccount);
     return {
       store: phoneStore,
-      back: parent?.href ? { href: parent.href, label: parent.label } : null,
+      back: parentCrumb?.href ? { href: parentCrumb.href, label: parentCrumb.label } : null,
       take: onHome ? (withAccount ? ["actions", "account"] : ["actions"]) : null,
       account: hasAccount && onSettings ? (fallback) => (isAccount(accountSlot) ? <AccountRow {...accountSlot} settingsHref={settingsItem?.href} /> : <ShellAccountSlot fallback={fallback} />) : null,
       appearance,
@@ -981,6 +996,13 @@ export function AppShell({
     !tabs && headerOn && isAccount(accountSlot) && !record && settingsItem && activeId === settingsItem.id ? (
       <AccountRow {...accountSlot} settingsHref={settingsItem.href} />
     ) : null;
+  // `header.floatAction`: from md a button of the header, below md a float button (floatDock.tsx)
+  const floating = headerOn ? headerConf.floatAction : undefined;
+  const floatHeader = floating && (
+    <Button variant="ghost" icon={floating.icon} href={floating.href} onClick={floating.onClick} className="max-md:hidden">
+      {floating.label}
+    </Button>
+  );
   const middleSlot = headerConf.middle !== undefined && headerConf.middle !== null ? <SlotHost slot={headerConf.middle} state={slotState} /> : undefined;
 
   return (
@@ -1167,7 +1189,7 @@ export function AppShell({
             {/* The content column: the route header, then the content card */}
             {/* data-density-view: the column is the screen, so the density audit counts the content card as the page
                 panel (page panel › card › tile), not as a frame inside the column */}
-            <div data-density-view="" data-shell-column="" data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
+            <div data-density-view="" data-shell-column="" data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
               {headerOn && (
                 <ShellHeaderContext.Provider value={tabs ? phoneStore : null}>
                 <RouteHeader
@@ -1184,8 +1206,22 @@ export function AppShell({
                       middleSlot
                     )
                   }
-                  right={headerConf.right !== undefined && headerConf.right !== null ? <SlotHost slot={headerConf.right} state={slotState} /> : undefined}
-                  actions={headerConf.actions !== undefined && headerConf.actions !== null ? <SlotHost slot={headerConf.actions} state={slotState} /> : undefined}
+                  right={
+                    headerConf.right !== undefined && headerConf.right !== null ? (
+                      <>
+                        {floatHeader}
+                        <SlotHost slot={headerConf.right} state={slotState} />
+                      </>
+                    ) : undefined
+                  }
+                  actions={
+                    floatHeader || (headerConf.actions !== undefined && headerConf.actions !== null) ? (
+                      <>
+                        {floatHeader}
+                        {headerConf.actions !== undefined && headerConf.actions !== null && <SlotHost slot={headerConf.actions} state={slotState} />}
+                      </>
+                    ) : undefined
+                  }
                   account={
                     accountSlot === undefined || accountSlot === null
                       ? undefined
@@ -1315,6 +1351,12 @@ export function AppShell({
                   </div>
                 </div>
               </div>
+            )}
+
+            {floating && (
+              <Suspense fallback={null}>
+                <MainFloat action={floating} />
+              </Suspense>
             )}
 
             {tabs && (

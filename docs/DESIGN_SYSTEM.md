@@ -463,13 +463,29 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `toolbar`, the body), and every screen has a Semi title (`Page title`, `PageTitle`, a `TextTabs` heading,
   `SubpageToolbar title`, `WorkspaceHeader`). Not this rule: a site's header and hero, the header bar of an app without a
   tab bar (menu button), and a bar that appears once the title has scrolled away.
+- **The main header action floats on phones (`header.floatAction`).** A header action that is the app's main one and is
+  always in the header on desktop (the AI assistant; "Soạn thư" in a mail app) is written once, as
+  `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside
+  `actions`. At most one: Semi cannot guess which. From `md` it is a ghost button with icon and label before `actions`;
+  below `md` it is a round **float button** (56px, neutral `bg-inverted`, never the brand fill: the page keeps its one
+  brand button) at the bottom right, above the tab bar, page `FormActions` and `data-semi-bottom-bar` bars, inside the
+  safe areas, on every screen of the shell, with the tab bar or the drawer; it is not in the home title row. Every page
+  scroll ends clear of it (`page="fixed"` panels are that much shorter) and toasts stand beside it.
+  - **Hidden on every full screen:** a record (`DetailOverlay`, a list's open record, a route with `useRecordCrumb`), a
+    create / edit screen, a modal, drawer, bottom sheet, menu, the More sheet or phone nav, an open chat, and while the
+    on-screen keyboard is up. It stays wherever the tab bar stays (a settings sub-screen, "Giao diện"). Give an edit
+    route its `FormActions` so the shell knows it is one.
+  - **A minimised chat on a phone is the same kind of button** (the chat's `icon`, named by its `title`; no bar, no ×:
+    closing is done from the open chat). With `opensChat: true` the main action's button stands for the app's chat (the
+    `ChatPanel` without `scope`): one button, and pressing it brings the chat back. Any other minimised chat has a button
+    of its own above it, or in its place when the app has no `floatAction`. Never draw a float button yourself.
 - **With the tab bar a phone has no header bar (C-105).** Below `md` `AppShell` hides the `RouteHeader` (the top safe area
   stays) and the page carries what it did; from `md`, and with the drawer, nothing changes.
   - **Way back:** a round `‹` at the start of the title row, to the parent crumb, only on a screen deeper than a nav item
     (a record named by `useRecordCrumb`, a sub-item, your own `header.crumbs`). A nav item's own screen has none. On a
     two-column page's item screen the row's `‹` goes to the list instead (§4a), never a second one to the parent.
-  - **Header actions** (`header.actions`, or `header.right`): in the title row of the home screen only, so search and
-    the assistant open from there. They end the title's line, before the page's own action: title, then search,
+  - **Header actions** (`header.actions`, or `header.right`): in the title row of the home screen only, so search
+    opens from there; the one that must be at hand everywhere is `header.floatAction` (below), never here. They end the title's line, before the page's own action: title, then search,
     assistant, "Tạo đơn". What does not fit (320px, a long title or label, a large text size) goes under the title, at the
     right; the title is not cut to make room. Keep
     them to three icon buttons. `homeId` names it (default: the first nav item); an app without a dashboard
@@ -1301,8 +1317,10 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   question). `CHAT_PICK_CHIP` for any other chip there (attachments).
 - **Panel:** `ChatPanel`. A chat / assistant panel is a **floating window that never blocks the page** (no dimmer, no
   focus trap; the page stays scrollable and clickable): `placement="screen"` (default), at the bottom right, opening from
-  the bottom, minimisable to its title bar, clear of bottom bars and toasts; Escape inside closes it. It is full screen
-  on phones (minimised: a bar at the bottom), lifted above the iOS keyboard. `placement="workspace"` docks it beside a
+  the bottom, minimisable, clear of bottom bars and toasts; Escape inside closes it. It is full screen on phones (below
+  `sm`), lifted above the iOS keyboard. **Minimised:** from `md` its title bar at the bottom right; below `md` a round
+  float button with its `icon` (§14, "The main header action floats on phones"), the draft, scroll and streaming answer
+  living on behind it. `placement="workspace"` docks it beside a
   tool's canvas instead. **Whose chat it is:** the app's chat is mounted once in the shell or root layout and stays
   everywhere; a page's chat is mounted by that page (or given `scope="/orders/"`) and leaves with the page, child routes
   keeping it. Resizable from `sm` by dragging or ←/→ on the edge (320–900px, double click = 380px, remembered per

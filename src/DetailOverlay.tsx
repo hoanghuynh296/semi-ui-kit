@@ -265,7 +265,7 @@ export function DetailOverlay({
   if (!shown) return null;
   const counted = index !== undefined && total !== undefined && total > 0;
   return createPortal(
-    <div data-semi="DetailOverlay" data-control-size="regular" className={cn("fixed inset-0 z-modal flex items-stretch justify-center md:p-4 lg:p-6", tabBar && "max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]")}>
+    <div data-semi="DetailOverlay" data-control-size="regular" data-keeps-tab-bar={tabBar ? "" : undefined} className={cn("fixed inset-0 z-modal flex items-stretch justify-center md:p-4 lg:p-6", tabBar && "max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]")}>
       <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         ref={ref}

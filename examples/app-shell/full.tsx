@@ -2,17 +2,19 @@
 
 import { useState } from "react";
 import {
+  AIChat,
   AppShell,
   Button,
   Card,
   TextTabs,
   Tooltip,
+  type ChatItem,
   type ShellNavItem,
   type ShellNavSection,
 } from "@semi/ui";
 
 // The whole 1.0 shell in one screen: main action, groups, sub-items, a mega menu, a pinned group, the bottom row of
-// tools, and the route header with an action and the account avatar menu (theme, account, sign-out). A real app renders AppShell in layout.tsx and gives page items an
+// tools, and the route header with an action, the assistant (floatAction) and the account avatar menu (theme, account, sign-out). A real app renders AppShell in layout.tsx and gives page items an
 // `href` (shell-nav-href); this demo keeps everything on one page with onSelect so it can run anywhere.
 const SECTIONS: ShellNavSection[] = [
   {
@@ -95,70 +97,87 @@ function StarAction() {
 export default function FullShell() {
   const [active, setActive] = useState("orders-open");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("open");
+  const [chat, setChat] = useState({ open: false, minimized: false });
+  const [messages, setMessages] = useState<ChatItem[]>([]);
 
   return (
-    // more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs"
-    <AppShell
-      productName="Sales Hub"
-      logoIcon="bag"
-      sections={SECTIONS}
-      activeId={active}
-      onSelect={setActive}
-      mainAction={{
-        label: "Tạo mới",
-        items: [
-          // not available on this plan: shown, but disabled (the phone drawer focuses the first enabled row)
-          { label: "Báo giá", icon: "fileText", disabled: true, onSelect: () => {} },
-          { label: "Đơn hàng", icon: "bag", onSelect: () => setActive("orders-open") },
-          { label: "Khách hàng", icon: "users", onSelect: () => setActive("customers") },
-          { label: "Sản phẩm", icon: "box", onSelect: () => {} },
-          { label: "Phiếu nhập", icon: "receipt", onSelect: () => {} },
-        ],
-      }}
-      pinned={PINNED}
-      tools={[
-        { id: "notifications", label: "Thông báo", icon: "bell", count: 12, onClick: () => {} },
-        { id: "help", label: "Trợ giúp", icon: "info", onClick: () => {} },
-      ]}
-      toolsMenu={[
-        { label: "Cài đặt", icon: "settings", onSelect: () => {} },
-        { label: "Phím tắt", icon: "layers", onSelect: () => {} },
-      ]}
-      header={{
-        actions: <StarAction />,
-        account: {
-          name: "Lan Phạm",
-          detail: "Cửa hàng Quận 1",
-          items: [{ label: "Tài khoản", icon: "user", onSelect: () => {} }],
-          onSignOut: () => {},
-        },
-      }}
-    >
-      <TextTabs
-        label="Đơn hàng"
-        items={[...TABS]}
-        value={tab}
-        onChange={setTab}
-        actions={
-          <Button variant="inverse" icon="plus">
-            Tạo đơn
-          </Button>
-        }
+    <>
+      {/* more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs" */}
+      <AppShell
+        productName="Sales Hub"
+        logoIcon="bag"
+        sections={SECTIONS}
+        activeId={active}
+        onSelect={setActive}
+        mainAction={{
+          label: "Tạo mới",
+          items: [
+            // not available on this plan: shown, but disabled (the phone drawer focuses the first enabled row)
+            { label: "Báo giá", icon: "fileText", disabled: true, onSelect: () => {} },
+            { label: "Đơn hàng", icon: "bag", onSelect: () => setActive("orders-open") },
+            { label: "Khách hàng", icon: "users", onSelect: () => setActive("customers") },
+            { label: "Sản phẩm", icon: "box", onSelect: () => {} },
+            { label: "Phiếu nhập", icon: "receipt", onSelect: () => {} },
+          ],
+        }}
+        pinned={PINNED}
+        tools={[
+          { id: "notifications", label: "Thông báo", icon: "bell", count: 12, onClick: () => {} },
+          { id: "help", label: "Trợ giúp", icon: "info", onClick: () => {} },
+        ]}
+        toolsMenu={[
+          { label: "Cài đặt", icon: "settings", onSelect: () => {} },
+          { label: "Phím tắt", icon: "layers", onSelect: () => {} },
+        ]}
+        header={{
+          // the app's one main action: a header button from md, a float button on every phone screen
+          floatAction: { label: "Trợ lý", icon: "sparkles", onClick: () => setChat({ open: true, minimized: false }), opensChat: true },
+          actions: <StarAction />,
+          account: {
+            name: "Lan Phạm",
+            detail: "Cửa hàng Quận 1",
+            items: [{ label: "Tài khoản", icon: "user", onSelect: () => {} }],
+            onSignOut: () => {},
+          },
+        }}
       >
-        <div className="@container">
-        <div className="grid gap-group @2xl:grid-cols-2 @5xl:grid-cols-3">
-          {["DH-1042", "DH-1041", "DH-1039", "DH-1037", "DH-1036", "DH-1033"].map((id, i) => (
-            <Card key={id} className="flex flex-col gap-stack">
-              <div className="flex items-center justify-between gap-3 min-w-0">
-                <span className="text-ui font-medium text-strong truncate">{id}</span>
-                <span className="text-ui text-muted tabular-nums shrink-0">{PRICE.format((i + 2) * 450_000)}</span>
-              </div>
-              <p className="text-ui text-body truncate">{["Bambu Lab A1 mini", "PLA Basic 1kg × 4", "Combo AMS Lite", "PETG HF 1kg × 2", "Bàn in PEI", "TPU 95A 1kg"][i]}</p>
-            </Card>
-          ))}
-        </div>
-        </div>
-      </TextTabs>
-    </AppShell>
+        <TextTabs
+          label="Đơn hàng"
+          items={[...TABS]}
+          value={tab}
+          onChange={setTab}
+          actions={
+            <Button variant="inverse" icon="plus">
+              Tạo đơn
+            </Button>
+          }
+        >
+          <div className="@container">
+          <div className="grid gap-group @2xl:grid-cols-2 @5xl:grid-cols-3">
+            {["DH-1042", "DH-1041", "DH-1039", "DH-1037", "DH-1036", "DH-1033"].map((id, i) => (
+              <Card key={id} className="flex flex-col gap-stack">
+                <div className="flex items-center justify-between gap-3 min-w-0">
+                  <span className="text-ui font-medium text-strong truncate">{id}</span>
+                  <span className="text-ui text-muted tabular-nums shrink-0">{PRICE.format((i + 2) * 450_000)}</span>
+                </div>
+                <p className="text-ui text-body truncate">{["Bambu Lab A1 mini", "PLA Basic 1kg × 4", "Combo AMS Lite", "PETG HF 1kg × 2", "Bàn in PEI", "TPU 95A 1kg"][i]}</p>
+              </Card>
+            ))}
+          </div>
+          </div>
+        </TextTabs>
+      </AppShell>
+      {chat.open && (
+        <AIChat
+          title="Trợ lý"
+          minimized={chat.minimized}
+          onMinimizedChange={(minimized) => setChat((c) => ({ ...c, minimized }))}
+          onClose={() => setChat({ open: false, minimized: false })}
+          messages={messages}
+          busy={false}
+          onSend={(text) => setMessages((m) => [...m, { role: "user", content: text }])}
+        />
+      )}
+    </>
   );
 }
