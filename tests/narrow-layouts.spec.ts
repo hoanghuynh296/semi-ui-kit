@@ -72,6 +72,13 @@ for (const size of SIZES) {
   test(`route header inset and one crumb · /demo/workspace/ · ${size.width}px (#188)`, async ({ browser }) => {
     const page = await newPage(browser, size);
     await page.goto("/demo/workspace/");
+    // the demo has the tab bar: a phone has no header bar (C-105)
+    if (size.width < 768) {
+      await expect(page.locator("nav[data-semi=MobileTabBar]")).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toBeHidden();
+      await page.context().close();
+      return;
+    }
     await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toBeVisible();
     const crumbs = await trail(page);
     expect(crumbs.count).toBe(1);

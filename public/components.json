@@ -653,6 +653,8 @@
         "shortcuts",
         "mobileNav",
         "mobileTabIds",
+        "homeId",
+        "settingsId",
         "storageKey",
         "children",
         "containerClassName"
@@ -2655,14 +2657,7 @@
       "module": "src/RouteHeader.tsx",
       "client": true,
       "summary": "The account avatar menu of the route header: a one-letter avatar (32px) whose Menu has a header (name, role or email), then the theme (Light / Dark / System), the app's items and sign-out.",
-      "props": [
-        "name",
-        "detail",
-        "avatarSrc",
-        "items",
-        "onSignOut",
-        "theme"
-      ],
+      "props": [],
       "doc": "docs/components/app-shell.md"
     },
     {

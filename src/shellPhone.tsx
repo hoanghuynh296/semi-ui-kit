@@ -9,7 +9,11 @@
 // a resize over md. React keeps owning them; each sits alone in a holder that stays in the header.
 import React, { createContext, useCallback, useContext, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useAccountMenu } from "./accountMenu";
+import { LetterAvatar } from "./Feedback";
 import { Icon } from "./Icon";
+import { Menu } from "./Overlay";
+import type { ShellAccount } from "./RouteHeader";
 import { BarTitle, LargeTitleContext, useLargeTitleBar } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
@@ -77,10 +81,12 @@ export const ShellPhoneContext = createContext<ShellPhone | null>(null);
 /** Set by AppShell around its own route header only: that one hides on phones and lends its nodes. */
 export const ShellHeaderContext = createContext<ShellPhoneStore | null>(null);
 
-/** Whether a title row has something of the shell's to hold (the way back, the header's actions). */
+/**
+ * Whether a title row is laid out for the shell (the way back, the header's actions). The same for every screen of an
+ * app, so a title is not mounted anew when a record opens.
+ */
 export function useShellTitle() {
-  const shell = useContext(ShellPhoneContext);
-  return Boolean(shell && (shell.back || shell.take));
+  return useContext(ShellPhoneContext) !== null;
 }
 
 function BackLink({ className, mark }: { className?: string; mark?: boolean }) {
@@ -123,6 +129,30 @@ export function ShellAccountRow({ where }: { where: "page" | "fallback" }) {
     <div data-shell-account={where} className="md:hidden shrink-0 min-w-0 mb-4">
       {account(where === "fallback")}
     </div>
+  );
+}
+
+/** The account menu as a row (avatar, name, detail): what a data account draws on top of Settings. */
+export function AccountRow(props: ShellAccount) {
+  const menu = useAccountMenu(props);
+  const { name, detail, avatarSrc } = props;
+  return (
+    <Menu data-semi="AccountMenu"
+      {...menu}
+      align="left"
+      trigger={
+        <button type="button" aria-label={menu.label} className={cn("w-full min-w-0 min-h-16 px-4 py-3 flex items-center gap-3 rounded-card bg-card-field hover:bg-item-hover active:bg-item-hover text-left transition-hover cursor-pointer", FOCUS_RING)}>
+          <span aria-hidden className="inline-flex shrink-0">
+            <LetterAvatar name={name} src={avatarSrc} size="md" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
+            {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
+          </span>
+          <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
+        </button>
+      }
+    />
   );
 }
 

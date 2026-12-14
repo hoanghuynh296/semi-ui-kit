@@ -23,8 +23,8 @@ import { NavMark, navMark } from "./navMark";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
-import { AccountRow, RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
-import { ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone } from "./shellPhone";
+import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
+import { AccountRow, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone } from "./shellPhone";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
 import { sheetCovers } from "./sheetInset";
@@ -1197,7 +1197,7 @@ export function AppShell({
                   tabs && "max-md:[--semi-bottom-bar:calc(4rem+env(safe-area-inset-bottom))] max-md:[--semi-bottom-pad:1rem]",
                 )}
               >
-                <div data-shell-container="" className={cn(flush ? "flex-1 min-w-0 min-h-0 w-full flex flex-col" : SHELL_CONTAINER, page === "fixed" && "min-h-0", containerClassName)}>
+                <div data-shell-container="" data-shell-flush={flush ? "" : undefined} className={cn(flush ? "flex-1 min-w-0 min-h-0 w-full flex flex-col" : SHELL_CONTAINER, page === "fixed" && "min-h-0", containerClassName)}>
                   {/* below md the header's centre is hidden: its banner is the first row of the page content */}
                   {headerOn && headerConf.banner && <RouteHeaderBanner {...headerConf.banner} placement="inline" />}
                   <PageActionsSlot className="empty:hidden ml-auto mb-2 sticky top-0 z-sticky" />

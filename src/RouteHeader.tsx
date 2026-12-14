@@ -11,7 +11,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { BarTitle, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { ShellHeaderContext } from "./shellPhone";
-import { themeChoices, useOptionalTheme } from "./ThemeProvider";
+import { useAccountMenu } from "./accountMenu";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 /** One crumb of the route header. Every crumb is muted; the last is the current page and needs no `href`. */
@@ -62,34 +62,6 @@ export function useRecordCrumb(label: string | null | undefined) {
 
 // ─── Account menu ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/** What both forms of the account menu share. */
-function useAccountMenu({ name, items = [], onSignOut, theme = true, detail }: ShellAccount) {
-  const t = useSemiLocale();
-  // no hook depends on `theme`: the context is read either way (null without a provider), the choices only when asked
-  const ctx = useOptionalTheme();
-  const choices = theme && ctx ? themeChoices(ctx, t) : null;
-  const missing = theme && !ctx;
-  useEffect(() => {
-    if (missing && typeof process !== "undefined" && process.env.NODE_ENV !== "production")
-      console.warn("@semi/ui AccountMenu: theme is on but there is no <ThemeProvider>, so the menu shows no theme choices. Wrap the app in ThemeProvider, or pass theme: false (and your own radio items in items).");
-  }, [missing]);
-  const all: MenuItem[] = [
-    ...(choices ? choices.items.map((it) => ({ ...it, group: choices.label })) : []),
-    ...items.map((it, i) => (i === 0 && choices ? { ...it, separator: true } : it)),
-    ...(onSignOut ? [{ label: t.signOut, icon: "logout" as IconName, onSelect: onSignOut, separator: !!choices || items.length > 0 }] : []),
-  ];
-  return {
-    label: `${t.account}: ${name}`,
-    items: all,
-    header: (
-      <>
-        <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
-        {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
-      </>
-    ),
-  };
-}
-
 /**
  * The account avatar menu of the route header: a one-letter avatar (32px) whose Menu has a header (name, role or email),
  * then the theme (Light / Dark / System), the app's items and sign-out.
@@ -108,30 +80,6 @@ export function AccountMenu(props: ShellAccount) {
             </span>
           </button>
         </Tooltip>
-      }
-    />
-  );
-}
-
-/** The same menu as a row (avatar, name, detail): on top of Settings on a phone under the tab bar (internal: AppShell). */
-export function AccountRow(props: ShellAccount) {
-  const menu = useAccountMenu(props);
-  const { name, detail, avatarSrc } = props;
-  return (
-    <Menu data-semi="AccountMenu"
-      {...menu}
-      align="left"
-      trigger={
-        <button type="button" aria-label={menu.label} className={cn("w-full min-w-0 min-h-16 px-4 py-3 flex items-center gap-3 rounded-card bg-card-field hover:bg-item-hover active:bg-item-hover text-left transition-hover cursor-pointer", FOCUS_RING)}>
-          <span aria-hidden className="inline-flex shrink-0">
-            <LetterAvatar name={name} src={avatarSrc} size="md" />
-          </span>
-          <span className="flex-1 min-w-0">
-            <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
-            {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
-          </span>
-          <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
-        </button>
       }
     />
   );

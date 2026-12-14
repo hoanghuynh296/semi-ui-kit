@@ -455,6 +455,22 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
+- **With the tab bar a phone has no header bar (C-105).** Below `md` `AppShell` hides the `RouteHeader` (the top safe area
+  stays) and the page carries what it did; from `md`, and with the drawer, nothing changes.
+  - **Way back:** a round `‹` at the start of the title row, to the parent crumb, only on a screen deeper than a nav item
+    (a record named by `useRecordCrumb`, a sub-item, your own `header.crumbs`). A nav item's own screen has none.
+  - **Header actions** (`header.actions`, or `header.right`): at the end of the title row of the home screen only, so
+    search and the assistant open from there. `homeId` names it (default: the first nav item); an app without a dashboard
+    sets `homeId={false}` and they go on Settings. They are the header's own nodes, moved: state and hotkeys keep working
+    on every screen (a dialog they open must be a Semi overlay or a portal).
+  - **Account:** a row on top of Settings (`settingsId`, default `settings`; on a two-column page it is on the list, not
+    on an item's screen). No such nav item: the avatar stays with the actions on home. With `header.right` there is no
+    account of its own: pass `header.account` to have the row.
+  - **Title bar:** once a page's title has scrolled away a 44px bar over the card shows `‹` and the title on one line
+    (every title; `largeTitle` only changes its size at rest). Sticky tabs and toolbars stick under it.
+  - `header.left` and `header.middle` are not shown; `header.banner` is the page's first row as before. A page with no
+    title row (`PageTitle`, `Page title`, `TextTabs` heading, `SubpageToolbar title`) gets the way back and the actions
+    in a row at its top.
 - **One button per job: `mainAction` wins from `md`.** The page where that job starts does not repeat it in its title
   row while the nav button is on screen. Below `md` (drawer or tab bar: the nav button is out of sight) the page carries
   it in the title row, hidden from `md` (`<Button className="md:hidden" …>`, with `href` when it goes to a page). Another
@@ -512,6 +528,8 @@ label above one card and a title inside the next.
 crumb (principle 2); it shows the crumb when the page has no title and once scrolling has taken the title away. Big
 `TextTabs` (`heading`, the default) are a page title too: a `Page` headed by them draws no `PageTitle`, and the page's
 `actions` sit at the end of the tab row. A title the app draws itself does not report to the header.
+
+On a phone under `AppShell`'s tab bar the header is hidden and a thin bar over the card does its part for every title (C-105, "With the tab bar" above).
 
 **Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people open from the nav or read long. Below 640px (`semi-large:`, with or without a text size) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 600, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
 - **What wins** in the header when it is short: the actions and the account, then the app's own `left`, then the banner / `middle`, then the title. The title only takes what its left slot has over and truncates there; no other box changes (a `left` that itself grows, `flex-1`, shares its slot with the title). The current crumb is left out while the title is on screen; the chevron before it goes with it. Phones show no parent crumbs, so the copy has the left slot. With no crumbs the title has the whole slot.

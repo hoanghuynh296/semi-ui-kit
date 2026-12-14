@@ -30,6 +30,7 @@
   "a11y": [
     "The nav is a complementary landmark named after the product with nav landmarks inside; the active item has aria-current; the collapse choice is one stored value (storageKey).",
     "In the rail every item keeps its name (the label is visually hidden, never removed) and shows it in a Tooltip on the right with its shortcut, on hover and focus.",
+    "Phones with the tab bar: the way back is a link named \"Quay lại: <parent>\", the account row is a menu button named after the account, and the thin bar's copy of the title is hidden from assistive technology (the h1 stays the one heading).",
     "The route header's trail is a navigation named \"Đường dẫn\" with aria-current on the last crumb; the account avatar is a named button opening a menu (a header that is not an item, radio items for the theme, account items, sign-out) by keyboard.",
     "An item with sub-items has aria-expanded; its sub-items are a list named after it. A mega item has aria-haspopup=\"dialog\" and aria-expanded.",
     "Bottom-row tools are named with their count (\"Thông báo (12)\"); the badge itself is hidden from assistive tech.",
@@ -39,6 +40,7 @@
   ],
   "notes": [
     "Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.",
+    "With mobileNav=\"tabs\" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings), header.account is a row on top of the Settings item (settingsId), the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.",
     "Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).",
     "Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).",
     "Top to bottom: logo + collapse, mainAction (the one brand-filled button: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).",

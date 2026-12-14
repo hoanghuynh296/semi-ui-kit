@@ -432,7 +432,7 @@ html[data-shell-screen] body {
   [data-shell-container]:has([data-shell-account="page"]) > [data-shell-account="fallback"] {
     display: none;
   }
-  [data-shell-container]:has(> [data-page-layout], > [data-motion-enter] > [data-page-layout]) > :is([data-shell-fallback], [data-shell-account="fallback"]) {
+  [data-shell-container]:is([data-shell-flush], :has(> [data-page-layout], > [data-motion-enter] > [data-page-layout])) > :is([data-shell-fallback], [data-shell-account="fallback"]) {
     margin-bottom: 0;
     padding: calc(var(--semi-spacing) * 4) calc(var(--semi-spacing) * 4) 0;
   }
