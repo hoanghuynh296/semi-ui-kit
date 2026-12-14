@@ -1,0 +1,207 @@
+"use client";
+
+// A phone under the bottom tab bar has no route header (owner decision, C-105, docs/DECISIONS.md). What the header did
+// is in the page: the way back and the header's actions in the title row, the account on top of Settings, and a thin bar
+// with the title once it has scrolled away. Internal: nothing here is exported.
+//
+// The header's `actions` and `account` are not rendered a second time. Their DOM nodes move between the (hidden) header
+// and the place in the page, so a slot keeps one instance: its state, its effects, its hotkeys, across a route change and
+// a resize over md. React keeps owning them; each sits alone in a holder that stays in the header.
+import React, { createContext, useCallback, useContext, useEffect, useRef } from "react";
+import Link from "next/link";
+import { Icon } from "./Icon";
+import { BarTitle, LargeTitleContext, useLargeTitleBar } from "./largeTitle";
+import { useSemiLocale } from "./locale";
+import { cn, FOCUS_RING } from "../styles/utils";
+
+/** Below md: the range of the tab bar (`md:hidden`). */
+const PHONE = "(width < 48rem)";
+
+export type ShellPart = "actions" | "account";
+
+type Slot = { el: HTMLElement; parts: ShellPart[]; fallback: boolean };
+
+/** Where the header's nodes are: a place in the page on a phone, else their holder in the header. */
+export class ShellPhoneStore {
+  private nodes = new Map<ShellPart, { node: HTMLElement; holder: HTMLElement }>();
+  private slots = new Set<Slot>();
+
+  place = () => {
+    const phone = window.matchMedia?.(PHONE).matches ?? false; // not in jsdom
+    for (const [part, { node, holder }] of this.nodes) {
+      // never into a dialog (a title inside one); a page's own place before AppShell's fallback; the first in the document
+      const takes = phone ? [...this.slots].filter((s) => s.parts.includes(part) && !s.el.closest('[role="dialog"]')) : [];
+      takes.sort((a, b) => Number(a.fallback) - Number(b.fallback) || (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      const to = takes[0]?.el ?? holder;
+      if (node.parentElement !== to) to.appendChild(node);
+    }
+  };
+
+  /** Ref of a movable node; its parent at that moment is its holder. */
+  node = (part: ShellPart) => (node: HTMLElement | null) => {
+    const holder = node?.parentElement;
+    if (!node || !holder) return;
+    this.nodes.set(part, { node, holder });
+    this.place();
+    return () => {
+      this.nodes.delete(part);
+      holder.appendChild(node); // home before React removes anything
+    };
+  };
+
+  /** Ref of a place in the page that takes these parts. */
+  slot = (parts: ShellPart[], fallback: boolean) => (el: HTMLElement | null) => {
+    if (!el) return;
+    const slot = { el, parts, fallback };
+    this.slots.add(slot);
+    this.place();
+    return () => {
+      this.slots.delete(slot);
+      this.place(); // runs before the place leaves the document
+    };
+  };
+}
+
+export interface ShellPhone {
+  store: ShellPhoneStore;
+  /** The parent crumb, on a screen deeper than a nav item. */
+  back: { href: string; label: string } | null;
+  /** This screen's title row takes these of the header (the home screen); null elsewhere. */
+  take: ShellPart[] | null;
+  /** This screen has the account row on top (Settings). `fallback`: the copy for a page that is not a `<Page>`. */
+  account: ((fallback: boolean) => React.ReactNode) | null;
+}
+
+/** Set by AppShell for its pages, only with the tab bar and a header. */
+export const ShellPhoneContext = createContext<ShellPhone | null>(null);
+/** Set by AppShell around its own route header only: that one hides on phones and lends its nodes. */
+export const ShellHeaderContext = createContext<ShellPhoneStore | null>(null);
+
+/** Whether a title row has something of the shell's to hold (the way back, the header's actions). */
+export function useShellTitle() {
+  const shell = useContext(ShellPhoneContext);
+  return Boolean(shell && (shell.back || shell.take));
+}
+
+function BackLink({ className, mark }: { className?: string; mark?: boolean }) {
+  const shell = useContext(ShellPhoneContext);
+  const t = useSemiLocale();
+  if (!shell?.back) return null;
+  return (
+    <Link
+      href={shell.back.href}
+      data-shell-back=""
+      data-shell-mark={mark ? "" : undefined}
+      aria-label={`${t.back}: ${shell.back.label}`}
+      className={cn("md:hidden shrink-0 size-11 rounded-full flex items-center justify-center text-strong hover:bg-item-hover active:bg-item-hover transition-hover", FOCUS_RING, className)}
+    >
+      <Icon name="back" size="lg" />
+    </Link>
+  );
+}
+
+/** The way back, at the start of a title row. */
+export function ShellBack() {
+  return <BackLink mark className="-ml-2 -my-1" />;
+}
+
+/** The end of a title row on the home screen: the header's actions move in here. */
+export function ShellActionsSlot({ fallback = false }: { fallback?: boolean }) {
+  const shell = useContext(ShellPhoneContext);
+  const store = shell?.store;
+  const parts = shell?.take?.join(" ") ?? "";
+  const ref = useCallback((el: HTMLDivElement | null) => store?.slot(parts.split(" ") as ShellPart[], fallback)(el), [store, parts, fallback]);
+  if (!parts) return null;
+  return <div ref={ref} data-shell-actions="" data-shell-mark={fallback ? undefined : ""} className="md:hidden ml-auto flex shrink-0 items-center justify-end gap-1 empty:hidden" />;
+}
+
+/** The account row on top of the Settings list. `page`: in a `<Page>`, under its title; `fallback`: any other page. */
+export function ShellAccountRow({ where }: { where: "page" | "fallback" }) {
+  const account = useContext(ShellPhoneContext)?.account;
+  if (!account) return null;
+  return (
+    <div data-shell-account={where} className="md:hidden shrink-0 min-w-0 mb-4">
+      {account(where === "fallback")}
+    </div>
+  );
+}
+
+/** The account row of an app's own account slot: its node moves in here. */
+export function ShellAccountSlot({ fallback }: { fallback: boolean }) {
+  const store = useContext(ShellPhoneContext)?.store;
+  const ref = useCallback((el: HTMLDivElement | null) => store?.slot(["account"], fallback)(el), [store, fallback]);
+  return <div ref={ref} className="min-h-16 px-4 flex items-center rounded-card bg-card-field" />;
+}
+
+/** What a page with no title row of its own gets at its top (hidden by CSS where a title row has it). */
+export function ShellFallback() {
+  const shell = useContext(ShellPhoneContext);
+  return (
+    <>
+      {shell && (shell.back || shell.take) && (
+        <div data-shell-fallback="" className="md:hidden shrink-0 flex items-center gap-2 min-w-0 mb-2">
+          <BackLink className="-ml-2" />
+          <ShellActionsSlot fallback />
+        </div>
+      )}
+      <ShellAccountRow where="fallback" />
+    </>
+  );
+}
+
+const BAR_HEIGHT = "2.75rem"; // h-11
+
+/**
+ * The thin bar a title collapses into (over the top of the content card, so nothing moves when it comes): the way back and
+ * one line of the title, once the heading has scrolled away. Sticky bars and tabs under it stick below it.
+ */
+export function ShellBar() {
+  const shell = useContext(ShellPhoneContext);
+  const scope = useContext(LargeTitleContext);
+  const { large } = useLargeTitleBar();
+  const bar = useRef<HTMLDivElement | null>(null);
+  const shown = Boolean(large?.collapsed);
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      bar.current = el;
+      scope?.setPhoneBar(el);
+    },
+    [scope],
+  );
+  useEffect(() => {
+    const card = bar.current?.parentElement?.querySelector<HTMLElement>(":scope > [data-shell-card]");
+    if (!shown || !card || !window.matchMedia?.(PHONE).matches) return;
+    card.style.setProperty("--semi-bar-top", BAR_HEIGHT);
+    card.style.scrollPaddingTop = BAR_HEIGHT;
+    return () => {
+      card.style.removeProperty("--semi-bar-top");
+      card.style.scrollPaddingTop = "";
+    };
+  }, [shown]);
+  // the store's phone range follows the window
+  const store = shell?.store;
+  useEffect(() => {
+    const query = window.matchMedia?.(PHONE);
+    if (!store || !query) return;
+    query.addEventListener("change", store.place);
+    return () => query.removeEventListener("change", store.place);
+  }, [store]);
+  if (!shell) return null;
+  return (
+    <div
+      ref={ref}
+      data-shell-bar=""
+      className={cn(
+        "md:hidden absolute inset-x-0 top-[env(safe-area-inset-top)] z-sticky h-11 px-2 flex items-center bg-panel/95 backdrop-blur-xl border-b border-divider",
+        "motion-safe:[transition:opacity_var(--motion-hover),visibility_var(--motion-hover)]",
+        !shown && "invisible opacity-0",
+      )}
+    >
+      <div className="w-11 shrink-0">
+        <BackLink />
+      </div>
+      {large && <BarTitle large={{ ...large, bar: true }} className="flex-1 min-w-0 justify-center" />}
+      <div className="w-11 shrink-0" />
+    </div>
+  );
+}

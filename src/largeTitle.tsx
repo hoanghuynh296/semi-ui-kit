@@ -25,6 +25,8 @@ export type LargeTitleState = {
 
 export class LargeTitleStore {
   bar: HTMLElement | null = null;
+  /** AppShell's thin bar on a phone under the tab bar (C-105): the bar there, the route header being hidden. */
+  phoneBar: HTMLElement | null = null;
   private state: LargeTitleState = null;
   /** The large titles on screen, oldest first: the newest has the bar, and when it goes the one before has it again. */
   private titles = new Map<object, NonNullable<LargeTitleState>>();
@@ -46,6 +48,11 @@ export class LargeTitleStore {
   setBar = (el: HTMLElement | null) => {
     this.bar = el;
   };
+  setPhoneBar = (el: HTMLElement | null) => {
+    this.phoneBar = el;
+  };
+  /** The bar that is on screen: the thin one while it is drawn. */
+  onScreen = () => (this.phoneBar?.getClientRects().length ? this.phoneBar : this.bar);
 }
 
 /** Internal: the scope (`LargeTitleScope`). */
@@ -110,7 +117,7 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
         const heading = plain(el.textContent ?? "");
         const copy = plain(label.current ?? "") || heading;
         // not a heading that is not drawn, not one in a dialog of its own (the bar is behind it)
-        const on = copy && drawn() && el.closest('[role="dialog"]') === (store.bar ?? el).closest('[role="dialog"]');
+        const on = copy && drawn() && el.closest('[role="dialog"]') === (store.onScreen() ?? el).closest('[role="dialog"]');
         store.put(owner, on ? { text: copy, heading, collapsed, bar: bar && mq.matches } : null);
       };
       /** False when the observer was made anew: its first answer comes next. */
@@ -123,7 +130,7 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
           return false;
         }
         // how much of the screen's top the bar covers now (a sticky bar may first scroll up to it)
-        const next = Math.max(0, Math.ceil(store.bar?.getBoundingClientRect().bottom ?? 0)) + EARLY_PX;
+        const next = Math.max(0, Math.ceil(store.onScreen()?.getBoundingClientRect().bottom ?? 0)) + EARLY_PX;
         if (io && next === cover) return true;
         io?.disconnect();
         cover = next;

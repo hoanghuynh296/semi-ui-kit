@@ -21,6 +21,7 @@ import { FilterChip } from "./FilterChipRow";
 import { FilterPanel } from "./FilterPanel";
 import { activeFilterCount, type FilterDef } from "./filterParams";
 import { cn, TOUCH_ROW } from "../styles/utils";
+import { ShellActionsSlot, ShellBack, useShellTitle } from "./shellPhone";
 
 /** Typed filters of a SubpageToolbar (see `filters`). */
 export interface ToolbarFilters {
@@ -120,21 +121,33 @@ export function SubpageToolbar({
       {t.filterCount(count)}
     </button>
   );
+  // a phone under AppShell's tab bar (C-105): as in PageTitle, when this row holds the title
+  const shell = useShellTitle();
+  const titleNode =
+    title &&
+    (isPlainText(title) ? (
+      <WorkTitle title={title} sticky className="max-w-full shrink" />
+    ) : (
+      // Custom title nodes (such as TextTabs) keep their own bottom margin on a row of their own; on the toolbar row the row spaces them.
+      <div className="min-w-0 max-w-full shrink *:!mb-0">{title}</div>
+    ));
   const primaryActionLabel = primaryActionLabelProp ?? t.add;
   const searchPlaceholder = searchPlaceholderProp ?? t.search;
   return (
     <div data-semi="SubpageToolbar"
+      data-sticky-toolbar=""
       className={`${STICKY_TOOLBAR} flex flex-wrap items-center justify-between gap-2.5 min-w-0 ${
         title ? "gap-x-4 mb-5 sm:mb-6" : "mb-5"
       } ${className}`}
     >
-      {title &&
-        (isPlainText(title) ? (
-          <WorkTitle title={title} sticky className="max-w-full shrink" />
-        ) : (
-          // Custom title nodes (such as TextTabs) keep their own bottom margin on a row of their own; on the toolbar row the row spaces them.
-          <div className="min-w-0 max-w-full shrink *:!mb-0">{title}</div>
-        ))}
+      {title && (shell ? (
+        // the way back and the header's actions stay on the title's line; from md this box is not there
+        <div className="contents max-md:flex max-md:w-full max-md:items-center max-md:gap-2">
+          <ShellBack />
+          {titleNode}
+          <ShellActionsSlot />
+        </div>
+      ) : titleNode)}
       {(left || !title || filters) && (
         <div className={cn("flex items-center gap-2 flex-wrap min-w-0", (collapseFilters || filters) && "max-sm:hidden")}>
           {/* with collapseFilters, `left` lives in one place at a time: here, or in the sheet while it is open */}

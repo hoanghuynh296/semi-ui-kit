@@ -3,13 +3,14 @@
 // The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb on the left, an optional
 // middle, the page's action icons and the account avatar menu on the right. AppShell renders it from its `header` prop;
 // it is exported for a frame that composes its own column.
-import React, { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { LetterAvatar } from "./Feedback";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { BarTitle, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
 import { useSemiLocale } from "./locale";
+import { ShellHeaderContext } from "./shellPhone";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
@@ -61,11 +62,8 @@ export function useRecordCrumb(label: string | null | undefined) {
 
 // ─── Account menu ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * The account avatar menu of the route header: a one-letter avatar (32px) whose Menu has a header (name, role or email),
- * then the theme (Light / Dark / System), the app's items and sign-out.
- */
-export function AccountMenu({ name, detail, avatarSrc, items = [], onSignOut, theme = true }: ShellAccount) {
+/** What both forms of the account menu share. */
+function useAccountMenu({ name, items = [], onSignOut, theme = true, detail }: ShellAccount) {
   const t = useSemiLocale();
   // no hook depends on `theme`: the context is read either way (null without a provider), the choices only when asked
   const ctx = useOptionalTheme();
@@ -75,30 +73,65 @@ export function AccountMenu({ name, detail, avatarSrc, items = [], onSignOut, th
     if (missing && typeof process !== "undefined" && process.env.NODE_ENV !== "production")
       console.warn("@semi/ui AccountMenu: theme is on but there is no <ThemeProvider>, so the menu shows no theme choices. Wrap the app in ThemeProvider, or pass theme: false (and your own radio items in items).");
   }, [missing]);
-  const label = `${t.account}: ${name}`;
   const all: MenuItem[] = [
     ...(choices ? choices.items.map((it) => ({ ...it, group: choices.label })) : []),
     ...items.map((it, i) => (i === 0 && choices ? { ...it, separator: true } : it)),
     ...(onSignOut ? [{ label: t.signOut, icon: "logout" as IconName, onSelect: onSignOut, separator: !!choices || items.length > 0 }] : []),
   ];
+  return {
+    label: `${t.account}: ${name}`,
+    items: all,
+    header: (
+      <>
+        <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
+        {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
+      </>
+    ),
+  };
+}
+
+/**
+ * The account avatar menu of the route header: a one-letter avatar (32px) whose Menu has a header (name, role or email),
+ * then the theme (Light / Dark / System), the app's items and sign-out.
+ */
+export function AccountMenu(props: ShellAccount) {
+  const menu = useAccountMenu(props);
+  const { name, avatarSrc } = props;
   return (
     <Menu data-semi="AccountMenu"
-      label={label}
-      items={all}
-      header={
-        <>
-          <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
-          {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
-        </>
-      }
+      {...menu}
       trigger={
         <Tooltip content={name}>
-          <button type="button" aria-label={label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
+          <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
             </span>
           </button>
         </Tooltip>
+      }
+    />
+  );
+}
+
+/** The same menu as a row (avatar, name, detail): on top of Settings on a phone under the tab bar (internal: AppShell). */
+export function AccountRow(props: ShellAccount) {
+  const menu = useAccountMenu(props);
+  const { name, detail, avatarSrc } = props;
+  return (
+    <Menu data-semi="AccountMenu"
+      {...menu}
+      align="left"
+      trigger={
+        <button type="button" aria-label={menu.label} className={cn("w-full min-w-0 min-h-16 px-4 py-3 flex items-center gap-3 rounded-card bg-card-field hover:bg-item-hover active:bg-item-hover text-left transition-hover cursor-pointer", FOCUS_RING)}>
+          <span aria-hidden className="inline-flex shrink-0">
+            <LetterAvatar name={name} src={avatarSrc} size="md" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
+            {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
+          </span>
+          <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
+        </button>
       }
     />
   );
@@ -223,6 +256,12 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   const [animate, setAnimate] = useState(false);
   const [leaving, setLeaving] = useState<{ key: string; crumbs: RouteCrumb[]; large: LargeTitleState } | null>(null);
   const { large, barRef } = useLargeTitleBar();
+  // AppShell's header with the tab bar (C-105): hidden below md, its right group's nodes move into the page there
+  const shell = useContext(ShellHeaderContext);
+  const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.node("actions")(el), [shell]);
+  const accountRef = useCallback((el: HTMLDivElement | null) => shell?.node("account")(el), [shell]);
+  const actionsNode = right !== undefined ? right : actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>;
+  const accountNode = right !== undefined ? null : account && (isAccount(account) ? <AccountMenu {...account} /> : account);
   // what the trail looked like until now: a crumb that a large title had replaced does not come back to fade out
   const was = useRef<LargeTitleState>(null);
   useLayoutEffect(() => {
@@ -240,7 +279,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   }, [leaving]);
 
   return (
-    <header ref={barRef} data-semi="RouteHeader" data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", className)}>
+    <header ref={barRef} data-semi="RouteHeader" data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell && "max-md:hidden", className)}>
       {onMenu && (
         <button
           type="button"
@@ -278,12 +317,20 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         data-route-slot="right"
         className={cn("flex shrink-0 min-w-fit items-center justify-end gap-1 md:group-has-[[data-route-slot=center]>*]/route-header:flex-[1_1_0%]", TOUCH_ROW)}
       >
-        {right !== undefined ? (
-          right
+        {shell ? (
+          // each node alone in a holder of its own that stays here (shellPhone.tsx)
+          <>
+            <div className="contents">
+              <div ref={actionsRef} className={cn("flex items-center gap-1 empty:hidden", TOUCH_ROW)}>{actionsNode}</div>
+            </div>
+            <div className="contents">
+              <div ref={accountRef} className="flex items-center min-w-0 empty:hidden">{accountNode}</div>
+            </div>
+          </>
         ) : (
           <>
-            {actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>}
-            {account && (isAccount(account) ? <AccountMenu {...account} /> : account)}
+            {actionsNode}
+            {accountNode}
           </>
         )}
       </div>

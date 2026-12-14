@@ -19,6 +19,7 @@ import { Icon, type IconName } from "./Icon";
 import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
+import { ShellAccountRow } from "./shellPhone";
 import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
@@ -681,6 +682,7 @@ export function Page({
   const above = (
     <>
       {headerNode}
+      <ShellAccountRow where="page" />
       {liftedTabs}
       {toolbar}
     </>
@@ -724,6 +726,7 @@ export function Page({
         {!hasHeader && sheet}
         {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
         {headerNode}
+        <ShellAccountRow where="page" />
         {/* a phone's item screen: the way back to the list, naming the item it is on */}
         {activeItem && (
           <div data-page-subnav-back="" className="hidden max-md:in-data-[sub-screen=item]:flex shrink-0 min-w-0 mb-4">

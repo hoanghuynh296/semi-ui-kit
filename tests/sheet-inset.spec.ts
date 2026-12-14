@@ -92,7 +92,8 @@ for (const size of SIZES)
         if (!f) break;
         seen++;
         expect(f.bottom).toBeLessThan(end.sheet + 0.5); // end.sheet is rounded; 15/22 rows land on fractions of a px
-        expect(f.top).toBeGreaterThanOrEqual(56);
+        // under the route header; a phone under the tab bar has none (C-105)
+        expect(f.top).toBeGreaterThanOrEqual(mode.startsWith("tabs") && size.width < 768 ? 0 : 56);
       }
       expect(seen).toBeGreaterThan(mode === "chat" ? 0 : 8);
       // closed: as before
