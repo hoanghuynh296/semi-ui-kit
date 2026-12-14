@@ -140,6 +140,7 @@ export function Item({
   return (
     <div
       data-semi="Item"
+      data-item-row=""
       data-motion-item=""
       {...(selectable && onCheckedChange
         ? press({ onLongPress: () => onCheckedChange(true), onTap: (row) => inSelection(row) && (onCheckedChange(!checked), true), ignore: "[data-item-check],[data-item-actions]" })
@@ -150,7 +151,7 @@ export function Item({
         <div
           data-item-check=""
           // phones: hidden until a row of the list is ticked; the list is the ItemGroup, or for bare rows their parent
-          className="relative z-10 flex shrink-0 items-center max-sm:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only max-sm:[:not(:has([data-item-check]_input:checked))>[data-semi=Item]>&:not([data-item-list]_*):not(:focus-within)]:sr-only"
+          className="relative z-10 flex shrink-0 items-center max-sm:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only max-sm:[:not(:has([data-item-check]_input:checked))>[data-item-row]>&:not([data-item-list]_*):not(:focus-within)]:sr-only"
         >
           <Checkbox checked={checked} onChange={(on) => onCheckedChange?.(on)} aria-label={checkboxName} />
         </div>
