@@ -66,9 +66,43 @@ test("a phone's SubNav list: normal title, account card, grouped rows with plain
   await expect(page.locator("[data-page-column]")).toHaveAttribute("data-sub-screen", "item");
 });
 
+// computed paint, not `aria-current`: the fill is classes and CSS, which can disagree with the state
+for (const colorScheme of ["dark", "light"] as const) {
+  test(`a phone's SubNav list paints no selected row, ${colorScheme}: server HTML, first load, after ‹ and Back`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.emulateMedia({ colorScheme });
+    const rows = page.locator("[data-subnav] nav > *");
+    const fills = () => rows.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+    const none = async () => {
+      await expect(page.locator("[data-page-column]")).toHaveAttribute("data-sub-screen", "list");
+      await page.mouse.move(0, 0); // hover is feedback, not selection
+      await expect.poll(async () => [...new Set(await fills())]).toEqual(["rgba(0, 0, 0, 0)"]);
+    };
+    await page.route(/_next\/.*\.js/, (route) => route.abort()); // not hydrated: the selected classes are still there
+    await page.goto("/demo/settings-list/");
+    await expect(rows.first()).toHaveClass(/(^|\s)bg-item-selected(\s|$)/);
+    await none();
+    await page.unroute(/_next\/.*\.js/);
+    await page.reload();
+    await none();
+    await rows.nth(2).click();
+    await page.locator("[data-page-subnav-back] button").click();
+    await none();
+    await rows.nth(1).click();
+    await expect(page.locator("[data-page-column]")).toHaveAttribute("data-sub-screen", "item");
+    await page.goBack();
+    await none();
+    await rows.first().hover();
+    await page.mouse.down(); // press feedback stays
+    await expect.poll(async () => (await fills())[0]).not.toBe("rgba(0, 0, 0, 0)");
+    await page.mouse.up();
+  });
+}
+
 test("wide: a SubNav keeps its plain icons", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/demo/settings-list/");
   await expect(page.locator("[data-subnav] nav").first()).toBeVisible();
   await expect(page.locator("[data-subnav] [data-subnav-tile]:visible")).toHaveCount(0);
+  await expect(page.locator("[data-subnav] nav > [data-subnav-active]")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });

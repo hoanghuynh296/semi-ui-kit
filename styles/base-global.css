@@ -457,6 +457,18 @@ html[data-shell-screen] body {
     border-radius: unset;
     color: var(--semi-text-strong);
     font-size: var(--text-ui);
+    /* no row is selected: unlayered, so no `bg-item-selected` wins whatever an app's CSS order; no transition, so the
+       fill never fades out (or stays, in a tab that is not painting) as the list takes over */
+    background-color: transparent;
+    transition: none;
+  }
+  [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button):active {
+    background-color: var(--semi-item-hover);
+  }
+  @media (hover: hover) {
+    [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button):hover {
+      background-color: var(--semi-item-hover);
+    }
   }
   /* inside the group, which clips */
   [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button):focus-visible {

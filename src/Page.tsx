@@ -157,9 +157,9 @@ export function SubNav({
             <nav aria-label={section.label ?? `${label ?? t.subNav} ${idx + 1}`} className="flex flex-col gap-0.5">
               {section.items.map((item) => {
                 const active = item.id === activeId;
-                // the CSS half covers the server HTML, before the screen is known here
+                // before the screen is known here (server HTML), base-global.css takes the list screen's fill off
                 const stateCls = active && !listScreen
-                  ? "bg-item-selected text-strong max-md:in-data-[sub-screen=list]:bg-transparent max-md:in-data-[sub-screen=list]:text-muted"
+                  ? "bg-item-selected text-strong"
                   : "text-muted hover:bg-item-hover active:bg-item-hover hover:text-strong";
                 const current = active && !listScreen;
                 // `tone` (opt-in) draws the icon on a tile on a phone's list screen (base-global.css shows one of the two)
