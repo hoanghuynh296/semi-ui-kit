@@ -298,18 +298,6 @@ export const BUTTON_PAIRS = [
   ["new tag", "color-on-new-tag", "color-new-tag"],
 ];
 
-/**
- * The New tag's text in a theme: the brand primary when it reaches 4.5:1 on its 18% tint over every MARK_BASES surface,
- * else the theme's strong text. The token build checks Semi's default with it; the brand generator picks a kit's with it.
- */
-export function newTagText(tokens, primary, theme) {
-  const ok = MARK_BASES.every((b) => {
-    const base = resolveColor(tokens, b, theme);
-    return base && contrastRatio(primary, composite([primary, 0.18], base[0])) >= 4.5;
-  });
-  return ok ? primary.toLowerCase() : tokens.semantic["color-text-strong"][theme].toLowerCase();
-}
-
 /** BUTTON_PAIRS below 4.5:1 in either theme, over every MARK_BASES surface (a translucent fill composited over it). */
 export function buttonAaErrors(tokens) {
   const errors = [];
@@ -361,7 +349,7 @@ export function aaErrors(tokens) {
 /** Not under forced colours: there the system's own colours apply, as before. */
 export const CONTRAST_MEDIA = "@media (prefers-contrast: more) and (forced-colors: none)";
 /** Tokens a brand owns: the contrast group may not name them. */
-export const BRAND_TOKENS = /^color-((on-)?(primary|secondary)(-hover)?|(on-)?new-tag(-text-(dark|light))?)$/;
+export const BRAND_TOKENS = /^color-(on-)?(primary|secondary)(-hover)?$/;
 const contrastEntries = (tokens) => Object.entries(tokens.contrast).filter(([k]) => !k.startsWith("$"));
 
 /** tokens with the contrast values in place: what resolveColor and the AA checks read under the setting. */

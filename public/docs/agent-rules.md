@@ -26,7 +26,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/
 - Not the generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.
 
 ## Colour
-- **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, attention badges / "Mới" tags. Other buttons, selection, links, check marks, tabs (not the big `TextTabs` underline) and focus are neutral.
+- **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, attention count badges. Other buttons, selection, links, check marks, tabs (not the big `TextTabs` underline) and focus are neutral.
 - Tokens only: card in content `bg-card`; `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open / active, `bg-item-checked` = checked rows; status `bg-*-bg border-*-border text-*-fg`; status is a filled icon + short text with no fill, category `tone` only on tags, tiles, dots; gradients only as Semi's edge fade; a checkbox or radio of your own is edged `border-control-line`. Text / background pairs reach 4.5:1 in both themes.
 
 ## Type, space, shape

@@ -12,7 +12,7 @@ Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|l
 (no gradients, no glow, no card borders or shadows), neutral grey frame (`bg-canvas`) around the nav panel and the
 content column, 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings 400 / 500, minimal text. **Brand colour rule:** the
 brand fill (`bg-primary`, optional `bg-secondary`) only for the one main button of a page or modal (at most one per
-page or modal), the nav's main action, the active big-tab underline, attention badges / "Mới" tags, or a case the app's owner asks for; every other
+page or modal), the nav's main action, the active big-tab underline, attention count badges (a "Mới" tag is neutral grey), or a case the app's owner asks for; every other
 action is a neutral button. **When to use which** (buttons, tabs, page layouts): `DESIGN_SYSTEM.md` §0. Moving from
 0.x: `MIGRATION-1.0.md`. All T1–T9 1.0 components, tokens, lint rules and motion are shipped; never build a local stand-in.
 Shell: `AppShell` (the nav panel and the content column on `bg-canvas`; the route header with crumbs and the account

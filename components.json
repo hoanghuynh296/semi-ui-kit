@@ -1326,7 +1326,7 @@
       "kind": "component",
       "module": "src/CountBadge.tsx",
       "client": true,
-      "summary": "\"Mới\" / \"New\" tag: the brand colour at 18% behind brand text (or the strong text where the brand text is not AA on it).",
+      "summary": "\"Mới\" / \"New\" tag: neutral grey (the track fill) with the strong text, in every brand. The one way to mark something new, in an `Item`'s `badge` too.",
       "props": [
         "children",
         "className"

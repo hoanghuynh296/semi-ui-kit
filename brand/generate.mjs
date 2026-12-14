@@ -11,8 +11,6 @@
 // dependencies. The one number lives in ./params.mjs.
 import { PARAMS, mergeParams } from "./params.mjs";
 import { contrast, hexToOklch, isHex, oklchToHex } from "./color.mjs";
-// Shipped in the package (package.json files): the same AA decision as the token build (the New tag's text).
-import { newTagText } from "../scripts/token-css.mjs";
 
 export { PARAMS, mergeParams };
 const THEMES = ["dark", "light"];
@@ -187,7 +185,7 @@ function validateGuide(brand, errors, warnings) {
 
 /** What the brand colour is for, the same for every brand (docs/BRANDS.md, docs/TOKENS.md). */
 const COLOR_RULE =
-  "Màu chính chỉ cho nút chính của một trang, một hộp thoại hoặc nút chính của thanh điều hướng (bg-primary + text-on-primary, tối đa một nút tô màu mỗi trang / hộp thoại), badge đếm cần chú ý, nhãn “Mới” và gạch chân tab lớn đang chọn. Mọi thứ khác (nút thường, mục đang chọn, link, focus, trạng thái) là màu trung tính hoặc màu trạng thái của Semi.";
+  "Màu chính chỉ cho nút chính của một trang, một hộp thoại hoặc nút chính của thanh điều hướng (bg-primary + text-on-primary, tối đa một nút tô màu mỗi trang / hộp thoại), badge đếm cần chú ý và gạch chân tab lớn đang chọn (nhãn “Mới” là xám trung tính). Mọi thứ khác (nút thường, mục đang chọn, link, focus, trạng thái) là màu trung tính hoặc màu trạng thái của Semi.";
 const SECONDARY_RULE = "nút chính thứ hai (bg-secondary + text-on-secondary), không cho chữ, nền hay trang trí";
 
 /** The guideline with defaults filled in: what BRAND.md, AGENTS.brand.md, the preview and agents read. */
@@ -271,8 +269,6 @@ export function generateBrand(brand, { tokens, version = "", params } = {}) {
     if (!r.ok && r.soft) warnings.push(`${r.check}: chỉ ${r.ratio.toFixed(2)}:1 (< 3:1). Nút vẫn đọc được nhờ chữ trên nó, nhưng khó thấy hơn trên nền`);
   if (report.some((r) => !r.ok && !r.soft)) warnings.push("Có cặp màu chưa đạt AA: xem bảng contrast");
 
-  // The "Mới" / "New" tag: the primary at 18% behind primary text, or the strong text where the primary is not AA on it.
-  const newTag = tokens?.semantic ? Object.fromEntries(THEMES.map((th) => [th, newTagText(tokens, primary.fill, th)])) : null;
   const fonts = resolveFonts(brand, tokens);
   const out = {
     name: brand.name,
@@ -280,7 +276,6 @@ export function generateBrand(brand, { tokens, version = "", params } = {}) {
     semi: brand.semi ?? null,
     primary,
     secondary,
-    newTag,
     guide: resolveGuide(brand),
     fonts,
   };
@@ -341,7 +336,6 @@ export function brandCss(t, version) {
     ["--semi-secondary", sec.fill],
     ["--semi-secondary-hover", sec.hover],
     ["--semi-on-secondary", sec.on],
-    ...(t.newTag ? [["--semi-new-tag-text-dark", t.newTag.dark], ["--semi-new-tag-text-light", t.newTag.light]] : []),
   ]) + "\n";
   const fontVars = [["--font-sans-family", family("sans")], ["--font-display-family", family("display")]].filter(([, v]) => v);
   css += `/* Fonts${family("display") ? "" : " (no fonts.display: titles use the UI sans)"} */\n` + block([":root"], fontVars);

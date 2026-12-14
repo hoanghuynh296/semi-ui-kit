@@ -35,7 +35,8 @@ The brand primary (`bg-primary` + `text-on-primary`) and the optional brand seco
    asked for that case (say so in a comment).
 2. **The nav's one main action** (`mainAction` of `AppShell`).
 3. **The active underline of big text tabs** (`decoration-primary`).
-4. **Attention marks:** count badges and dots (on nav items: "Nav marks", §4) and "Mới" tags.
+4. **Attention marks:** count badges and dots (on nav items: "Nav marks", §4). A "Mới" / "New" tag (`NewTag`) is
+   neutral grey, not the brand fill (C-008 narrowed).
 5. **A case the app's owner asks for** (say so in a comment where it is used).
 
 Nothing else of the agent's own accord. Links, check marks, active tabs, selection, focus rings, toggles, icons and headings are
@@ -1337,7 +1338,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
 | Feedback after an action | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
 | A job the user must wait for | `startTask({ label, onCancel, timer })` + `<TaskHost />` in the layout |
-| Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": brand at 18%, AA-picked text) |
+| Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": neutral grey, the strong text) |
 | Persistent message in a page | `Alert` (tone, title, action, `onDismiss`) |
 | Save / Cancel under a form; losing typed work; field errors | `FormActions`, `useUnsavedGuard`, `useFormValidation` + `FormErrorSummary` (§9b) |
 | Secondary task beside the page | `Drawer` (right / left / bottom / top sheet; `detents` on a bottom sheet for phones, 1.5.0+, §14) |
@@ -1602,7 +1603,7 @@ catches and what it must not:
   control). The fixtures are `lint/test/patterns.test.mjs`.
 - **The 1.0 design rules (#145, warnings, fixtures in `lint/test/v1-rules.test.mjs`):**
   - **`one-brand-button`:** warns on a second filled brand button (`variant="primary"` / `"secondary"`, `BTN_PRIMARY`, `BTN_SECONDARY`, `MODAL_BTN_PRIMARY`, `MODAL_BTN_SECONDARY`) in the same standalone page or modal. `AppShell` `mainAction`, separate modals, neutral variants and mutually exclusive branches (`tab === "a" && (...)`, ternaries) are excluded. Fix by moving ordinary actions to neutral variants (`subtle`, `surface`, `inverse`, `outline`, `ghost`).
-  - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (main buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`, `NewTag`). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`; focus is `FOCUS_RING`).
+  - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (main buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`; `NewTag` is neutral grey). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`; focus is `FOCUS_RING`).
   - **`text-size`** (#249): warns on a `data-text-size` / `"textSize"` that is not `dense`, `standard` or `legacy` (it renders as dense), on a computed `data-text-size` with an `undefined` / `null` branch (that branch is now dense, not the v1.4.0 sizes), on `legacy` on an element other than `<html>` (it does nothing there), and on a root layout (the first `<html>` of an `app/**/layout` file; not email or print templates) that does not say what `semi-lint.json` says (a value the code computes is not checked).
   - **`text-control-place`** (#249): warns on `text-control` on an element nobody presses (`label`, `p`, a heading, a cell …): content is `text-ui`, meta is `text-chrome`.
   - **`text-chrome-pressed`** (#249): unless the app set `"textSize": "legacy"` (nothing set is dense, 1.6.0+), warns on `text-chrome` in the `className` of an element people press (`button`, `a`, `summary`, a name that ends in `Button`, `Link` or `Tab`, `motion.button`, or a pressed `role`): chrome you press is `text-control`, a row or a sentence is `text-ui`. Under `legacy` the two are the same 12 / 18 and nothing is said. Not checked: a class constant, text inside the pressed element (a count, a hint), a pressed count or time (`tabular-nums`), a footnote link, a string that also names `text-control` (`text-chrome max-lg:text-control`), a `label`, an element pressed only through `onClick` (a row is content), a text size set only on a wrapper.

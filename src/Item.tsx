@@ -37,7 +37,7 @@ export function Item({
   icon?: IconName;
   media?: React.ReactNode;
   title: React.ReactNode;
-  /** One small mark after the title, on its first line (`<Badge size="sm">`: "Mới", a count). Never inside `title`,
+  /** One small mark after the title, on its first line (`<NewTag />` for "Mới", `<CountBadge>` for a count). Never inside `title`,
    *  where it wraps to a line of its own in a narrow list. */
   badge?: React.ReactNode;
   /** The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. */

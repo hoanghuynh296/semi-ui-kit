@@ -34,7 +34,7 @@ export interface NewTagProps extends React.HTMLAttributes<HTMLSpanElement> {
   children?: React.ReactNode;
 }
 
-/** "Mới" / "New" tag: the brand colour at 18% behind brand text (or the strong text where the brand text is not AA on it). */
+/** "Mới" / "New" tag: neutral grey (the track fill) with the strong text, in every brand. The one way to mark something new, in an `Item`'s `badge` too. */
 export function NewTag({ children, className, ...rest }: NewTagProps) {
   const t = useSemiLocale();
   return (
