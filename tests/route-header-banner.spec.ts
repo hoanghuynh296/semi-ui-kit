@@ -136,7 +136,7 @@ for (const size of [
   { width: 744, height: 1024, phone: false, textSize: "" },
   { width: 390, height: 844, phone: true, textSize: "" },
 ]) {
-  test(`RouteHeaderBanner below md · ${size.width}px, ${size.textSize || "nothing set"} (#192, #292): one row at the top of the content, above the title; CTA and close on the row; closing hides both copies`, async ({ browser }) => {
+  test(`RouteHeaderBanner below md · ${size.width}px, ${size.textSize || "nothing set"} (#192, #292): one row in the content, under the title; CTA and close on the row; closing hides both copies`, async ({ browser }) => {
     const page = await open(browser, size.width, size.height, size.phone, size.textSize);
     const row = page.locator('[data-route-banner="inline"]');
     await expect(row).toBeVisible();
@@ -153,7 +153,7 @@ for (const size of [
       const b = el.getBoundingClientRect();
       return { left: b.left + parseFloat(cs.paddingLeft), right: b.right - parseFloat(cs.paddingRight) };
     }));
-    expect(r.y + r.height).toBeLessThanOrEqual(tb.y);
+    expect(r.y).toBeGreaterThanOrEqual(tb.y + tb.height);
     // full width of the content
     expect(Math.abs(r.x - container.left)).toBeLessThan(1);
     expect(Math.abs(r.x + r.width - container.right)).toBeLessThan(1);
@@ -214,8 +214,8 @@ for (const size of [
     expect(pinAfter.slots).toEqual([true, true, true]);
     expect(pinAfter.right).toBe(pinBefore.right);
     expect(pinAfter.avatarRight).toBe(pinBefore.avatarRight);
-    // the title moves up to the top of the content
-    await expect.poll(async () => (await title.boundingBox())!.y).toBeLessThan(tb.y);
+    // it was under the title: the title has not moved
+    expect((await title.boundingBox())!.y).toBe(tb.y);
     // the header copy is closed too
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(100);

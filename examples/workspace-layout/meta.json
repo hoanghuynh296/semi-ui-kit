@@ -27,7 +27,8 @@
   ],
   "a11y": [
     "Two named regions (panel and result: “Bảng điều khiển”, “Kết quả”, override with panelLabel / resultLabel); each WorkspaceSection is a group named by its label.",
-    "WorkspaceHeader's title is the page h1 by default; headings in the result start at h2. The back button is a link named by backLabel (where it goes)."
+    "WorkspaceHeader's title is the page h1 by default; headings in the result start at h2. The back button is a link named by backLabel (where it goes).",
+    "Below md nothing is above the title: the header's tabs sit under it. Put the parts in `tabs`, never above WorkspaceHeader inside `header`."
   ],
   "examples": [
     {

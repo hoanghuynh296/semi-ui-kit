@@ -134,7 +134,9 @@ export default function PageTitleReading() {
 ### PageTitle
 
 The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
-(wrapping only when the row runs out of room). A long title of plain text takes up to two lines; a longer one is
+(wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's
+header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a
+`PageActions` slot and a `MinimalHeader` written above it move under it. A long title of plain text takes up to two lines; a longer one is
 clamped, with a toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.
 

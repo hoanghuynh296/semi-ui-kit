@@ -31,7 +31,12 @@ export function Shell({ variant, children }: { variant: string; children: React.
       mobileTabIds={variant === "flat" ? ["home", "orders", "report"] : undefined}
       activeId={record ? section : activeId}
       header={{
-        actions: <Assistant />,
+        actions: (
+          <>
+            <Button variant="ghost" iconOnly icon="search" aria-label="Tìm kiếm" />
+            <Assistant />
+          </>
+        ),
         account:
           variant === "slot" ? (
             <OwnAccount />

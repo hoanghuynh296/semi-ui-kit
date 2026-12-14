@@ -5,6 +5,9 @@
 // (theme and the app's preferences) as an item of its own there, and a thin bar with the title once it has scrolled away.
 // Internal: nothing here is exported.
 //
+// On a phone nothing renders above a page's title (C-116, docs/DECISIONS.md): what AppShell or a page draws there
+// (the banner, a `PageActions` slot, a `MinimalHeader`) moves the same way to under the title row (`BelowTitle`).
+//
 // The header's `actions` and `account` are not rendered a second time. Their DOM nodes move between the (hidden) header
 // and the place in the page, so a slot keeps one instance: its state, its effects, its hotkeys, across a route change and
 // a resize over md. React keeps owning them; each sits alone in a holder that stays in the header.
@@ -28,7 +31,10 @@ import { cn, FOCUS_RING } from "../styles/utils";
 /** Below md: the range of the tab bar (`md:hidden`). */
 const PHONE = "(width < 48rem)";
 
-export type ShellPart = "actions" | "account";
+export type ShellPart = "actions" | "account" | BelowPart;
+/** What moves under the title only while it would be above it. */
+type BelowPart = "banner" | "page-actions" | "page-header";
+const BELOW: ShellPart[] = ["banner", "page-actions", "page-header"];
 
 type Slot = { el: HTMLElement; parts: ShellPart[]; fallback: boolean };
 
@@ -36,7 +42,7 @@ type ItemBack = { label: string; back: () => void };
 
 /** Where the header's nodes are: a place in the page on a phone, else their holder in the header. */
 export class ShellPhoneStore {
-  private nodes = new Map<ShellPart, { node: HTMLElement; holder: HTMLElement }>();
+  private nodes = new Map<HTMLElement, { part: ShellPart; holder: HTMLElement }>();
   private slots = new Set<Slot>();
 
   /** A two-column Page's item screen: its way back to the list, for the thin bar. */
@@ -57,9 +63,12 @@ export class ShellPhoneStore {
 
   place = () => {
     const phone = window.matchMedia?.(PHONE).matches ?? false; // not in jsdom
-    for (const [part, { node, holder }] of this.nodes) {
+    for (const [node, { part, holder }] of this.nodes) {
       // never into a dialog (a title inside one); a page's own place before AppShell's fallback; the first in the document
-      const takes = phone ? [...this.slots].filter((s) => s.parts.includes(part) && !s.el.closest('[role="dialog"]')) : [];
+      const below = BELOW.includes(part);
+      // what moves below a title: only from above it, and never out of a dialog
+      const above = (el: HTMLElement) => !holder.closest('[role="dialog"]') && Boolean(holder.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const takes = phone ? [...this.slots].filter((s) => s.parts.includes(part) && !s.el.closest('[role="dialog"]') && (!below || above(s.el))) : [];
       takes.sort((a, b) => Number(a.fallback) - Number(b.fallback) || (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       const to = takes[0]?.el ?? holder;
       if (node.parentElement !== to) to.appendChild(node);
@@ -70,10 +79,10 @@ export class ShellPhoneStore {
   node = (part: ShellPart) => (node: HTMLElement | null) => {
     const holder = node?.parentElement;
     if (!node || !holder) return;
-    this.nodes.set(part, { node, holder });
+    this.nodes.set(node, { part, holder });
     this.place();
     return () => {
-      this.nodes.delete(part);
+      this.nodes.delete(node);
       holder.appendChild(node); // home before React removes anything
     };
   };
@@ -105,6 +114,8 @@ export interface ShellPhone {
 
 /** Set by AppShell for its pages, only with the tab bar and a header. */
 export const ShellPhoneContext = createContext<ShellPhone | null>(null);
+/** Set by AppShell around its content, in both phone navigations. */
+export const BelowTitleContext = createContext<ShellPhoneStore | null>(null);
 /** The account card of Settings without the tab bar (the header keeps its avatar menu): on a `SubNav`'s list screen only. */
 export const DrawerAccountContext = createContext<React.ReactNode>(null);
 /** Set by AppShell around its own route header only: that one hides on phones and lends its nodes. */
@@ -116,6 +127,31 @@ export const ShellHeaderContext = createContext<ShellPhoneStore | null>(null);
  */
 export function useShellTitle() {
   return useContext(ShellPhoneContext) !== null;
+}
+
+/** Whether this screen's title row takes the header's actions (the home screen). */
+export function useShellActions() {
+  return Boolean(useContext(ShellPhoneContext)?.take);
+}
+
+/** Wraps what may stand above a title: on a phone its node moves under the title row. Outside AppShell: nothing added. */
+export function MovesBelowTitle({ part, children }: { part: BelowPart; children: React.ReactNode }) {
+  const store = useContext(BelowTitleContext);
+  const ref = useCallback((el: HTMLDivElement | null) => store?.node(part)(el), [store, part]);
+  if (!store) return children;
+  return (
+    <div data-title-holder={part} className="contents">
+      <div ref={ref} className="contents">{children}</div>
+    </div>
+  );
+}
+
+/** The place under a title row for them: a line of its own, there only while it holds something (base-global.css). */
+export function BelowTitle() {
+  const store = useContext(BelowTitleContext);
+  const ref = useCallback((el: HTMLDivElement | null) => store?.slot(BELOW, false)(el), [store]);
+  if (!store) return null;
+  return <div ref={ref} data-below-title="" />;
 }
 
 function BackLink({ className, mark }: { className?: string; mark?: boolean }) {
@@ -143,17 +179,14 @@ export function ShellBack({ line = false }: { line?: boolean }) {
   return <BackLink mark className={cn("-ml-2", line ? "page-title-back" : "-my-1")} />;
 }
 
-/**
- * The home screen's place for the header's actions. `line`: the title row also holds the page's own action, so they take
- * a line of their own above it (a navigation bar over a large title); else they end the title row.
- */
-export function ShellActionsSlot({ fallback = false, line = false }: { fallback?: boolean; line?: boolean }) {
+/** The home screen's place for the header's actions: on the title's row, before the page's own action. */
+export function ShellActionsSlot({ fallback = false }: { fallback?: boolean }) {
   const shell = useContext(ShellPhoneContext);
   const store = shell?.store;
   const parts = shell?.take?.join(" ") ?? "";
   const ref = useCallback((el: HTMLDivElement | null) => store?.slot(parts.split(" ") as ShellPart[], fallback)(el), [store, parts, fallback]);
   if (!parts) return null;
-  return <div ref={ref} data-shell-actions="" data-shell-mark={fallback ? undefined : ""} className={cn("md:hidden ml-auto flex shrink-0 items-center justify-end gap-1 empty:hidden", line && "basis-full")} />;
+  return <div ref={ref} data-shell-actions="" data-shell-mark={fallback ? undefined : ""} className="md:hidden ml-auto flex shrink-0 items-center justify-end gap-1 empty:hidden" />;
 }
 
 /** The account row on top of the Settings list. `page`: in a `<Page>`, under its title; `fallback`: any other page.
@@ -379,14 +412,6 @@ export function ShellBar() {
       card.style.scrollPaddingTop = "";
     };
   }, [shown]);
-  // the store's phone range follows the window
-  const store = shell?.store;
-  useEffect(() => {
-    const query = window.matchMedia?.(PHONE);
-    if (!store || !query) return;
-    query.addEventListener("change", store.place);
-    return () => query.removeEventListener("change", store.place);
-  }, [store]);
   if (!shell) return null;
   return (
     <div

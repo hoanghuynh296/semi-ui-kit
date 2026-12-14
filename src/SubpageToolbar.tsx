@@ -21,7 +21,7 @@ import { FilterChip } from "./FilterChipRow";
 import { FilterPanel } from "./FilterPanel";
 import { activeFilterCount, type FilterDef } from "./filterParams";
 import { cn, TOUCH_ROW } from "../styles/utils";
-import { ShellActionsSlot, ShellBack, useShellTitle } from "./shellPhone";
+import { BelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellTitle } from "./shellPhone";
 
 /** Typed filters of a SubpageToolbar (see `filters`). */
 export interface ToolbarFilters {
@@ -123,6 +123,7 @@ export function SubpageToolbar({
   );
   // a phone under AppShell's tab bar (C-105): as in PageTitle, when this row holds the title
   const shell = useShellTitle();
+  const home = useShellActions();
   const titleNode =
     title &&
     (isPlainText(title) ? (
@@ -142,7 +143,7 @@ export function SubpageToolbar({
     >
       {title && (shell ? (
         // the way back and the header's actions stay on the title's line; from md this box is not there
-        <div className="contents max-md:flex max-md:w-full max-md:items-center max-md:gap-2">
+        <div className={cn("contents max-md:flex max-md:w-full max-md:items-center max-md:gap-2", home && "max-md:flex-wrap")}>
           <ShellBack />
           {titleNode}
           <ShellActionsSlot />
@@ -197,6 +198,7 @@ export function SubpageToolbar({
         )}
         {onRefresh && <RefreshButton onRefresh={onRefresh} />}
       </div>
+      {title ? <BelowTitle /> : null}
       {filters ? (
         <FilterPanel
           open={sheet}

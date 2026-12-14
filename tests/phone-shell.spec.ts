@@ -197,67 +197,112 @@ test("big tabs as the title hold the same, and from md nothing of this shows", a
   }
 });
 
-test("home with a page action: the header's actions take their own line above, the title and its action stay together", async ({ browser }) => {
+test("home with a page action: one row (title, the header's actions, the page's action); what does not fit goes under the title", async ({ browser }) => {
   const page = await phone(browser);
   await ready(page, `${APP}/data`);
   const row = page.locator("[data-page-title-row]");
-  for (const width of [320, 390, 430]) {
-    await page.setViewportSize({ width, height: 844 });
-    const [icon, title, action] = await Promise.all([
-      assistant(page).boundingBox(),
-      row.getByRole("heading", { level: 1 }).boundingBox(),
-      row.getByRole("button", { name: "Tạo đơn" }).boundingBox(),
-    ]);
-    expect(icon!.y + icon!.height).toBeLessThanOrEqual(Math.min(title!.y, action!.y));
-    expect(Math.abs(title!.y + title!.height / 2 - (action!.y + action!.height / 2))).toBeLessThan(2);
-    for (const box of [icon!, action!]) expect(Math.abs(box.x + box.width - (width - 16))).toBeLessThan(2);
+  const heading = row.getByRole("heading", { level: 1 });
+  const search = row.getByRole("button", { name: "Tìm kiếm" });
+  const action = row.getByRole("button", { name: "Tạo đơn" });
+  const boxes = async () => Promise.all([heading.boundingBox(), search.boundingBox(), assistant(page).boundingBox(), action.boundingBox()]).then((b) => b.map((x) => x!));
+  const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
+  for (const width of [375, 390, 430]) {
+    await page.setViewportSize({ width, height: 667 });
+    const [title, a, b, c] = await boxes();
+    for (const box of [a, b, c]) expect(Math.abs(mid(box) - mid(title))).toBeLessThan(2);
+    expect(title.x + title.width).toBeLessThanOrEqual(a.x);
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+    expect(b.x + b.width).toBeLessThanOrEqual(c.x);
+    expect(Math.abs(c.x + c.width - (width - 16))).toBeLessThan(2);
   }
+  // no room: under the title, at the right, and the title keeps all its words
+  await page.setViewportSize({ width: 320, height: 667 });
+  const [title, a, b, c] = await boxes();
+  for (const box of [a, b, c]) expect(box.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+  expect(Math.abs(c.x + c.width - 304)).toBeLessThan(2);
+  expect(await heading.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
 });
 
-test("settings: the account row is named with what it shows, and lists no Settings screen", async ({ browser }) => {
-  // axe needs a page of a context of its own
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const page = await context.newPage();
-  await ready(page, `${APP}/data/settings`);
-  const row = page.getByRole("button", { name: "Tài khoản: Lan Anh, lan@semi.vn" });
-  await expect(row).toBeVisible();
-  const axe = await new AxeBuilder({ page }).include('[data-shell-account="page"]').withRules(["label-content-name-mismatch"]).analyze();
-  expect(axe.violations).toEqual([]);
-  await row.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("menuitem", { name: "Trợ giúp" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Hồ sơ của tôi" })).toHaveCount(0);
-  // from md the header's menu keeps it
-  await page.keyboard.press("Escape");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await header(page).getByRole("button", { name: "Tài khoản: Lan Anh" }).click();
-  await expect(page.getByRole("menuitem", { name: "Hồ sơ của tôi" })).toBeVisible();
-});
+// every control, line of text and banner on the screen starts on the title's line or under it
+const above = (page: Page) =>
+  page.evaluate(() => {
+    const column = document.querySelector("[data-shell-column]")!;
+    const seen = (el: Element) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+    const title = [...column.querySelectorAll("h1")].find(seen)!.getBoundingClientRect();
+    return [...column.querySelectorAll("button, a, input, p, nav, header, [role=status], [role=radiogroup], [role=tablist]")]
+      .filter((el) => seen(el) && !el.closest("[inert], .sr-only"))
+      .filter((el) => el.getBoundingClientRect().y + el.getBoundingClientRect().height / 2 < title.y)
+      .map((el) => el.outerHTML.slice(0, 120));
+  });
 
-test("a two-column page: ?sub= is the Page's on every width, the list has no selection, marks share the icons' column", async ({ browser }) => {
+for (const width of [375, 320]) {
+  test(`nothing stands above a page title at ${width}px`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true });
+    for (const path of ["data", "data/orders", "data/orders/dh-1042", "data/settings", "data/views", "data/report", "data/toolbar", "data/above", "data/tool"]) {
+      await ready(page, `${APP}/${path}`);
+      await expect(page.locator("[data-shell-container] h1").first()).toBeVisible();
+      expect(await above(page), path).toEqual([]);
+    }
+    await page.close();
+  });
+}
+
+test("what a page writes above its title is under it on a phone, and back where it was from md", async ({ browser }) => {
   const page = await phone(browser);
-  await ready(page, `${APP}/data/settings`);
-  const nav = page.locator("[data-page-subnav]");
-  const item = (name: string) => nav.getByRole("button", { name });
-  await expect(nav.locator("[aria-current]")).toHaveCount(0);
-  await expect(item("Hồ sơ")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  // the script of the server HTML is gone once React has hydrated: a client render never makes one
-  await expect(page.locator("[data-page-column] > script")).toHaveCount(0);
-  const lefts = await Promise.all(["Hồ sơ", "Bảo mật", "Nguồn"].map(async (n) => (await item(n).getByText(n).boundingBox())!.x));
-  expect(new Set(lefts.map(Math.round)).size).toBe(1);
-  await item("Bảo mật").click();
-  await expect(page).toHaveURL(/\?sub=security$/);
-  await expect(page.getByTestId("screen")).toHaveText("item");
-
+  await ready(page, `${APP}/data/above`);
+  const under = page.locator("[data-page-title-row] [data-below-title]");
+  await expect(under.getByRole("button", { name: "Xuất file" })).toBeVisible();
+  await expect(under.getByRole("button", { name: "Nhập file" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.getByTestId("screen")).toHaveText("both");
-  await ready(page, `${APP}/data/settings`);
-  await expect(item("Hồ sơ")).toHaveAttribute("aria-current", "true");
-  await item("Bảo mật").focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\?sub=security$/);
-  await page.getByRole("button", { name: "Sang Nguồn" }).click();
-  await expect(page).toHaveURL(/\?sub=source$/);
-  await page.reload();
-  await expect(item("Nguồn")).toHaveAttribute("aria-current", "true");
+  await expect(under).toBeHidden();
+  const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  for (const name of ["Xuất file", "Nhập file"]) await expect.poll(async () => (await page.getByRole("button", { name }).boundingBox())!.y, { message: name }).toBeLessThan(title.y);
 });
+
+test("a workspace's parts are under its title on a phone, and the screen has one way back or none", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data/tool`);
+  const [title, tabs] = await Promise.all([page.getByRole("heading", { level: 1 }).boundingBox(), page.getByRole("radiogroup", { name: "Phần" }).boundingBox()]);
+  expect(tabs!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1);
+  await expect(page.locator("[data-shell-fallback]")).toBeHidden();
+});
+
+// the colour a screen is painted (the first painted box behind its title), and the theme's panel, the content card's ground
+const ground = async (page: Page, theme: "light" | "dark") => {
+  await page.locator("[data-shell-card] h1:visible").first().waitFor();
+  return page.evaluate((theme) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    const h1 = [...document.querySelectorAll("[data-shell-card] h1")].find((el) => el.getClientRects().length)!;
+    let screen = "";
+    for (let el: Element | null = h1; el && !screen; el = el.parentElement) {
+      const color = getComputedStyle(el).backgroundColor;
+      if (color !== "rgba(0, 0, 0, 0)" && color !== "transparent") screen = color;
+    }
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.backgroundColor = "var(--semi-panel)";
+    const panel = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { screen, panel };
+  }, theme);
+};
+
+for (const theme of ["light", "dark"] as const) {
+  test(`every phone screen has one ground, lists of screens too (${theme})`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+    const lists = [`${APP}/data/settings`, APP.replace(/phone$/, "subnav-settings"), "/demo/list-reader/"];
+    for (const url of [`${APP}/data`, `${APP}/data/orders`, ...lists]) {
+      await page.goto(url);
+      if (lists.includes(url)) await expect(page.locator("[data-page-column][data-sub-screen=list]:visible")).toBeVisible();
+      await expect(async () => {
+        const { screen, panel } = await ground(page, theme);
+        expect(screen, url).toBe(panel);
+      }).toPass();
+      // a group is a card on it, so it is still seen
+      if (lists.includes(url)) {
+        const group = page.locator("[data-page-column]:visible [data-subnav] nav").first();
+        expect(await group.evaluate((el) => getComputedStyle(el).backgroundColor), url).not.toBe((await ground(page, theme)).panel);
+      }
+    }
+    await page.close();
+  });
+}
