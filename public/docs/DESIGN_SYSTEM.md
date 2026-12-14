@@ -642,7 +642,7 @@ Grids expand across wide screens (`sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 
 columns (`not-any-pointer-coarse:` for 5+). Card grids beside a sidebar size columns by `@container`
 (`@xl:grid-cols-…`), never by viewport breakpoints (`viewport-grid-cols`). No narrow `max-w-4xl/5xl/6xl` page
 containers (`narrow-container`). A filter sidebar beside long results scrolls on its own (two `overflow-y-auto
-overscroll-contain` columns). Long lists load the next page near the end ("Xem thêm" as fallback).
+overscroll-contain` columns). Long lists: numbered pages from `md`, chunks at the end on a phone (§4d).
 
 ## 4b. Stand-alone app header
 

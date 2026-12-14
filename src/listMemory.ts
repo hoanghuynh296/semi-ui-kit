@@ -115,7 +115,10 @@ export function useListMemory(id: string, key: string, on: boolean, onRestore?: 
     document.addEventListener("scroll", keep, { capture: true, passive: true });
     // before the click that opens a record goes anywhere
     document.addEventListener("click", keep, true);
+    // and before a reload, whose last scroll event may not have come
+    window.addEventListener("pagehide", keep);
     return () => {
+      window.removeEventListener("pagehide", keep);
       document.removeEventListener("scroll", keep, { capture: true });
       document.removeEventListener("click", keep, true);
     };

@@ -71,13 +71,17 @@ for (const [kind, name] of [["a route of its own", "Đơn 1046"], ["a DetailOver
   test(`phone: Back from ${kind} shows the same chunks at the same place`, async ({ browser }) => {
     const page = await open(browser);
     await atMiddle(page);
-    await page.getByRole(name === "Đơn 1046" ? "link" : "button", { name: new RegExp(name) }).click();
+    const row = page.getByRole(name === "Đơn 1046" ? "link" : "button", { name: new RegExp(name) });
+    await row.scrollIntoViewIfNeeded(); // the click would
+    const at = await scrollTop(page);
+    expect(at).toBeGreaterThan(1500);
+    await row.click();
     await expect(page).toHaveURL(name === "Đơn 1046" ? /record/ : /open=DH-1045/);
     await expect(visible(page, "[data-record-state]").first()).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/load-more\/?$/);
     await expect(rows(page)).toHaveCount(60);
-    await expect.poll(() => scrollTop(page)).toBe(2200);
+    await expect.poll(() => scrollTop(page)).toBe(at);
   });
 }
 

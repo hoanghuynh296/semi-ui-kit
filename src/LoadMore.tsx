@@ -8,7 +8,7 @@ import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 
 /** Load a little before the end is on screen. */
-const AHEAD = "0px 0px 240px 0px";
+const AHEAD = "0px 0px 64px 0px";
 
 export interface LoadMoreProps {
   /** Rows on screen. */

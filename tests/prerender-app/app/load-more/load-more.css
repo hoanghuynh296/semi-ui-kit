@@ -1,0 +1,7 @@
+/* Semi's styles for these routes only: the list scrolls in AppShell's card, the count sticks in it. */
+@import "tailwindcss";
+@import "../../../../tokens/tokens.css";
+@import "../../../../styles/base.css";
+@source "../../../../src";
+@source "../../../../styles";
+@source "./";
