@@ -652,12 +652,34 @@ html[data-shell-screen] body {
     flex: 1 1 0;
     min-width: 0;
   }
-  [data-semi="RouteHeader"][data-sticky-row] [data-bar-title] {
+  /* a frame of your own with a sticky RouteHeader keeps it, with no page title in it (AppShell's scrolls away, below): the
+     current crumb keeps its place for a screen reader */
+  [data-semi="RouteHeader"][data-sticky-row]:not([data-shell-column] > *) [data-bar-title] {
     visibility: hidden;
+  }
+  [data-semi="RouteHeader"][data-sticky-row]:not([data-shell-column] > *) [aria-current="page"] {
+    opacity: 0;
   }
   [data-sticky-toolbar] {
     position: relative;
     top: 0;
+  }
+  /* AppShell without the tab bar: the route header lies over the top of the card, which keeps its room at the start of
+     its content, and leaves with the scroll (useHeaderLeaves) */
+  [data-shell-column][data-header-leaves] {
+    position: relative;
+  }
+  [data-shell-column][data-header-leaves] > [data-semi="RouteHeader"] {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: calc(var(--z-sticky) + 1);
+    background-color: var(--semi-app);
+  }
+  [data-shell-column][data-header-leaves] > [data-shell-card]::before {
+    content: "";
+    flex: none;
+    height: var(--semi-header-room, 0px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

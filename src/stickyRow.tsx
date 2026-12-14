@@ -18,14 +18,19 @@ import { cn, FOCUS_RING } from "../styles/utils";
 /** A two-column Page's item screen on a phone: its way back to the list (else AppShell's parent screen, if any). */
 export const StickyBackContext = createContext<SubTitle | null>(null);
 
-/** Tells the page's title bar that a sticky row is on screen (not in a hidden pane, not in a dialog), so it keeps no title. */
+/** Tells the page's title bar that a sticky row is on screen (not in a hidden pane, not in a dialog), so it keeps no title.
+ * A record open in place of its list hides the row but keeps the page one with a row: nothing above it moves and the list
+ * comes back where it was. */
 export function useStickyRow(ref: RefObject<HTMLElement | null>, enabled = true) {
   const store = useContext(LargeTitleContext);
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !store || !el) return;
     const owner = {};
-    const put = () => store.setRow(owner, el.getClientRects().length > 0 && !el.closest('[role="dialog"]'));
+    const put = () => {
+      const under = () => el.closest("[data-page-column], [data-page-layout]")?.querySelector("[data-list-reader][data-reader-open]");
+      store.setRow(owner, !el.closest('[role="dialog"]') && (el.getClientRects().length > 0 || Boolean(under())));
+    };
     put();
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(put);
     ro?.observe(el);
@@ -34,6 +39,46 @@ export function useStickyRow(ref: RefObject<HTMLElement | null>, enabled = true)
       store.setRow(owner, false);
     };
   }, [ref, enabled, store]);
+}
+
+/**
+ * AppShell's route header on a phone without the tab bar, on a page with a sticky row: it scrolls away with the page (the
+ * card goes under it, styles/base-global.css), so the row sticks at the very top with no title bar and no header buttons
+ * above it. Scrolling back to the top brings it back.
+ */
+export function useHeaderLeaves(ref: RefObject<HTMLElement | null>, row: boolean) {
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  useEffect(() => {
+    const header = ref.current;
+    const column = header?.closest<HTMLElement>("[data-shell-column]");
+    const card = column?.querySelector<HTMLElement>(":scope > [data-shell-card]");
+    if (!row || !phone || !header || !column || !card || !header.getClientRects().length) return;
+    let height = header.offsetHeight;
+    const move = () => {
+      const gone = Math.min(height, Math.max(0, card.scrollTop));
+      header.style.transform = gone ? `translateY(${-gone}px)` : "";
+      // wholly gone: out of the tab order too
+      header.style.visibility = gone >= height ? "hidden" : "";
+    };
+    const size = () => {
+      height = header.offsetHeight;
+      card.style.setProperty("--semi-header-room", `${height}px`);
+      move();
+    };
+    column.setAttribute("data-header-leaves", "");
+    size();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(size);
+    ro?.observe(header);
+    card.addEventListener("scroll", move, { passive: true });
+    return () => {
+      ro?.disconnect();
+      card.removeEventListener("scroll", move);
+      column.removeAttribute("data-header-leaves");
+      card.style.removeProperty("--semi-header-room");
+      header.style.transform = "";
+      header.style.visibility = "";
+    };
+  }, [ref, row, phone]);
 }
 
 /** The `‹` of a stuck row on a phone: first in the row, drawn only while it is stuck (CSS). */
