@@ -195,7 +195,6 @@ export default function OrdersPage() {
     <Page
       layout="work"
       title="Đơn hàng"
-      largeTitle
       actions={
         demo === "empty" ? undefined : (
           <>

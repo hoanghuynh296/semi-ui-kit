@@ -147,7 +147,7 @@ export default function EmailPage() {
           selected: sel.selected,
           onEnter: sel.enter,
           onExit: sel.exit,
-          primaryAction: away ? { label: "Về hộp thư đến", icon: "inbox", onClick: toInbox } : { label: "Lưu trữ", icon: "archive", onClick: archive },
+          primaryAction: away ? { label: "Khôi phục", icon: "inbox", onClick: toInbox } : { label: "Lưu trữ", icon: "archive", onClick: archive },
           moreActions: (ids) => [
             { label: "Đánh dấu đã đọc", icon: "check", onSelect: () => leave(ids, () => box.markRead(ids)) },
             { label: "Đánh dấu chưa đọc", icon: "mail", onSelect: () => unread(ids) },
@@ -165,7 +165,7 @@ export default function EmailPage() {
   };
   const sections: SubNavSection[] = [
     {
-      items: (Object.keys(VIEWS) as View[]).map((id) => ({ id, label: VIEWS[id].label, icon: VIEWS[id].icon, tone: VIEWS[id].tone, meta: counts[id] || undefined })),
+      items: (Object.keys(VIEWS) as View[]).map((id) => ({ id, label: VIEWS[id].label, icon: VIEWS[id].icon, meta: counts[id] || undefined })),
     },
   ];
 

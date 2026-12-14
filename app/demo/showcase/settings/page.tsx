@@ -31,16 +31,16 @@ const SECTIONS: SubNavSection[] = [
   {
     label: "Cửa hàng",
     items: [
-      { id: "shop", label: "Thông tin", icon: "store", tone: "blue" },
-      { id: "sales", label: "Giao hàng và thanh toán", icon: "truck", tone: "green" },
-      { id: "team", label: "Nhân viên", icon: "users", tone: "orange" },
+      { id: "shop", label: "Thông tin", icon: "store" },
+      { id: "sales", label: "Giao hàng và thanh toán", icon: "truck" },
+      { id: "team", label: "Nhân viên", icon: "users" },
     ],
   },
   {
     label: "Của tôi",
     items: [
-      { id: "profile", label: "Hồ sơ", icon: "user", tone: "purple" },
-      { id: "alerts", label: "Thông báo", icon: "bell", tone: "rose" },
+      { id: "profile", label: "Hồ sơ", icon: "user" },
+      { id: "alerts", label: "Thông báo", icon: "bell" },
     ],
   },
 ];
@@ -124,6 +124,16 @@ export default function SettingsPage() {
   };
 
   const inviteOk = invite !== null && /^\S+@\S+\.\S+$/.test(invite);
+  const [inviteTried, setInviteTried] = useState(false);
+  const closeInvite = () => {
+    setInvite(null);
+    setInviteTried(false);
+  };
+  const sendInvite = () => {
+    if (!inviteOk) return setInviteTried(true);
+    toast.success(`Đã gửi lời mời tới ${invite}`);
+    closeInvite();
+  };
 
   // inviting belongs to the staff section only
   const sections = SECTIONS.map((group) => ({
@@ -286,25 +296,21 @@ export default function SettingsPage() {
 
       <Modal
         open={invite !== null}
-        onClose={() => setInvite(null)}
+        onClose={closeInvite}
         title="Mời người vào cửa hàng"
-        footer={
-          <FormActions
-            placement="modal"
-            create
-            submitLabel="Gửi lời mời"
-            disabled={!inviteOk}
-            onCancel={() => setInvite(null)}
-            onSubmit={() => {
-              toast.success(`Đã gửi lời mời tới ${invite}`);
-              setInvite(null);
-            }}
-          />
-        }
+        footer={<FormActions placement="modal" create submitLabel="Gửi lời mời" onCancel={closeInvite} onSubmit={sendInvite} />}
       >
-        <Field label="Email" kind="email">
-          <Input data-autofocus value={invite ?? ""} onChange={(e) => setInvite(e.target.value)} />
-        </Field>
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            sendInvite();
+          }}
+        >
+          <Field label="Email" kind="email" required error={inviteTried && !inviteOk ? "Email chưa đúng, ví dụ ten@cuahang.vn." : undefined}>
+            <Input data-autofocus value={invite ?? ""} onChange={(e) => setInvite(e.target.value)} />
+          </Field>
+        </form>
       </Modal>
     </Page>
   );

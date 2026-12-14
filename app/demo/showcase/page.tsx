@@ -39,20 +39,20 @@ export default function TodayPage() {
 
   if (demo === "loading")
     return (
-      <Page title="Hôm nay" largeTitle>
+      <Page title="Hôm nay">
         <SkeletonCard />
         <SkeletonRows count={5} />
       </Page>
     );
   if (demo === "error")
     return (
-      <Page title="Hôm nay" largeTitle>
+      <Page title="Hôm nay">
         <ErrorState message="Không tải được số liệu hôm nay." onRetry={leaveDemo} />
       </Page>
     );
 
   return (
-    <Page title="Hôm nay" largeTitle actions={actions}>
+    <Page title="Hôm nay" actions={actions}>
       <div className="@container flex flex-col gap-group">
         <div className="grid grid-cols-2 gap-group @3xl:grid-cols-4">
           <KpiCard

@@ -130,13 +130,13 @@ export default function MailPage() {
 
   const waiting = (source?: Source) => all.filter((t) => waits(t) && (!source || t.source === source)).length || undefined;
   const sections: SubNavSection[] = [
-    { items: [{ id: "all", label: "Tất cả nguồn", icon: "inbox", tone: "purple", meta: waiting() }] },
+    { items: [{ id: "all", label: "Tất cả nguồn", icon: "inbox", meta: waiting() }] },
     {
       label: "Nguồn",
       // the same marks as the rows: a company's logo, else an icon
       items: SOURCES.map((id) => {
         const { label, mark } = SOURCE[id];
-        return { id, label, meta: waiting(id), ...("logo" in mark ? { leading: <Logo name={mark.logo} size="sm" /> } : { icon: mark.icon, tone: mark.tone }) };
+        return { id, label, meta: waiting(id), ...("logo" in mark ? { leading: <Logo name={mark.logo} size="sm" /> } : { icon: mark.icon }) };
       }),
     },
   ];
@@ -251,30 +251,28 @@ export default function MailPage() {
                     ))}
                   </div>
                   <form
-                    className="sticky bottom-0 mt-auto flex shrink-0 flex-col gap-stack border-t border-divider bg-app p-card"
+                    className="sticky bottom-0 mt-auto flex shrink-0 items-end gap-2 border-t border-divider bg-app p-card"
                     onSubmit={(e) => {
                       e.preventDefault();
                       send();
                     }}
                   >
-                    <HintTextarea
-                      key={open.id}
-                      label={`Trả lời ${open.name} qua ${SOURCE[open.source].label}`}
-                      placeholder="Viết trả lời…"
-                      className="max-sm:text-input"
-                      autoGrow
-                      value={draft}
-                      onChange={(v) => setDraft(open.id, v)}
-                      triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
-                    />
-                    <div className="flex items-center justify-end gap-2">
-                      <Button type="button" icon="sparkles" onClick={suggest} disabled={draft.length > 0}>
-                        Soạn giúp
-                      </Button>
-                      <Button type="submit" variant="primary" icon="send" disabled={!draft.trim()}>
-                        Gửi
-                      </Button>
+                    <div className="min-w-0 flex-1">
+                      <HintTextarea
+                        key={open.id}
+                        label={`Trả lời ${open.name} qua ${SOURCE[open.source].label}`}
+                        placeholder="Viết trả lời…"
+                        className="max-sm:text-input"
+                        rows={1}
+                        autoGrow
+                        value={draft}
+                        onChange={(v) => setDraft(open.id, v)}
+                        triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
+                      />
                     </div>
+                    {/* offered only while there is nothing typed to overwrite */}
+                    {!draft && <Button type="button" iconOnly icon="sparkles" aria-label="Soạn giúp" title="Soạn giúp" onClick={suggest} />}
+                    <Button type="submit" variant="primary" iconOnly icon="send" aria-label="Gửi" disabled={!draft.trim()} />
                   </form>
                 </>
               )
