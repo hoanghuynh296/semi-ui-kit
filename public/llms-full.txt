@@ -1205,7 +1205,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
-  under it, also with few, no or still-loading results (the page keeps pin + view height meanwhile); a router scroll
+  under it, also with few, no or still-loading results (the page keeps pin + view height meanwhile, as a floor: a longer
+  list still ends clear of the tab bar and the float button); a router scroll
   reset that follows the URL write is undone. Unstuck stays unstuck. Opening or closing a record (`useDetailParam`) or switching a
   `useTabParam` tab leaves the scroll where it is.
 - **List + reader under the bar** uses that same scroller: the list flows in the page; side by side the reader sticks

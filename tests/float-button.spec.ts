@@ -233,3 +233,27 @@ test("axe: the phone screen with the button, both themes", async ({ browser }) =
     await page.close();
   }
 });
+
+// A stuck StickyContextBar holds the content column with a min-height, which must stay a floor: the page runs on past it,
+// and the card's end room (the tab bar's) and the button's still come after the last control.
+for (const size of [PHONES[0], { width: 320, height: 640 }]) {
+  for (const variant of ["tabs", "drawer", "plain"]) {
+    test(`${size.width} ${variant}: under a stuck bar, the pagination that ends a list scrolls clear`, async ({ browser }) => {
+      const page = await phone(browser, size);
+      await ready(page, `${APP}/${variant}/list`);
+      const bar = page.locator("[data-semi=StickyContextBar]");
+      await expect
+        .poll(async () => {
+          await toEnd(page);
+          return bar.getAttribute("data-stuck");
+        })
+        .not.toBeNull();
+      await toEnd(page);
+      const next = page.getByRole("button", { name: "Trang sau" });
+      const tops = await page.locator("[data-tab-bar]:visible, [data-float-button]:visible").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+      // tabs: both; drawer: the button; plain: the tab bar
+      expect(tops).toHaveLength(variant === "tabs" ? 2 : 1);
+      await expect.poll(async () => (await next.boundingBox())!.y + (await next.boundingBox())!.height).toBeLessThanOrEqual(Math.min(...tops));
+    });
+  }
+}

@@ -160,14 +160,20 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       const offset = t.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - scroller.clientTop;
       return `${Math.max(0, Math.ceil((pin ?? 0) + scroller.clientHeight - offset))}px`;
     };
+    // The min-height is a floor, never the box's height. The content column is a flex item with a zero basis: with a
+    // min-height of its own it would stop at it, its page running past it, and what the card keeps under the column (the
+    // tab bar's room) would be lost from the end of the scroll. So while filled, it is as tall as its content at least.
+    const unfill = (t: HTMLElement) => {
+      if (!t.style.minHeight) return;
+      for (const p of ["min-height", "flex-basis", "flex-shrink"]) t.style.removeProperty(p);
+    };
     const setFill = (min: string | null) => {
       const t = fillTarget();
-      if (filled && filled !== t) filled.style.removeProperty("min-height");
+      if (filled && filled !== t) unfill(filled);
       filled = t;
       if (!t) return;
-      if (min === null) {
-        if (t.style.minHeight) t.style.removeProperty("min-height");
-      } else if (t.style.minHeight !== min) t.style.minHeight = min;
+      if (min === null) unfill(t);
+      else if (t.style.minHeight !== min) Object.assign(t.style, { minHeight: min, flexBasis: "auto", flexShrink: "0" });
     };
 
     /** The gap the list keeps under the bar: a reader panel sticks at that distance below the bar, so it stops moving the
@@ -438,7 +444,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       scroller.style.removeProperty("--semi-sticky-head");
       bar.removeAttribute("data-stuck");
       bar.removeAttribute("data-searching");
-      filled?.style.removeProperty("min-height");
+      if (filled) unfill(filled);
     };
   }, [barRef, enabled, flow, found]);
 }
