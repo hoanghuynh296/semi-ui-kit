@@ -628,7 +628,7 @@ html[data-shell-screen] body {
   [data-page-title-row][data-title-deeper] > .page-title-back {
     margin-block: 0;
   }
-  [data-page-title-row][data-title-deeper="large"] h1 {
+  [data-page-title-row][data-title-deeper="large"] :is(h1, [data-record-state]) {
     font-size: var(--text-tab-xl);
     line-height: var(--text-tab-xl--line-height);
     font-weight: 400;

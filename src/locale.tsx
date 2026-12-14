@@ -84,6 +84,9 @@ export const vi = {
   required: "bắt buộc",
   showMore: "Xem thêm",
   noData: "Chưa có dữ liệu",
+  /** A list loaded in chunks (`LoadMore`). */
+  loadMoreError: "Không tải được thêm",
+  listEnd: (total: number) => `Đã hết · ${total}`,
   noResults: "Không có kết quả",
   noResultsHint: "Thử bỏ bớt bộ lọc hoặc đổi từ khoá.",
   clearFilters: "Xoá lọc",
@@ -323,6 +326,8 @@ export const en: SemiStrings = {
   required: "required",
   showMore: "Show more",
   noData: "No data yet",
+  loadMoreError: "Could not load more",
+  listEnd: (total: number) => `End of list · ${total}`,
   noResults: "No results",
   noResultsHint: "Try removing a filter or changing the search.",
   clearFilters: "Clear filters",

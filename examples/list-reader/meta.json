@@ -36,7 +36,8 @@
     "Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.",
     "A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.",
     "`hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \\ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.",
-    "Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one."
+    "Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one.",
+    "A thread or record with a state (open ticket, shipped order) passes `ReaderHeader state`: its icon beside the title, also once scrolled away; the body keeps the state row."
   ],
   "examples": [
     {

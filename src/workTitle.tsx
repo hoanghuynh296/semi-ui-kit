@@ -9,6 +9,8 @@ import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useLargeTitle } from "./largeTitle";
 import { isPlainText } from "./buttonText";
 import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT } from "./pageTitleText";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 import { cn } from "../styles/utils";
 
 /**
@@ -20,7 +22,7 @@ import { cn } from "../styles/utils";
 function measure(h1: HTMLElement): boolean {
   const row = h1.parentElement!;
   row.style.height = getComputedStyle(row).height;
-  const toggle = h1.nextElementSibling as HTMLElement | null;
+  const toggle = row.querySelector<HTMLElement>(":scope > button");
   if (toggle) toggle.style.position = "absolute"; // out of the row, still focused
   const shown = h1.clientHeight;
   h1.style.webkitLineClamp = "9999";
@@ -44,22 +46,36 @@ type WorkTitleProps = {
   barTitle?: string;
   /** A page's title row: the line takes at least the control height, so actions beside it do not move it. */
   row?: boolean;
+  /** The record's state, marked right after the title. */
+  state?: RecordState;
 };
+
+/** The mark beside a page's work title: a box of the title's own line, so it sits on the first one. */
+function TitleState({ state, large, row }: { state: RecordState; large: boolean; row: boolean }) {
+  return <StateMark state={state} className={cn("text-page-title ml-1", large && "semi-large:text-hero semi-large:leading-[calc(41/34)]", row && "page-title-line")} />;
+}
 
 export function WorkTitle(props: WorkTitleProps) {
   return isPlainText(props.title) ? <TextTitle {...props} /> : <NodeTitle {...props} />;
 }
 
-function NodeTitle({ title, className, large = false, barTitle, row = false }: WorkTitleProps) {
-  const ref = useLargeTitle(true, barTitle, undefined, large);
-  return <h1 ref={ref} className={cn(className, PAGE_TITLE_LINE, row && "page-title-line", large && LARGE_TITLE_TEXT)}>{title}</h1>;
+function NodeTitle({ title, className, large = false, barTitle, row = false, state }: WorkTitleProps) {
+  const ref = useLargeTitle(true, barTitle, undefined, large, state);
+  const h1 = <h1 ref={ref} className={cn(state ? "min-w-0" : className, PAGE_TITLE_LINE, row && "page-title-line", large && LARGE_TITLE_TEXT)}>{title}</h1>;
+  if (!state) return h1;
+  return (
+    <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>
+      {h1}
+      <TitleState state={state} large={large} row={row} />
+    </div>
+  );
 }
 
-function TextTitle({ title, sticky = false, className, large = false, barTitle, row = false }: WorkTitleProps) {
+function TextTitle({ title, sticky = false, className, large = false, barTitle, row = false, state }: WorkTitleProps) {
   const id = useId();
   const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, measure);
   const clampRef = clamp.ref;
-  const largeRef = useLargeTitle(true, barTitle, undefined, large);
+  const largeRef = useLargeTitle(true, barTitle, undefined, large, state);
   const ref = useCallback(
     (el: HTMLHeadingElement | null) => {
       clampRef(el);
@@ -75,7 +91,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle, 
         id={id}
         tabIndex={scrolls ? 0 : undefined}
         className={cn(
-          "min-w-0 flex-auto",
+          state ? "min-w-0" : "min-w-0 flex-auto",
           PAGE_TITLE_TEXT,
           row && "page-title-line",
           clamp.expanded ? "semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
@@ -86,6 +102,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle, 
       >
         {title}
       </h1>
+      {state && <TitleState state={state} large={large} row={row} />}
       {clamp.cut && (
         // the 44px hit area grows over the heading, not over the row's buttons
         <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={id} className={cn("before:left-auto! before:right-0 before:translate-x-0!", row && "page-title-toggle")} />

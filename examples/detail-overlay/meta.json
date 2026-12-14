@@ -54,6 +54,7 @@
     }
   ],
   "notes": [
+    "A record with a state (paid, waiting, closed…) passes `state` ({ tone, label, icon? }, type RecordState): its icon sits beside the title, also in a phone's header once scrolled away, with the word as its accessible name. Give the state row in the body a Badge with the same tone, icon and label: that row is where people learn the icon. ReaderHeader, PageTitle and Page take the same prop.",
     "The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton (reply, the status change), then one ⋯ Menu: on a phone they are the header, main one at the top right and ⋯ left of it, so no third button.",
     "Open a record from elsewhere on the same route (a CommandPalette item, a notification) with the hook's `open(id)` or `openDetail(id)`, not `router.push(\"?open=…\")`: browsers without the Navigation API (Firefox, Safari < 26) do not tell the hook about Next's own same-route navigation, so the overlay would not open unless the list re-renders. To another route, navigate with the param in the URL; the hook reads it when the list mounts.",
     "Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.",

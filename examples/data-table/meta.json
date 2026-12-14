@@ -27,7 +27,7 @@
     },
     {
       "need": "Server-side paging and sorting",
-      "use": "control sort / page, pass the current page's rows"
+      "use": "control sort, pass usePagedList's rows and put its pager after the table"
     }
   ],
   "a11y": [
@@ -71,6 +71,7 @@
     "A new `search`, sort or `pageSize` starts at page 1. When rows go away and no longer reach the current page (deleted, filtered by the app), the table shows the last page that has some; a list emptied for a moment (a reload) keeps its page.",
     "`colSpan` counts the columns as you pass them: an app that hides or reorders columns returns the count for those. The cell covers the same columns whatever is folded: it sits on those still shown, and is on the folded line (with its own column's header) when none is. It can widen its columns, so it counts in what folds; `wrap` lets it wrap instead. With `stickyFirstColumn`, a first cell over several columns wraps and never widens its columns (give it text, not a node that cannot wrap); while the table scrolls it stays in the pinned column, as wide as its header, and an empty cell covers the others.",
     "Pass `activeRowId` to highlight the open record's row (`bg-item-selected`, `aria-current=\"true\"`); checked rows use `bg-item-checked`.",
-    "A table wider than its box draws a 2px strong line (outline-line) on each edge that has columns past it (in every table; with `stickyFirstColumn` the left line is the pinned column's edge) and keeps the first column (and the checkbox column) in place with `stickyFirstColumn`; the table then sits on `bg-card`. The sorted column never folds: its header is the only sort control."
+    "A table wider than its box draws a 2px strong line (outline-line) on each edge that has columns past it (in every table; with `stickyFirstColumn` the left line is the pinned column's edge) and keeps the first column (and the checkbox column) in place with `stickyFirstColumn`; the table then sits on `bg-card`. The sorted column never folds: its header is the only sort control.",
+    "On a phone (below md) `pageSize` is the size of a chunk, not of a page: no numbered pager, the next rows come as the end is reached, with the count and an end mark, and Back shows the table as it was left (LoadMore). Nothing to write. A server-paged table passes `usePagedList`'s `rows` without `pageSize` and puts `<Pagination {...list.pager} />` after it."
   ]
 }

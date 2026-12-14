@@ -23,6 +23,7 @@ import {
   useFilterParams,
   sortRows,
   useListSelection,
+  usePagedList,
   cn,
   type DataTableColumn,
   type FilterSpec,
@@ -123,13 +124,11 @@ export default function ListPage() {
     return sortRows(list, COLUMNS, f.sort);
   }, [q, view, f.values, f.sort]);
 
-  // Cards and phone rows page too (the table pages itself): every row can be reached. A new result starts at page 1.
-  const result = JSON.stringify([q, view, f.values, f.sort]);
-  const [paging, setPaging] = useState({ result, page: 1 });
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = paging.result === result ? Math.min(paging.page, pages) : 1;
-  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const pager = <Pagination page={page} pages={pages} onChange={(p) => setPaging({ result, page: p })} className="justify-end" />;
+  // Cards and phone rows page too (the table pages itself): pages from md, chunks loaded at the end below it. A new
+  // result starts at the first one.
+  const list = usePagedList({ rows, pageSize: PAGE_SIZE, resetKey: [q, view, f.values, f.sort] });
+  const shown = list.rows;
+  const pager = <Pagination {...list.pager} className="justify-end" />;
 
   const openIndex = detail.openId ? rows.findIndex((r) => r.id === detail.openId) : -1;
   const openOrder = openIndex >= 0 ? rows[openIndex] : null;
@@ -251,16 +250,20 @@ export default function ListPage() {
         open={openOrder !== null}
         onClose={detail.close}
         title={openOrder ? `${openOrder.id} · ${openOrder.customer}` : ""}
-        subtitle={openOrder ? `${STATUS[openOrder.status][1]} · ${openOrder.date}` : undefined}
+        state={openOrder ? { tone: STATUS[openOrder.status][0], label: STATUS[openOrder.status][1] } : undefined}
+        subtitle={openOrder?.date}
         index={openIndex >= 0 ? openIndex : undefined}
         total={rows.length}
         onPrev={openIndex > 0 ? () => detail.show(rows[openIndex - 1].id) : undefined}
         onNext={openIndex >= 0 && openIndex < rows.length - 1 ? () => detail.show(rows[openIndex + 1].id) : undefined}
       >
         {openOrder && (
-          <p className="text-ui text-body tabular-nums">
-            Tổng giá trị: <span className="font-medium text-strong">{openOrder.total.toLocaleString("vi-VN")} ₫</span>
-          </p>
+          <>
+            <Badge tone={STATUS[openOrder.status][0]}>{STATUS[openOrder.status][1]}</Badge>
+            <p className="text-ui text-body tabular-nums">
+              Tổng giá trị: <span className="font-medium text-strong">{openOrder.total.toLocaleString("vi-VN")} ₫</span>
+            </p>
+          </>
         )}
       </DetailOverlay>
     </Page>

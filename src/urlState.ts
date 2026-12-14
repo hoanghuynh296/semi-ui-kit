@@ -35,7 +35,9 @@ export const RECORD_STEP = "__semiRecordStep";
 export const APPEARANCE_STEP = "__semiAppearanceStep";
 /** The entry a dirty form's guard entry sits on, when it is a list step (useUnsavedGuard). */
 export const UNDER_GUARD = "__semiUnderGuard";
-const MARKS = [LIST_STEP, RECORD_STEP, APPEARANCE_STEP, UNDER_GUARD, GUARD_STATE_KEY];
+/** Not a step: what a chunked list remembers of its entry (listMemory.ts). A replace keeps it too. */
+export const LIST_MEMORY = "__semiList";
+const MARKS = [LIST_STEP, RECORD_STEP, APPEARANCE_STEP, UNDER_GUARD, GUARD_STATE_KEY, LIST_MEMORY];
 
 const historyState = () => (typeof window === "undefined" ? null : (window.history.state as Record<string, unknown> | null));
 

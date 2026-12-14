@@ -1,12 +1,16 @@
 "use client";
 
 // A data table that sorts, filters, selects and pages rows on the client, built on Table. Feed it rows and column
-// definitions; it keeps sort / page / selection state itself unless you control them.
+// definitions; it keeps sort / page / selection state itself unless you control them. On a phone (below md) its pages
+// are chunks loaded as the end is reached, with no numbered pager (C-130).
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Checkbox } from "./Choice";
 import { EmptyState } from "./Feedback";
 import { Icon, type IconName } from "./Icon";
 import { Pagination } from "./Pagination";
+import { LoadMore } from "./LoadMore";
+import { useListMemory, useListScroll } from "./listMemory";
+import { usePhone } from "./phoneHeader";
 import { Skeleton } from "./Skeleton";
 import { skeletonCellClass } from "./skeletonShape";
 import { TABLE, TBody, TD, TH, THead, TR } from "./Table";
@@ -60,7 +64,9 @@ export interface DataTableSort {
 /**
  * Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable
  * column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk
- * actions bar), page with Pagination. Shows skeleton rows while `loading` and an EmptyState when nothing is left.
+ * actions bar), page with Pagination (below md: the next `pageSize` rows as the end is reached, `LoadMore`, and Back to
+ * the list shows what was loaded at the same place). Shows skeleton rows while `loading` and an EmptyState when nothing
+ * is left.
  * When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what
  * still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table
  * focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table
@@ -117,7 +123,10 @@ export function DataTable<T>({
    * On 1.0 list pages (#149), prefer the filter row's `selection` (`FilterChipRow`) instead so checking a row never pushes the list down.
    */
   bulkActions?: (ids: string[]) => React.ReactNode;
-  /** Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. */
+  /**
+   * Rows per page (below md: per chunk); 0 shows all rows. A new search, sort or page size starts at page 1; when the
+   * rows no longer reach the current page, the table shows the last page that has some.
+   */
   pageSize?: number;
   loading?: boolean;
   /** Shown when there are no rows (or none match the search). */
@@ -186,7 +195,12 @@ export function DataTable<T>({
   useEffect(() => {
     if (!loading && sorted.length > 0) setPage((p) => Math.min(p, pages));
   }, [loading, sorted.length, page, pages]);
-  const visible = useMemo(() => (pageSize > 0 ? sorted.slice((current - 1) * pageSize, current * pageSize) : sorted), [sorted, current, pageSize]);
+  const chunked = usePhone() && pageSize > 0;
+  const list = useListMemory(`table:${label}`, JSON.stringify([search, sort?.key, sort?.dir, pageSize]), chunked);
+  const from = chunked ? 0 : (current - 1) * pageSize;
+  const to = (chunked ? list.chunks : current) * pageSize;
+  const visible = useMemo(() => (pageSize > 0 ? sorted.slice(from, to) : sorted), [sorted, from, to, pageSize]);
+  useListScroll(list, !loading && visible.length > 0);
   const visibleIds = visible.map(getRowId);
   const onPage = visibleIds.filter((id) => selected.includes(id)).length;
 
@@ -517,7 +531,13 @@ export function DataTable<T>({
         </div>
         {!loading && visible.length === 0 && <div className="border-t border-divider">{empty ?? <EmptyState icon="search" title={t.noData} className="!border-0" />}</div>}
       </div>
-      {pageSize > 0 && pages > 1 && !loading && <Pagination page={current} pages={pages} onChange={setPage} className="justify-end" />}
+      {chunked ? (
+        !loading && (
+          <LoadMore shown={visible.length} total={pages > 1 ? sorted.length : undefined} hasMore={visible.length < sorted.length} onMore={() => list.more(list.chunks)} anchorRef={list.anchor} />
+        )
+      ) : (
+        pageSize > 0 && pages > 1 && !loading && <Pagination page={current} pages={pages} onChange={setPage} className="justify-end max-md:hidden" />
+      )}
     </div>
   );
 }

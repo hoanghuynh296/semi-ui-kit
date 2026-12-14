@@ -540,9 +540,10 @@
     "id": "pagination",
     "title": "Pagination",
     "group": "Navigation & layout",
-    "description": "Page numbers with previous / next for long tables. For card lists prefer auto-loading with “Xem thêm”.",
+    "description": "Page numbers with previous / next for a long list, from md. A phone has no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore).",
     "components": [
-      "Pagination"
+      "Pagination",
+      "LoadMore"
     ]
   },
   {
