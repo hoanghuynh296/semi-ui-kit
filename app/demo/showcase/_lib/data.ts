@@ -11,7 +11,7 @@ export type Payment = "cod" | "bank" | "wallet";
 
 export type Product = { id: string; name: string; price: number; stock: number; lowAt: number };
 export type Line = { productId: string; qty: number };
-export type Customer = { name: string; phone: string; address: string };
+export type Customer = { name: string; phone: string; address: string; email?: string };
 export type Order = {
   id: string;
   customer: Customer;
@@ -27,10 +27,14 @@ export type Order = {
 };
 
 export type Message = { id: string; from: "customer" | "shop"; text: string; time: string };
+/** Where a customer wrote from: each is an inbox of "Thư khách". */
+export type Source = "facebook" | "zalo" | "web" | "email" | "shopee";
 export type Thread = {
   id: string;
   name: string;
-  email: string;
+  source: Source;
+  /** How that source reaches the customer: a phone for Zalo, an address for email, a profile name otherwise. */
+  contact: string;
   subject: string;
   orderId?: string;
   unread: boolean;
@@ -53,6 +57,17 @@ export const NEXT: Partial<Record<Status, { to: Status; label: string; icon: Ico
   packing: { to: "shipping", label: "Giao vận chuyển", icon: "truck" },
   shipping: { to: "done", label: "Đã giao xong", icon: "packageCheck" },
 };
+
+/** A source is a company's mark (`Logo`) or, for the shop's own website and mail, an icon. */
+export const SOURCE: Record<Source, { label: string; mark: { logo: "facebook" | "zalo" | "shopee" } | { icon: IconName } }> = {
+  facebook: { label: "Facebook", mark: { logo: "facebook" } },
+  zalo: { label: "Zalo", mark: { logo: "zalo" } },
+  web: { label: "Website", mark: { icon: "globe" } },
+  email: { label: "Email", mark: { icon: "mail" } },
+  shopee: { label: "Shopee", mark: { logo: "shopee" } },
+};
+/** The sources the shop can write first on: a website form only receives. */
+export const OUTBOUND: Source[] = ["zalo", "facebook", "email", "shopee"];
 
 export const CHANNEL: Record<Channel, string> = { web: "Website", shopee: "Shopee", facebook: "Facebook" };
 export const PAYMENT: Record<Payment, string> = { cod: "Thu khi giao (COD)", bank: "Chuyển khoản", wallet: "Ví điện tử" };
@@ -87,14 +102,14 @@ export const summary = (o: Pick<Order, "lines">) => {
 };
 
 export const CUSTOMERS: Customer[] = [
-  { name: "Trần Thu Hà", phone: "0912 340 118", address: "14 Ngõ 72 Nguyễn Trãi, Thanh Xuân, Hà Nội" },
-  { name: "Lê Quốc Bảo", phone: "0987 552 004", address: "209/4 Lê Văn Sỹ, Phường 13, Quận 3, TP. Hồ Chí Minh" },
-  { name: "Phạm Ngọc Mai", phone: "0903 771 629", address: "58 Trần Phú, Hải Châu, Đà Nẵng" },
-  { name: "Đỗ Minh Khang", phone: "0936 120 845", address: "7 Hai Bà Trưng, Ninh Kiều, Cần Thơ" },
-  { name: "Vũ Thị Lan Anh", phone: "0978 406 213", address: "36 Lạch Tray, Ngô Quyền, Hải Phòng" },
-  { name: "Ngô Đức Thịnh", phone: "0865 998 370", address: "112 Nguyễn Huệ, TP. Huế" },
-  { name: "Hoàng Bích Ngọc", phone: "0919 263 547", address: "25 Yersin, Phường 10, Đà Lạt" },
-  { name: "Bùi Gia Hân", phone: "0902 814 990", address: "88 Võ Thị Sáu, TP. Biên Hoà" },
+  { name: "Trần Thu Hà", phone: "0912 340 118", address: "14 Ngõ 72 Nguyễn Trãi, Thanh Xuân, Hà Nội", email: "ha.tran@example.com" },
+  { name: "Lê Quốc Bảo", phone: "0987 552 004", address: "209/4 Lê Văn Sỹ, Phường 13, Quận 3, TP. Hồ Chí Minh", email: "bao.le@example.com" },
+  { name: "Phạm Ngọc Mai", phone: "0903 771 629", address: "58 Trần Phú, Hải Châu, Đà Nẵng", email: "mai.pham@example.com" },
+  { name: "Đỗ Minh Khang", phone: "0936 120 845", address: "7 Hai Bà Trưng, Ninh Kiều, Cần Thơ", email: "khang.do@example.com" },
+  { name: "Vũ Thị Lan Anh", phone: "0978 406 213", address: "36 Lạch Tray, Ngô Quyền, Hải Phòng", email: "lananh.vu@example.com" },
+  { name: "Ngô Đức Thịnh", phone: "0865 998 370", address: "112 Nguyễn Huệ, TP. Huế", email: "thinh.ngo@example.com" },
+  { name: "Hoàng Bích Ngọc", phone: "0919 263 547", address: "25 Yersin, Phường 10, Đà Lạt", email: "ngoc.hoang@example.com" },
+  { name: "Bùi Gia Hân", phone: "0902 814 990", address: "88 Võ Thị Sáu, TP. Biên Hoà", email: "giahan.bui@example.com" },
 ];
 
 /* [customer, status, channel, payment, paid, date, time, lines, note] */
@@ -143,65 +158,48 @@ export const PAST_REVENUE = [
   3_240_000, 4_110_000, 2_870_000, 3_960_000, 5_020_000, 6_480_000, 4_330_000, 3_710_000, 4_560_000, 5_140_000, 4_870_000, 6_920_000, 5_610_000,
 ];
 
+const thread = (id: string, name: string, source: Source, contact: string, subject: string, messages: [Message["from"], string, string][], more: Partial<Thread> = {}): Thread => ({
+  id,
+  name,
+  source,
+  contact,
+  subject,
+  unread: false,
+  archived: false,
+  messages: messages.map(([from, time, text], i) => ({ id: `m${i + 1}`, from, time, text })),
+  ...more,
+});
+
 export const THREADS: Thread[] = [
-  {
-    id: "t1",
-    name: "Phạm Ngọc Mai",
-    email: "mai.pham@example.com",
-    subject: "Ấm trà có giao kịp thứ Sáu không?",
-    orderId: "GM-2316",
-    unread: true,
-    archived: false,
-    messages: [
-      { id: "m1", from: "customer", time: "Hôm nay 08:10", text: "Chào shop, mình vừa đặt ấm trà quai tre. Thứ Sáu này mình cần làm quà, giao đến Đà Nẵng có kịp không ạ?" },
-    ],
-  },
-  {
-    id: "t2",
-    name: "Đỗ Minh Khang",
-    email: "khang.do@example.com",
-    subject: "Đĩa bị sứt một chiếc",
-    orderId: "GM-2307",
-    unread: true,
-    archived: false,
-    messages: [
-      { id: "m1", from: "customer", time: "Hôm qua 21:35", text: "Mình nhận hàng rồi, đóng gói cẩn thận nhưng có một đĩa lót bị sứt cạnh. Shop đổi giúp mình được không?" },
-    ],
-  },
-  {
-    id: "t3",
-    name: "Công ty Nội thất Lam Sơn",
-    email: "muahang@lamson.example.com",
-    subject: "Báo giá 60 bộ bát đĩa làm quà Tết",
-    unread: true,
-    archived: false,
-    messages: [
-      { id: "m1", from: "customer", time: "Hôm qua 16:02", text: "Bên mình muốn đặt 60 bộ bát đĩa gia đình để tặng khách dịp Tết, cần trước ngày 20/01. Shop gửi giúp báo giá và chiết khấu nhé. Có in logo lên hộp được không?" },
-    ],
-  },
-  {
-    id: "t4",
-    name: "Hoàng Bích Ngọc",
-    email: "ngoc.hoang@example.com",
-    subject: "Cốc gốm dùng được lò vi sóng không?",
-    unread: false,
-    archived: false,
-    messages: [
-      { id: "m1", from: "customer", time: "12/12 09:20", text: "Shop ơi, cốc miệng loe có cho vào lò vi sóng và máy rửa bát được không?" },
-      { id: "m2", from: "shop", time: "12/12 09:48", text: "Chào chị Ngọc, cốc dùng được cả lò vi sóng lẫn máy rửa bát ạ. Chị chỉ tránh đổi nhiệt đột ngột từ tủ đá sang lò nhé." },
-    ],
-  },
-  {
-    id: "t5",
-    name: "Trần Thu Hà",
-    email: "ha.tran@example.com",
-    subject: "Xin đổi địa chỉ nhận hàng",
-    orderId: "GM-2310",
-    unread: false,
-    archived: false,
-    messages: [
-      { id: "m1", from: "customer", time: "11/12 17:20", text: "Mình chuyển cơ quan rồi, đổi giúp mình địa chỉ nhận sang 14 Ngõ 72 Nguyễn Trãi nhé." },
-      { id: "m2", from: "shop", time: "11/12 17:31", text: "Em đã đổi địa chỉ cho đơn của chị rồi ạ." },
-    ],
-  },
+  thread("t1", "Phạm Ngọc Mai", "facebook", "Mai Phạm", "Ấm trà có giao kịp thứ Sáu không?", [
+    ["customer", "Hôm nay 08:10", "Chào shop, mình vừa đặt ấm trà quai tre. Thứ Sáu này mình cần làm quà, giao đến Đà Nẵng có kịp không ạ?"],
+  ], { orderId: "GM-2316", unread: true }),
+  thread("t6", "Lê Quốc Bảo", "shopee", "quocbao.le", "Cốc miệng loe còn màu xanh rêu không?", [
+    ["customer", "Hôm nay 07:48", "Shop ơi cốc gốm miệng loe còn màu xanh rêu không ạ? Mình muốn lấy thêm 2 chiếc cho đủ bộ."],
+  ], { unread: true }),
+  thread("t2", "Đỗ Minh Khang", "zalo", "0936 120 845", "Đĩa bị sứt một chiếc", [
+    ["customer", "Hôm qua 21:35", "Mình nhận hàng rồi, đóng gói cẩn thận nhưng có một đĩa lót bị sứt cạnh. Shop đổi giúp mình được không?"],
+  ], { orderId: "GM-2307", unread: true }),
+  thread("t3", "Công ty Nội thất Lam Sơn", "email", "muahang@lamson.example.com", "Báo giá 60 bộ bát đĩa làm quà Tết", [
+    ["customer", "Hôm qua 16:02", "Bên mình muốn đặt 60 bộ bát đĩa gia đình để tặng khách dịp Tết, cần trước ngày 20/01. Shop gửi giúp báo giá và chiết khấu nhé. Có in logo lên hộp được không?"],
+  ], { unread: true }),
+  thread("t7", "Vũ Thị Lan Anh", "zalo", "0978 406 213", "Hẹn lấy hàng tại xưởng", [
+    ["customer", "Hôm qua 10:12", "Chiều thứ Bảy mình qua xưởng lấy bát được không shop?"],
+    ["shop", "Hôm qua 10:30", "Dạ được ạ, xưởng mở đến 17:00 thứ Bảy. Chị qua cứ gọi số này em ra đón nhé."],
+  ]),
+  thread("t8", "Ngô Đức Thịnh", "web", "thinh.ngo@example.com", "Đặt làm bát khắc tên", [
+    ["customer", "12/12 15:05", "Xưởng có nhận khắc tên lên bát cơm không? Mình cần 10 chiếc làm quà cưới."],
+  ]),
+  thread("t4", "Hoàng Bích Ngọc", "web", "ngoc.hoang@example.com", "Cốc gốm dùng được lò vi sóng không?", [
+    ["customer", "12/12 09:20", "Shop ơi, cốc miệng loe có cho vào lò vi sóng và máy rửa bát được không?"],
+    ["shop", "12/12 09:48", "Chào chị Ngọc, cốc dùng được cả lò vi sóng lẫn máy rửa bát ạ. Chị chỉ tránh đổi nhiệt đột ngột từ tủ đá sang lò nhé."],
+  ]),
+  thread("t5", "Trần Thu Hà", "shopee", "thuha.tran", "Xin đổi địa chỉ nhận hàng", [
+    ["customer", "11/12 17:20", "Mình chuyển cơ quan rồi, đổi giúp mình địa chỉ nhận sang 14 Ngõ 72 Nguyễn Trãi nhé."],
+    ["shop", "11/12 17:31", "Em đã đổi địa chỉ cho đơn của chị rồi ạ."],
+  ], { orderId: "GM-2310" }),
+  thread("t9", "Bùi Gia Hân", "facebook", "Gia Hân Bùi", "Cảm ơn shop", [
+    ["customer", "09/12 20:40", "Bộ bát đĩa đẹp lắm, cả nhà mình đều thích. Cảm ơn shop nhiều!"],
+    ["shop", "09/12 21:02", "Gốm Mộc cảm ơn chị Hân đã tin chọn ạ, chúc cả nhà mình bữa cơm thật ngon."],
+  ], { archived: true }),
 ];

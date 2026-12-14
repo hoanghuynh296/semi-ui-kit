@@ -5,18 +5,25 @@ import {
   Avatar,
   Button,
   Card,
+  CustomSelect,
   EmptyState,
   ErrorState,
+  Field,
   FilterChipRow,
+  FormActions,
   HintTextarea,
+  IconTile,
   Item,
   ListReaderLayout,
+  Modal,
+  MultiCombobox,
   NewTag,
   Page,
   ReaderHeader,
   SearchPill,
   SkeletonList,
   StickyContextBar,
+  SubNav,
   confirmDelete,
   normalizeSearch,
   toast,
@@ -24,8 +31,10 @@ import {
   useFilterParams,
   type FilterSpec,
   type HintToken,
+  type SubNavSection,
 } from "@semi/ui";
-import { BASE, money, short, total, waits, type Thread } from "../_lib/data";
+import { Logo } from "@semi/ui/logos";
+import { BASE, CUSTOMERS, OUTBOUND, SOURCE, money, short, total, waits, type Source, type Thread } from "../_lib/data";
 import { useDemoState, useStore } from "../_lib/store";
 
 const SPECS: (FilterSpec & { key: "box" })[] = [
@@ -49,19 +58,37 @@ const SNIPPETS: HintToken[] = [
   { value: "/si", insert: "Đơn từ 30 bộ shop chiết khấu 12%, từ 60 bộ chiết khấu 15%. In logo lên hộp thêm 8.000 ₫ mỗi hộp.", label: "Giá đặt số lượng", icon: "tag" },
 ];
 
+const SOURCES = Object.keys(SOURCE) as Source[];
+
+/** Where a message came from, at a glance: the company's logo, or an icon for the shop's own website and mail. */
+function SourceMark({ source }: { source: Source }) {
+  const { mark } = SOURCE[source];
+  return "logo" in mark ? <Logo name={mark.logo} size="sm" /> : <IconTile name={mark.icon} size="sm" />;
+}
+
 export default function MailPage() {
-  const { threads, orders, drafts, setDraft, markRead, archive, reply } = useStore();
+  const { threads, orders, drafts, setDraft, markRead, archive, reply, startThread } = useStore();
   const [demo, leaveDemo] = useDemoState();
   const detail = useDetailParam();
   const f = useFilterParams(SPECS);
   const [gone, setGone] = useState<string[]>([]);
   const q = f.params.get("q") ?? "";
   const box = f.values.box[0] ?? "all";
+  // the inbox people look at: one source or all of them
+  const src = (SOURCES.find((x) => x === f.params.get("src")) ?? "all") as Source | "all";
+  const setSrc = (v: string) => {
+    detail.close();
+    f.setParams({ src: v === "all" ? null : v });
+  };
+  const [writing, setWriting] = useState(false);
+  // kept while the dialog is closed: typed work is never lost
+  const [newMessage, setNewMessage] = useState(EMPTY_NEW);
 
   const all = demo === "empty" ? [] : threads.filter((t) => !gone.includes(t.id));
   const needle = normalizeSearch(q);
   const shown = all.filter(
     (t) =>
+      (src === "all" || t.source === src) &&
       (box === "archived" ? t.archived : !t.archived && (box !== "waiting" || waits(t))) &&
       (!needle || normalizeSearch(`${t.name} ${t.subject} ${t.messages.map((m) => m.text).join(" ")}`).includes(needle)),
   );
@@ -100,127 +127,262 @@ export default function MailPage() {
     toast.undo("Đã xoá thư", () => setGone((g) => g.filter((id) => id !== t.id)));
   };
 
+  const waiting = (source?: Source) => all.filter((t) => waits(t) && (!source || t.source === source)).length || undefined;
+  const sections: SubNavSection[] = [
+    { items: [{ id: "all", label: "Tất cả nguồn", icon: "inbox", meta: waiting() }] },
+    { label: "Nguồn", items: SOURCES.map((id) => ({ id, label: SOURCE[id].label, meta: waiting(id) })) },
+  ];
+
+  const sendNew = (to: { name: string; contact: string; source: Source }, text: string) => {
+    setWriting(false);
+    const id = startThread(to, text, () => {
+      setWriting(true);
+      setNewMessage((m) => ({ ...m, text }));
+    });
+    setNewMessage(EMPTY_NEW);
+    if (src !== "all" && src !== to.source) f.setParams({ src: to.source });
+    detail.open(id);
+  };
+
   return (
-    <Page
-      fixed
-      title="Thư khách"
-      toolbar={
-        <StickyContextBar label="Tìm và lọc thư">
-          <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm thư" placeholder="Tìm khách, tiêu đề…" focusKey="/" />
-          <FilterChipRow inline filters={f.filters} onChange={f.onChange} onClear={f.onClear} />
-        </StickyContextBar>
+    <>
+      <Page
+        layout="two-column"
+        fixed
+        title="Thư khách"
+        subNav={<SubNav sections={sections} activeId={src} onSelect={setSrc} label="Nguồn thư" />}
+        actions={
+          <Button variant="inverse" icon="plus" onClick={() => setWriting(true)}>
+            Tin nhắn mới
+          </Button>
+        }
+        toolbar={
+          <StickyContextBar label="Tìm và lọc thư">
+            <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm thư" placeholder="Tìm khách, tiêu đề…" focusKey="/" />
+            <FilterChipRow inline filters={f.filters} onChange={f.onChange} onClear={f.onClear} />
+          </StickyContextBar>
+        }
+      >
+        {demo === "loading" ? (
+          <SkeletonList rows={5} avatar />
+        ) : demo === "error" ? (
+          <ErrorState message="Không tải được hộp thư." onRetry={leaveDemo} />
+        ) : (
+          <ListReaderLayout
+            open={open !== null}
+            openKey={open?.id}
+            recordTitle={open?.name}
+            onClose={detail.close}
+            listLabel="Danh sách thư"
+            readerLabel="Nội dung thư"
+            empty={<EmptyState icon="comment" title="Chọn một thư để đọc" />}
+            list={
+              shown.length === 0 ? (
+                q || box !== "all" || src !== "all" ? (
+                  <EmptyState
+                    variant="no-results"
+                    onClearFilters={() => {
+                      f.onClear();
+                      f.setParams({ q: null, src: null });
+                    }}
+                  />
+                ) : (
+                  <EmptyState icon="comment" title="Chưa có thư nào" />
+                )
+              ) : (
+                shown.map((t) => (
+                  <Item
+                    key={t.id}
+                    // inside one source its mark would repeat on every row: the person instead
+                    media={src === "all" ? <SourceMark source={t.source} /> : <Avatar name={t.name} size="sm" />}
+                    aria-label={`${t.name}, qua ${SOURCE[t.source].label}: ${t.subject}`}
+                    title={t.name}
+                    badge={t.unread ? <NewTag /> : undefined}
+                    description={t.subject}
+                    meta={<span className="tabular-nums">{short(t.messages[t.messages.length - 1].time)}</span>}
+                    selected={open?.id === t.id}
+                    onClick={() => detail.open(t.id)}
+                  />
+                ))
+              )
+            }
+            reader={
+              open && (
+                <>
+                  <ReaderHeader
+                    title={open.subject}
+                    meta={`Qua ${SOURCE[open.source].label} · ${open.contact}`}
+                    action={
+                      order && (
+                        <Button href={`${BASE}orders/?open=${order.id}`} variant="inverse" icon="bag">
+                          Đơn {order.id}
+                        </Button>
+                      )
+                    }
+                    moreActions={[
+                      { label: "Lưu trữ", icon: "folder", hidden: open.archived, onSelect: () => (archive(open.id), detail.close()) },
+                      { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => void remove(open) },
+                    ]}
+                  />
+                  <div className="flex flex-col gap-group p-card">
+                    {order && (
+                      <p className="text-chrome text-muted tabular-nums">
+                        {order.id} · {money(total(order))} · {order.paid ? "đã thu tiền" : "chưa thu tiền"}
+                      </p>
+                    )}
+                    {open.messages.map((m) => (
+                      <article key={m.id} className={m.from === "shop" ? "ml-6 sm:ml-12" : "mr-6 sm:mr-12"}>
+                        <p className="pb-1 text-chrome text-muted">
+                          {m.from === "shop" ? "Gốm Mộc" : open.name} · {m.time}
+                        </p>
+                        <Card>
+                          <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
+                        </Card>
+                      </article>
+                    ))}
+                  </div>
+                  <form
+                    className="sticky bottom-0 mt-auto flex shrink-0 flex-col gap-stack border-t border-divider bg-app p-card"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      send();
+                    }}
+                  >
+                    <HintTextarea
+                      key={open.id}
+                      label={`Trả lời ${open.name} qua ${SOURCE[open.source].label}`}
+                      placeholder="Viết trả lời…"
+                      className="max-sm:text-input"
+                      autoGrow
+                      value={draft}
+                      onChange={(v) => setDraft(open.id, v)}
+                      triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <Button type="button" icon="sparkles" onClick={suggest} disabled={draft.length > 0}>
+                        Soạn giúp
+                      </Button>
+                      <Button type="submit" variant="primary" icon="send" disabled={!draft.trim()}>
+                        Gửi
+                      </Button>
+                    </div>
+                  </form>
+                </>
+              )
+            }
+          />
+        )}
+      </Page>
+      <NewMessage
+        open={writing}
+        onClose={() => setWriting(false)}
+        value={newMessage}
+        onChange={setNewMessage}
+        threads={threads}
+        initialSource={src === "all" ? undefined : src}
+        onSend={sendNew}
+      />
+    </>
+  );
+}
+
+type NewMessageValue = { customer: string; source: Source | ""; text: string };
+const EMPTY_NEW: NewMessageValue = { customer: "", source: "", text: "" };
+
+/** How a source reaches a customer: the address they used there before, else what the shop knows of them. */
+function contactOn(name: string, source: Source, threads: Thread[]) {
+  const before = threads.find((t) => t.name === name && t.source === source);
+  if (before) return before.contact;
+  const c = CUSTOMERS.find((x) => x.name === name);
+  return source === "zalo" ? c?.phone ?? "" : source === "email" ? c?.email ?? "" : name;
+}
+
+function NewMessage({
+  open,
+  onClose,
+  value,
+  onChange,
+  threads,
+  initialSource,
+  onSend,
+}: {
+  open: boolean;
+  onClose: () => void;
+  value: NewMessageValue;
+  onChange: (v: NewMessageValue) => void;
+  threads: Thread[];
+  initialSource?: Source;
+  onSend: (to: { name: string; contact: string; source: Source }, text: string) => void;
+}) {
+  const [tried, setTried] = useState(false);
+  const names = [...new Set([...CUSTOMERS.map((c) => c.name), ...threads.map((t) => t.name)])];
+  // the source they wrote on last, else the inbox being looked at, else Zalo
+  const usual = (name: string): Source => {
+    const last = threads.find((t) => t.name === name && OUTBOUND.includes(t.source))?.source;
+    return last ?? (initialSource && OUTBOUND.includes(initialSource) ? initialSource : "zalo");
+  };
+  const source = value.source || (value.customer ? usual(value.customer) : initialSource && OUTBOUND.includes(initialSource) ? initialSource : "zalo");
+  const reachable = OUTBOUND.filter((s) => !value.customer || contactOn(value.customer, s, threads));
+  const contact = value.customer ? contactOn(value.customer, source, threads) : "";
+  const errors = {
+    customer: tried && !value.customer ? "Chọn khách nhận tin" : undefined,
+    text: tried && !value.text.trim() ? "Viết nội dung tin nhắn" : undefined,
+  };
+  const close = () => {
+    setTried(false);
+    onClose();
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={close}
+      title="Tin nhắn mới"
+      closeOnBackdrop={false}
+      footer={
+        <FormActions
+          placement="modal"
+          onCancel={close}
+          submitLabel="Gửi"
+          onSubmit={() => {
+            setTried(true);
+            if (!value.customer || !value.text.trim() || !contact) return;
+            setTried(false);
+            onSend({ name: value.customer, contact, source }, value.text.trim());
+          }}
+        />
       }
     >
-      {demo === "loading" ? (
-        <SkeletonList rows={5} avatar />
-      ) : demo === "error" ? (
-        <ErrorState message="Không tải được hộp thư." onRetry={leaveDemo} />
-      ) : (
-        <ListReaderLayout
-          open={open !== null}
-          openKey={open?.id}
-          recordTitle={open?.name}
-          onClose={detail.close}
-          listLabel="Danh sách thư"
-          readerLabel="Nội dung thư"
-          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
-          list={
-            shown.length === 0 ? (
-              q || box !== "all" ? (
-                <EmptyState
-                  variant="no-results"
-                  onClearFilters={() => {
-                    f.onClear();
-                    f.setParams({ q: null });
-                  }}
-                />
-              ) : (
-                <EmptyState icon="mail" title="Chưa có thư nào" />
-              )
-            ) : (
-              shown.map((t) => (
-                <Item
-                  key={t.id}
-                  media={<Avatar name={t.name} size="sm" />}
-                  title={
-                    <>
-                      {t.name} {t.unread && <NewTag />}
-                    </>
-                  }
-                  description={t.subject}
-                  meta={<span className="tabular-nums">{short(t.messages[t.messages.length - 1].time)}</span>}
-                  selected={open?.id === t.id}
-                  onClick={() => detail.open(t.id)}
-                />
-              ))
-            )
-          }
-          reader={
-            open && (
-              <>
-                <ReaderHeader
-                  title={open.subject}
-                  meta={`${open.name} · ${open.email}`}
-                  action={
-                    order && (
-                      <Button href={`${BASE}orders/?open=${order.id}`} variant="inverse" icon="bag">
-                        Đơn {order.id}
-                      </Button>
-                    )
-                  }
-                  moreActions={[
-                    { label: "Lưu trữ", icon: "folder", hidden: open.archived, onSelect: () => (archive(open.id), detail.close()) },
-                    { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => void remove(open) },
-                  ]}
-                />
-                <div className="flex flex-col gap-group p-card">
-                  {order && (
-                    <p className="text-chrome text-muted tabular-nums">
-                      {order.id} · {money(total(order))} · {order.paid ? "đã thu tiền" : "chưa thu tiền"}
-                    </p>
-                  )}
-                  {open.messages.map((m) => (
-                    <article key={m.id} className={m.from === "shop" ? "ml-6 sm:ml-12" : "mr-6 sm:mr-12"}>
-                      <p className="pb-1 text-chrome text-muted">
-                        {m.from === "shop" ? "Gốm Mộc" : open.name} · {m.time}
-                      </p>
-                      <Card>
-                        <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
-                      </Card>
-                    </article>
-                  ))}
-                </div>
-                <form
-                  className="sticky bottom-0 mt-auto flex shrink-0 flex-col gap-stack border-t border-divider bg-app p-card"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    send();
-                  }}
-                >
-                  <HintTextarea
-                    key={open.id}
-                    label={`Trả lời ${open.name}`}
-                    placeholder="Viết trả lời…"
-                    className="max-sm:text-input"
-                    autoGrow
-                    value={draft}
-                    onChange={(v) => setDraft(open.id, v)}
-                    triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
-                  />
-                  <div className="flex items-center justify-end gap-2">
-                    <Button type="button" icon="sparkles" onClick={suggest} disabled={draft.length > 0}>
-                      Soạn giúp
-                    </Button>
-                    <Button type="submit" variant="primary" icon="send" disabled={!draft.trim()}>
-                      Gửi
-                    </Button>
-                  </div>
-                </form>
-              </>
-            )
-          }
-        />
-      )}
-    </Page>
+      <div className="flex flex-col gap-stack">
+        <Field label="Khách hàng" required error={errors.customer}>
+          <MultiCombobox
+            single
+            value={value.customer ? [value.customer] : []}
+            onChange={([customer = ""]) => onChange({ ...value, customer, source: "" })}
+            options={names.map((n) => ({ value: n, label: n }))}
+            placeholder="Chọn khách…"
+            searchPlaceholder="Tìm tên khách…"
+          />
+        </Field>
+        <Field label="Gửi qua" hint={contact ? `Tới ${contact}` : undefined}>
+          <CustomSelect
+            variant="field"
+            value={source}
+            onChange={(v) => onChange({ ...value, source: v as Source })}
+            options={reachable.map((s) => ({ value: s, label: SOURCE[s].label }))}
+          />
+        </Field>
+        <Field label="Nội dung" required error={errors.text}>
+          <HintTextarea
+            placeholder="Viết tin nhắn…"
+            className="max-sm:text-input"
+            autoGrow
+            value={value.text}
+            onChange={(text) => onChange({ ...value, text })}
+            triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
+          />
+        </Field>
+      </div>
+    </Modal>
   );
 }

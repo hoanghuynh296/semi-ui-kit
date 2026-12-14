@@ -4,13 +4,17 @@ import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppShell, Button, CommandPalette, Tooltip, openCommandPalette, openDetail, toast, type CommandItem, type ShellNavSection } from "@semi/ui";
 import { BASE, STATUS, money, total, waits } from "../_lib/data";
+import { MailboxProvider, useMailbox } from "../_lib/mailbox";
 import { StoreProvider, useStore } from "../_lib/store";
 import { Assistant } from "./Assistant";
+import { Composer } from "./Composer";
 
 export function ShopShell({ children }: { children: React.ReactNode }) {
   return (
     <StoreProvider>
-      <Frame>{children}</Frame>
+      <MailboxProvider>
+        <Frame>{children}</Frame>
+      </MailboxProvider>
     </StoreProvider>
   );
 }
@@ -19,11 +23,12 @@ function Frame({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? BASE;
   const router = useRouter();
   const { orders, threads } = useStore();
+  const { unreadInbox, compose } = useMailbox();
   const [assistant, setAssistant] = useState(false);
 
   const waitingOrders = orders.filter((o) => o.status === "new").length;
   const unanswered = threads.filter(waits).length;
-  const area = ["orders", "mail", "settings"].find((a) => path.startsWith(`${BASE}${a}`)) ?? "today";
+  const area = ["orders", "mail", "email", "settings"].find((a) => path.startsWith(`${BASE}${a}`)) ?? "today";
 
   const sections: ShellNavSection[] = [
     {
@@ -31,7 +36,9 @@ function Frame({ children }: { children: React.ReactNode }) {
         { id: "today", label: "Hôm nay", icon: "home", href: BASE },
         // how many wait decides whether to start on them now: counts
         { id: "orders", label: "Đơn hàng", icon: "bag", href: `${BASE}orders/`, count: waitingOrders },
-        { id: "mail", label: "Thư khách", shortLabel: "Thư", icon: "mail", href: `${BASE}mail/`, count: unanswered },
+        { id: "mail", label: "Thư khách", shortLabel: "Thư", icon: "comment", href: `${BASE}mail/`, count: unanswered },
+        // unread mail: how many decides whether to read now
+        { id: "email", label: "Email", icon: "mail", href: `${BASE}email/`, count: unreadInbox },
         { id: "settings", label: "Cài đặt", icon: "settings", href: `${BASE}settings/` },
       ],
     },
@@ -40,10 +47,12 @@ function Frame({ children }: { children: React.ReactNode }) {
   const commands = useMemo<CommandItem[]>(
     () => [
       { id: "new-order", label: "Tạo đơn", group: "Tạo nhanh", icon: "plus", onSelect: () => router.push(`${BASE}orders/new/`) },
+      { id: "compose", label: "Soạn email", group: "Tạo nhanh", icon: "mail", onSelect: () => compose() },
       { id: "ask", label: "Hỏi trợ lý", group: "Tạo nhanh", icon: "sparkles", onSelect: () => setAssistant(true) },
       { id: "go-today", label: "Hôm nay", group: "Trang", icon: "home", href: BASE, onSelect: () => router.push(BASE) },
       { id: "go-orders", label: "Đơn hàng", group: "Trang", icon: "bag", href: `${BASE}orders/`, onSelect: () => router.push(`${BASE}orders/`) },
-      { id: "go-mail", label: "Thư khách", group: "Trang", icon: "mail", href: `${BASE}mail/`, onSelect: () => router.push(`${BASE}mail/`) },
+      { id: "go-mail", label: "Thư khách", group: "Trang", icon: "comment", href: `${BASE}mail/`, onSelect: () => router.push(`${BASE}mail/`) },
+      { id: "go-email", label: "Email", group: "Trang", icon: "mail", href: `${BASE}email/`, onSelect: () => router.push(`${BASE}email/`) },
       { id: "go-settings", label: "Cài đặt", group: "Trang", icon: "settings", href: `${BASE}settings/`, onSelect: () => router.push(`${BASE}settings/`) },
       ...orders.map((o) => ({
         id: o.id,
@@ -56,7 +65,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         onSelect: () => (path === `${BASE}orders/` ? openDetail(o.id) : router.push(`${BASE}orders/?open=${o.id}`)),
       })),
     ],
-    [orders, path, router],
+    [orders, path, router, compose],
   );
 
   return (
@@ -65,9 +74,9 @@ function Frame({ children }: { children: React.ReactNode }) {
       logoIcon="store"
       sections={sections}
       activeId={area}
-      page={area === "mail" ? "fixed" : "scroll"}
+      page={area === "mail" || area === "email" ? "fixed" : "scroll"}
       mobileNav="tabs"
-      mobileTabIds={["today", "orders", "mail", "settings"]}
+      mobileTabIds={["today", "orders", "mail", "email", "settings"]}
       mainAction={{ label: "Tạo đơn", icon: "plus", href: `${BASE}orders/new/` }}
       header={{
         actions: (
@@ -91,6 +100,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       {children}
       <CommandPalette items={commands} placeholder="Tìm mã đơn, khách, số điện thoại…" />
       <Assistant open={assistant} onClose={() => setAssistant(false)} />
+      <Composer />
     </AppShell>
   );
 }

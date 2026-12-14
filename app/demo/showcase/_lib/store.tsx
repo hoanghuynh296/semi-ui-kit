@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { confirmDialog, toast } from "@semi/ui";
-import { NOW, ORDERS, STATUS, THREADS, TODAY, type Message, type Order, type Status, type Thread } from "./data";
+import { NOW, ORDERS, STATUS, THREADS, TODAY, type Message, type Order, type Source, type Status, type Thread } from "./data";
 
 type Store = {
   orders: Order[];
@@ -19,6 +19,8 @@ type Store = {
   archive: (threadId: string) => void;
   /** Sends after the undo window: a mail cannot be called back. */
   reply: (threadId: string, text: string) => void;
+  /** The shop writes first: a new conversation on that source, sent after the undo window like a reply. Returns its id. */
+  startThread: (to: { name: string; contact: string; source: Source }, text: string, onUndo?: () => void) => string;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -73,6 +75,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           { onCommit: () => patchThread(id, (t) => ({ ...t, messages: t.messages.map((m) => (m.id === message.id ? { ...m, time: "Vừa xong" } : m)) })) },
         );
       },
+      startThread: (to: { name: string; contact: string; source: Source }, text: string, onUndo?: () => void) => {
+        const id = `n${Date.now()}`;
+        const subject = text.split("\n")[0].slice(0, 60);
+        setThreads((list) => [{ id, ...to, subject, unread: false, archived: false, messages: [{ id: "m1", from: "shop", time: "Đang gửi…", text }] }, ...list]);
+        toast.undo("Đã gửi tin nhắn", () => (setThreads((list) => list.filter((t) => t.id !== id)), onUndo?.()), {
+          onCommit: () => patchThread(id, (t) => ({ ...t, messages: t.messages.map((m) => ({ ...m, time: "Vừa xong" })) })),
+        });
+        return id;
+      },
       addOrder: (o: Omit<Order, "date" | "time" | "status">) => {
         setOrders((list) => [{ ...o, date: TODAY, time: NOW, status: "new" }, ...list]);
       },
@@ -96,6 +107,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       markRead: actions.markRead,
       archive: actions.archive,
       reply: actions.reply,
+      startThread: actions.startThread,
       addOrder: (o) => {
         const id = `GM-${Math.max(...orders.map((x) => Number(x.id.slice(3)))) + 1}`;
         actions.addOrder({ ...o, id });

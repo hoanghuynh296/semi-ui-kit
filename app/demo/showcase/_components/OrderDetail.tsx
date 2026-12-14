@@ -23,7 +23,7 @@ export function OrderActions({ order }: { order: Order }) {
         </Button>
       )}
       <div className={`flex items-center gap-2 ${TOUCH_ROW}`}>
-        {thread && <Button iconOnly icon="mail" aria-label="Xem thư của khách" href={`${BASE}mail/?open=${thread.id}`} />}
+        {thread && <Button iconOnly icon="comment" aria-label="Xem thư của khách" href={`${BASE}mail/?open=${thread.id}`} />}
         <Menu
           label={`Thao tác khác với ${order.id}`}
           items={[
