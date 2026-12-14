@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useAccountMenu } from "./accountMenu";
 import { DetailOverlay, KeepTabBarContext } from "./DetailOverlay";
 import { RadioGroup } from "./Choice";
+import { pushTabScreen } from "./tabRetap";
 import { LetterAvatar } from "./Feedback";
 import { Icon } from "./Icon";
 import { Menu } from "./Overlay";
@@ -261,10 +262,13 @@ export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellA
       : []),
     ...preferences,
   ];
+  const open = phone && new URLSearchParams(search).has(APPEARANCE_PARAM);
+  // the tab bar stays under it: a tap on the active tab leaves it
+  useEffect(() => (open ? pushTabScreen(closeAppearance) : undefined), [open]);
   return (
     // semi-lint-allow detail-overlay-url: it is driven by the URL (`?appearance`), a screen rather than a record
     <KeepTabBarContext.Provider value={true}>
-    <DetailOverlay open={phone && new URLSearchParams(search).has(APPEARANCE_PARAM)} onClose={closeAppearance} title={t.appearance}>
+    <DetailOverlay open={open} onClose={closeAppearance} title={t.appearance}>
       {groups.map((g) => (
         <section key={g.label} className="flex flex-col gap-2 min-w-0">
           <h3 aria-hidden className="px-4 text-ui font-medium text-muted">{g.label}</h3>
