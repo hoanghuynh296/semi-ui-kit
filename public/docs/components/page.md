@@ -159,7 +159,8 @@ on every page. A page never narrows itself; only a form column or a section insi
   stacks above the content instead.
 
 On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
-list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen.
+list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen. On a
+phone the title row stays when it holds `actions`, so the page's main action (compose) stays one tap away.
 
 Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.

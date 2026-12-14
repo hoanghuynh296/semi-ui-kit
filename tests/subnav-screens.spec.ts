@@ -119,6 +119,7 @@ test("in-page items (?sub=): keyboard in and out, Back, a deep link, and the pag
   // an open record has the screen, but the title row keeps the page's main action; its Back returns to the folder
   await page.locator("[data-reader-list] :is(a, button)").first().click();
   await expect(page.locator("[data-reader-pane]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Soạn thư" })).toBeVisible();
   await expect(page.locator("[data-page-subnav-back]")).toBeHidden();
   await expect(page.locator("[data-sticky-bar]")).toBeHidden();
   await page.getByRole("button", { name: "Về danh sách", exact: true }).click();

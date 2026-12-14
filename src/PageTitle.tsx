@@ -66,16 +66,16 @@ export function PageTitle({
     );
   if (!actions) {
     return (
-      <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flow-root", className)}>
+      <div data-semi="PageTitle" data-page-title-row="" className={cn("mb-7 min-w-0 flow-root", className)}>
         {heading()}
       </div>
     );
   }
   return (
-    <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
+    <div data-semi="PageTitle" data-page-title-row="" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
       {/* large: a title that does not fit beside the actions takes the row, they go under it */}
       {heading(cn("min-w-0 semi-touch:min-w-40 flex-1", largeTitle && variant === "work" && "semi-large:basis-auto"))}
-      <div className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", TOUCH_ROW)}>{actions}</div>
+      <div data-page-actions="" className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", TOUCH_ROW)}>{actions}</div>
     </div>
   );
 }
