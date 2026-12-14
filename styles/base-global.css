@@ -925,3 +925,25 @@ html[data-shell-screen] body {
     scroll-padding-bottom: calc(var(--semi-float-inset) + var(--semi-bottom-bar, 0px));
   }
 }
+
+/* A phone's keyboard under a text field (round 113u K2, src/keyboardScreen.ts): the screen that holds it is as tall as
+   what stays visible and follows Safari's pan, so its head stays, its content scrolls and the field stands on the
+   keyboard. The tab bar is under the keyboard anyway. */
+@media (width < 48rem) {
+  [data-semi-kb-screen] { top: var(--semi-vv-top); bottom: auto; height: var(--semi-vv-height); }
+  [data-semi-kb-screen] > [aria-modal="true"] { max-height: 100%; }
+  [data-app-shell][data-semi-kb-screen] { position: relative; }
+  [data-app-shell][data-semi-kb-screen] [data-tab-bar] { display: none; }
+  [data-app-shell][data-semi-kb-screen] [data-shell-column] > [data-shell-card] {
+    --semi-bottom-bar: 0px;
+    --semi-bottom-pad: initial;
+    --semi-shell-inset: env(safe-area-inset-bottom);
+    padding-bottom: 0;
+  }
+  [data-app-shell][data-semi-kb-screen] [data-shell-column] > [data-shell-card] > [data-shell-container] { padding-bottom: 0; }
+  [data-semi-kb-screen] [data-semi="ChatComposer"] { padding-bottom: 0.75rem; }
+  [data-semi-kb-screen] [data-semi="ChatComposer"] textarea { max-height: calc(var(--semi-vv-height) * 0.4); }
+}
+@media (width < 40rem) {
+  [data-semi-kb-screen] > [aria-modal="true"] { height: 100%; }
+}

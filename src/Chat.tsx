@@ -20,6 +20,9 @@ import { type SemiName } from "./a11y";
 import { useBottomClearance } from "./bottomClearance";
 import { dialogStack } from "./dialogStack";
 import { ChatFloat, focusChatFloat } from "./floatDock";
+import type { HintTrigger } from "./HintTextarea";
+import { useHintSuggestions } from "./hintSuggestions";
+import { useKeyboardScreen } from "./keyboardScreen";
 import { isPhone, subscribePhone } from "./phoneQuery";
 import { useSemiLocale } from "./locale";
 import { MODAL_CLOSE, MODAL_HEAD, MODAL_TITLE } from "../styles/surfaces";
@@ -37,7 +40,11 @@ export const CHAT_CHIP = "text-ui text-body rounded-control bg-field border bord
 /** The scrolling message list. */
 const CHAT_LIST = "flex-1 overflow-y-auto overscroll-contain px-4 py-4 flex flex-col gap-4 min-h-0";
 /** The bar that holds the composer at the bottom of a chat (clear of the home indicator on phones). */
-const COMPOSER_BAR = "relative p-3 border-t border-divider shrink-0 max-sm:pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-var(--semi-shell-inset,0px)))]";
+const COMPOSER_BAR = "p-3 border-t border-divider shrink-0";
+const COMPOSER_PANEL = "relative max-sm:pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-var(--semi-shell-inset,0px)))]";
+/** `sticky`: a reply box that ends a scrolling view, above the tab bar and the home indicator. */
+const COMPOSER_STICKY =
+  "sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky mt-auto bg-app max-md:pb-[var(--semi-bottom-pad,max(0.75rem,calc(env(safe-area-inset-bottom)-var(--semi-shell-inset,0px))))]";
 /** The input box around the textarea and its buttons. */
 const COMPOSER_BOX =
   "flex flex-col gap-1 bg-field border border-field-line rounded-card p-1 pl-2 focus-within:border-field-line-focus focus-within:bg-field-focus has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-focus transition-colors min-w-0";
@@ -365,12 +372,35 @@ function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: st
   }, [ref, value]);
 }
 
+/** The one action of an empty composer ("Soạn giúp"): it stands where send does until the user types. */
+export interface ChatComposerAction {
+  icon: IconName;
+  /** Accessible name and tooltip. */
+  label: string;
+  /** Usually fills the field (the app sets `value`). */
+  onClick: () => void;
+  /** It is working (the AI is drafting): a spinner, clicks blocked. */
+  loading?: boolean;
+  disabled?: boolean;
+}
+
+/** A tap on a composer button keeps the field focused, so the keyboard stays and nothing moves under the finger. */
+const keepKeyboard = (e: React.MouseEvent) => {
+  if (window.matchMedia("(pointer: coarse)").matches) e.preventDefault();
+};
+
 /**
- * The question field with send / stop, and an optional `toolbar` under it (model picker, attachments). Controlled:
- * the caller keeps the text (so it can fill it, e.g. from a suggestion). Enter sends, Shift+Enter breaks the line, and
- * Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the
- * field once the answer to a typed question is done (not after one the app started itself: that would pop up the
- * keyboard on a tablet).
+ * One box with the field and, inside it, send / stop: the composer of every chat and reply (a customer's message, a
+ * ticket, a comment thread), not only of an AI chat; never a `Textarea` beside a button. Controlled: the caller keeps
+ * the text (so it can fill it, e.g. from a suggestion). `emptyAction` takes send's place while the field is empty;
+ * `triggers` add "/" snippets or "@" mentions; `toolbar` is a row under the field (model picker, attachments).
+ *
+ * A reply box under a thread is `sticky`, the last child of the scrolling view. On a phone with the keyboard up the
+ * screen that holds the composer (modal, chat, record, AppShell) fits what stays visible: only the composer rises.
+ *
+ * Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK)
+ * only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app
+ * started itself: that would pop up the keyboard on a tablet).
  */
 export function ChatComposer({
   value,
@@ -385,6 +415,9 @@ export function ChatComposer({
   rows = 1,
   inputRef,
   toolbar,
+  emptyAction,
+  triggers,
+  sticky = false,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -399,13 +432,34 @@ export function ChatComposer({
   maxLength?: number;
   rows?: number;
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+  /** A row under the field, inside the box. */
   toolbar?: React.ReactNode;
+  /** While the field is empty (and not `busy`), this stands where send does; typing swaps send back in. */
+  emptyAction?: ChatComposerAction;
+  /** "/" snippets, "@" mentions: the suggestion list of `HintTextarea`, opening above the box. Say it in `placeholder`. */
+  triggers?: HintTrigger[];
+  /** A reply box that ends a scrolling view (a reader, a record, a page): stays at its bottom, on the view's surface. */
+  sticky?: boolean;
 }) {
   const t = useSemiLocale();
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const ref = inputRef ?? ownRef;
   const sent = useRef(false);
   useAutoGrow(ref, value);
+  const formRef = useRef<HTMLFormElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const lift = useKeyboardScreen(formRef, { lift: sticky, nested: true });
+  const hints = useHintSuggestions({ value, onChange, triggers: triggers ?? [], textareaRef: ref, anchorRef: boxRef, disabled, preferAbove: true });
+  const hintId = useId();
+  const stopping = busy && Boolean(onStop);
+  const action = !busy && !value.trim() ? emptyAction : undefined;
+  // the action leaves once the field has text: a keyboard user who pressed it goes on in the field
+  const pressed = useRef(false);
+  useLayoutEffect(() => {
+    if (!value.trim() || !pressed.current) return;
+    pressed.current = false;
+    if (!document.activeElement || document.activeElement === document.body) ref.current?.focus();
+  }, [value, ref]);
 
   useEffect(() => {
     if (!busy && sent.current) {
@@ -424,13 +478,15 @@ export function ChatComposer({
 
   return (
     <form data-semi="ChatComposer"
-      className={COMPOSER_BAR}
+      ref={formRef}
+      className={cn(COMPOSER_BAR, sticky ? COMPOSER_STICKY : COMPOSER_PANEL)}
+      style={lift ? { bottom: lift } : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <div data-field-frame="" className={COMPOSER_BOX}>
+      <div ref={boxRef} data-field-frame="" className={COMPOSER_BOX}>
         <div className="flex items-end gap-2 min-w-0">
           <textarea
             ref={ref}
@@ -440,8 +496,17 @@ export function ChatComposer({
             disabled={disabled}
             data-autofocus
             aria-label={ariaLabel ?? hint}
-            onChange={(e) => onChange(e.target.value)}
+            {...(triggers?.length ? { ...hints.aria, "aria-describedby": hintId } : undefined)}
+            onChange={(e) => {
+              onChange(e.target.value);
+              hints.typed(e.target);
+            }}
+            onSelect={(e) => hints.readCaret(e.currentTarget)}
+            onFocus={() => hints.setFocused(true)}
+            onBlur={() => hints.setFocused(false)}
             onKeyDown={(e) => {
+              hints.onKeyDown(e);
+              if (e.defaultPrevented) return; // the suggestion list took it
               // keyCode 229: Safari reports the IME's confirming Enter with isComposing already false
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
@@ -451,14 +516,37 @@ export function ChatComposer({
             placeholder={hint}
             className={COMPOSER_FIELD}
           />
-          {busy && onStop ? (
-            <Button iconOnly icon="stop" aria-label={t.chatStop} onClick={onStop} className="shrink-0" />
+          {stopping ? (
+            <Button key="stop" iconOnly icon="stop" aria-label={t.chatStop} onClick={onStop} onMouseDown={keepKeyboard} className="shrink-0" />
+          ) : action ? (
+            <Button
+              key="action"
+              iconOnly
+              icon={action.icon}
+              aria-label={action.label}
+              loading={action.loading}
+              disabled={disabled || action.disabled}
+              onMouseDown={keepKeyboard}
+              onClick={(e) => {
+                pressed.current = document.activeElement === e.currentTarget;
+                action.onClick();
+              }}
+              className="shrink-0"
+            />
           ) : (
-            <Button type="submit" variant="primary" iconOnly icon="send" aria-label={t.chatSend} disabled={busy || disabled || !value.trim()} className="shrink-0" />
+            <Button key="send" type="submit" variant="primary" iconOnly icon="send" aria-label={t.chatSend} disabled={busy || disabled || !value.trim()} onMouseDown={keepKeyboard} className="shrink-0" />
           )}
         </div>
         {toolbar && <div className="pl-1 pb-0.5 flex items-center gap-1.5 min-w-0 text-chrome text-muted">{toolbar}</div>}
       </div>
+      {triggers?.length ? (
+        <>
+          <span id={hintId} className="sr-only">
+            {triggers.map((tr) => `${t.hintType} ${tr.char} ${tr.hint}`).join(". ")}
+          </span>
+          {hints.list}
+        </>
+      ) : null}
     </form>
   );
 }
@@ -834,6 +922,8 @@ export function ChatPanel({
   const beside = useDockSlot(floating, barWidth);
   const clear = useBottomClearance(panelRef, floating);
   const keyboardInset = useKeyboardInset(visible && !minimized);
+  // a phone: the full-screen chat fits what the keyboard leaves visible, header included
+  useKeyboardScreen(panelRef, { active: visible && !minimized });
   // opened from inside a modal: over it and usable there; a modal opened later covers the chat like the rest of the page
   const [raised, setRaised] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -1087,6 +1177,8 @@ export function AIChat<M extends ChatItem>({
   empty,
   listEnd,
   toolbar,
+  emptyAction,
+  triggers,
   actions,
   renderUser,
   renderAnswer,
@@ -1121,6 +1213,10 @@ export function AIChat<M extends ChatItem>({
   listEnd?: React.ReactNode;
   /** Under the field (model picker, attachments). */
   toolbar?: React.ReactNode;
+  /** The composer's action while its field is empty (see ChatComposer). */
+  emptyAction?: ChatComposerAction;
+  /** "/" snippets and "@" mentions of the composer (see ChatComposer). */
+  triggers?: HintTrigger[];
   actions?: React.ReactNode;
   renderUser?: (m: M) => React.ReactNode;
   renderAnswer?: (m: M) => React.ReactNode;
@@ -1171,6 +1267,8 @@ export function AIChat<M extends ChatItem>({
               onStop={onStop}
               placeholder={placeholder}
               toolbar={toolbar}
+              emptyAction={emptyAction}
+              triggers={triggers}
             />
           )
         }
