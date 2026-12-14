@@ -22,7 +22,7 @@
   ],
   "when": [
     "A chat that does not fit AIChat's layout; AI output inside another feature.",
-    "A reply to a person (inbox, ticket, comment): ChatComposer sticky under the thread, with triggers for / snippets and emptyAction for \"draft for me\" (the List + reader doc's reply examples)."
+    "A reply to a person (inbox, ticket, comment): MessageThread (doc message-thread) with ChatComposer sticky under it, triggers for / snippets and emptyAction for \"draft for me\"."
   ],
   "instead": [
     {
@@ -35,7 +35,7 @@
     }
   ],
   "a11y": [
-    "ChatList keeps scroll position while the user reads up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop inside the box, `emptyAction` as a named button, / suggestions as a listbox (arrows, Enter, Escape)."
+    "ChatList opens at the newest message and always follows the user's own send; it keeps scroll position while they read up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop inside the box, `emptyAction` as a named button, / suggestions as a listbox (arrows, Enter, Escape)."
   ],
   "examples": [
     {

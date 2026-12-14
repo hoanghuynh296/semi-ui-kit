@@ -30,6 +30,8 @@
     "General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.",
     "In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.",
     "Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.",
+    "A conversation in the reader is `MessageThread` + `ThreadMessage` (doc message-thread): it opens at the newest message.",
+    "The list's rows are one line each (`Item truncate`, on by default here): a long subject or message is cut with an ellipsis.",
     "A reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` (\"Soạn giúp\") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. With a reply box the header has no \"Trả lời\" action: one way to start one job.",
     "Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.",
     "A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.",
@@ -45,7 +47,7 @@
     {
       "file": "reply",
       "title": "A customer's thread with a reply box",
-      "description": "The customer's name as the title (large on a phone), messages as Cards; ChatComposer sticky at the bottom of the reader, with / snippets and \"Soạn giúp\" while empty.",
+      "description": "The customer's name as the title (large on a phone), a MessageThread; ChatComposer sticky at the bottom of the reader, with / snippets and \"Soạn giúp\" while empty.",
       "preview": "frame"
     },
     {

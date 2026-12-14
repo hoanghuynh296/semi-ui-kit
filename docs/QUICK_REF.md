@@ -91,8 +91,8 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
   - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
-  - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
-  - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too).
+  - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); a toast only when the result is not in front of the user, or the action is dangerous or serious (an email sent), never for a chat message, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
+  - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too). Between people: `MessageThread` + `ThreadMessage` (opens at the newest, follows your own send, else "jump to latest"; `status` sending / failed + `onRetry`, else `time`), the composer after it. Long unbroken text wraps; one-line rows cut it (`Item truncate`).
   - Pickers on phones (§9b): a form field's list sits beside the field, never over it (no sheet; sheets are for filters); option `icon` = the chosen mark; a chosen option has a check.
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (minimised: a title bar from `md`, a float button on phones; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
@@ -141,7 +141,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (191)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (193)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
@@ -195,6 +195,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `Markdown`: `Markdown`
 - `MediaCard`: `MediaCard`
 - `MegaMenu`: `MegaMenu`
+- `MessageThread`: `MessageThread`, `ThreadMessage`
 - `MinimalHeader`: `MinimalHeader`
 - `MobileTabBar`: `MobileTabBar`
 - `Modal`: `Modal`

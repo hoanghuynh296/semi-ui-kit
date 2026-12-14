@@ -162,7 +162,7 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 | `busy` * | `boolean` |  |  |
 | `onSend` * | `(text: string) => void` |  |  |
 | `onStop` | `() => void` |  |  |
-| `onRetry` | `(m: M) => void` |  | Retry for a failed answer (gets that message). |
+| `onRetry` | `(m: M) => void` |  | Retry for a failed answer or a message that did not go (gets that message). |
 | `onNewChat` | `() => void` |  | Clears the conversation; the button shows once there is a message. |
 | `placeholder` | `string` |  |  |
 | `empty` | `React.ReactNode` |  | Shown while there is no message (ChatIntro, ChatSuggestions). |

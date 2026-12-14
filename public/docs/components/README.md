@@ -144,6 +144,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Chat model picker](chat-model-picker.md) | `ChatModelPicker` | Let people pick the provider, model and thinking effort of an AI feature. |
 | [Context meter](context-meter.md) | `ContextMeter` | Next to the composer or model picker in long chats and agent sessions. |
 | [File tree](file-tree.md) | `FileTree` | Changes an agent made, a repo or export browser, attachments with folders. |
+| [Message thread](message-thread.md) | `MessageThread`, `ThreadMessage` | Mail or messages with a customer, a ticket's replies, an inbox chat: people writing to each other. |
 | [Reasoning](reasoning.md) | `Reasoning` | Models that expose thinking / reasoning text; show it before the AssistantMessage body. |
 | [Sources](sources.md) | `Sources`, `Citation` | Answers built from search or documents (RAG); every claim that came from a page. |
 | [Task list](task-list.md) | `TaskList` | Multi-step agent work (plans, migrations, onboarding jobs) people watch progress on. |

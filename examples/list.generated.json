@@ -1040,6 +1040,16 @@
     ]
   },
   {
+    "id": "message-thread",
+    "title": "Message thread",
+    "group": "AI",
+    "description": "A conversation between people: `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, always follows the user's own send, follows the other side only at the end (else \"jump to latest\"), and each message shows its own state: sending, failed with retry, time.",
+    "components": [
+      "MessageThread",
+      "ThreadMessage"
+    ]
+  },
+  {
     "id": "reasoning",
     "title": "Reasoning",
     "group": "AI",

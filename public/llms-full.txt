@@ -8,7 +8,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ## Machine-readable
 
-- [components.json](./components.json): all 191 components, hooks and constants with props, summaries and their doc page
+- [components.json](./components.json): all 193 components, hooks and constants with props, summaries and their doc page
 - [docs/components/README.md](./docs/components/README.md): every component doc by group, with when to use it
 - [QUICK_REF.md](./docs/QUICK_REF.md): Quick reference: the rules and imports to read before any UI change
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md): Full design system rules (layout, colour, components, accessibility, anti-patterns)
@@ -159,6 +159,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Chat model picker](./components/chat-model-picker/) ([markdown](./docs/components/chat-model-picker.md)): Provider → model → effort chips, for the toolbar of a chat composer. The lists are app data. Components: ChatModelPicker.
 - [Context meter](./components/context-meter/) ([markdown](./docs/components/context-meter.md)): How full the model's context window is: a small ring with the percent, token counts in a tooltip; amber from 80%, red from 95%. Components: ContextMeter.
 - [File tree](./components/file-tree/) ([markdown](./docs/components/file-tree.md)): Files and folders as a keyboard tree, with A / M / D marks for what an agent added, modified or deleted; select a file to open it. Components: FileTree.
+- [Message thread](./components/message-thread/) ([markdown](./docs/components/message-thread.md)): A conversation between people: `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, always follows the user's own send, follows the other side only at the end (else "jump to latest"), and each message shows its own state: sending, failed with retry, time. Components: MessageThread, ThreadMessage.
 - [Reasoning](./components/reasoning/) ([markdown](./docs/components/reasoning.md)): The model's reasoning above its answer: open while it streams, folded to “Đã suy luận trong N giây” when done, reopenable. Components: Reasoning.
 - [Sources](./components/sources/) ([markdown](./docs/components/sources.md)): Where an answer came from: Citation marks inside the text (numbered, linked) and a Sources list under the answer that opens to the pages. Components: Sources, Citation.
 - [Task list](./components/task-list/) ([markdown](./docs/components/task-list.md)): The agent's plan: steps with a status mark (chưa làm, đang làm, xong, lỗi, bỏ qua), an optional line under each, and a progress count. Components: TaskList.
@@ -275,8 +276,8 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
   - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
-  - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
-  - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too).
+  - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); a toast only when the result is not in front of the user, or the action is dangerous or serious (an email sent), never for a chat message, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
+  - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too). Between people: `MessageThread` + `ThreadMessage` (opens at the newest, follows your own send, else "jump to latest"; `status` sending / failed + `onRetry`, else `time`), the composer after it. Long unbroken text wraps; one-line rows cut it (`Item truncate`).
   - Pickers on phones (§9b): a form field's list sits beside the field, never over it (no sheet; sheets are for filters); option `icon` = the chosen mark; a chosen option has a check.
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (minimised: a title bar from `md`, a float button on phones; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
@@ -325,7 +326,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (191)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (193)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
@@ -379,6 +380,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `Markdown`: `Markdown`
 - `MediaCard`: `MediaCard`
 - `MegaMenu`: `MegaMenu`
+- `MessageThread`: `MessageThread`, `ThreadMessage`
 - `MinimalHeader`: `MinimalHeader`
 - `MobileTabBar`: `MobileTabBar`
 - `Modal`: `Modal`
@@ -546,7 +548,8 @@ other documents point here.
    belongs to what.
 7. **Nothing hides by accident.** Reflow and wrap before cutting; truncation is the last resort, and the full text is
    reachable without hover. Text meant to be read keeps a readable line width and loose leading; text a person may copy
-   is selectable.
+   is selectable. **Text people write never breaks the layout:** in a body a long unbroken string wraps (built in), in
+   a one-line place (a title or row of one line) it is cut with an ellipsis (`Item truncate`, on in a reader's list).
 8. **A fill never equals the surface under it.** A track, a chip, a stripe or a selected row must be visible on whatever
    it lands on.
 9. **Colour means something.** Neutral by default; the brand marks the one main thing (rule above); status colour marks a
@@ -1741,13 +1744,19 @@ links), never raw. AI conversations use the chat parts below (§14b), never an a
 One way to answer an action (owner decision C-021, D20 / F10, owner question 17). Additive: apps move over one call at a time;
 the lint rule `local-toast` is a warning until 1.0.
 
+**A toast shows only when the result is not visible in front of the user, or the action is dangerous or serious.** A row
+that appears, changes or goes, a switch that moves, a message that lands in its thread already answered the action: no
+toast. Serious includes what leaves the screen and cannot be recalled (an email sent from a compose window). A message
+in a chat never toasts: the message itself says sending, failed (with retry) or its time (§14b).
+
 | The action is… | Feedback | Never |
 |---|---|---|
-| Done, nothing to take back | `toast.success("Đã lưu")`, once | a modal, a second toast for the same thing |
+| Done, the result is on screen (a row added or changed, a message sent in its thread) | nothing: the change is the answer | a toast that says what the screen shows |
+| Done, the result is not in front of the user (saved where it cannot be seen, copied, exported, an email sent) | `toast.success("Đã gửi thư")`, once | a modal, a second toast for the same thing |
 | **Normal**, and it can be taken back (archive a note, remove from a list) | do it at once, then `toast.undo("Đã lưu trữ "A"", restore)`: "Hoàn tác" for 8 s | asking first |
 | **Dangerous** (principle 4: judged from the project) | `confirmDelete({ name })` or `confirmDialog` first, naming the object, with a button that says the verb; then run it with `toast.undo` | a bare "Bạn chắc chắn?", a red button that says "Đồng ý", no way back after the confirm |
-| Takes a moment (save, import) | `toast.promise(promise, { loading, success, error })` | a page spinner, a modal "Đang lưu" |
-| Failed | `toast.error("Không lưu được", { description })` (assertive) | an `alert()`; use `Alert` when it must stay on the page |
+| Takes a moment and the result will not be on screen (import, export) | `toast.promise(promise, { loading, success, error })`; on screen: the button's `loading`, then the change | a page spinner, a modal "Đang lưu" |
+| Failed, and what failed is not on screen | `toast.error("Không lưu được", { description })` (assertive) | an `alert()`; use `Alert` when it must stay on the page |
 | A problem inside a field | `Field error` (§9b) | a toast |
 
 **Make undo real.** Either the server can reverse it (a soft delete: commit first, `undo` restores) or the app holds the
@@ -1823,6 +1832,17 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   (label + three dots, before the first token), `ChatError` (status tint, optional retry). Empty conversation:
   `ChatIntro` + `ChatSuggestions` of `ChatSuggestion` rows (`href` = external link). `CHAT_ROW` / `CHAT_CHIP` for
   custom rows and chips.
+- **Conversations between people** (mail to a customer, a ticket's replies): `MessageThread` > `ThreadMessage`
+  (`own`, `author`, `time`, `status`, `onRetry`) with `ChatComposer sticky` after it, in the view's own scroller (the
+  reader, the record), so a large title scrolls with the thread.
+- **Where a conversation stands** (`MessageThread` and `ChatList` alike, built in): it **opens at its newest message**;
+  **after the user's own send it scrolls to that message**, wherever they were; someone else's (or a streaming answer)
+  is followed only while they are at the end, else a "jump to latest" button. Never write scroll code for it.
+- **State is on the message**, never a toast: `status="sending"`, `status="failed"` with `onRetry`, else `time`
+  (`UserMessage`, `ThreadMessage`, `ChatItem.status` / `time` in `AIChat`, whose `onRetry` gets the message). A sent
+  message needs no word at all.
+- **Typing never scrolls the content.** A scroller that holds a stuck composer keeps no scroll padding at its end, and
+  the growing field is measured without collapsing.
 - **The composer is every reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
   `busy`): for the AI chat and for a reply to a person (mail thread, ticket, inbox), so an app never builds the box
   itself. `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
@@ -1833,7 +1853,9 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   screen to show a covered field. So while a composer's field is focused, the screen that holds it (the AppShell, a
   record, the full-screen chat, a `Modal`, which does so for any field in it) is as tall as what stays visible
   (`visualViewport`): **only the composer rises, the header stays, the content scrolls**, and the tab bar is under the
-  keyboard. A page that scrolls the document lifts a `sticky` composer instead. Built in (`src/keyboardScreen.ts`,
+  keyboard. A page that scrolls the document lifts a `sticky` composer instead. **Opening the keyboard never makes the
+  screen jump:** the header stays where it is and only the bottom rises, once (on an iPhone Safari's own pan on focus is
+  prevented). Built in (`src/keyboardScreen.ts`,
   `[data-semi-kb-screen]`): write no `visualViewport` code, `interactive-widget` or `position: fixed` of your own.
 - **Agent parts (`Agent.tsx`, `Terminal.tsx`):** what an agent does, in the order it happened, inside the same
   `ChatList`. `Reasoning` (open while it streams, folds to "Đã suy luận trong N giây"), `ToolCall` (name in words +
@@ -1847,8 +1869,7 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   disclosures and are never live regions: only the answer is announced. Example to copy: the *Agent workspace* block (`semi add agent-run`).
 - **Behaviour built in, do not re-implement:** Enter sends, Shift+Enter breaks the line, Enter while an input method
   composes (Telex / VNI) does not send; the field grows to 45% of the screen; focus returns to it after a typed
-  question is answered; the list follows new text only while the reader is at the bottom (else a "jump to latest"
-  button); streamed tokens are not read out one by one, the finished answer is announced once (`role="log"` + a polite
+  question is answered; streamed tokens are not read out one by one, the finished answer is announced once (`role="log"` + a polite
   status).
 
 ## 15. Icons & Semantic Registry
@@ -1907,6 +1928,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
+| `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a conversation between people in the scroller around it; opens at the newest message, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
 | `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
@@ -1951,9 +1973,10 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |
 | Open a record from a list and step through it | `DetailOverlay` + `useDetailParam` (§4) |
+| A conversation between people (mail, ticket, inbox chat) | `MessageThread` + `ThreadMessage`, `ChatComposer sticky` under it (§14b) |
 | A record's read-only attributes (label / value pairs) | `DescriptionList` + `DescriptionItem` (1.11.0+; `label` required, `labelWidth` `sm` / `md` / `lg` = 9 / 12 / 14rem, one per page; `card={false}` inside a panel that is already a card, e.g. `DetailOverlay`'s 360px column). Real `<dl>` / `<dt>` / `<dd>`; the term sits above the value until the list's own width is label + 16rem (a container query, not the viewport, so a side column stacks too); values wrap (`break-words`); an empty value (`null`, `undefined`, `false`, `""`; `0` is a value) shows an `aria-hidden` "—" and the `emptyValue` locale string for screen readers; `numeric` = `tabular-nums`. Not `Item` (an interactive row), `KpiCard` (one number), `Field` (editable). Put it in a block with a width, never a `w-fit` flex child (`@container` = inline-size containment). No `SkeletonDetail` pairing: its skeleton has the label above the value and would jump |
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
-| Feedback after an action | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
+| Feedback after an action whose result is not on screen (§14c) | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
 | A job the user must wait for | `startTask({ label, onCancel, timer })` + `<TaskHost />` in the layout |
 | Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": neutral grey, the strong text) |
 | Persistent message in a page | `Alert` (tone, title, action, `onDismiss`) |
@@ -2186,7 +2209,7 @@ answer. A "no" is fixed, or written down with its reason.
 | Consistency | `semi-lint` (no own primitives), `/semi-check` phase 4 | Does the same thing look and behave the same as on the other screens (button names that name the action, icons, where the main action sits)? Are there two pages that do the same job, or a hand-made step indicator instead of `StepIndicator` (§16), `Stepper` or `GuidedEmptyState` (§9b, §13)? |
 | Accessibility | `semi a11y` (§18), axe | Can the whole task be done with the keyboard alone, and does a screen reader announce what changed? |
 | Usability & conventions | — | Does it follow the platform: Escape closes, Enter submits, the back gesture and the browser's back work, a link opens in a new tab with ⌘-click? Does every destructive action offer undo (`toast.undo`), and does a dangerous one confirm first (§14c)? Does a form keep what was typed after an error? |
-| States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and a retry on a load error, keeping the data that loaded), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then a toast or the changed data)? |
+| States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and a retry on a load error, keeping the data that loaded), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then the changed data, or a toast where the result is not on screen)? |
 | Brand & feeling | `semi_brand` voice | Do the words sound like the brand's voice, in the user's language, with real sample data and human labels instead of raw codes (`ENUM_CODE`, slugs, status keys) shown as text (§19)? Does the screen feel like this product, not a template? |
 
 ## Anti-patterns (enforced by `semi-lint`)
@@ -4144,29 +4167,29 @@ Under `prefers-reduced-motion: reduce` every entrance is opacity only (no transl
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks some; these are the rest.
+Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks some; the rest:
 
-**Every Semi rule is a default.** Asked otherwise: say the Semi way, why and theirs' cost; the user decides; then do it, no arguing again. Only an explicit request counts, never your taste. Record it: a line in the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>` where lint fails.
+**Every Semi rule is a default.** Asked otherwise: say the Semi way, why, theirs' cost; the user decides; do it, no arguing again. Only an explicit request counts, never your taste. Record it: a line in the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>` where lint fails.
 
 **Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`). Then ask Semi for each need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`.
 
 ## Compose
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a known mark (company, channel, bank, payment) is `<Logo>`, not text.
-- Every AI conversation is `AIChat`, other reply boxes `ChatComposer`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
+- AI conversations are `AIChat`, other reply boxes `ChatComposer`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
 
 ## Principles
-- As little text as possible: an icon, image or chart where it says it (with an accessible name).
-- A list or table shows only what is needed to find, compare and act on a row; sensitive or unneeded data stays in the detail view (show presence, not the value).
-- A thing never blends into what it sits on, never repeats what is already visible, and never offers a control it does not need.
+- As little text as possible: an icon, image or chart where it can (accessibly named).
+- A list or table shows only what is needed to find, compare and act on a row; sensitive or unneeded data stays in the detail (show presence, not value).
+- A thing never blends into what is under it, repeats what is visible, or offers an unneeded control.
 - Controls hug content; held room is the parent's, never a wider control.
 - One scroll; one sticky layer at most. Group by space and alignment before boxes; truncate last.
 
 ## Screens
-- On a phone nothing is above a main page's title.
+- Phones: nothing above a main page's title.
 - Nav marks are a `dot`; `count` only if the user asks.
-- A header action needed everywhere (assistant): `AppShell header.floatAction`, not your own FAB.
-- Each has its states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
-- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: your judgment) asks first (`confirmDelete`). Success is a toast, never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
+- An everywhere header action (assistant): `AppShell header.floatAction`, not your own FAB.
+- Each has states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
+- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only an unseen result or a serious one (email sent), never a chat message (state is on it), never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
 - One way to start one job; one filled button per view; at most one secondary button beside it, the rest in a ⋯ `Menu`, danger last.
 - In a dialog, never React's `autoFocus` (closing then loses focus); `data-autofocus` opens the phone keyboard, only where typing is the point.
 - No generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.
@@ -4189,7 +4212,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - A field's name comes from `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; on a phone (below 640px) every target is 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:` variants. Escape closes, Enter submits, Back works.
 
 ## Process
-- **Never silence lint on your own:** fix the code, no `skip`, disabled rule or bigger baseline. Illustration or data colours: a per-file `skip` with a reason and the user's OK. A false warning: `semi-lint-allow`.
+- **Never silence lint on your own:** fix the code, no `skip`, disabled rule or bigger baseline. Illustration or data colours: a per-file `skip` with a reason and the user's OK. False warning: `semi-lint-allow`.
 - A gap in `@semi/ui`: `/semi-sync`, then `/semi-propose`; meanwhile a compliant workaround marked `// TODO(semi#<issue>)`. App-only patterns go in `docs/UI_EXTENSIONS.md`.
 - **Before finishing:** `npx semi-lint`, `npx tsc --noEmit`, the page in both themes and phone width and, if the app runs, `npx semi density <url>` and `npx semi a11y <url>` clean (no Playwright: their `--snippet` in a browser). CI runs `semi-lint --ci` and `tsc` (`.github/workflows/semi.yml`).
 <!-- semi-design-system:end -->
@@ -7197,6 +7220,8 @@ export default function FormActionsCompose() {
             placement="modal"
             submitLabel="Gửi"
             onCancel={close}
+            // toasts for what is not in front of the user: an email leaves the screen and cannot be recalled, a draft is
+            // kept out of sight. A chat reply shows on its message: no toast.
             onSubmit={() => (close(), toast.success("Đã gửi thư"))}
             moreActions={[{ label: "Lưu nháp", icon: "folder", onSelect: () => toast({ title: "Đã lưu nháp" }) }]}
             destructive={
@@ -11929,15 +11954,15 @@ export default function ListReaderInboxExample() {
 
 ### A customer's thread with a reply box
 
-The customer's name as the title (large on a phone), messages as Cards; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
+The customer's name as the title (large on a phone), a MessageThread; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
 
 ```tsx
 "use client";
 
 import { useState } from "react";
-import { Card, ChatComposer, EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam, type HintTrigger } from "@semi/ui";
+import { ChatComposer, EmptyState, Item, ListReaderLayout, MessageThread, ReaderHeader, ThreadMessage, useDetailParam, type HintTrigger } from "@semi/ui";
 
-type Message = { from: string; time: string; text: string };
+type Message = { own: boolean; time: string; text: string };
 const TICKETS = [
   { id: "t-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?", time: "08:10" },
   { id: "t-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc", time: "Hôm qua" },
@@ -11956,7 +11981,7 @@ const SNIPPETS: HintTrigger[] = [
   },
 ];
 
-/** A customer's thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step),
+/** A customer's thread with its reply box: `MessageThread` opens at the newest message and follows what is sent,
  *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
  *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
@@ -11965,14 +11990,15 @@ export default function ListReaderReplyExample() {
   // one draft per ticket: switching threads never loses or moves what was typed
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sent, setSent] = useState<Record<string, Message[]>>({});
+  const [closed, setClosed] = useState<string[]>([]);
   const draft = active ? (drafts[active.id] ?? "") : "";
   const setDraft = (text: string) => active && setDrafts((d) => ({ ...d, [active.id]: text }));
   const messages: Message[] = active
-    ? [{ from: active.customer, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
+    ? [{ own: false, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
     : [];
   const send = (text: string) => {
     if (!active) return;
-    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text }] }));
+    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { own: true, time: "Vừa xong", text }] }));
     setDraft("");
   };
 
@@ -11987,7 +12013,7 @@ export default function ListReaderReplyExample() {
         readerLabel="Nội dung phiếu"
         empty={<EmptyState icon="mail" title="Chọn một phiếu để đọc" />}
         list={TICKETS.map((t) => (
-          <Item key={t.id} title={t.customer} description={t.subject} meta={t.time} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
+          <Item key={t.id} title={t.customer} description={t.subject} meta={closed.includes(t.id) ? "Đã đóng" : t.time} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
         ))}
         reader={
           active && (
@@ -11996,20 +12022,16 @@ export default function ListReaderReplyExample() {
               <ReaderHeader
                 title={active.customer}
                 meta={active.subject}
-                moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => toast.success("Đã đóng phiếu") }]}
+                // no toast: the row says it is closed
+                moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => setClosed((c) => [...c, active.id]) }]}
               />
-              <div className="flex flex-col gap-group p-card">
+              <MessageThread label={active.customer}>
                 {messages.map((m, i) => (
-                  <article key={i} className={m.from === active.customer ? "mr-6" : "ml-6"}>
-                    <p className="pb-1 text-chrome text-muted">
-                      {m.from} · {m.time}
-                    </p>
-                    <Card>
-                      <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
-                    </Card>
-                  </article>
+                  <ThreadMessage key={i} own={m.own} author={m.own ? undefined : active.customer} time={m.time}>
+                    {m.text}
+                  </ThreadMessage>
                 ))}
-              </div>
+              </MessageThread>
               {/* each thread keeps its draft: Back and switching threads lose nothing */}
               <ChatComposer
                 sticky
@@ -12039,7 +12061,7 @@ AppShell page="fixed": on a phone the thread is a screen and only the box rises 
 "use client";
 
 import { useState } from "react";
-import { AppShell, Card, ChatComposer, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, useDetailParam } from "@semi/ui";
+import { AppShell, ChatComposer, EmptyState, Item, ListReaderLayout, MessageThread, Page, ReaderHeader, ThreadMessage, useDetailParam } from "@semi/ui";
 
 const THREADS = [
   { id: "m-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?" },
@@ -12080,13 +12102,13 @@ export default function ListReaderReplyShell() {
             active && (
               <>
                 <ReaderHeader title={active.subject} meta={active.customer} />
-                <div className="flex flex-col gap-group p-card">
+                <MessageThread label={active.customer}>
                   {messages.map((text, i) => (
-                    <Card key={i}>
-                      <p className="text-ui text-body whitespace-pre-wrap">{text}</p>
-                    </Card>
+                    <ThreadMessage key={i} own={i >= 12}>
+                      {text}
+                    </ThreadMessage>
                   ))}
-                </div>
+                </MessageThread>
                 <ChatComposer
                   sticky
                   value={draft}
@@ -12432,6 +12454,8 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
+- A conversation in the reader is `MessageThread` + `ThreadMessage` (doc message-thread): it opens at the newest message.
+- The list's rows are one line each (`Item truncate`, on by default here): a long subject or message is cut with an ellipsis.
 - A reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. With a reply box the header has no "Trả lời" action: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
@@ -17507,6 +17531,7 @@ export default function ItemLocked() {
 | `aria-label` | `string` |  | One clear name for the row's link / button, instead of its title, description and meta read in one go. |
 | `aria-disabled` | `boolean \| 'true' \| 'false'` | `false` | A locked row (with `href` or `onClick`): it stays in the tab order and is announced as unavailable, but does not act, has no hover and no chevron, and its title is muted. `selectable` and `actions` keep working. |
 | `disabledReason` | `React.ReactNode` |  | Why the row is locked; shows under the description (wraps) and is read with the row. Only with `aria-disabled`. |
+| `truncate` | `boolean` | `true in a `ListReaderLayout`'s list` | The title and the description are one line each, cut with an ellipsis: for rows of what people wrote (a subject, the last message). Without it they wrap, long unbroken strings too. |
 | `className` | `string` |  |  |
 
 ### ItemGroup
@@ -19635,7 +19660,7 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 | `busy` * | `boolean` |  |  |
 | `onSend` * | `(text: string) => void` |  |  |
 | `onStop` | `() => void` |  |  |
-| `onRetry` | `(m: M) => void` |  | Retry for a failed answer (gets that message). |
+| `onRetry` | `(m: M) => void` |  | Retry for a failed answer or a message that did not go (gets that message). |
 | `onNewChat` | `() => void` |  | Clears the conversation; the button shows once there is a message. |
 | `placeholder` | `string` |  |  |
 | `empty` | `React.ReactNode` |  | Shown while there is no message (ChatIntro, ChatSuggestions). |
@@ -19723,7 +19748,7 @@ The parts of a conversation, to compose your own chat: UserMessage, AssistantMes
 ## When to use
 
 - A chat that does not fit AIChat's layout; AI output inside another feature.
-- A reply to a person (inbox, ticket, comment): ChatComposer sticky under the thread, with triggers for / snippets and emptyAction for "draft for me" (the List + reader doc's reply examples).
+- A reply to a person (inbox, ticket, comment): MessageThread (doc message-thread) with ChatComposer sticky under it, triggers for / snippets and emptyAction for "draft for me".
 
 ## Use something else when
 
@@ -19750,7 +19775,9 @@ const ANSWER = "Giảm quạt xuống **30%** và bật `Z-hop` khi di chuyển.
 export default function ChatMessagesParts() {
   return (
     <div className="flex flex-col gap-4 max-w-xl">
-      <UserMessage>Vì sao bản in PETG bị kéo sợi?</UserMessage>
+      <UserMessage time="08:10">Vì sao bản in PETG bị kéo sợi?</UserMessage>
+      <UserMessage status="sending">Nhiệt đầu phun đang 250°C.</UserMessage>
+      <UserMessage status="failed" onRetry={() => undefined}>Quạt đang chạy 60%.</UserMessage>
       <AssistantMessage actions={<ChatCopyButton text={ANSWER} />}>
         <Markdown text={ANSWER} />
       </AssistantMessage>
@@ -19850,11 +19877,15 @@ export default function ChatMessagesReply() {
 
 ### UserMessage
 
-The user's message, right-aligned. `failed`: its answer failed (shown dimmed, not sent again).
+The user's message, right-aligned; long unbroken strings wrap. Its state is on it: `status="sending"`, `"failed"` with
+`onRetry`, else `time`. `failed` is another thing: its answer failed (shown dimmed, not sent again).
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `failed` | `boolean` | `false` |  |
+| `status` | `'sending' \| 'failed'` |  |  |
+| `time` | `React.ReactNode` |  | When it was sent, under the message. |
+| `onRetry` | `() => void` |  | Sends a message that did not go (`status="failed"`) again. |
 | `children` * | `React.ReactNode` |  |  |
 
 ### AssistantMessage
@@ -19945,10 +19976,11 @@ A column of ChatSuggestion rows, with an optional small heading.
 
 ### ChatList
 
-The scrolling message list (role="log"). Follows new text only while the reader is at the bottom: scrolled up to
-read, it stays put and offers "jump to latest". Streamed tokens are not read out one by one; when `busy` ends the
-finished answer (`announcement`, else "answer complete") is announced once. `empty` (only the intro / suggestions
-showing) keeps it at the top so the intro is read from its start.
+The scrolling message list (role="log"). It opens at the newest message; after the user's own send it scrolls to that
+message wherever they were; anything else is followed only while they are at the bottom: scrolled up to read, it stays
+put and offers "jump to latest". Streamed tokens are not read out one by one; when `busy` ends the finished answer
+(`announcement`, else "answer complete") is announced once. `empty` (only the intro / suggestions showing) keeps it
+at the top so the intro is read from its start.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -19992,7 +20024,7 @@ started itself: that would pop up the keyboard on a tablet).
 
 ## Accessibility
 
-- ChatList keeps scroll position while the user reads up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop inside the box, `emptyAction` as a named button, / suggestions as a listbox (arrows, Enter, Escape).
+- ChatList opens at the newest message and always follows the user's own send; it keeps scroll position while they read up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop inside the box, `emptyAction` as a named button, / suggestions as a listbox (arrows, Enter, Escape).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/chat-messages/ and the types in src/ -->
 
@@ -20229,6 +20261,125 @@ joined by "/".
 - role="tree" with treeitems (aria-level, aria-expanded, aria-selected); ↑/↓, →/← open and close, Home / End, Enter selects; change marks have text for screen readers.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/file-tree/ and the types in src/ -->
+
+
+---
+
+<!-- docs/components/message-thread.md -->
+
+# Message thread
+
+A conversation between people: `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, always follows the user's own send, follows the other side only at the end (else "jump to latest"), and each message shows its own state: sending, failed with retry, time.
+
+## When to use
+
+- Mail or messages with a customer, a ticket's replies, an inbox chat: people writing to each other.
+
+## Use something else when
+
+| Need | Use |
+|---|---|
+| A conversation with an AI | AIChat (or ChatList + UserMessage / AssistantMessage) |
+| A log of events on a record (who changed what) | ItemGroup |
+
+## Import
+
+```tsx
+import { MessageThread, ThreadMessage } from "@semi/ui";
+```
+
+## Examples
+
+### A thread with a customer
+
+Send: the message shows sending, then its time; a failed one has retry. The customer answers after a moment: scrolled up, you stay where you are.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { ChatComposer, MessageThread, ThreadMessage, type MessageStatus } from "@semi/ui";
+
+type Message = { id: number; own: boolean; text: string; time: string; status?: MessageStatus };
+const HISTORY: Message[] = [
+  ...Array.from({ length: 8 }, (_, i) => ({ id: i, own: i % 2 === 1, time: `08:1${i}`, text: i % 2 ? `Dạ shop đã ghi lại, mục ${i} ạ.` : `Mình hỏi thêm về đơn, mục ${i + 1}.` })),
+  { id: 8, own: false, time: "08:20", text: "Mã vận đơn mình nhận được là GM2041VN8842190375566120948837261500934 đúng không?" },
+  { id: 9, own: true, time: "08:21", status: "failed", text: "Dạ đúng ạ, đơn đang trên đường." },
+];
+
+/** A thread with a customer in its own scroller: it opens at the newest message, follows what you send, and the state of
+ *  a message is on it (sending, failed with retry, time), so nothing is toasted. */
+export default function MessageThreadExample() {
+  const [messages, setMessages] = useState(HISTORY);
+  const [text, setText] = useState("");
+  const set = (id: number, status?: MessageStatus) => setMessages((m) => m.map((x) => (x.id === id ? { ...x, status } : x)));
+  const deliver = (id: number) => {
+    set(id, "sending");
+    setTimeout(() => set(id), 600);
+  };
+  const send = (value: string) => {
+    const id = messages.length;
+    setMessages((m) => [...m, { id, own: true, text: value, time: "Vừa xong" }]);
+    setText("");
+    deliver(id);
+    // the customer answers a moment later
+    setTimeout(() => setMessages((m) => [...m, { id: m.length, own: false, text: "Mình nhận được rồi, cảm ơn shop.", time: "Vừa xong" }]), 1500);
+  };
+
+  return (
+    <div className="h-[440px] max-w-xl overflow-y-auto overscroll-contain rounded-card border border-line bg-panel [--semi-app:var(--semi-panel)] flex flex-col">
+      <MessageThread label="Trò chuyện với Phạm Ngọc Mai">
+        {messages.map((m) => (
+          <ThreadMessage key={m.id} own={m.own} author={m.own ? undefined : "Phạm Ngọc Mai"} time={m.time} status={m.status} onRetry={() => deliver(m.id)}>
+            {m.text}
+          </ThreadMessage>
+        ))}
+      </MessageThread>
+      <ChatComposer sticky value={text} onChange={setText} onSend={send} ariaLabel="Trả lời Phạm Ngọc Mai" placeholder="Viết trả lời…" />
+    </div>
+  );
+}
+```
+
+## API
+
+### MessageThread
+
+The messages of a conversation between people (role="log"), in the scroller around it. It opens at the newest message;
+after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are
+at the end, else "jump to latest" shows above the composer. In a `ListReaderLayout` another thread opens at its end by
+itself; elsewhere give it `key={conversationId}`.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `label` | `string` |  | Accessible name of the log (who the conversation is with). |
+| `className` | `string` |  | Classes of the list of messages (its padding and gap). |
+| `children` * | `React.ReactNode` |  | `ThreadMessage`s, oldest first. |
+
+### ThreadMessage
+
+One message of a person in a `MessageThread`: `own` (the user's) on the right, the other side on the left. Its state is
+on it: `status="sending"`, `"failed"` with `onRetry`, else `time`. Text they typed wraps, long unbroken strings too.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `own` | `boolean` | `false` | The user's own message (or their side's: the shop's reply to a customer). |
+| `author` | `React.ReactNode` |  | Who wrote it, above the message. |
+| `time` | `React.ReactNode` |  | When it was sent, under the message. |
+| `status` | `'sending' \| 'failed'` |  |  |
+| `onRetry` | `() => void` |  | Sends a failed message again. |
+| `children` * | `React.ReactNode` |  |  |
+
+## Accessibility
+
+- The messages are a role="log" (give it `label`): a new one is announced. Sending and failed are a status line on the message with a filled icon and words; retry is a named button. "Jump to latest" is a named button.
+
+## Notes
+
+- No toast for a message: the message itself says sending, failed (with retry) or its time.
+- The thread uses the scroller around it (the reader of `ListReaderLayout`, a record), never one of its own, so a large title scrolls with it. In a `ListReaderLayout` each thread opens at its end; elsewhere give it `key={conversationId}`.
+
+<!-- GENERATED by scripts/build-docs.mjs from examples/message-thread/ and the types in src/ -->
 
 
 ---

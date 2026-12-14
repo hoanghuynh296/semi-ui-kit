@@ -39,7 +39,9 @@ If neither works (`semi_status` answers, or `npx semi` is missing), the app has 
    their props and structure; change data, labels and handlers.
 5. **AI and agents:** also `FileTree`, `Citation` and `ContextMeter`; the *Agent workspace* block shows them together. A
    chat or assistant panel is a floating window that never blocks the page (`AIChat`, default `placement`): the app's
-   chat goes once in the shell and stays everywhere, a page's chat in that page (or `scope`) and leaves with it.
+   chat goes once in the shell and stays everywhere, a page's chat in that page (or `scope`) and leaves with it. People
+   writing to each other (mail, tickets) is `MessageThread` + `ThreadMessage` with `ChatComposer sticky` after it; give
+   a message `status` / `onRetry` while it goes, and write no scroll code.
 6. **Check** as the AGENTS block says (`semi a11y` checks contrast, field edges, names, focus rings and target size in
    both themes), fix every hit, and report what you used and any gap you filed.
 

@@ -260,6 +260,8 @@ export default function FormActionsCompose() {
             placement="modal"
             submitLabel="Gửi"
             onCancel={close}
+            // toasts for what is not in front of the user: an email leaves the screen and cannot be recalled, a draft is
+            // kept out of sight. A chat reply shows on its message: no toast.
             onSubmit={() => (close(), toast.success("Đã gửi thư"))}
             moreActions={[{ label: "Lưu nháp", icon: "folder", onSelect: () => toast({ title: "Đã lưu nháp" }) }]}
             destructive={

@@ -911,9 +911,12 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The user's message, right-aligned. `failed`: its answer failed (shown dimmed, not sent again).",
+      "summary": "The user's message, right-aligned; long unbroken strings wrap. Its state is on it: `status=\"sending\"`, `\"failed\"` with `onRetry`, else `time`. `failed` is another thing: its answer failed (shown dimmed, not sent again).",
       "props": [
         "failed",
+        "status",
+        "time",
+        "onRetry",
         "children"
       ],
       "doc": "docs/components/chat-messages.md"
@@ -1000,7 +1003,7 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The scrolling message list (role=\"log\"). Follows new text only while the reader is at the bottom: scrolled up to read, it stays put and offers \"jump to latest\". Streamed tokens are not read out one by one; when `busy` ends the finished answer (`announcement`, else \"answer complete\") is announced once. `empty` (only the intro / suggestions showing) keeps it at the top so the intro is read from its start.",
+      "summary": "The scrolling message list (role=\"log\"). It opens at the newest message; after the user's own send it scrolls to that message wherever they were; anything else is followed only while they are at the bottom: scrolled up to read, it stays put and offers \"jump to latest\". Streamed tokens are not read out one by one; when `busy` ends the finished answer (`announcement`, else \"answer complete\") is announced once. `empty` (only the intro / suggestions showing) keeps it at the top so the intro is read from its start.",
       "props": [
         "busy",
         "announcement",
@@ -2031,6 +2034,7 @@
         "aria-label",
         "aria-disabled",
         "disabledReason",
+        "truncate",
         "className"
       ],
       "doc": "docs/components/item.md"
@@ -2184,6 +2188,35 @@
         "onNavigate"
       ],
       "doc": "docs/components/mega-menu.md"
+    },
+    {
+      "name": "MessageThread",
+      "kind": "component",
+      "module": "src/MessageThread.tsx",
+      "client": true,
+      "summary": "The messages of a conversation between people (role=\"log\"), in the scroller around it. It opens at the newest message; after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are at the end, else \"jump to latest\" shows above the composer. In a `ListReaderLayout` another thread opens at its end by itself; elsewhere give it `key={conversationId}`.",
+      "props": [
+        "label",
+        "className",
+        "children"
+      ],
+      "doc": "docs/components/message-thread.md"
+    },
+    {
+      "name": "ThreadMessage",
+      "kind": "component",
+      "module": "src/MessageThread.tsx",
+      "client": true,
+      "summary": "One message of a person in a `MessageThread`: `own` (the user's) on the right, the other side on the left. Its state is on it: `status=\"sending\"`, `\"failed\"` with `onRetry`, else `time`. Text they typed wraps, long unbroken strings too.",
+      "props": [
+        "own",
+        "author",
+        "time",
+        "status",
+        "onRetry",
+        "children"
+      ],
+      "doc": "docs/components/message-thread.md"
     },
     {
       "name": "MinimalHeader",

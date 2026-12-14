@@ -103,7 +103,8 @@ other documents point here.
    belongs to what.
 7. **Nothing hides by accident.** Reflow and wrap before cutting; truncation is the last resort, and the full text is
    reachable without hover. Text meant to be read keeps a readable line width and loose leading; text a person may copy
-   is selectable.
+   is selectable. **Text people write never breaks the layout:** in a body a long unbroken string wraps (built in), in
+   a one-line place (a title or row of one line) it is cut with an ellipsis (`Item truncate`, on in a reader's list).
 8. **A fill never equals the surface under it.** A track, a chip, a stripe or a selected row must be visible on whatever
    it lands on.
 9. **Colour means something.** Neutral by default; the brand marks the one main thing (rule above); status colour marks a
@@ -1298,13 +1299,19 @@ links), never raw. AI conversations use the chat parts below (§14b), never an a
 One way to answer an action (owner decision C-021, D20 / F10, owner question 17). Additive: apps move over one call at a time;
 the lint rule `local-toast` is a warning until 1.0.
 
+**A toast shows only when the result is not visible in front of the user, or the action is dangerous or serious.** A row
+that appears, changes or goes, a switch that moves, a message that lands in its thread already answered the action: no
+toast. Serious includes what leaves the screen and cannot be recalled (an email sent from a compose window). A message
+in a chat never toasts: the message itself says sending, failed (with retry) or its time (§14b).
+
 | The action is… | Feedback | Never |
 |---|---|---|
-| Done, nothing to take back | `toast.success("Đã lưu")`, once | a modal, a second toast for the same thing |
+| Done, the result is on screen (a row added or changed, a message sent in its thread) | nothing: the change is the answer | a toast that says what the screen shows |
+| Done, the result is not in front of the user (saved where it cannot be seen, copied, exported, an email sent) | `toast.success("Đã gửi thư")`, once | a modal, a second toast for the same thing |
 | **Normal**, and it can be taken back (archive a note, remove from a list) | do it at once, then `toast.undo("Đã lưu trữ "A"", restore)`: "Hoàn tác" for 8 s | asking first |
 | **Dangerous** (principle 4: judged from the project) | `confirmDelete({ name })` or `confirmDialog` first, naming the object, with a button that says the verb; then run it with `toast.undo` | a bare "Bạn chắc chắn?", a red button that says "Đồng ý", no way back after the confirm |
-| Takes a moment (save, import) | `toast.promise(promise, { loading, success, error })` | a page spinner, a modal "Đang lưu" |
-| Failed | `toast.error("Không lưu được", { description })` (assertive) | an `alert()`; use `Alert` when it must stay on the page |
+| Takes a moment and the result will not be on screen (import, export) | `toast.promise(promise, { loading, success, error })`; on screen: the button's `loading`, then the change | a page spinner, a modal "Đang lưu" |
+| Failed, and what failed is not on screen | `toast.error("Không lưu được", { description })` (assertive) | an `alert()`; use `Alert` when it must stay on the page |
 | A problem inside a field | `Field error` (§9b) | a toast |
 
 **Make undo real.** Either the server can reverse it (a soft delete: commit first, `undo` restores) or the app holds the
@@ -1380,6 +1387,17 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   (label + three dots, before the first token), `ChatError` (status tint, optional retry). Empty conversation:
   `ChatIntro` + `ChatSuggestions` of `ChatSuggestion` rows (`href` = external link). `CHAT_ROW` / `CHAT_CHIP` for
   custom rows and chips.
+- **Conversations between people** (mail to a customer, a ticket's replies): `MessageThread` > `ThreadMessage`
+  (`own`, `author`, `time`, `status`, `onRetry`) with `ChatComposer sticky` after it, in the view's own scroller (the
+  reader, the record), so a large title scrolls with the thread.
+- **Where a conversation stands** (`MessageThread` and `ChatList` alike, built in): it **opens at its newest message**;
+  **after the user's own send it scrolls to that message**, wherever they were; someone else's (or a streaming answer)
+  is followed only while they are at the end, else a "jump to latest" button. Never write scroll code for it.
+- **State is on the message**, never a toast: `status="sending"`, `status="failed"` with `onRetry`, else `time`
+  (`UserMessage`, `ThreadMessage`, `ChatItem.status` / `time` in `AIChat`, whose `onRetry` gets the message). A sent
+  message needs no word at all.
+- **Typing never scrolls the content.** A scroller that holds a stuck composer keeps no scroll padding at its end, and
+  the growing field is measured without collapsing.
 - **The composer is every reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
   `busy`): for the AI chat and for a reply to a person (mail thread, ticket, inbox), so an app never builds the box
   itself. `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
@@ -1390,7 +1408,9 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   screen to show a covered field. So while a composer's field is focused, the screen that holds it (the AppShell, a
   record, the full-screen chat, a `Modal`, which does so for any field in it) is as tall as what stays visible
   (`visualViewport`): **only the composer rises, the header stays, the content scrolls**, and the tab bar is under the
-  keyboard. A page that scrolls the document lifts a `sticky` composer instead. Built in (`src/keyboardScreen.ts`,
+  keyboard. A page that scrolls the document lifts a `sticky` composer instead. **Opening the keyboard never makes the
+  screen jump:** the header stays where it is and only the bottom rises, once (on an iPhone Safari's own pan on focus is
+  prevented). Built in (`src/keyboardScreen.ts`,
   `[data-semi-kb-screen]`): write no `visualViewport` code, `interactive-widget` or `position: fixed` of your own.
 - **Agent parts (`Agent.tsx`, `Terminal.tsx`):** what an agent does, in the order it happened, inside the same
   `ChatList`. `Reasoning` (open while it streams, folds to "Đã suy luận trong N giây"), `ToolCall` (name in words +
@@ -1404,8 +1424,7 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   disclosures and are never live regions: only the answer is announced. Example to copy: the *Agent workspace* block (`semi add agent-run`).
 - **Behaviour built in, do not re-implement:** Enter sends, Shift+Enter breaks the line, Enter while an input method
   composes (Telex / VNI) does not send; the field grows to 45% of the screen; focus returns to it after a typed
-  question is answered; the list follows new text only while the reader is at the bottom (else a "jump to latest"
-  button); streamed tokens are not read out one by one, the finished answer is announced once (`role="log"` + a polite
+  question is answered; streamed tokens are not read out one by one, the finished answer is announced once (`role="log"` + a polite
   status).
 
 ## 15. Icons & Semantic Registry
@@ -1464,6 +1483,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
+| `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a conversation between people in the scroller around it; opens at the newest message, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
 | `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
@@ -1508,9 +1528,10 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |
 | Open a record from a list and step through it | `DetailOverlay` + `useDetailParam` (§4) |
+| A conversation between people (mail, ticket, inbox chat) | `MessageThread` + `ThreadMessage`, `ChatComposer sticky` under it (§14b) |
 | A record's read-only attributes (label / value pairs) | `DescriptionList` + `DescriptionItem` (1.11.0+; `label` required, `labelWidth` `sm` / `md` / `lg` = 9 / 12 / 14rem, one per page; `card={false}` inside a panel that is already a card, e.g. `DetailOverlay`'s 360px column). Real `<dl>` / `<dt>` / `<dd>`; the term sits above the value until the list's own width is label + 16rem (a container query, not the viewport, so a side column stacks too); values wrap (`break-words`); an empty value (`null`, `undefined`, `false`, `""`; `0` is a value) shows an `aria-hidden` "—" and the `emptyValue` locale string for screen readers; `numeric` = `tabular-nums`. Not `Item` (an interactive row), `KpiCard` (one number), `Field` (editable). Put it in a block with a width, never a `w-fit` flex child (`@container` = inline-size containment). No `SkeletonDetail` pairing: its skeleton has the label above the value and would jump |
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
-| Feedback after an action | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
+| Feedback after an action whose result is not on screen (§14c) | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
 | A job the user must wait for | `startTask({ label, onCancel, timer })` + `<TaskHost />` in the layout |
 | Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": neutral grey, the strong text) |
 | Persistent message in a page | `Alert` (tone, title, action, `onDismiss`) |
@@ -1743,7 +1764,7 @@ answer. A "no" is fixed, or written down with its reason.
 | Consistency | `semi-lint` (no own primitives), `/semi-check` phase 4 | Does the same thing look and behave the same as on the other screens (button names that name the action, icons, where the main action sits)? Are there two pages that do the same job, or a hand-made step indicator instead of `StepIndicator` (§16), `Stepper` or `GuidedEmptyState` (§9b, §13)? |
 | Accessibility | `semi a11y` (§18), axe | Can the whole task be done with the keyboard alone, and does a screen reader announce what changed? |
 | Usability & conventions | — | Does it follow the platform: Escape closes, Enter submits, the back gesture and the browser's back work, a link opens in a new tab with ⌘-click? Does every destructive action offer undo (`toast.undo`), and does a dangerous one confirm first (§14c)? Does a form keep what was typed after an error? |
-| States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and a retry on a load error, keeping the data that loaded), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then a toast or the changed data)? |
+| States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and a retry on a load error, keeping the data that loaded), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then the changed data, or a toast where the result is not on screen)? |
 | Brand & feeling | `semi_brand` voice | Do the words sound like the brand's voice, in the user's language, with real sample data and human labels instead of raw codes (`ENUM_CODE`, slugs, status keys) shown as text (§19)? Does the screen feel like this product, not a template? |
 
 ## Anti-patterns (enforced by `semi-lint`)
