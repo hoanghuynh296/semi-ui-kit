@@ -997,7 +997,7 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The question field with send / stop, and an optional `toolbar` under it (model picker, attachments). Controlled: the caller keeps the text (so it can fill it, e.g. from a suggestion). Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app started itself: that would pop up the keyboard on a tablet).",
+      "summary": "One box with the field and, inside it, send / stop: the composer of every chat and reply (a customer's message, a ticket, a comment thread), not only of an AI chat; never a `Textarea` beside a button. Controlled: the caller keeps the text (so it can fill it, e.g. from a suggestion). `emptyAction` takes send's place while the field is empty; `triggers` add \"/\" snippets or \"@\" mentions; `toolbar` is a row under the field (model picker, attachments). A reply box under a thread is `sticky`, the last child of the scrolling view. On a phone with the keyboard up the screen that holds the composer (modal, chat, record, AppShell) fits what stays visible: only the composer rises. Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app started itself: that would pop up the keyboard on a tablet).",
       "props": [
         "value",
         "onChange",
@@ -1010,7 +1010,10 @@
         "maxLength",
         "rows",
         "inputRef",
-        "toolbar"
+        "toolbar",
+        "emptyAction",
+        "triggers",
+        "sticky"
       ],
       "doc": "docs/components/chat-messages.md"
     },
@@ -1117,6 +1120,8 @@
         "empty",
         "listEnd",
         "toolbar",
+        "emptyAction",
+        "triggers",
         "actions",
         "renderUser",
         "renderAnswer",
@@ -1901,7 +1906,7 @@
       "kind": "component",
       "module": "src/HintTextarea.tsx",
       "client": true,
-      "summary": "A text area that says what it can do (#94 L15, #148, docs/DESIGN_SYSTEM.md §9b): a hint row under the text (\"Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu\") and a suggestion list portaled with the Popover engine (flips above when there is no room below, never clipped by a pane or modal).",
+      "summary": "A text area that says what it can do (#94 L15, #148, docs/DESIGN_SYSTEM.md §9b): a hint row under the text (\"Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu\") and a suggestion list (src/hintSuggestions.tsx, shared with ChatComposer).",
       "props": [
         "value",
         "onChange",
@@ -2296,7 +2301,7 @@
       "kind": "component",
       "module": "src/OptionCards.tsx",
       "client": true,
-      "summary": "Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus; the group is one tab stop.",
+      "summary": "Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus; the group is one tab stop. Below md the chosen card also carries a check.",
       "props": [
         "value",
         "onChange",

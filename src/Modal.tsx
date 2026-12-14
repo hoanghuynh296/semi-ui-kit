@@ -24,6 +24,7 @@ import {
   MODAL_TITLE,
 } from "../styles/surfaces";
 import { cn } from "../styles/utils";
+import { useKeyboardScreen } from "./keyboardScreen";
 
 /** How long `busy` holds a dialog: an action that never settles must not trap the user (no Escape, no X) for ever. */
 const BUSY_HOLD_MS = 10_000;
@@ -160,6 +161,9 @@ export function Modal({
     setMounted(true);
   }, []);
 
+  // a phone's keyboard under a field: the dialog fits what stays visible, so its head and footer stay on screen
+  useKeyboardScreen(panelRef, { active: open && mounted });
+
   if (!open || !mounted) return null;
 
   const closeNode = showClose && (
@@ -181,6 +185,7 @@ export function Modal({
         ref={panelRef}
         role={role}
         aria-modal="true"
+        data-semi-kb-owner=""
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         // focusable only for dialogs that can be busy: the panel holds focus while their buttons are disabled

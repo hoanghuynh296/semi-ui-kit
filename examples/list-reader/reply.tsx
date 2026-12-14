@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, EmptyState, Item, ListReaderLayout, ReaderHeader, Textarea, toast, useDetailParam } from "@semi/ui";
+import { Card, ChatComposer, EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam, type HintTrigger } from "@semi/ui";
 
 type Message = { from: string; time: string; text: string };
 const TICKETS = [
@@ -10,8 +10,21 @@ const TICKETS = [
   { id: "t-3", customer: "Hoàng Bích Ngọc", subject: "Cốc gốm dùng được lò vi sóng không?", time: "12/12" },
 ];
 
-/** A thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step), the box stays
- *  at the bottom of the reader pane while a long thread scrolls. */
+/** Answers used often: typed as "/" in the reply. */
+const SNIPPETS: HintTrigger[] = [
+  {
+    char: "/",
+    hint: "để chèn câu mẫu",
+    items: [
+      { value: "/giao", insert: "Đơn được gửi trong hôm nay, nội thành 1–2 ngày ạ.", label: "Thời gian giao", icon: "clock" },
+      { value: "/doi", insert: "Shop đổi mới miễn phí cho hàng sứt vỡ trong 7 ngày ạ.", label: "Đổi hàng vỡ", icon: "refresh" },
+    ],
+  },
+];
+
+/** A customer's thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step),
+ *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
+ *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
   const detail = useDetailParam("ticket");
   const active = TICKETS.find((t) => t.id === detail.openId) ?? null;
@@ -19,14 +32,14 @@ export default function ListReaderReplyExample() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sent, setSent] = useState<Record<string, Message[]>>({});
   const draft = active ? (drafts[active.id] ?? "") : "";
+  const setDraft = (text: string) => active && setDrafts((d) => ({ ...d, [active.id]: text }));
   const messages: Message[] = active
     ? [{ from: active.customer, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
     : [];
-  const send = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!active || !draft.trim()) return;
-    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text: draft.trim() }] }));
-    setDrafts((d) => ({ ...d, [active.id]: "" }));
+  const send = (text: string) => {
+    if (!active) return;
+    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text }] }));
+    setDraft("");
   };
 
   return (
@@ -63,19 +76,18 @@ export default function ListReaderReplyExample() {
                   </article>
                 ))}
               </div>
-              {/* semi-lint-allow form-no-guard: each thread keeps its draft; Back and switching threads lose nothing */}
-              <form onSubmit={send} className="sticky bottom-0 mt-auto shrink-0 flex items-end gap-2 border-t border-divider bg-app p-card">
-                <Textarea
-                  aria-label={`Trả lời ${active.customer}`}
-                  placeholder="Viết trả lời…"
-                  rows={1}
-                  autoGrow
-                  className="flex-1"
-                  value={draft}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [active.id]: e.target.value }))}
-                />
-                <Button type="submit" variant="primary" iconOnly icon="send" aria-label="Gửi" disabled={!draft.trim()} />
-              </form>
+              {/* each thread keeps its draft: Back and switching threads lose nothing */}
+              <ChatComposer
+                sticky
+                key={active.id}
+                value={draft}
+                onChange={setDraft}
+                onSend={send}
+                ariaLabel={`Trả lời ${active.customer}`}
+                placeholder="Viết trả lời, / chèn mẫu"
+                triggers={SNIPPETS}
+                emptyAction={{ icon: "sparkles", label: "Soạn giúp", onClick: () => setDraft(`Chào ${active.customer}, shop đã nhận được tin và kiểm tra ngay ạ.`) }}
+              />
             </>
           )
         }

@@ -11,11 +11,14 @@ import { FLOATING_LAYER } from "./a11y";
 import { scrollFade } from "./scrollFade";
 import { OptionSheet } from "./OptionSheet";
 import { useSheetWidth } from "./sheetDetents";
+import { isPhone } from "./phoneQuery";
+import { usePhonePosition } from "./phonePosition";
 
 export interface CustomSelectOption {
   value: string;
   label: string;
-  /** Shown before the label of the selected option in the button (not in the list), e.g. a 16px <Icon />. */
+  /** The option's mark (a channel's or a bank's logo, a 16px <Icon />): shown before the label in the button once chosen,
+   *  so the choice is read at a glance; in the list too with `iconsInList`. */
   icon?: React.ReactNode;
   /** Group heading the option is listed under (options of a group must be consecutive). */
   group?: string;
@@ -47,7 +50,14 @@ interface CustomSelectProps {
    *  followed by the value it shows, so speech users can say what they see. */
   "aria-label"?: string;
   title?: string;
-  /** Below 640px the list is a bottom sheet (OptionSheet: check rows in an inset rounded group, a search above 5 options, "Xong" in the head; its heading is `aria-label`, else the `Field` label, else the placeholder); from there up, the popover. `false` keeps the popover on phones too. @default true */
+  /**
+   * Below 640px the list is a bottom sheet (OptionSheet: check rows in an inset rounded group, a search above 5 options,
+   * "Xong" in the head; its heading is `aria-label`, else the placeholder), for filters and toolbar selects. A form
+   * field (`variant="field"`, or inside a `Field`) is the anchored list under the field at every width: on a phone it
+   * stays inside what the keyboard leaves visible, scrolling the field up when needed, never over it. A long list that
+   * needs a search is a `MultiCombobox single`. `true` forces the sheet, `false` the list.
+   * @default false for a form field, else true
+   */
   sheet?: boolean;
 }
 
@@ -75,17 +85,19 @@ export function CustomSelect({
   id,
   title,
   "aria-label": ariaLabel,
-  sheet: sheetProp = true,
+  sheet: sheetProp,
 }: CustomSelectProps) {
   const t = useSemiLocale();
   const placeholder = placeholderProp ?? t.select;
   const field = useField();
   const [open, setOpen] = useState(false);
-  const asSheet = useSheetWidth(sheetProp);
+  // a field's picker is the list under it; sheets stay for filters and toolbar selects
+  const asSheet = useSheetWidth(sheetProp ?? !(variant === "field" || field));
   const [active, setActive] = useState(-1);
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; minWidth: number; maxHeight: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const phone = usePhonePosition(btnRef, open && !asSheet, { align, minWidth: 180, reveal: true });
   useEffect(() => scrollFade(popRef.current));
   const listId = useId();
   const selected = options.find((o) => o.value === value);
@@ -120,7 +132,8 @@ export function CustomSelect({
       if (!btnRef.current?.contains(t) && !popRef.current?.contains(t)) setOpen(false);
     };
     const onScroll = (e: Event) => {
-      if (!popRef.current?.contains(e.target as Node)) setOpen(false);
+      // on a phone the list follows its field (usePhonePosition scrolls it up to make room)
+      if (!isPhone() && !popRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("pointerdown", onDown);
     window.addEventListener("scroll", onScroll, true);
@@ -236,7 +249,7 @@ export function CustomSelect({
       )}
       {open &&
         !asSheet &&
-        pos &&
+        (phone ?? pos) &&
         createPortal(
           <div
             {...FLOATING_LAYER} data-control-size="regular"
@@ -244,7 +257,7 @@ export function CustomSelect({
             id={listId}
             role="listbox"
             aria-label={ariaLabel ?? field?.label ?? placeholder}
-            style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.minWidth, maxHeight: pos.maxHeight }}
+            style={phone ? { left: phone.left, top: phone.top, translate: phone.translate, minWidth: phone.minWidth, maxHeight: phone.maxHeight } : { left: pos!.left, top: pos!.top, bottom: pos!.bottom, minWidth: pos!.minWidth, maxHeight: pos!.maxHeight }}
             className="fixed z-popover max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay p-1 flex flex-col gap-0.5"
           >
             {options.length === 0 && <div className="px-3 py-2 text-ui text-muted">{placeholder}</div>}
