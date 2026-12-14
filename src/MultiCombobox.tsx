@@ -15,6 +15,7 @@ import { useField } from "./Field";
 import { Icon } from "./Icon";
 import { ensureFocusModality, FLOATING_LAYER } from "./a11y";
 import { useAnchoredPosition } from "./floating";
+import { usePhonePosition } from "./phonePosition";
 import { normalizeSearch } from "./listQuery";
 import { useSemiLocale } from "./locale";
 import { FIELD_INPUT } from "../styles/surfaces";
@@ -29,6 +30,8 @@ export interface MultiComboboxOption {
   disabled?: boolean;
   /** Optional muted secondary line under the label. */
   hint?: string;
+  /** The option's mark (a channel or bank logo): in the list, on the chosen chip and on the `single` button. */
+  icon?: React.ReactNode;
 }
 
 /** Alias of `MultiComboboxOption`. */
@@ -117,9 +120,13 @@ export function MultiCombobox({
   const [q, setQ] = useState("");
   const [active, setActive] = useState(-1);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const popRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
-  const pos = useAnchoredPosition(triggerRef, open, { minWidth: 300, gap: 6 });
+  const anchored = useAnchoredPosition(triggerRef, open, { minWidth: 300, gap: 6 });
+  // a phone: beside the whole field (chips included), inside what the keyboard leaves visible
+  const phone = usePhonePosition(rootRef, open, { minWidth: 300, gap: 6, reveal: true });
+  const pos = phone ?? anchored;
 
   const all = useMemo(
     () => (single && emptyOption ? [{ value: EMPTY_VALUE, label: emptyOption }, ...options] : options),
@@ -272,6 +279,7 @@ export function MultiCombobox({
             {checked && <Icon name="check" size="xs" />}
           </span>
         )}
+        {opt.icon}
         <span className="flex-1 min-w-0">
           <span className="block break-words">{opt.label}</span>
           {opt.hint && <span className="block text-chrome text-muted break-words">{opt.hint}</span>}
@@ -303,6 +311,7 @@ export function MultiCombobox({
 
   return (
     <div data-semi="MultiCombobox"
+      ref={rootRef}
       role="group"
       aria-label={field ? undefined : label}
       aria-labelledby={field ? field.labelId : undefined}
@@ -330,6 +339,7 @@ export function MultiCombobox({
             }}
             className={cn(SINGLE_TRIGGER, clearable && hasValue && "pr-16")}
           >
+            {selectedOpt?.icon}
             <span className={cn("flex-1 min-w-0 truncate semi-marks", !selectedOpt && "text-muted")}>{singleText}</span>
             <Icon name="chevronDown" size="sm" className={cn("text-muted shrink-0 [transition:transform_var(--motion-hover)] motion-reduce:transition-none", open && "rotate-180")} />
           </button>
@@ -356,6 +366,7 @@ export function MultiCombobox({
           key={o.value}
           className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full bg-raised border border-field-line text-ui text-strong max-w-full"
         >
+          {o.icon}
           <span className="truncate semi-marks">{o.label}</span>
           <button
             type="button"
@@ -404,8 +415,10 @@ export function MultiCombobox({
               left: pos.left,
               top: pos.top,
               bottom: pos.bottom,
+              translate: phone?.translate,
               width: pos.minWidth,
-              maxHeight: Math.max(pos.maxHeight, 220),
+              // a phone's list keeps to its room: taller would cover the field
+              maxHeight: phone ? pos.maxHeight : Math.max(pos.maxHeight, 220),
             }}
             className="fixed z-popover bg-panel border border-line rounded-card shadow-overlay p-1 max-sm:p-2 flex flex-col gap-1 max-sm:gap-2"
           >
@@ -520,7 +533,9 @@ function FreeEntryField({
     [options, needle, taken],
   );
   const open = focused && shown.length > 0;
-  const pos = useAnchoredPosition(boxRef, open, { minWidth: 0, gap: 6 });
+  const anchored = useAnchoredPosition(boxRef, open, { minWidth: 0, gap: 6 });
+  const phone = usePhonePosition(boxRef, open, { minWidth: 0, gap: 6, reveal: true });
+  const pos = phone ?? anchored;
 
   useEffect(() => {
     if (open && active >= 0) listRef.current?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({ block: "nearest" });
@@ -699,7 +714,7 @@ function FreeEntryField({
             id={listId}
             role="listbox"
             aria-label={label ?? t.select}
-            style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.minWidth, maxHeight: Math.min(256, pos.maxHeight) }}
+            style={{ left: pos.left, top: pos.top, bottom: pos.bottom, translate: phone?.translate, width: pos.minWidth, maxHeight: Math.min(256, pos.maxHeight) }}
             className="fixed overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay z-popover p-1 flex flex-col gap-0.5"
           >
             {shown.map((o, i) => (
@@ -722,7 +737,10 @@ function FreeEntryField({
                   i === active ? "bg-item-hover text-strong" : "text-body hover:bg-item-hover hover:text-strong",
                 )}
               >
-                <span className="block break-words semi-marks">{o.label}</span>
+                <span className="flex items-center gap-1.5 break-words semi-marks">
+                  {o.icon}
+                  {o.label}
+                </span>
                 {(o.hint ?? (o.label !== o.value ? o.value : undefined)) && (
                   <span className="block text-chrome text-muted break-words">{o.hint ?? o.value}</span>
                 )}
