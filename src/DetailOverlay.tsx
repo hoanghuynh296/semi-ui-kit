@@ -130,8 +130,7 @@ export function DetailOverlay({
   open: boolean;
   /**
    * Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a
-   * full screen, the button is ‹ and ‹ › point up and down; on a phone it covers AppShell's tab bar
-   * usable (the dialog is not modal there, the rest of the page is inert).
+   * full screen, the button is ‹ and ‹ › point up and down; on a phone it covers AppShell's tab bar.
    */
   onClose: () => void;
   /** The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). */

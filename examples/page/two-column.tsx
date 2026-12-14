@@ -10,9 +10,9 @@ export default function PageTwoColumnExample() {
     {
       label: "Thư mục",
       items: [
-        { id: "inbox", label: "Hộp thư đến", icon: "inbox", tone: "blue", meta: 12 },
-        { id: "sent", label: "Đã gửi", icon: "send", tone: "green" },
-        { id: "archive", label: "Lưu trữ", icon: "folder", tone: "gray" },
+        { id: "inbox", label: "Hộp thư đến", icon: "inbox", meta: 12 },
+        { id: "sent", label: "Đã gửi", icon: "send" },
+        { id: "archive", label: "Lưu trữ", icon: "folder" },
       ],
     },
     {
@@ -23,7 +23,7 @@ export default function PageTwoColumnExample() {
           id: "suppliers",
           label: "Nhà cung cấp",
           icon: "tag",
-          tone: "orange",
+         
           meta: 4,
           // this item's own action: in the title row while it is shown, never on a phone's list screen
           actions: (
@@ -32,7 +32,7 @@ export default function PageTwoColumnExample() {
             </Button>
           ),
         },
-        { id: "quotes", label: "Báo giá", icon: "fileText", tone: "purple", meta: 7 },
+        { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
       ],
     },
     {

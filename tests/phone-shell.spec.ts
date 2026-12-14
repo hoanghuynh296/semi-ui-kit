@@ -105,6 +105,34 @@ test("a deeper page: the parent crumb is the way back, and the title collapses i
   await expect(page.locator("[data-shell-back]")).toHaveCount(0);
 });
 
+test("a route that names its record covers the tab bar; a nav item's screen scrolls its title away, with no bar", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  const tabs = page.locator("[data-tab-bar]");
+  await ready(page, `${APP}/data/orders/dh-1042`);
+  await expect(tabs).toBeHidden();
+  expect(await page.locator("[data-shell-card]").evaluate((el) => Math.round(el.getBoundingClientRect().bottom))).toBe(667);
+  await ready(page, `${APP}/data`);
+  await expect(tabs).toBeVisible();
+  // a dashboard: no search, no tab row, no way back
+  await page.locator("[data-shell-container]").evaluate((el) => (el.style.minHeight = "1600px"));
+  await scrollDown(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Tổng quan" })).not.toBeInViewport();
+  await expect(bar(page)).toBeHidden();
+  await page.close();
+});
+
+test("a create screen covers the tab bar; the same form marked as neither keeps it", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  await ready(page, `${APP}/data`);
+  const column = page.locator("[data-shell-column]");
+  // the marks FormActions puts on a page's create bar
+  await column.locator("[data-shell-container]").evaluate((el) => el.insertAdjacentHTML("beforeend", '<div data-form-actions="page"></div>'));
+  await expect(page.locator("[data-tab-bar]")).toBeVisible();
+  await column.locator('[data-form-actions="page"]').evaluate((el) => el.setAttribute("data-form-screen", ""));
+  await expect(page.locator("[data-tab-bar]")).toBeHidden();
+  await page.close();
+});
+
 test("sticky tabs stick at the top with no thin bar; a SubpageToolbar scrolls away", async ({ browser }) => {
   const page = await phone(browser);
   await ready(page, `${APP}/data/report`);

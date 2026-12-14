@@ -238,8 +238,8 @@ export default function ListReaderInShell() {
     {
       label: "Thư mục",
       items: [
-        { id: "inbox", label: "Hộp thư đến", icon: "inbox", tone: "blue", meta: THREADS.length },
-        { id: "sent", label: "Đã gửi", icon: "send", tone: "green" },
+        { id: "inbox", label: "Hộp thư đến", icon: "inbox", meta: THREADS.length },
+        { id: "sent", label: "Đã gửi", icon: "send" },
         { id: "archive", label: "Lưu trữ", icon: "folder" },
       ],
     },

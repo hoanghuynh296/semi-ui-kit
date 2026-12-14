@@ -80,6 +80,8 @@ export function FormActions({ onCancel, cancelLabel, submitLabel, create = false
   return (
     <div data-semi="FormActions"
       data-form-actions={placement}
+      // a create screen with its own way out is full screen on a phone (styles/base-global.css)
+      data-form-screen={page && create && onCancel ? "" : undefined}
       className={cn(FORM_ACTIONS, page && FORM_ACTIONS_STICKY, !page && "w-full", className)}
       // above the keyboard: lift by its height; closed: keep the home-indicator inset below the buttons
       // over a non-modal sheet (AppShell's --semi-shell-inset) the sheet covers both already
