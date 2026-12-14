@@ -1,7 +1,7 @@
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks what it can; these are mostly the rest.
+Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks what it can; these are the rest.
 
 **Every Semi rule is a default.** Asked otherwise: say the Semi way, why and theirs' cost; the user decides; then do it, no arguing again. Only an explicit request counts, never your taste. Record it: a line in the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>` where lint fails.
 
@@ -9,7 +9,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 
 ## Compose
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a company's logo is `<Logo>`.
-- Every AI conversation is `AIChat`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
+- Every AI conversation is `AIChat`, other reply boxes `ChatComposer`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action waits for `ActionConfirmation`.
 
 ## Principles (they beat habit)
 - As little text as possible: an icon, image or chart where it says it (with an accessible name). A screen reads at a glance.
@@ -42,7 +42,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 
 ## Words and access
 - When `semi-lint.json` has `"brand"`: ask `semi_brand` (`npx semi brand voice|color|logo`) before writing UI text or placing colour. Sample data is this product's, never "Lorem".
-- A field's name comes from `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; on a phone (below 640px) every target is 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:` variants (tokens follow the system). Escape closes, Enter submits, Back works.
+- A field's name comes from `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; on a phone (below 640px) every target is 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:` variants. Escape closes, Enter submits, Back works.
 
 ## Process
 - **Never silence lint on your own:** fix the code, no `skip`, disabled rule or bigger baseline. Illustration or data colours: a per-file `skip` with a reason and the user's OK. A false warning: `semi-lint-allow`.
