@@ -26,7 +26,8 @@ export const TAB_BAR_PAD = "max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]";
 
 /**
  * The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a
- * deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, "Giao diện"), and on the first screen scrolls the page to the top; `onSelect` still runs.
+ * deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, "Giao diện"), and on the
+ * first screen scrolls the page to the top; `onSelect` still runs.
  */
 export function MobileTabBar({
   tabs,

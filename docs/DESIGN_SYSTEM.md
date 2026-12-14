@@ -453,8 +453,8 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   its title-row action.
 - **A tap on the active tab** (C-123, nothing to write): on a screen over the tab's first one it goes back there
   (another route of the tab: its `href`; a record in a `DetailOverlay`, "Giao diện": closed; a two-column
-  page's item screen: the list), and on the first screen it scrolls the page to the top (smooth; at once under reduced motion). The query of the first screen (filters) stays, and
-  `onSelect` runs as on any tap.
+  page's item screen: the list), and on the first screen it scrolls the page to the top (smooth; at once under reduced
+  motion). The query of the first screen (filters) stays, and `onSelect` runs as on any tap.
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
