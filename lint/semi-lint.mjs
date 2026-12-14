@@ -374,7 +374,7 @@ export const WARN = [
   ],
   [
     "brand-colour-use",
-    "Brand colour (bg-primary / bg-secondary, text-primary, border-primary…) is allowed only in main buttons (primary / secondary), the nav mainAction, the active big-tab underline (decoration-primary), attention CountBadge and NewTag. Use neutral tokens (text-strong, bg-item-selected, border-outline-line; focus is FOCUS_RING), or opt in with `// semi-lint-allow brand-colour-use: <reason>`.",
+    "Brand colour (bg-primary / bg-secondary, text-primary, border-primary…) is allowed only in main buttons (primary / secondary), the nav mainAction, the active big-tab underline (decoration-primary) and attention CountBadge (NewTag is neutral grey). Use neutral tokens (text-strong, bg-item-selected, border-outline-line; focus is FOCUS_RING), or opt in with `// semi-lint-allow brand-colour-use: <reason>`.",
   ],
   [
     "removed-token",
@@ -1048,8 +1048,8 @@ export function removedTokenHits(src, code = src, { css = false } = {}) {
 }
 
 const BRAND_UTIL = /^(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|decoration|divide|placeholder|caret|from|via|to|shadow|inset-shadow|accent)-(primary|primary-hover|on-primary|secondary|secondary-hover|on-secondary)(?:\/([\w.[\]%]+))?$/;
-const BRAND_ALLOWED_HOST = /^(?:Button|SplitButton|CountBadge|NewTag|AppShell|button|a|Link)$/;
-const BRAND_ALLOWED_CONST = /\b(?:BTN_PRIMARY|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_SECONDARY|COUNT_BADGE|NEW_TAG|headerPrimary|mainAction)\b/;
+const BRAND_ALLOWED_HOST = /^(?:Button|SplitButton|CountBadge|AppShell|button|a|Link)$/;
+const BRAND_ALLOWED_CONST = /\b(?:BTN_PRIMARY|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_SECONDARY|COUNT_BADGE|headerPrimary|mainAction)\b/;
 const MODAL_SCOPE_TAG = /^(?:Modal|Drawer|Sheet)$/;
 /** Page headers where a size="lg" Button is the one call to action (one-large-button, #189). */
 const PAGE_HEADER_TAG = /<(RouteHeader|AppHeader|WorkspaceHeader|MinimalHeader|ReaderHeader|PageHeader|header)\b/g;
@@ -1149,7 +1149,7 @@ export function v1Hits(src, code = src) {
   }
 
   // 2. brand-colour-use: brand fill / text / border utilities only in main buttons, nav mainAction, big-tab underline
-  //    (decoration-primary), attention CountBadge and NewTag.
+  //    (decoration-primary) and attention CountBadge (NewTag is neutral grey).
   const rows = src.split(/\r?\n/);
   for (const s of extractStrings(src).filter((x) => !inNonClassPosition(src, x))) {
     const host = enclosingTag(src, s.open);
@@ -1170,7 +1170,7 @@ export function v1Hits(src, code = src) {
         continue;
       }
       // Solid brand fill (bg-primary / bg-secondary + text-on-primary / text-on-secondary): allowed on main buttons,
-      // CountBadge, NewTag, AppShell mainAction, or a named button/badge constant.
+      // CountBadge, AppShell mainAction, or a named button/badge constant.
       if (host && BRAND_ALLOWED_HOST.test(host.name)) continue;
       if (!host && BRAND_ALLOWED_CONST.test(declLine)) continue;
       push("brand-colour-use", s.line);

@@ -187,7 +187,7 @@ ${guideMd(t)}
 | Việc | Token | Giá trị (cả hai theme) |
 |---|---|---|
 | Nút chính | \`bg-primary\` + \`text-on-primary\`, hover \`bg-primary-hover\` (hoặc \`Button variant="primary"\`) | \`${t.primary.fill}\` / \`${t.primary.on}\` |
-${t.secondary ? `| Nút chính thứ hai | \`bg-secondary\` + \`text-on-secondary\`, hover \`bg-secondary-hover\` | \`${t.secondary.fill}\` / \`${t.secondary.on}\` |\n` : ""}| Badge đếm cần chú ý, nhãn “Mới”, gạch chân tab lớn đang chọn | \`bg-primary\` + \`text-on-primary\` | \`${t.primary.fill}\` |
+${t.secondary ? `| Nút chính thứ hai | \`bg-secondary\` + \`text-on-secondary\`, hover \`bg-secondary-hover\` | \`${t.secondary.fill}\` / \`${t.secondary.on}\` |\n` : ""}| Badge đếm cần chú ý, gạch chân tab lớn đang chọn (nhãn “Mới” là xám trung tính) | \`bg-primary\` + \`text-on-primary\` | \`${t.primary.fill}\` |
 
 Mặt nền, chữ, viền, mục đang chọn và focus là màu trung tính của Semi, giống nhau cho mọi thương hiệu (\`docs/TOKENS.md\`).
 

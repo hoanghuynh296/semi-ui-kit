@@ -47,7 +47,7 @@ migration rewrites, the hand fixes, and the stand-ins it replaces.
 **What changed.** One look: the Flat / Sharp / Soft styles and `data-style` are gone. Surfaces, text, lines and focus
 are pure neutral greys, the same for every brand. No colour is derived from the brand: the brand fills are only
 `bg-primary` / `bg-secondary` (+ `text-on-*`), for the main button of a page, a modal or the nav, attention count
-badges, "Mới" tags and the active big-tab underline. Headings are not bold (`font-title` 500). New type scale and
+badges and the active big-tab underline (a "Mới" tag is neutral grey since 1.13). Headings are not bold (`font-title` 500). New type scale and
 motion tokens. Full list: CHANGELOG "Unreleased" → "1.0 foundation".
 
 **The migration (`1.0.0-foundation`) renames** these, in classes (any variant prefix, any `/opacity`) and in CSS

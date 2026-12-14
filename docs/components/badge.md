@@ -144,7 +144,7 @@ A count in the brand colour (text-badge, 700), "99+" cap. A plain count that is 
 
 ### NewTag
 
-"Mới" / "New" tag: the brand colour at 18% behind brand text (or the strong text where the brand text is not AA on it).
+"Mới" / "New" tag: neutral grey (the track fill) with the strong text, in every brand. The one way to mark something new, in an `Item`'s `badge` too.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
