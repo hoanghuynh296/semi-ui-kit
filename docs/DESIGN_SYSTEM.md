@@ -631,7 +631,9 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   lie on the filter row at the same height (on phones over the search): nothing pushes the list down, and in a
   `StickyContextBar` it takes no extra width (§4e) (replacing the `DataTable` bulk bar on list pages). **On phones the
   checkboxes are hidden until a long press** on a row (`Item`, `DataTable`): that ticks it, then a tap ticks, and
-  unticking the last one leaves; a focused box still shows (the keyboard and screen-reader way in). A list that must
+  unticking the last one leaves; a focused box still shows (the keyboard and screen-reader way in). This holds in an
+  `ItemGroup` and for bare `Item` rows alike: the list is the group, or the rows' shared parent, so keep selectable rows
+  siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). A list that must
   hide them until asked takes `useListSelection([], { checkboxes: false })`: a "Chọn" button. Checked rows/cards use
   `bg-item-checked`, the open record's row (`DataTable activeRowId`, `Card selected`, `Item selected`) uses
   `bg-item-selected`. `Card selectable` and `Item` share the same non-nested, keyboard-accessible selection model.

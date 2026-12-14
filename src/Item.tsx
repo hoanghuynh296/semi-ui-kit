@@ -55,9 +55,10 @@ export function Item({
   onClick?: () => void;
   /**
    * Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown
-   * when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes of an `ItemGroup` are hidden
-   * until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the
-   * tab order and show when focused, the keyboard and screen-reader way in.
+   * when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes are hidden until a row is
+   * long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show
+   * when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their
+   * shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list).
    */
   selectable?: boolean;
   /** Checked state in selection mode (`bg-item-checked`). */
@@ -79,7 +80,8 @@ export function Item({
 }) {
   const selectable = selectableProp ?? onCheckedChange !== undefined;
   const press = useLongPress();
-  const inSelection = (row: HTMLElement) => Boolean((row.closest("[data-item-list]") ?? row).querySelector("[data-item-check] input:checked"));
+  // the list a row belongs to: its ItemGroup (or a container marked data-item-list), else the rows' shared parent
+  const inSelection = (row: HTMLElement) => Boolean((row.closest("[data-item-list]") ?? row.parentElement ?? row).querySelector("[data-item-check] input:checked"));
   const t = useSemiLocale();
   const reasonId = useId();
   const rowActs = Boolean(href || onClick);
@@ -144,7 +146,11 @@ export function Item({
       className={cn("relative flex items-center gap-3 px-4 py-3 transition-hover", selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]", bgCls, className)}
     >
       {selectable && (
-        <div data-item-check="" className="relative z-10 flex shrink-0 items-center max-sm:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only">
+        <div
+          data-item-check=""
+          // phones: hidden until a row of the list is ticked; the list is the ItemGroup, or for bare rows their parent
+          className="relative z-10 flex shrink-0 items-center max-sm:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only max-sm:[:not(:has([data-item-check]_input:checked))>[data-semi=Item]>&:not([data-item-list]_*):not(:focus-within)]:sr-only"
+        >
           <Checkbox checked={checked} onChange={(on) => onCheckedChange?.(on)} aria-label={checkboxName} />
         </div>
       )}
