@@ -510,6 +510,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 
 ## Notes
 
+- On a phone (below 664px, under AppShell) a `Page fixed` with this layout scrolls as one, as any list page: the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar; a record is a screen of its own and Back returns to the list's place. Nothing to write; wide screens keep independent panes.
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
