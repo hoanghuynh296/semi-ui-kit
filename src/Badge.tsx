@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { TONE_ICON } from "./recordState";
 import { type SemanticTone, BADGE_ICON, BADGE_BASE, BADGE_OVERLAY } from "../styles/surfaces";
 import { Icon, type IconName } from "./Icon";
 import { STATUS_MARKS } from "./iconFilled";
@@ -21,25 +22,6 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   className?: string;
   size?: "sm" | "md";
 }
-
-/** A distinct shape per status tone, so a status never rests on colour alone. */
-const TONE_ICON: Partial<Record<SemanticTone, IconName>> = {
-  emerald: "check",
-  green: "check",
-  rose: "circleX",
-  red: "circleX",
-  amber: "clock",
-  yellow: "hourglass",
-  orange: "alert",
-  blue: "info",
-  sky: "zap",
-  cyan: "zap",
-  teal: "shield",
-  indigo: "calendar",
-  violet: "star",
-  purple: "sparkles",
-  pink: "heart",
-};
 
 /**
  * Status or category label: no fill, no border (#190). A status tone colours its icon; the text stays readable in both

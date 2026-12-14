@@ -26,6 +26,7 @@ import { CARD } from "../styles/surfaces";
 import { cn, TOUCH_ROW } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
 import { flows } from "./stickyBar";
+import { StateMark, type RecordState } from "./recordState";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).
@@ -59,6 +60,7 @@ export interface ReaderMainAction {
  */
 export function ReaderHeader({
   title,
+  state,
   meta,
   action,
   moreActions,
@@ -74,6 +76,11 @@ export function ReaderHeader({
    * the header's row.
    */
   title: React.ReactNode;
+  /**
+   * The record's state (a ticket, an order): its icon beside the title, also in the header once scrolled past. Give the
+   * state row in the body (a `Badge`) the same tone, icon and word.
+   */
+  state?: RecordState;
   /** Optional quiet meta line directly under the title (sender and time, channel, ticket id). */
   meta?: React.ReactNode;
   /** The one main action on the right (e.g. Trả lời / Reply), or a custom button element at `size="md"`. */
@@ -175,13 +182,16 @@ export function ReaderHeader({
           className={cn("sticky top-0 z-sticky shrink-0 bg-app border-b px-3 min-h-14 py-1 flex flex-wrap items-center gap-2 min-w-0", past ? "border-divider" : "border-transparent", className)}
         >
           {leading}
-          <BarLines title={headText} sub={metaText} on={past} className="flex-1 basis-0" />
+          <BarLines title={headText} state={state} sub={metaText} on={past} className="flex-1 basis-0" />
           {actions}
         </header>
         <div data-reader-title="" className="shrink-0 px-4 pt-1 wrap-anywhere">
-          <H ref={largeRef} id={titleId} tabIndex={-1} data-reader-focus="" className="text-tab-xl font-normal text-strong outline-none">
-            {title}
-          </H>
+          <div className="flex items-start gap-2 min-w-0">
+            <H ref={largeRef} id={titleId} tabIndex={-1} data-reader-focus="" className="min-w-0 text-tab-xl font-normal text-strong outline-none">
+              {title}
+            </H>
+            {state && <StateMark state={state} className="text-tab-xl" />}
+          </div>
           {meta && <div ref={metaRef} className="mt-1 text-ui text-muted">{meta}</div>}
         </div>
       </>
@@ -203,7 +213,7 @@ export function ReaderHeader({
           {/* tabIndex -1: ListReaderLayout moves focus here when the reader replaces the focused list row */}
           <H
             tabIndex={-1}
-            className={cn("flex-1 min-w-0 text-lead font-semibold text-strong break-words outline-none", !clamp.expanded && "line-clamp-3 semi-marks")}
+            className={cn(!state && "flex-1", "min-w-0 text-lead font-semibold text-strong break-words outline-none", !clamp.expanded && "line-clamp-3 semi-marks")}
             ref={clamp.ref}
             id={titleId}
             data-reader-focus=""
@@ -211,6 +221,7 @@ export function ReaderHeader({
           >
             {title}
           </H>
+          {state && <StateMark state={state} size="sm" className="self-start text-lead ml-1" />}
           {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} />}
         </div>
         {meta && <div className="text-chrome text-muted mt-0.5">{meta}</div>}

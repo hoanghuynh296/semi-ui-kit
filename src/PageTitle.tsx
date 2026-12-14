@@ -9,6 +9,7 @@
 import React, { useContext } from "react";
 import { FormHeaderSlot } from "./formHeader";
 import { useLargeTitle } from "./largeTitle";
+import { StateMark, type RecordState } from "./recordState";
 import { NavLabelContext } from "./navLabel";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { BelowTitle, MovesBelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellDeeper, useShellTitle } from "./shellPhone";
@@ -28,6 +29,7 @@ import { cn, TOUCH_ROW } from "../styles/utils";
  */
 export function PageTitle({
   title,
+  state,
   actions,
   variant = "work",
   largeTitle = false,
@@ -40,6 +42,11 @@ export function PageTitle({
    * an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size).
    */
   title: React.ReactNode;
+  /**
+   * On a record's detail page: the record's state, its icon beside the title and in the header once scrolled away. Give
+   * the state row in the body (a `Badge`) the same tone, icon and word.
+   */
+  state?: RecordState;
   /**
    * The page's own action at the right end of the title row: one `<Button variant="inverse">` (or `primary` when it is
    * the page's one commit action) with an icon and text, optionally a `RefreshButton` or `•••` `Menu` before it. Leave
@@ -65,7 +72,7 @@ export function PageTitle({
   barTitle?: string;
   className?: string;
 }) {
-  const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle);
+  const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle, state);
   // a phone under AppShell's tab bar (C-105): the way back and, on the home screen, the header's actions join this row.
   // There the heading's basis is its text: what does not fit beside it wraps under it, never above, and the title is not
   // cut to make room (C-116). The same child positions in both rows, so the heading is not mounted anew.
@@ -78,10 +85,15 @@ export function PageTitle({
   const navRow = useNavFit(Boolean(sub));
   const item = sub && <SubHeading label={sub.label} back={sub.back} largeTitle={largeTitle} />;
   const heading = (layout?: string) =>
-    variant === "reading" ? (
-      <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>
+    variant !== "reading" ? (
+      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} state={state} row />
+    ) : state ? (
+      <div data-work-title="" className={cn("flex items-start gap-2 min-w-0", layout)}>
+        <h1 ref={reading} className={cn("min-w-0", PAGE_TITLE_READING_TEXT)}>{title}</h1>
+        <StateMark state={state} size="lg" className="text-title-xl" />
+      </div>
     ) : (
-      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} row />
+      <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>
     );
   if (!actions) {
     return (

@@ -34,6 +34,7 @@ export * from "./PageEnter";
 export * from "./ListReader";
 export * from "./paneHideOptions";
 export * from "./PageTitle";
+export type { RecordState } from "./recordState";
 export * from "./LargeTitleScope";
 export * from "./SubpageToolbar";
 export * from "./SearchPill";
