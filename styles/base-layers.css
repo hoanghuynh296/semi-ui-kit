@@ -71,7 +71,7 @@
      stacked capital overlaps the descenders of the line above; room for marks above the lines, for descenders below them. */
   @media (width < 40rem) {
     /* a large title's line has no margins of its own: 41px of its text size */
-    :where([data-page-title-row]):has(.semi-large-title) .page-title-back {
+    :where([data-page-title-row]):has(.semi-large-title:not([data-sub-screen="item"] *)) .page-title-back {
       margin-block: calc((var(--text-hero) * 41 / 34 - var(--spacing) * 11) / 2);
     }
     .semi-large-title {
