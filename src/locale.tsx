@@ -20,6 +20,8 @@ export const vi = {
   add: "Thêm mới",
   addShort: "Thêm",
   removeChoice: (name: string) => `Bỏ chọn ${name}`,
+  /** Read after a `MultiCombobox freeEntry` chip whose value fails `validate`. */
+  invalidEntry: "không hợp lệ",
   replyResize: "Kéo để đổi chiều cao ô nhập (nhấp đúp để đặt lại)",
   refresh: "Làm mới",
   loading: "Đang tải",
@@ -251,6 +253,7 @@ export const en: SemiStrings = {
   add: "Add",
   addShort: "Add",
   removeChoice: (name: string) => `Remove ${name}`,
+  invalidEntry: "invalid",
   replyResize: "Drag to resize reply box (double-click to reset)",
   refresh: "Refresh",
   loading: "Loading",

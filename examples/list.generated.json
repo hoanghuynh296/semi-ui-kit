@@ -208,7 +208,7 @@
     "id": "multi-combobox",
     "title": "Multi combobox",
     "group": "Forms",
-    "description": "Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list.",
+    "description": "Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. With `freeEntry` it takes typed values that are not in the list (a mail's To / Cc, tags): chips inside a field with an inline input, the list only suggests.",
     "components": [
       "MultiCombobox"
     ]

@@ -1,17 +1,18 @@
 # Multi combobox
 
-Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list.
+Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. With `freeEntry` it takes typed values that are not in the list (a mail's To / Cc, tags): chips inside a field with an inline input, the list only suggests.
 
 ## When to use
 
 - Picking several values from a long or grouped list in a form (supplied goods, tags, assignees, repositories).
 - Picking exactly one value that must come from a long list (country, province, currency, code list) with search and no free text: use `single`.
+- Values the user types that need not be in a list (a mail's To / Cc / Bcc, tags, keywords): use `freeEntry`, with `validate` for addresses.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
-| Pick one value with search where any typed text may become the value (select or create) | CustomCombobox |
+| One free-text value with suggestions (select or create) | CustomCombobox |
 | Pick one value from a long list, strict, with search | MultiCombobox single |
 | Pick one value from a short fixed list | CustomSelect |
 | Filter a list page in a toolbar | FilterChipRow |
@@ -46,6 +47,41 @@ export default function MultiComboboxBasic() {
     <div className="max-w-lg">
       <Field label="Mặt hàng cung ứng">
         <MultiCombobox label="Mặt hàng cung ứng" value={selected} onChange={setSelected} options={GOODS} />
+      </Field>
+    </div>
+  );
+}
+```
+
+### Free entry: mail recipients
+
+`freeEntry` with `validate`: type an address and press Enter, a comma or leave the field; paste several at once; contacts are suggestions. An invalid address stays as a red chip; say so in the `Field` error and block sending.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Field, MultiCombobox, type MultiComboboxOption } from "@semi/ui";
+
+const CONTACTS: MultiComboboxOption[] = [
+  { value: "lan.nguyen@lamson.vn", label: "Nguyễn Thị Lan" },
+  { value: "minh.tran@minhchau.vn", label: "Trần Văn Minh" },
+  { value: "ketoan@lamson.vn", label: "Kế toán Lam Sơn" },
+];
+
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+export default function MultiComboboxFreeEntry() {
+  const [to, setTo] = useState<string[]>(["lan.nguyen@lamson.vn"]);
+  const [cc, setCc] = useState<string[]>([]);
+  const bad = (list: string[]) => (list.some((v) => !isEmail(v)) ? "Có địa chỉ không hợp lệ: sửa hoặc bỏ trước khi gửi." : undefined);
+  return (
+    <div className="max-w-lg flex flex-col gap-4">
+      <Field label="Đến" error={bad(to)}>
+        <MultiCombobox freeEntry validate={isEmail} value={to} onChange={setTo} options={CONTACTS} placeholder="Nhập địa chỉ email" />
+      </Field>
+      <Field label="Cc" error={bad(cc)}>
+        <MultiCombobox freeEntry validate={isEmail} value={cc} onChange={setCc} options={CONTACTS} />
       </Field>
     </div>
   );
@@ -155,6 +191,7 @@ export default function MultiComboboxSingleFilter() {
 Searchable multi-select with removable chips and a portaled search + checkbox popover.
 Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition.
 With `single` it is a strict searchable single pick (values only from the list, never free text).
+With `freeEntry` any typed value is taken (mail recipients, tags), the list only suggests.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -167,6 +204,8 @@ With `single` it is a strict searchable single pick (values only from the list, 
 | `placeholder` | `string` |  | `single` only: shown on the button while nothing is chosen (defaults to "Chọn..." / "Select…"). |
 | `clearable` | `boolean` | `false` | `single` only: show a clear control that calls `onChange([])`. Omit for required fields so they never go empty. |
 | `emptyOption` | `string` |  | `single` only: label of a first option that means "no value" ("Mọi quốc gia"); picking it calls `onChange([])`. |
+| `freeEntry` | `boolean` | `false` | Free entry: chips sit inside a field with an inline text input and any typed value is taken (a mail's To / Cc, tags). Enter, a comma or semicolon, or leaving the field adds the typed text; a paste adds each part split at commas, semicolons and line breaks (and at spaces when every part passes `validate`); Backspace in the empty input removes the last chip. `options` become suggestions under the field while typing (↑/↓, Enter picks one). `placeholder` shows while the field is empty. IME-safe (Vietnamese Telex). Not with `single`. |
+| `validate` | `(value: string) => boolean` |  | `freeEntry` only: whether a value is valid (an e-mail address). Invalid values stay as chips, drawn in the danger colour with an alert icon and named "<value>, không hợp lệ", and the input gets `aria-invalid`; block sending while any is invalid and say so in the `Field` error. |
 | `searchPlaceholder` | `string` |  | Placeholder inside the popover's search input. |
 | `empty` | `React.ReactNode` |  | Shown when nothing matches the search query. |
 | `disabled` | `boolean` | `false` |  |
@@ -178,5 +217,6 @@ With `single` it is a strict searchable single pick (values only from the list, 
 - Each removable chip has a remove button with an accessible name (“Bỏ chọn <label>” / “Remove <label>”).
 - Inside the popover: the search input is a combobox owning a multi-select listbox (↑/↓ skip group headings, Enter / Space toggle, Escape closes and returns focus to the add button; IME composition keys are ignored).
 - `single`: the trigger is a button with a chevron (`aria-haspopup`, `aria-expanded`); the listbox has no `aria-multiselectable` and no checkboxes, the chosen option has `aria-selected="true"` and a check icon; Enter picks and closes, Space types in the search, Escape closes without change and returns focus; `clearable` adds a clear button named “Bỏ chọn …”.
+- `freeEntry`: the inline input is a combobox (`aria-expanded`, `aria-activedescendant`) over the suggestions; Enter / comma / semicolon / leaving the field add the typed text, a paste of several adds each, Backspace in the empty input removes the last chip; IME composition keys are ignored. An invalid chip has an alert icon and reads “<value>, không hợp lệ”, and the input gets `aria-invalid`.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/multi-combobox/ and the types in src/ -->

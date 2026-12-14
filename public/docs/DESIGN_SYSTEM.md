@@ -955,7 +955,7 @@ it form by form; the four lint rules below are warnings until 1.0.
   80%, double-click resets to auto; phones auto-grow only).
 - **Layout and validation.** Labels sit above fields, required fields get `*` (`Field required`), the error shows under the
   field (`Field error`). Group related fields with a `text-overline text-muted` section label (never on a single field's
-  `<label>`). Use `MultiCombobox` for searchable multi-select with removable chips (supports `group`), `<MultiCombobox single>` for a strict searchable single pick from a long list (values only from the list, never free text; `clearable`, `emptyOption`), `OptionCards` for
+  `<label>`). Use `MultiCombobox` for searchable multi-select with removable chips (supports `group`), `<MultiCombobox single>` for a strict searchable single pick from a long list (values only from the list, never free text; `clearable`, `emptyOption`), `<MultiCombobox freeEntry>` for typed values that need not be in a list (a mail's To / Cc, tags: Enter, comma or leaving the field adds, a paste of several adds each, `validate` marks invalid chips, `options` only suggest), `OptionCards` for
   selectable radio-group cards (neutral `item-selected`, 8px grid gap). Validation runs on blur, then on every change (`useFormValidation`: `form.errors`, `onBlur={form.blur("x")}`,
   `form.validate()` on submit). With more than one error `FormErrorSummary` puts an `Alert` above `FormActions`; one error is
   shown only under its field. A problem inside a field is never a toast. Page forms are at most `max-w-2xl` (`FORM_PAGE`).
@@ -1319,7 +1319,7 @@ with `aria-describedby`, sets `aria-invalid` and announces the error (`role="ale
 ```
 
 Input surface: `FIELD_INPUT` (quiet 1.0 field: `bg-field border border-field-line rounded-control px-3 h-field text-ui max-sm:text-input`; on focus `border-field-line-focus bg-field-focus`, no glow ring; on keyboard focus `:focus-visible` a 2px `outline-focus` outline shared with buttons); invalid adds `border-danger-fg` (`danger-border` is too faint for an input's edge). Never `outline-none` without a visible focus indicator. Choices: `Checkbox` (with `indeterminate`), `Switch` (settings that apply at once), `RadioGroup` (2–5 exclusive
-options; more → `CustomSelect`; it reads its `Field`: label, hint, error, `required`; without one pass `hint` / `error`, #233), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups; `single`: strict searchable single pick, a field-styled button with chevron). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
+options; more → `CustomSelect`; it reads its `Field`: label, hint, error, `required`; without one pass `hint` / `error`, #233), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups; `single`: strict searchable single pick, a field-styled button with chevron; `freeEntry`: typed values as chips in a field, `validate`). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
 table row) gets `aria-labelledby` (the title's id) or `aria-label`; `label` wins, and in development an unnamed one logs
 a warning. Both get `HIT_AREA`: a 24 × 24 px click area (44 × 44 px on touch screens) from a pseudo-element, so the
 visible size (`size="sm" | "md"`) and the layout stay the same.
