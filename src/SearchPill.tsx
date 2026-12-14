@@ -54,10 +54,10 @@ export interface BarAction {
   primary?: boolean;
   /**
    * Button variant when it is the only action of the bar. Defaults to `"inverse"` for `primary` actions (matching content-card
-   * title rows) and `"surface"` for others. Pass `"primary"` only if the page's title-row action itself is the
-   * brand primary button.
+   * title rows) and `"surface"` for others. Pass `"primary"` only if this is the page\'s main button, `"brand"` only for the product\'s
+   * signature action.
    */
-  variant?: "inverse" | "primary" | "subtle" | "surface" | "ghost";
+  variant?: "inverse" | "primary" | "brand" | "subtle" | "surface" | "ghost";
   /**
    * Keep the label next to the icon when the action is the only one of the bar. Only where the icon alone is unclear,
    * could be mistaken for another or several buttons look alike; default: icon only (the label is the accessible name

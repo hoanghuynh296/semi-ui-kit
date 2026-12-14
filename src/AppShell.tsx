@@ -36,7 +36,7 @@ import { sheetCovers } from "./sheetInset";
 import { navShortcutKeys, shortcutText, useNavShortcuts } from "./navShortcuts";
 
 export { navShortcutKeys };
-import { BTN_PRIMARY } from "../styles/buttons";
+import { BTN_BRAND, BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
@@ -94,7 +94,7 @@ export interface ShellNavItem {
 }
 
 /**
- * The nav's one main action as data: an ordinary primary button with the app's label and icon (an icon with a Tooltip
+ * The nav's one main action as data: a primary button (neutral unless the product opts into the brand) with the app's label and icon (an icon with a Tooltip
  * in the rail). A menu of things when it has `items`, else one link or action.
  */
 export interface ShellAction {
@@ -106,7 +106,12 @@ export interface ShellAction {
   /** Open `href` in a new tab (`target="_blank" rel="noopener noreferrer"`). */
   external?: boolean;
   onClick?: () => void;
+  /** This is the product's signature action: the brand primary fill, also where main buttons are neutral. */
+  brand?: boolean;
 }
+
+/** The fill of the drawer's create row: the main button's, or the brand's for the signature action. */
+const createFill = (a: ShellAction) => (a.brand ? "bg-primary text-on-primary hover:bg-primary-hover" : "bg-action text-on-action hover:bg-action-hover");
 
 /** @deprecated Since 1.0: the nav's main action is `ShellAction` (AppShell `mainAction`). */
 export type ShellCreate = ShellAction;
@@ -836,7 +841,7 @@ export function AppShell({
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(BTN_PRIMARY, "semi-touch-rail-hit w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-control`);
+  const actionClass = cn(action?.brand ? BTN_BRAND : BTN_PRIMARY, "semi-touch-rail-hit w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-control`);
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} size="md" className="shrink-0" />
@@ -1617,7 +1622,7 @@ function PhoneDrawer({
                       rows: menuRows("__create", create.items!, "plus"),
                     })
                   }
-                  className={cn("mx-1 flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}
+                  className={cn("mx-1 flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" className="shrink-0" />
                   <span className="flex-1 text-left">{create.label}</span>
@@ -1629,7 +1634,7 @@ function PhoneDrawer({
                   target={create.external ? "_blank" : undefined}
                   rel={create.external ? "noopener noreferrer" : undefined}
                   onClick={onClose}
-                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98]", FOCUS_RING)}
+                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98]", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" />
                   {create.label}
@@ -1641,7 +1646,7 @@ function PhoneDrawer({
                     onClose();
                     create.onClick?.();
                   }}
-                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}
+                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" />
                   {create.label}

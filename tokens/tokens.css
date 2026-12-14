@@ -364,7 +364,10 @@
   --color-control-line: var(--semi-control-line); /* Boundary of an input you type in or tick (text field, select field, checkbox, radio): ≥ 3:1 on every surface (WCAG 1.4.11). Cards and tables keep line */
   --color-control-line-hover: var(--semi-control-line-hover); /* Hover of control-line */
   --color-divider: var(--semi-divider); /* Đường phân cách nhẹ giữa các hàng */
-  --color-primary: var(--semi-primary); /* Brand primary fill: the main button of a page / modal / nav, attention count badges, "New" tags, the active big-tab underline. Nothing else. A brand kit sets it */
+  --color-action: var(--semi-action); /* Fill of a main button (Button variant="primary"): neutral, the inverse fill. data-buttons="brand" on <html> (or "buttons": "brand" in brand.json) makes it the brand primary */
+  --color-action-hover: var(--semi-action-hover); /* Hover of the main button fill */
+  --color-on-action: var(--semi-on-action); /* Text / icon on bg-action */
+  --color-primary: var(--semi-primary); /* Brand primary fill: attention count badges and dots, the active big-tab underline, and buttons the product opts in (variant="brand", or every main button via bg-action). Nothing else. A brand kit sets it */
   --color-primary-hover: var(--semi-primary-hover); /* Hover of the primary fill */
   --color-on-primary: var(--semi-on-primary); /* Text / icon on bg-primary (≥ 4.5:1, picked by the brand generator) */
   --color-secondary: var(--semi-secondary); /* Brand secondary fill (optional; the primary when the brand has none): the secondary main button only */
@@ -500,6 +503,9 @@
   --semi-control-line: color-mix(in oklab, var(--semi-text-muted) 65%, transparent);
   --semi-control-line-hover: var(--semi-text-muted);
   --semi-divider: rgba(255, 255, 255, 0.05);
+  --semi-action: var(--semi-inverted);
+  --semi-action-hover: var(--semi-inverted-hover);
+  --semi-on-action: var(--semi-on-inverted);
   --semi-primary: #00ae42;
   --semi-primary-hover: #2fc155;
   --semi-on-primary: #0c0d0e;
@@ -635,6 +641,9 @@
   --semi-control-line: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
   --semi-control-line-hover: var(--semi-text-muted);
   --semi-divider: rgba(0, 0, 0, 0.05);
+  --semi-action: var(--semi-inverted);
+  --semi-action-hover: var(--semi-inverted-hover);
+  --semi-on-action: var(--semi-on-inverted);
   --semi-primary: #00ae42;
   --semi-primary-hover: #2fc155;
   --semi-on-primary: #0c0d0e;
@@ -770,6 +779,9 @@
     --semi-control-line: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
     --semi-control-line-hover: var(--semi-text-muted);
     --semi-divider: rgba(0, 0, 0, 0.05);
+    --semi-action: var(--semi-inverted);
+    --semi-action-hover: var(--semi-inverted-hover);
+    --semi-on-action: var(--semi-on-inverted);
     --semi-primary: #00ae42;
     --semi-primary-hover: #2fc155;
     --semi-on-primary: #0c0d0e;
@@ -980,6 +992,14 @@
   }
 }
 
+/* data-buttons="brand" on <html> (or a wrapper): every main button takes the brand primary fill. A brand kit does it with brand.json "buttons": "brand" */
+[data-buttons="brand"],
+[data-buttons="brand"] :is([data-theme], .dark, .light) {
+  --semi-action: var(--semi-primary);
+  --semi-action-hover: var(--semi-primary-hover);
+  --semi-on-action: var(--semi-on-primary);
+}
+
 /* --color-* runtime variables for app CSS (var(--color-panel)), re-resolved in every theme scope */
 :root,
 [data-theme],
@@ -1025,6 +1045,9 @@
   --color-control-line: var(--semi-control-line);
   --color-control-line-hover: var(--semi-control-line-hover);
   --color-divider: var(--semi-divider);
+  --color-action: var(--semi-action);
+  --color-action-hover: var(--semi-action-hover);
+  --color-on-action: var(--semi-on-action);
   --color-primary: var(--semi-primary);
   --color-primary-hover: var(--semi-primary-hover);
   --color-on-primary: var(--semi-on-primary);

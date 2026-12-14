@@ -35,6 +35,8 @@ and `/semi-sync`.
      them), put them in `assets/`. For an SVG run `brand.mjs colors assets/logo.svg` and offer its colours as the
      primary / secondary. A PNG: read the colour by eye and ask the user to confirm the exact hex.
    - Primary colour (hex). Never invent one: it is the brand's own decision.
+   - Main buttons are neutral in every brand. Set `"buttons": "brand"` (they take the primary) only when the user asks
+     for brand-coloured buttons; do not ask it as a choice.
    - Secondary colour: none (Recommended unless the brand needs a second main button) or a hex. It is only for a
      second main button, never text or decoration.
    - The text on each fill is picked (white, near-black or black, the first at 4.5:1); set `primaryOn` /
@@ -78,7 +80,8 @@ and `/semi-sync`.
    ```bash
    node "<path-to-this-skill>/scripts/brand.mjs" set --cwd "<dir>" primary=#008f36 primaryOn=#ffffff
    ```
-   Keys: `primary`, `primaryOn` (`none` = picked), `secondary` (`none` to remove), `secondaryOn`, `name`, `sans`,
+   Keys: `primary`, `primaryOn` (`none` = picked), `secondary` (`none` to remove), `secondaryOn`, `buttons`
+   (`brand`: main buttons take the primary; `neutral`, the default), `name`, `sans`,
    `display` (`none` = the sans); guideline: `tone`, `address`, `we`, `emoji`, `product`, `audience`,
    `personality` (comma list), `tagline`, `logo`, `logoDark`, `mark` (paths in the kit), `imagery`. Lists (`voice.do`,
    `voice.dont`) and `voice.examples` are edited in `brand.json` directly, then `brand.mjs build`. It rebuilds and says the change level.

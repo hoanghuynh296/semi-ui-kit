@@ -162,7 +162,7 @@ function Colors() {
   // Semi's neutrals: the same for every brand (tokens.json), shown so the brand colours are seen against them.
   const n = (k) => THEMES.map((t) => tokens.semantic[k]?.[t]).filter(Boolean);
   const swatches = [
-    { name: "Màu chính", hex: `${brand.primary.fill} · chữ ${brand.primary.on}`, role: "Nút chính, badge cần chú ý, gạch chân tab lớn", cls: "bg-primary" },
+    { name: "Màu chính", hex: `${brand.primary.fill} · chữ ${brand.primary.on}`, role: `${brand.buttons === "brand" ? "Nút chính" : "Nút đặc trưng"}, badge cần chú ý, gạch chân tab lớn`, cls: "bg-primary" },
     ...(brand.secondary ? [{ name: "Màu phụ", hex: `${brand.secondary.fill} · chữ ${brand.secondary.on}`, role: "Nút chính thứ hai", cls: "bg-secondary" }] : []),
     { name: "Nền", hex: n("color-canvas").join(" / "), role: "Nền trang (tối / sáng), của Semi", cls: "bg-canvas" },
     { name: "Bề mặt", hex: n("color-panel").join(" / "), role: "Thẻ, thanh điều hướng, của Semi", cls: "bg-panel" },

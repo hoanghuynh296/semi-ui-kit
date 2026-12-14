@@ -65,7 +65,12 @@ test("1.0 buttons (#146): every variant's text on its fill, the count badge and 
   const { buttonAaErrors, BUTTON_PAIRS } = await import("../../scripts/token-css.mjs");
   assert.deepEqual(buttonAaErrors(tokens), []);
   const names = BUTTON_PAIRS.map(([n]) => n);
-  for (const v of ["subtle", "surface", "inverse", "primary", "secondary", "disabled", "count badge", "new tag"]) assert.ok(names.includes(v), v);
+  for (const v of ["subtle", "surface", "inverse", "main", "primary", "secondary", "disabled", "count badge", "new tag"]) assert.ok(names.includes(v), v);
+  // main buttons are neutral (C-128); data-buttons="brand" re-points them at the brand, after every theme scope
+  assert.equal(tokens.semantic["color-action"].dark, "var(--semi-inverted)");
+  assert.equal(tokens.semantic["color-on-action"].light, "var(--semi-on-inverted)");
+  const css = readFileSync(new URL("../../tokens/tokens.css", import.meta.url), "utf8");
+  assert.ok(css.indexOf('[data-buttons="brand"]') > css.lastIndexOf("--semi-action: var(--semi-inverted)"));
   // the New tag is neutral: the strong text on the track fill, whatever the brand
   assert.equal(tokens.semantic["color-new-tag"].dark, "var(--semi-track)");
   assert.equal(tokens.semantic["color-on-new-tag"].light, "var(--semi-text-strong)");

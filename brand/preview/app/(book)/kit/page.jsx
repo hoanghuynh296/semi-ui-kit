@@ -68,13 +68,18 @@ export default function UiKit() {
                 <Button variant="primary" icon="check">
                   Lưu
                 </Button>
+                {brand.buttons !== "brand" && (
+                  <Button variant="brand" icon="sparkles">
+                    Hành động đặc trưng
+                  </Button>
+                )}
                 <Button>Huỷ</Button>
               </div>
             </div>
           ))}
         </div>
         <p className="text-ui text-muted">
-          Cùng một màu ở cả hai theme. Màu thương hiệu chỉ cho nút chính, badge cần chú ý và gạch chân tab lớn; mặt nền, chữ, mục đang chọn và focus là màu trung tính của Semi.
+          Cùng một màu ở cả hai theme. {brand.buttons === "brand" ? "Nút chính dùng màu thương hiệu (\"buttons\": \"brand\"), cùng badge cần chú ý và gạch chân tab lớn" : "Nút chính là màu trung tính; màu thương hiệu cho một hành động đặc trưng (variant=\"brand\"), badge cần chú ý và gạch chân tab lớn"}; mặt nền, chữ, mục đang chọn và focus là màu trung tính của Semi.
         </p>
       </Section>
 

@@ -40,7 +40,7 @@ test("fills: the text on each fill reaches 4.5:1, the hover keeps it, an explici
     assert.ok(contrast(f.on, f.hover) >= 4.5);
   }
   assert.equal(secondary.on, "#ffffff");
-  assert.deepEqual(Object.keys(r.tokens).sort(), ["fonts", "guide", "name", "package", "primary", "secondary", "semi"]);
+  assert.deepEqual(Object.keys(r.tokens).sort(), ["buttons", "fonts", "guide", "name", "package", "primary", "secondary", "semi"]);
   assert.doesNotMatch(r.css, /accent|neutral|data-style|--color-primary-\d|--semi-(canvas|panel|text-|focus|danger|success)/);
   // Every pair of the report is a text pair (hard) or a fill-against-page note (soft).
   assert.ok(r.report.filter((x) => !x.soft).every((x) => x.ok && x.min === 4.5));
@@ -55,6 +55,17 @@ test("secondary: absent = the primary's values on the secondary tokens; present 
   assert.match(two.css, /--semi-secondary: #ff8a00;/);
   assert.equal(two.tokens.guide.color.secondaryRule !== null, true);
   assert.equal(one.tokens.guide.color.secondaryRule, null);
+});
+
+test("buttons: main buttons are neutral unless brand.json says \"brand\"", () => {
+  const plain = gen(brand());
+  assert.equal(plain.tokens.buttons, "neutral");
+  assert.doesNotMatch(plain.css, /--semi-(action|on-action)/);
+  assert.match(plain.tokens.guide.color.rule, /màu trung tính[\s\S]*variant="brand"/);
+  const on = gen(brand({ buttons: "brand" }));
+  assert.match(on.css, /--semi-action: var\(--semi-primary\);\n  --semi-action-hover: var\(--semi-primary-hover\);\n  --semi-on-action: var\(--semi-on-primary\);/);
+  assert.match(on.tokens.guide.color.rule, /"buttons": "brand"/);
+  assert.match(validateBrand(brand({ buttons: "primary" })).errors.join("\n"), /buttons: "primary"/);
 });
 
 test("fonts: sans required, display optional (without it --font-display-family is not set, so titles use the UI sans)", () => {

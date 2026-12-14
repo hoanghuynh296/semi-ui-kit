@@ -38,7 +38,7 @@ export interface ReaderMainAction {
   icon?: IconName;
   onClick: () => void;
   /** Button variant (default `"inverse"`). */
-  variant?: "inverse" | "primary" | "subtle" | "surface";
+  variant?: "inverse" | "primary" | "brand" | "subtle" | "surface";
   disabled?: boolean;
   loading?: boolean;
 }

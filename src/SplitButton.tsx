@@ -34,11 +34,12 @@ export function SplitButton({
   /** Accessible name of the ▾ button and of its menu (default "Thao tác khác"). */
   menuLabel?: string;
   /**
-   * `primary` (brand) for the view's one main action (G7), `inverse` for the main action of a card or a list title row,
-   * `subtle` elsewhere; `secondary` is the brand secondary.
+   * `primary` for the view's one main action (G7; neutral unless the product opts into the brand), `brand` for the
+   * product's signature action, `inverse` for the main action of a card or a list title row, `subtle` elsewhere;
+   * `secondary` is the brand secondary.
    * @default "primary"
    */
-  variant?: "primary" | "secondary" | "inverse" | "subtle" | "surface";
+  variant?: "primary" | "brand" | "secondary" | "inverse" | "subtle" | "surface";
   size?: "sm" | "md";
   /** The main action is running: spinner and no clicks on the main half; the ▾ stays usable. */
   loading?: boolean;
@@ -62,6 +63,8 @@ export function SplitButton({
   const visible = items.filter((it) => !it.hidden);
   const divider =
     variant === "primary"
+      ? "border-l border-on-action/25"
+      : variant === "brand"
       ? "border-l border-on-primary/25"
       : variant === "secondary"
         ? "border-l border-on-secondary/25"

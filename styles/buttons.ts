@@ -1,6 +1,6 @@
 // Shared button classes (docs/QUICK_REF.md, DESIGN_SYSTEM.md §9): use these instead of re-typing the Tailwind string.
-// 1.0 (#146): ordinary actions are neutral; the brand fill (PRIMARY / SECONDARY) is only for the one main button of a
-// page, a dialog or the nav, or a case the app's owner asks for.
+// 1.0 (#146): ordinary actions are neutral. Main buttons (PRIMARY) are neutral too (C-128): the brand fill is opt-in,
+// for the whole product (data-buttons="brand" / brand.json "buttons": "brand") or one signature button (BRAND).
 
 /**
  * What every variant shares: content text (text-ui, 14px), hover in 150ms (transition-hover = --motion-hover), a 2px
@@ -29,8 +29,12 @@ export const BTN_OUTLINE = `${BASE} px-3 bg-transparent border border-outline-li
 /** Icon buttons (32×32 with BTN_ICON), the nav bottom row, quiet row actions: no fill, item-hover on hover. */
 export const BTN_GHOST = `${BASE} px-3 bg-transparent hover:bg-item-hover text-body hover:text-strong`;
 
-/** The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the brand primary fill. */
-export const BTN_PRIMARY = `${BASE} px-3 bg-primary hover:bg-primary-hover text-on-primary`;
+/** The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the neutral inverse fill; the brand primary
+ * where the product opts in (bg-action). */
+export const BTN_PRIMARY = `${BASE} px-3 bg-action hover:bg-action-hover text-on-action`;
+
+/** The product's one signature action: the brand primary fill, whatever the main buttons are. */
+export const BTN_BRAND = `${BASE} px-3 bg-primary hover:bg-primary-hover text-on-primary`;
 
 /** A second brand main button: the brand secondary fill (the primary when the brand has none). */
 export const BTN_SECONDARY = `${BASE} px-3 bg-secondary hover:bg-secondary-hover text-on-secondary`;
@@ -65,8 +69,11 @@ export const MODAL_BTN_SURFACE = `${MODAL_BASE} bg-raised hover:bg-raised-2 text
 export const MODAL_BTN_INVERSE = `${MODAL_BASE} bg-inverted hover:bg-inverted-hover text-on-inverted`;
 export const MODAL_BTN_GHOST = `${MODAL_BASE} bg-transparent hover:bg-item-hover text-body hover:text-strong`;
 
-/** Commit action of a dialog (Lưu, In lại, Gửi lệnh): the brand primary. */
-export const MODAL_BTN_PRIMARY = `${MODAL_BASE} bg-primary hover:bg-primary-hover text-on-primary`;
+/** Commit action of a dialog (Lưu, In lại, Gửi lệnh): as BTN_PRIMARY. */
+export const MODAL_BTN_PRIMARY = `${MODAL_BASE} bg-action hover:bg-action-hover text-on-action`;
+
+/** The signature action at dialog size: the brand primary. */
+export const MODAL_BTN_BRAND = `${MODAL_BASE} bg-primary hover:bg-primary-hover text-on-primary`;
 
 /** Second brand action of a dialog: the brand secondary. */
 export const MODAL_BTN_SECONDARY = `${MODAL_BASE} bg-secondary hover:bg-secondary-hover text-on-secondary`;
@@ -92,15 +99,15 @@ export const MODAL_BTN_DANGER_SUBTLE = `${MODAL_BASE} bg-danger-bg hover:bg-dang
  */
 export const BTN_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
-export type ButtonVariantName = "subtle" | "surface" | "inverse" | "outline" | "ghost" | "primary" | "secondary" | "danger" | "danger-subtle";
+export type ButtonVariantName = "subtle" | "surface" | "inverse" | "outline" | "ghost" | "primary" | "brand" | "secondary" | "danger" | "danger-subtle";
 export type ButtonSizeName = "pill" | "xs" | "sm" | "md" | "lg" | "modal";
 const MD: Record<ButtonVariantName, string> = {
   subtle: BTN_SUBTLE, surface: BTN_SURFACE, inverse: BTN_INVERSE, outline: BTN_OUTLINE,
-  ghost: BTN_GHOST, primary: BTN_PRIMARY, secondary: BTN_SECONDARY, danger: BTN_DANGER, "danger-subtle": BTN_DANGER_SUBTLE,
+  ghost: BTN_GHOST, primary: BTN_PRIMARY, brand: BTN_BRAND, secondary: BTN_SECONDARY, danger: BTN_DANGER, "danger-subtle": BTN_DANGER_SUBTLE,
 };
 const MODAL: Record<ButtonVariantName, string> = {
   subtle: MODAL_BTN_SUBTLE, surface: MODAL_BTN_SURFACE, inverse: MODAL_BTN_INVERSE, outline: MODAL_BTN_OUTLINE,
-  ghost: MODAL_BTN_GHOST, primary: MODAL_BTN_PRIMARY, secondary: MODAL_BTN_SECONDARY, danger: MODAL_BTN_DANGER,
+  ghost: MODAL_BTN_GHOST, primary: MODAL_BTN_PRIMARY, brand: MODAL_BTN_BRAND, secondary: MODAL_BTN_SECONDARY, danger: MODAL_BTN_DANGER,
   "danger-subtle": MODAL_BTN_DANGER_SUBTLE,
 };
 /** The size classes added to a variant's md constant. */
