@@ -24,7 +24,7 @@ export default function TodayPage() {
   const low = PRODUCTS.filter((p) => p.stock <= p.lowAt);
 
   const tasks = [
-    { n: waiting.length, icon: "comment" as const, title: "thư chờ trả lời", detail: waiting[0]?.subject, href: `${BASE}mail/` },
+    { n: waiting.length, icon: "comment" as const, title: "thư chờ trả lời", detail: waiting[0]?.subject, href: `${BASE}mail/?sub=all&f.box=waiting` },
     { n: packing.length, icon: "package" as const, title: "đơn cần đóng gói", detail: "Bưu tá đến lấy lúc 16:00", href: `${BASE}orders/?view=packing` },
     { n: late.length, icon: "alert" as const, title: "đơn giao chậm", detail: late.map((o) => `${o.id} · ${o.customer.name}`).join(", "), href: `${BASE}orders/?open=${late[0]?.id}` },
   ].filter((t) => t.n > 0);

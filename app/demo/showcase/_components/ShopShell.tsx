@@ -92,7 +92,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         account: {
           name: "Nguyễn Hoài An",
           detail: "Chủ cửa hàng",
-          items: [{ label: "Hồ sơ của tôi", icon: "user", href: `${BASE}settings/?section=profile` }],
+          items: [{ label: "Hồ sơ của tôi", icon: "user", href: `${BASE}settings/?sub=profile` }],
           onSignOut: () => toast.info("Bản thử nghiệm: chưa có đăng nhập"),
         },
       }}

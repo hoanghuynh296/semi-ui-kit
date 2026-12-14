@@ -92,7 +92,7 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
       return {
         looked: "Đơn hàng và hộp thư",
         content: `- **${fresh.length} đơn** chờ xác nhận\n- **${packing.length} đơn** chờ đóng gói\n- **${waiting.length} thư** chờ trả lời\n\nNên trả lời thư trước: có khách cần hàng trước thứ Sáu.`,
-        link: { label: "Mở thư khách", href: `${BASE}mail/` },
+        link: { label: "Mở thư khách", href: `${BASE}mail/?sub=all` },
       };
     }
     const order = store.orders.find((o) => q.includes(o.id.toLowerCase()) || q.includes(normalizeSearch(o.customer.name)));

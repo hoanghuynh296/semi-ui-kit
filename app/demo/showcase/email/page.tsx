@@ -112,7 +112,8 @@ export default function EmailPage() {
   const setView = (v: View) => {
     sel.exit();
     detail.close();
-    f.setParams({ folder: v === "inbox" ? null : v });
+    // replace: on a phone the page pushes its own `?sub=` entry, so Back takes one step
+    f.setParams({ folder: v === "inbox" ? null : v }, "replace");
   };
   const clearFilters = () => {
     f.onClear();
@@ -147,11 +148,11 @@ export default function EmailPage() {
           selected: sel.selected,
           onEnter: sel.enter,
           onExit: sel.exit,
-          primaryAction: away ? { label: "Về hộp thư đến", icon: "inbox", onClick: toInbox } : { label: "Lưu trữ", icon: "folder", onClick: archive },
+          primaryAction: away ? { label: "Về hộp thư đến", icon: "inbox", onClick: toInbox } : { label: "Lưu trữ", icon: "archive", onClick: archive },
           moreActions: (ids) => [
             { label: "Đánh dấu đã đọc", icon: "check", onSelect: () => leave(ids, () => box.markRead(ids)) },
             { label: "Đánh dấu chưa đọc", icon: "mail", onSelect: () => unread(ids) },
-            ...(away || view === "starred" ? [] : [{ label: "Báo thư rác", icon: "shieldAlert" as const, onSelect: () => spam(ids) }]),
+            ...(away || view === "starred" ? [] : [{ label: "Báo thư rác", icon: "spam" as const, onSelect: () => spam(ids) }]),
             inTrash
               ? { label: "Xoá vĩnh viễn", icon: "trash", danger: true, onSelect: () => void destroy(ids) }
               : { label: "Chuyển vào thùng rác", icon: "trash", danger: true, onSelect: () => trash(ids) },
@@ -170,14 +171,14 @@ export default function EmailPage() {
   ];
 
   const more = (c: Conversation): MenuItem[] => [
-    { label: "Trả lời tất cả", icon: "users", onSelect: () => box.compose({ conversationId: c.id, mode: "all" }) },
-    { label: "Chuyển tiếp", icon: "arrowRight", onSelect: () => box.compose({ conversationId: c.id, mode: "forward" }) },
+    { label: "Trả lời tất cả", icon: "replyAll", onSelect: () => box.compose({ conversationId: c.id, mode: "all" }) },
+    { label: "Chuyển tiếp", icon: "forward", onSelect: () => box.compose({ conversationId: c.id, mode: "forward" }) },
     { label: c.starred ? "Bỏ gắn sao" : "Gắn sao", icon: "star", onSelect: () => box.star(c.id) },
     { label: "Đánh dấu chưa đọc", icon: "mail", onSelect: () => unread([c.id]) },
     c.folder === "inbox"
-      ? { label: "Lưu trữ", icon: "folder", onSelect: () => archive([c.id]) }
+      ? { label: "Lưu trữ", icon: "archive", onSelect: () => archive([c.id]) }
       : { label: "Về hộp thư đến", icon: "inbox", onSelect: () => toInbox([c.id]) },
-    ...(c.folder === "spam" ? [] : [{ label: "Báo thư rác", icon: "shieldAlert" as const, onSelect: () => spam([c.id]) }]),
+    ...(c.folder === "spam" ? [] : [{ label: "Báo thư rác", icon: "spam" as const, onSelect: () => spam([c.id]) }]),
     c.folder === "trash"
       ? { label: "Xoá vĩnh viễn", icon: "trash", danger: true, onSelect: () => void destroy([c.id]) }
       : { label: "Chuyển vào thùng rác", icon: "trash", danger: true, onSelect: () => trash([c.id]) },
@@ -277,7 +278,7 @@ export default function EmailPage() {
                 <ReaderHeader
                   title={open.subject}
                   meta={open.mails.length > 1 ? `${open.mails.length} thư · ${names([...new Set(open.mails.map((m) => m.from))])}` : `${nameOf(open.mails[0].from)} · ${whenLong(open.mails[0].at)}`}
-                  action={{ label: "Trả lời", icon: "send", onClick: () => box.compose({ conversationId: open.id, mode: "reply" }) }}
+                  action={{ label: "Trả lời", icon: "reply", onClick: () => box.compose({ conversationId: open.id, mode: "reply" }) }}
                   moreActions={more(open)}
                 />
                 <div className="flex flex-col gap-group p-card">

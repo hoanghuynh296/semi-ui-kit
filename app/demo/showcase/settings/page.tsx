@@ -14,6 +14,7 @@ import {
   Menu,
   Modal,
   Page,
+  PageSection,
   SubNav,
   Switch,
   Textarea,
@@ -46,7 +47,6 @@ const SECTIONS: SubNavSection[] = [
   },
 ];
 const KEYS = ["shop", "sales", "team", "profile", "alerts"] as const;
-const TITLE: Record<Key, string> = { shop: "Thông tin cửa hàng", sales: "Giao hàng và thanh toán", team: "Nhân viên", profile: "Hồ sơ của tôi", alerts: "Thông báo" };
 /** Banks the shop can be paid into: shown with their logo, so the right one is found at a glance. */
 const BANKS: { id: LogoName; name: string }[] = [
   { id: "mbb", name: "MB Bank" },
@@ -78,6 +78,7 @@ function useSaved<T extends Record<string, string>>(initial: T) {
 }
 
 export default function SettingsPage() {
+  // the phone's screen is the page's own `?sub=`; this keeps the section over a reload on wide screens
   const [section, setSection] = useTabParam<Key>("shop", { param: "section", values: KEYS });
   const shop = useSaved({ name: "Gốm Mộc", phone: "0917 225 880", email: "chao@gommoc.example.com", address: "Xóm 3, Bát Tràng, Gia Lâm, Hà Nội" });
   const profile = useSaved({ name: "Nguyễn Hoài An", email: "an@gommoc.example.com", signature: "Hoài An, Gốm Mộc" });
@@ -130,15 +131,9 @@ export default function SettingsPage() {
   return (
     <Page
       layout="two-column"
-      title={TITLE[section]}
+      // the area, not the section: on a phone this title heads the list of sections
+      title="Cài đặt"
       subNav={<SubNav label="Mục cài đặt" sections={SECTIONS} activeId={section} onSelect={(id) => setSection(id as Key)} />}
-      actions={
-        section === "team" ? (
-          <Button variant="inverse" icon="plus" onClick={() => setInvite("")}>
-            Mời người
-          </Button>
-        ) : undefined
-      }
     >
       <div className="flex w-full max-w-2xl flex-col gap-section">
         {section === "shop" && (
@@ -210,38 +205,48 @@ export default function SettingsPage() {
         )}
 
         {section === "team" && (
-          <ItemGroup label="Nhân viên">
-            {members.map((m) => (
-              <Item
-                key={m.email}
-                media={<Avatar name={m.name} size="sm" />}
-                title={m.name}
-                description={m.email}
-                meta={m.role === "owner" ? <Badge>Chủ cửa hàng</Badge> : undefined}
-                actions={
-                  m.role === "owner" ? undefined : (
-                    <>
-                      <CustomSelect
-                        aria-label={`Vai trò của ${m.name}`}
-                        placeholder="Vai trò"
-                        value={m.role}
-                        onChange={(role) => {
-                          setMembers((ms) => ms.map((x) => (x.email === m.email ? { ...x, role } : x)));
-                          toast.success(`Đã đổi vai trò của ${m.name}`);
-                        }}
-                        options={[
-                          { value: "staff", label: "Bán hàng" },
-                          { value: "packer", label: "Đóng gói" },
-                        ]}
-                        align="right"
-                      />
-                      <Menu label={`Thao tác với ${m.name}`} items={[{ label: "Gỡ khỏi cửa hàng", icon: "trash", danger: true, onSelect: () => removeMember(m.email) }]} />
-                    </>
-                  )
-                }
-              />
-            ))}
-          </ItemGroup>
+          // the invite sits with the list it adds to: the title row is also the phone's list of sections
+          <PageSection
+            title="Nhân viên"
+            actions={
+              <Button variant="inverse" icon="plus" onClick={() => setInvite("")}>
+                Mời người
+              </Button>
+            }
+          >
+            <ItemGroup label="Nhân viên">
+              {members.map((m) => (
+                <Item
+                  key={m.email}
+                  media={<Avatar name={m.name} size="sm" />}
+                  title={m.name}
+                  description={m.email}
+                  meta={m.role === "owner" ? <Badge>Chủ cửa hàng</Badge> : undefined}
+                  actions={
+                    m.role === "owner" ? undefined : (
+                      <>
+                        <CustomSelect
+                          aria-label={`Vai trò của ${m.name}`}
+                          placeholder="Vai trò"
+                          value={m.role}
+                          onChange={(role) => {
+                            setMembers((ms) => ms.map((x) => (x.email === m.email ? { ...x, role } : x)));
+                            toast.success(`Đã đổi vai trò của ${m.name}`);
+                          }}
+                          options={[
+                            { value: "staff", label: "Bán hàng" },
+                            { value: "packer", label: "Đóng gói" },
+                          ]}
+                          align="right"
+                        />
+                        <Menu label={`Thao tác với ${m.name}`} items={[{ label: "Gỡ khỏi cửa hàng", icon: "trash", danger: true, onSelect: () => removeMember(m.email) }]} />
+                      </>
+                    )
+                  }
+                />
+              ))}
+            </ItemGroup>
+          </PageSection>
         )}
 
         {section === "profile" && (

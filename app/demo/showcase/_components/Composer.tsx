@@ -6,6 +6,8 @@ import { CONTACTS, SHOP, nameOf } from "../_lib/email";
 import { useMailbox } from "../_lib/mailbox";
 
 const MAX_SIZE = 25_000_000;
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const BAD_ADDRESS = "Có địa chỉ chưa đúng: sửa hoặc bỏ trước khi gửi";
 
 /** The one mail composer: new mail, reply, reply all, forward and drafts all open here. */
 export function Composer() {
@@ -27,7 +29,9 @@ export function Composer() {
   if (!draft) return null;
 
   const title = draft.conversationId ? "Trả lời" : draft.subject.startsWith("Fwd:") ? "Chuyển tiếp" : "Thư mới";
-  const toError = tried === draft.id && !draft.to.length ? "Chọn ít nhất một người nhận" : undefined;
+  const bad = (list: string[]) => !list.every(isEmail);
+  const toError = bad(draft.to) ? BAD_ADDRESS : tried === draft.id && !draft.to.length ? "Nhập ít nhất một người nhận" : undefined;
+  const ccError = bad(draft.cc) ? BAD_ADDRESS : undefined;
   const set = (patch: Parameters<typeof updateDraft>[1]) => updateDraft(draft.id, patch);
   const WHY = { type: "sai định dạng", size: "quá 25 MB", directory: "là thư mục", duplicate: "đã đính kèm", multiple: "thừa" } as const;
 
@@ -46,10 +50,11 @@ export function Composer() {
           submitLabel="Gửi"
           onSubmit={() => {
             setTried(draft.id);
-            if (draft.to.length) send(draft.id);
+            if (draft.to.length && !bad(draft.to) && !bad(draft.cc)) send(draft.id);
           }}
           destructive={
-            <Button variant="danger" icon="trash" onClick={() => discardDraft(draft.id)}>
+            // quiet: the toast after it undoes
+            <Button variant="subtle" icon="trash" onClick={() => discardDraft(draft.id)}>
               Bỏ thư
             </Button>
           }
@@ -58,10 +63,10 @@ export function Composer() {
     >
       <div className="flex flex-col gap-stack">
         <Field label="Đến" required error={toError}>
-          <MultiCombobox value={draft.to} onChange={(to) => set({ to })} options={options} addLabel="Thêm người nhận" searchPlaceholder="Tìm tên hoặc địa chỉ…" />
+          <MultiCombobox freeEntry validate={isEmail} value={draft.to} onChange={(to) => set({ to })} options={options} placeholder="Tên hoặc địa chỉ email" />
         </Field>
-        <Field label="Cc">
-          <MultiCombobox value={draft.cc} onChange={(cc) => set({ cc })} options={options} addLabel="Thêm Cc" searchPlaceholder="Tìm tên hoặc địa chỉ…" />
+        <Field label="Cc" error={ccError}>
+          <MultiCombobox freeEntry validate={isEmail} value={draft.cc} onChange={(cc) => set({ cc })} options={options} />
         </Field>
         <Field label="Tiêu đề">
           <Input className="max-sm:text-input" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} />

@@ -67,10 +67,7 @@ function SourceMark({ source }: { source: Source }) {
   return "logo" in mark ? (
     <Logo name={mark.logo} size="md" title={label} />
   ) : (
-    <>
-      <IconTile name={mark.icon} size="sm" />
-      <span className="sr-only">{label}</span>
-    </>
+    <IconTile name={mark.icon} size="sm" title={label} />
   );
 }
 
@@ -86,7 +83,8 @@ export default function MailPage() {
   const src = (SOURCES.find((x) => x === f.params.get("src")) ?? "all") as Source | "all";
   const setSrc = (v: string) => {
     detail.close();
-    f.setParams({ src: v === "all" ? null : v });
+    // replace: on a phone the page pushes its own `?sub=` entry, so Back takes one step
+    f.setParams({ src: v === "all" ? null : v }, "replace");
   };
   const [writing, setWriting] = useState(false);
   // kept while the dialog is closed: typed work is never lost
@@ -137,8 +135,15 @@ export default function MailPage() {
 
   const waiting = (source?: Source) => all.filter((t) => waits(t) && (!source || t.source === source)).length || undefined;
   const sections: SubNavSection[] = [
-    { items: [{ id: "all", label: "Tất cả nguồn", meta: waiting() }] },
-    { label: "Nguồn", items: SOURCES.map((id) => ({ id, label: SOURCE[id].label, meta: waiting(id) })) },
+    { items: [{ id: "all", label: "Tất cả nguồn", icon: "inbox", meta: waiting() }] },
+    {
+      label: "Nguồn",
+      // the same marks as the rows: a company's logo, else an icon
+      items: SOURCES.map((id) => {
+        const { label, mark } = SOURCE[id];
+        return { id, label, meta: waiting(id), ...("logo" in mark ? { leading: <Logo name={mark.logo} size="sm" /> } : { icon: mark.icon }) };
+      }),
+    },
   ];
 
   const sendNew = (to: { name: string; contact: string; source: Source }, text: string) => {
@@ -148,7 +153,8 @@ export default function MailPage() {
       setNewMessage((m) => ({ ...m, text }));
     });
     setNewMessage(EMPTY_NEW);
-    if (src !== "all" && src !== to.source) f.setParams({ src: to.source });
+    // the list follows the message: on a phone's source screen, the screen does too
+    if (src !== "all" && src !== to.source) f.setParams({ src: to.source, sub: f.params.get("sub") ? to.source : null }, "replace");
     detail.open(id);
   };
 
@@ -186,12 +192,13 @@ export default function MailPage() {
             empty={<EmptyState icon="comment" title="Chọn một thư để đọc" />}
             list={
               shown.length === 0 ? (
-                q || box !== "all" || src !== "all" ? (
+                // the source is a place, as a mail folder is: clearing filters stays in it
+                q || box !== "all" ? (
                   <EmptyState
                     variant="no-results"
                     onClearFilters={() => {
                       f.onClear();
-                      f.setParams({ q: null, src: null });
+                      f.setParams({ q: null });
                     }}
                   />
                 ) : (
@@ -227,7 +234,7 @@ export default function MailPage() {
                       )
                     }
                     moreActions={[
-                      { label: "Lưu trữ", icon: "folder", hidden: open.archived, onSelect: () => (archive(open.id), detail.close()) },
+                      { label: "Lưu trữ", icon: "archive", hidden: open.archived, onSelect: () => (archive(open.id), detail.close()) },
                       { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => void remove(open) },
                     ]}
                   />

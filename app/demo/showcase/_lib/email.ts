@@ -64,8 +64,8 @@ export const VIEWS: Record<View, { label: string; icon: IconName; empty: string 
   starred: { label: "Gắn sao", icon: "star", empty: "Gắn sao cho thư cần quay lại, thư sẽ có ở đây" },
   sent: { label: "Đã gửi", icon: "send", empty: "Chưa gửi thư nào" },
   drafts: { label: "Thư nháp", icon: "fileText", empty: "Không có thư nháp" },
-  archive: { label: "Lưu trữ", icon: "folder", empty: "Chưa lưu trữ thư nào" },
-  spam: { label: "Thư rác", icon: "shieldAlert", empty: "Không có thư rác" },
+  archive: { label: "Lưu trữ", icon: "archive", empty: "Chưa lưu trữ thư nào" },
+  spam: { label: "Thư rác", icon: "spam", empty: "Không có thư rác" },
   trash: { label: "Thùng rác", icon: "trash", empty: "Thùng rác trống" },
 };
 
