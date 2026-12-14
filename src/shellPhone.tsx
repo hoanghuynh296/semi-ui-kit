@@ -22,14 +22,12 @@ import { Menu } from "./Overlay";
 import type { ShellAccount } from "./RouteHeader";
 import { BarTitle, LargeTitleContext, useHasStickyRow, useLargeTitleBar } from "./largeTitle";
 import { useSemiLocale } from "./locale";
+import { isPhone, PHONE, subscribePhone } from "./phoneQuery";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import type { Theme } from "./ThemeScript";
 import { APPEARANCE_PARAM, APPEARANCE_STEP, currentSearch, isStep, patchSearch, popEntry, subscribeUrl } from "./urlState";
 import { CARD } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
-
-/** Below md: the range of the tab bar (`md:hidden`). */
-const PHONE = "(width < 48rem)";
 
 export type ShellPart = "actions" | "account" | BelowPart;
 /** What moves under the title only while it would be above it. */
@@ -62,7 +60,7 @@ export class ShellPhoneStore {
   };
 
   place = () => {
-    const phone = window.matchMedia?.(PHONE).matches ?? false; // not in jsdom
+    const phone = isPhone();
     for (const [node, { part, holder }] of this.nodes) {
       // never into a dialog (a title inside one); a page's own place before AppShell's fallback; the first in the document
       const below = BELOW.includes(part);
@@ -238,13 +236,6 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
       <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
     </button>
   );
-}
-
-export const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
-export function subscribePhone(onChange: () => void) {
-  const query = window.matchMedia?.(PHONE);
-  query?.addEventListener("change", onChange);
-  return () => query?.removeEventListener("change", onChange);
 }
 
 /**
