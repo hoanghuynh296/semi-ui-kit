@@ -25,6 +25,7 @@ import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { AccountRow, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone } from "./shellPhone";
+import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
 import { sheetCovers } from "./sheetInset";
@@ -272,8 +273,8 @@ export interface AppShellProps {
    * in its title row (`md:hidden`).
    *
    * With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions`
-   * (or `right`) are in the title row of the home screen (`homeId`), the account is a row on top of Settings
-   * (`settingsId`), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
+   * (or `right`) are in the title row of the home screen (`homeId`; on a line of their own above the title when that row
+   * also has the page's `actions`), the account menu is a row on top of Settings (`settingsId`), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
    * shown there. From md, and with the drawer, the route header is as ever.
    */
   mobileNav?: "drawer" | "tabs";
@@ -286,8 +287,9 @@ export interface AppShellProps {
    */
   homeId?: string | false;
   /**
-   * With the tab bar, on phones: the nav item that is Settings; the account is a row on top of it. With no such item the
-   * account sits with the header's actions on the home screen.
+   * With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way
+   * to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row).
+   * With no such item the account sits with the header's actions on the home screen.
    * @default "settings"
    */
   settingsId?: string;
@@ -367,7 +369,7 @@ function ShellScreen() {
       if (--shellsMounted === 0) document.documentElement.removeAttribute("data-shell-screen");
     };
   }, []);
-  return <script dangerouslySetInnerHTML={{ __html: SHELL_SCREEN_SCRIPT }} />;
+  return <InlineScript code={SHELL_SCREEN_SCRIPT} />;
 }
 
 /** The nav width rules: the rail from md, expanded from `railBelow` unless the user chose the rail, from lg if they chose expanded. */
@@ -963,7 +965,7 @@ export function AppShell({
       store: phoneStore,
       back: parent?.href ? { href: parent.href, label: parent.label } : null,
       take: onHome ? (withAccount ? ["actions", "account"] : ["actions"]) : null,
-      account: hasAccount && onSettings ? (fallback) => (isAccount(accountSlot) ? <AccountRow {...accountSlot} /> : <ShellAccountSlot fallback={fallback} />) : null,
+      account: hasAccount && onSettings ? (fallback) => (isAccount(accountSlot) ? <AccountRow {...accountSlot} settingsHref={settingsItem?.href} /> : <ShellAccountSlot fallback={fallback} />) : null,
     };
   })();
   const middleSlot = headerConf.middle !== undefined && headerConf.middle !== null ? <SlotHost slot={headerConf.middle} state={slotState} /> : undefined;
@@ -974,7 +976,7 @@ export function AppShell({
         <LargeTitleScope>
         <ShellScreen />
         <PageActionsProvider>
-          <script dangerouslySetInnerHTML={{ __html: navScript(storageKey) }} />
+          <InlineScript code={navScript(storageKey)} />
           <style dangerouslySetInnerHTML={{ __html: navWidthCss(railBelow, railWidth) }} />
           <div data-semi="AppShell" data-app-shell="" className={SHELL_OUTER}>
             {/* The nav panel (md+): its width is CSS (above), what the rail hides is a container query on it */}

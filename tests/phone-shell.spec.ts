@@ -1,5 +1,6 @@
 // A phone under the bottom tab bar has no header bar (C-105): the way back and the header's actions are in the title row,
 // the account is on top of Settings, a title that scrolls away collapses into a thin bar. tests/prerender-app (phone).
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
@@ -152,4 +153,69 @@ test("big tabs as the title hold the same, and from md nothing of this shows", a
     await expect(header(page)).toBeVisible();
     await expect(page.locator("[data-shell-back]:visible, [data-shell-account]:visible, [data-shell-fallback]:visible, [data-shell-bar]:visible, [data-shell-actions]:visible")).toHaveCount(0);
   }
+});
+
+test("home with a page action: the header's actions take their own line above, the title and its action stay together", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data`);
+  const row = page.locator("[data-page-title-row]");
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const [icon, title, action] = await Promise.all([
+      assistant(page).boundingBox(),
+      row.getByRole("heading", { level: 1 }).boundingBox(),
+      row.getByRole("button", { name: "Tạo đơn" }).boundingBox(),
+    ]);
+    expect(icon!.y + icon!.height).toBeLessThanOrEqual(Math.min(title!.y, action!.y));
+    expect(Math.abs(title!.y + title!.height / 2 - (action!.y + action!.height / 2))).toBeLessThan(2);
+    for (const box of [icon!, action!]) expect(Math.abs(box.x + box.width - (width - 16))).toBeLessThan(2);
+  }
+});
+
+test("settings: the account row is named with what it shows, and lists no Settings screen", async ({ browser }) => {
+  // axe needs a page of a context of its own
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await ready(page, `${APP}/data/settings`);
+  const row = page.getByRole("button", { name: "Tài khoản: Lan Anh, lan@semi.vn" });
+  await expect(row).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include('[data-shell-account="page"]').withRules(["label-content-name-mismatch"]).analyze();
+  expect(axe.violations).toEqual([]);
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Trợ giúp" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Hồ sơ của tôi" })).toHaveCount(0);
+  // from md the header's menu keeps it
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await header(page).getByRole("button", { name: "Tài khoản: Lan Anh" }).click();
+  await expect(page.getByRole("menuitem", { name: "Hồ sơ của tôi" })).toBeVisible();
+});
+
+test("a two-column page: ?sub= is the Page's on every width, the list has no selection, marks share the icons' column", async ({ browser }) => {
+  const page = await phone(browser);
+  await ready(page, `${APP}/data/settings`);
+  const nav = page.locator("[data-page-subnav]");
+  const item = (name: string) => nav.getByRole("button", { name });
+  await expect(nav.locator("[aria-current]")).toHaveCount(0);
+  await expect(item("Hồ sơ")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // the script of the server HTML is gone once React has hydrated: a client render never makes one
+  await expect(page.locator("[data-page-column] > script")).toHaveCount(0);
+  const lefts = await Promise.all(["Hồ sơ", "Bảo mật", "Nguồn"].map(async (n) => (await item(n).getByText(n).boundingBox())!.x));
+  expect(new Set(lefts.map(Math.round)).size).toBe(1);
+  await item("Bảo mật").click();
+  await expect(page).toHaveURL(/\?sub=security$/);
+  await expect(page.getByTestId("screen")).toHaveText("item");
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByTestId("screen")).toHaveText("both");
+  await ready(page, `${APP}/data/settings`);
+  await expect(item("Hồ sơ")).toHaveAttribute("aria-current", "true");
+  await item("Bảo mật").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\?sub=security$/);
+  await page.getByRole("button", { name: "Sang Nguồn" }).click();
+  await expect(page).toHaveURL(/\?sub=source$/);
+  await page.reload();
+  await expect(item("Nguồn")).toHaveAttribute("aria-current", "true");
 });

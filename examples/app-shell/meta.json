@@ -40,7 +40,7 @@
   ],
   "notes": [
     "Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.",
-    "With mobileNav=\"tabs\" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings), header.account is a row on top of the Settings item (settingsId), the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.",
+    "With mobileNav=\"tabs\" a phone has no header bar (C-105): header.actions sit on the title row of the home screen (homeId, default the first item; false: Settings; with a page action, on a line above the title), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.",
     "Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).",
     "Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).",
     "Top to bottom: logo + collapse, mainAction (the one brand-filled button: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).",
