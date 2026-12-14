@@ -8,6 +8,7 @@ export default function IconBasic() {
       <Icon name="refresh" size="lg" className="text-strong" />
       <IconTile name="box" tone="green" />
       <IconTile name="camera" tone="sky" size="lg" />
+      <IconTile name="mail" tone="blue" size="sm" title="Kênh: email" />
     </div>
   );
 }

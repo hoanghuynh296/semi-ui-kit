@@ -831,7 +831,7 @@ Card header row: `IconTile` (or the item's image) · name (`text-lead font-semib
 ## 7. Icon tile
 
 `<IconTile name="box" tone="green" size="sm|md|lg" />`: rounded square with a soft tint of the area's tone.
-`sm` 28px (list rows) · `md` 36px (card headers) · `lg` 44px (dialogs, empty states). Nav items use a grey 16px icon in
+`sm` 28px (list rows) · `md` 36px (card headers) · `lg` 44px (dialogs, empty states). Decorative by default (`aria-hidden`): the text beside it names the thing. When the tile alone carries meaning (the channel of a customer message, a file type, a status with no word beside it), pass `title`: it becomes `role="img"` with that name and a native tooltip. Nav items use a grey 16px icon in
 an `h-control` row; the active item is `bg-item-selected text-strong` (§4). Dashboard quick feature tiles use `w-11 h-11
 rounded-card` with their area's `TILE_TONES`.
 

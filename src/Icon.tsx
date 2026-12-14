@@ -476,6 +476,7 @@ export function Icon({
   className?: string;
   /** In the 24 box. Default: 1.75, or the role's own under a text size. */
   strokeWidth?: number;
+  /** Accessible name, also the native tooltip: the icon becomes `role="img"`. Omit for a decorative icon beside text. */
   title?: string;
 }) {
   const role = size ? ICON_SIZES[size] : undefined;
@@ -587,18 +588,32 @@ export function IconTile({
   name,
   tone,
   size = "md",
+  title,
   className = "",
 }: {
   name: IconName;
   tone?: TileTone;
   size?: "sm" | "md" | "lg";
+  /**
+   * Accessible name when the tile alone says something the text beside it does not (a channel, a file type, a status
+   * in a row with no word for it): the tile becomes `role="img"` with this name and shows it as the native tooltip.
+   * Omit it when a title or label beside the tile already says it: the tile is then decorative (`aria-hidden`).
+   */
+  title?: string;
   className?: string;
 }) {
   const resolvedTone = tone ?? (BRAND_TONES[name] || "green");
   const box = size === "sm" ? "w-8 h-8 rounded-control" : size === "lg" ? "w-12 h-12 rounded-card" : "w-10 h-10 rounded-control";
   const ico = size === "sm" ? "w-4 h-4" : size === "lg" ? "w-6 h-6" : "w-5 h-5";
   return (
-    <span data-semi="IconTile" className={`${box} ${TILE_TONES[resolvedTone]} flex items-center justify-center shrink-0 ${className}`}>
+    <span
+      data-semi="IconTile"
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+      title={title}
+      className={`${box} ${TILE_TONES[resolvedTone]} flex items-center justify-center shrink-0 ${className}`}
+    >
       <Icon name={name} className={ico} />
     </span>
   );
