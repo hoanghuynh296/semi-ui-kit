@@ -21,12 +21,12 @@ const HOLD_QUIET_MS = 120;
 
 /** Scroll position of the top edge sticky children stick to: the scroller's border + padding (position: sticky
  * keeps `top` inside the padding box edge, so a padded scroller sticks its bar `padding-top` below the border). */
-function stickEdge(scroller: HTMLElement): number {
+export function stickEdge(scroller: HTMLElement): number {
   return scroller.getBoundingClientRect().top + scroller.clientTop + (parseFloat(getComputedStyle(scroller).paddingTop) || 0);
 }
 
 /** Nearest scrollable ancestor of `bar` (defaults to `main#main` when inside AppShell). */
-function findScroller(bar: HTMLElement): HTMLElement | null {
+export function findScroller(bar: HTMLElement): HTMLElement | null {
   let el = bar.parentElement;
   while (el && el !== document.body && el !== document.documentElement) {
     if (el.id === "main" || el.hasAttribute("data-shell-card")) {

@@ -17,7 +17,7 @@ import { LetterAvatar } from "./Feedback";
 import { Icon } from "./Icon";
 import { Menu } from "./Overlay";
 import type { ShellAccount } from "./RouteHeader";
-import { BarTitle, LargeTitleContext, useLargeTitleBar } from "./largeTitle";
+import { BarTitle, LargeTitleContext, useHasStickyRow, useLargeTitleBar } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import type { Theme } from "./ThemeScript";
@@ -195,8 +195,8 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
   );
 }
 
-const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
-function subscribePhone(onChange: () => void) {
+export const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
+export function subscribePhone(onChange: () => void) {
   const query = window.matchMedia?.(PHONE);
   query?.addEventListener("change", onChange);
   return () => query?.removeEventListener("change", onChange);
@@ -334,7 +334,8 @@ const noItem = () => null;
 
 /**
  * The thin bar a title collapses into (over the top of the content card, so nothing moves when it comes): the way back and
- * one line of the title, once the heading has scrolled away. Sticky bars and tabs under it stick below it.
+ * one line of the title, once the heading has scrolled away. Never on a page with a sticky row (search, tabs): that row
+ * is what stays at the top, with the way back at its start (stickyRow.tsx).
  */
 export function ShellBar() {
   const shell = useContext(ShellPhoneContext);
@@ -343,7 +344,8 @@ export function ShellBar() {
   const bar = useRef<HTMLDivElement | null>(null);
   const t = useSemiLocale();
   const item = useSyncExternalStore(shell?.store.subscribeItem ?? noSub, shell?.store.getItem ?? noItem, noItem);
-  const shown = Boolean(large?.collapsed);
+  const row = useHasStickyRow();
+  const shown = Boolean(large?.collapsed) && !row;
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
       bar.current = el;

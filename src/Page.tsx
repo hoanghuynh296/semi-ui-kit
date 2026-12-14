@@ -26,9 +26,10 @@ import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
-import { SHELL_CONTAINER, STICKY_TABS } from "../styles/surfaces";
+import { SHELL_CONTAINER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 import { useCollapsingHeader } from "./collapsingHeader";
+import { StickyBackContext, StickyStrip } from "./stickyRow";
 import { entryId, hasStep, isPopping, isStep, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
 import { GUARD_STATE_KEY } from "./formGuard";
 
@@ -839,7 +840,7 @@ export function Page({
 
   const footerNode = hasFooter && <div data-page-footer="" className={cn("shrink-0 min-w-0", !fixed && "mt-8")}>{footer}</div>;
   // StickyContextBar / FormActions must stay direct children of a tall column so CSS position: sticky spans the page.
-  const liftedTabs = liftTabs && <div data-sticky-tabs="" className={cn(STICKY_TABS, "mb-6 min-w-0 *:!mb-0")}>{tabsNode}</div>;
+  const liftedTabs = liftTabs && <StickyStrip className="mb-6 min-w-0 *:!mb-0">{tabsNode}</StickyStrip>;
   const above = (
     <>
       {headerNode}
@@ -866,6 +867,8 @@ export function Page({
     return wrap(
       // the shell container every page sits in, the header above both columns: the title is where every page's is
       <SubScreenContext.Provider value={screens.screen}>
+        {/* a phone's item screen: a stuck search or tab row takes its ‹, to the list */}
+        <StickyBackContext.Provider value={sub && screens.screen === "item" ? sub : null}>
         <div
           data-semi="Page"
           data-page-layout="two-column"
@@ -915,6 +918,7 @@ export function Page({
             </div>
           </div>
         </div>
+        </StickyBackContext.Provider>
       </SubScreenContext.Provider>,
     );
   }

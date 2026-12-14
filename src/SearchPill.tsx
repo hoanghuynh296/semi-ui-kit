@@ -12,6 +12,7 @@ import type { FilterDef } from "./filterParams";
 import { OneRowBarContext } from "./oneRowBar";
 import { useStickyBarPin } from "./stickyBar";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
+import { StuckBack, useStickyRow } from "./stickyRow";
 import { cn, HIT_AREA } from "../styles/utils";
 import { holdPending, subscribeUrl } from "./urlState";
 
@@ -176,6 +177,7 @@ export function StickyContextBar({
 }) {
   const barRef = useRef<HTMLDivElement>(null);
   useStickyBarPin(barRef, pin);
+  useStickyRow(barRef, pin);
   // STICKY_TOOLBAR has py-2.5 (10px bottom padding) + -my-2.5; mb-1.5 (6px) leaves 16px from the filter row to the list.
   return (
     <div data-semi="StickyContextBar"
@@ -185,6 +187,7 @@ export function StickyContextBar({
       aria-label={label}
       className={cn(STICKY_TOOLBAR, "shrink-0 flex flex-col gap-2 mb-1.5", SAME_ROW, className)}
     >
+      <StuckBack />
       <OneRowBarContext.Provider value>{children}</OneRowBarContext.Provider>
     </div>
   );
