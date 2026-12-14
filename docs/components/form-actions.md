@@ -304,6 +304,7 @@ own that scrolls or clips (a panel) stays where it is.
 | `cancelLabel` | `React.ReactNode` |  | Text of the cancel button (default "Huỷ"). |
 | `submitLabel` | `React.ReactNode` |  | Text of the primary button (default "Lưu", or "Tạo" with `create`). |
 | `create` | `boolean` | `false` | The form makes something new: the primary reads "Tạo" instead of "Lưu". |
+| `brand` | `boolean` | `false` | This form's primary is the product's signature action: the brand primary fill, also where main buttons are neutral. |
 | `onSubmit` | `() => void` |  | Runs when the primary is pressed. Omit it inside a `<form>`: the button is then `type="submit"` and the form's `onSubmit` handles it (Enter in a field works too). Pass it in a Modal footer, which sits outside the form. |
 | `loading` | `boolean` | `false` | The save is running: the primary shows a spinner and blocks clicks. |
 | `disabled` | `boolean` | `false` | Disables the primary (nothing changed, or the form is invalid and the screen chose not to say so on press). |

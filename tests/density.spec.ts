@@ -53,6 +53,12 @@ const CASES: [string, string, string][] = [
     `<form><button style="background:${ACCENT};color:#fff">Lưu</button><button style="background:#eee">Huỷ</button><button role="switch" aria-checked="true" style="background:${ACCENT}">on</button><button data-split-menu aria-haspopup="menu" style="background:${ACCENT}">▾</button></form>`,
   ],
   [
+    // Main buttons are neutral (C-128): bg-main-button says so; an inverse button of the same fill is not one.
+    "primary-actions",
+    `<form><button class="bg-main-button" style="background:#111;color:#fff">Lưu</button><button class="bg-main-button" style="background:#111;color:#fff">Gửi</button></form>`,
+    `<form><button class="bg-main-button" style="background:#111;color:#fff">Lưu</button><button style="background:#111;color:#fff">Thêm</button></form>`,
+  ],
+  [
     // The same screen shown in light and in dark (nested data-theme scopes): one main button in each, not two in one view.
     "primary-actions",
     `<div data-theme="light"><button style="background:${ACCENT};color:#fff">Lưu</button><button style="background:${ACCENT};color:#fff">Gửi</button></div>`,

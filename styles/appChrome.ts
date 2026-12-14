@@ -10,7 +10,7 @@ export const HEADER_ICON_ON = "bg-raised text-strong";
 /** The app's main action at the right of the header (Slice, Phối màu, Xong). */
 export const headerPrimary = (enabled: boolean) =>
   `h-control px-4 rounded-control text-control font-semibold flex items-center justify-center gap-1.5 transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid select-none shrink-0 ${
-    enabled ? "bg-primary hover:bg-primary-hover text-on-primary" : "bg-raised text-muted border border-line cursor-not-allowed"
+    enabled ? "bg-main-button hover:bg-main-button-hover text-on-main-button" : "bg-raised text-muted border border-line cursor-not-allowed"
   }`;
 
 /** Round pill buttons of the header centre (file badge, save). */

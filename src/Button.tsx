@@ -31,9 +31,10 @@ export function Spinner({ className = "w-4 h-4", label }: { className?: string; 
 
 /**
  * 1.0 variants (#146): `subtle` (default, ordinary actions) · `surface` (toolbar actions) · `inverse` (the main action of a
- * card or a list title row) · `outline` (beside an inverse one) · `ghost` (icon buttons, the nav bottom row) · `primary` /
- * `secondary` (brand fills: the one main button of a page, a dialog or the nav) · `danger` (solid red, #189) · `danger-subtle`
- * (the danger tint, the pre-#189 look).
+ * card or a list title row) · `outline` (beside an inverse one) · `ghost` (icon buttons, the nav bottom row) · `primary`
+ * (the one main button of a page, a dialog or the nav: neutral unless the product opts into the brand) · `brand` /
+ * `secondary` (brand fills, opt-in per button) · `danger` (solid red, #189) · `danger-subtle` (the danger tint, the
+ * pre-#189 look).
  */
 export type ButtonVariant = ButtonVariantName;
 export type ButtonSize = ButtonSizeName;
@@ -42,11 +43,13 @@ type Base = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   ref?: React.Ref<HTMLButtonElement>;
   /**
    * Look of the button. `subtle` ordinary action · `surface` toolbar action · `inverse` the main action of a card or a
-   * list title row · `outline` beside an inverse one · `ghost` icon buttons, the nav bottom row · `primary` /
-   * `secondary` the brand fill, only for the one main button of a page, a dialog (its commit) or the nav, or a case the
-   * app's owner asks for (`secondary` is the brand secondary; the primary when the brand has none) · `danger` a
-   * destructive action: solid red with white text · `danger-subtle` a destructive action that is not the main one: the
-   * danger tint and line with danger text.
+   * list title row · `outline` beside an inverse one · `ghost` icon buttons, the nav bottom row · `primary` the one
+   * main button of a page, a dialog (its commit) or the nav: the neutral inverse fill, or the brand primary when the
+   * whole product opts in (`data-buttons="brand"` on `<html>`, or `"buttons": "brand"` in `brand.json`) · `brand` the
+   * brand primary whatever the product's main buttons are: its one signature action · `secondary` the brand secondary
+   * (the primary when the brand has none), only when the app's owner asks · `danger` a destructive action: solid red
+   * with white text · `danger-subtle` a destructive action that is not the main one: the danger tint and line with
+   * danger text.
    * Disabled is neutral for every variant.
    * @default "subtle"
    */
@@ -92,10 +95,10 @@ export type ButtonProps =
   | (Base & { iconOnly?: false; children: React.ReactNode })
   | (Base & { iconOnly: true; icon: IconName; "aria-label": string; children?: never });
 
-/** A solid colour fill: the brand count would sink in it, so it is neutral there. */
-const SOLID: ButtonVariant[] = ["primary", "secondary", "danger"];
+/** A solid fill that may be the brand's: the brand count would sink in it, so it is neutral there. */
+const SOLID: ButtonVariant[] = ["primary", "brand", "secondary", "danger"];
 
-/** The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fill only for the one main action, `danger` for a destructive one. */
+/** The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, `primary` for the one main action (neutral unless opted into the brand), `danger` for a destructive one. */
 export function Button({
   ref,
   variant = "subtle",

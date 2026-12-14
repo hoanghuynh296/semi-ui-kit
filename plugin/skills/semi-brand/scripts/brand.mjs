@@ -3,9 +3,9 @@
 // work is done by the kit's own @semi/ui (semi-brand build).
 //   node brand.mjs create --cwd <dir> --name "3D Noobs" --package @3dnoobs/brand --primary "#00AE42"
 //        [--secondary "#hex"] [--sans Geist] [--display "Montserrat Alternates"]
-//   node brand.mjs set --cwd <dir> primary=#00C853 primaryOn=#ffffff secondary=none sans=Inter display=none
+//   node brand.mjs set --cwd <dir> primary=#00C853 primaryOn=#ffffff secondary=none sans=Inter display=none buttons=brand
 //        edit brand.json, then build (primaryOn / secondaryOn: the text on the fill, none = picked for 4.5:1;
-//        display=none: titles use the UI sans)
+//        display=none: titles use the UI sans; buttons=brand: main buttons take the primary, neutral = the default)
 //   node brand.mjs build|check --cwd <dir>          the kit's semi-brand
 //   node brand.mjs preview --cwd <dir> [--port N]   serve the kit's preview site (http://localhost:4600); keep it running
 //   node brand.mjs site --cwd <dir>                 static preview site in .preview/out (what the Pages workflow builds)
@@ -165,6 +165,7 @@ function changeLevel(before, after) {
   if (typeof before.primary?.fill !== "string") return "major";
   const same = (k) => JSON.stringify(before[k] ?? null) === JSON.stringify(after[k] ?? null);
   if (!same("primary")) return "major";
+  if ((before.buttons ?? "neutral") !== (after.buttons ?? "neutral")) return "major"; // every main button changes
   if (!same("secondary")) return before.secondary ? "major" : "minor"; // a new secondary is a new option
   if (!same("fonts")) {
     const sans = (t) => JSON.stringify(t.fonts.find((f) => f.roles.includes("sans")));
@@ -207,6 +208,9 @@ function applyPair(brand, key, value) {
     const color = typeof brand[k] === "object" && brand[k] ? brand[k].color : brand[k];
     if (!color) throw new Error(`${k}: chưa có màu, đặt ${k}=#hex trước`);
     brand[k] = v === null ? color : { color, on: v };
+  } else if (key === "buttons") {
+    if (v === null || v === "neutral") delete brand.buttons; // the default
+    else brand.buttons = v;
   } else if (key === "name") brand.name = v;
   else if (key === "sans") brand.fonts.sans = v;
   else if (key === "display") {
@@ -233,12 +237,12 @@ function applyPair(brand, key, value) {
     if (v === null) delete brand.imagery;
     else brand.imagery = v;
   } else if (["neutral", "primaryStyle", "allow", "style", "accent", "secondaryRole", "buttonText"].includes(key)) {
-    throw new Error(`"${key}" không còn từ Semi 1.0: một style chung, mặt nền xám trung tính của Semi, màu thương hiệu chỉ cho nút chính (docs/BRANDS.md)`);
+    throw new Error(`"${key}" không còn từ Semi 1.0: một style chung, mặt nền xám trung tính của Semi, nút chính trung tính, "buttons": "brand" nếu chủ sản phẩm muốn màu thương hiệu (docs/BRANDS.md)`);
   } else if (key === "density" || key === "scale") {
     throw new Error(`"${key}" là lựa chọn của từng sản phẩm, không phải của thương hiệu: chọn khi tạo app (/semi-new-app --${key === "scale" ? "type-scale" : "density"})`);
   } else
     throw new Error(
-      `không biết khoá "${key}" (primary, primaryOn, secondary, secondaryOn, name, sans, display, tone, address, we, emoji, product, audience, personality, tagline, logo, logoDark, mark, imagery)`,
+      `không biết khoá "${key}" (primary, primaryOn, secondary, secondaryOn, buttons, name, sans, display, tone, address, we, emoji, product, audience, personality, tagline, logo, logoDark, mark, imagery)`,
     );
 }
 
