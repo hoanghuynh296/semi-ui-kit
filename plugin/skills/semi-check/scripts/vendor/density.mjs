@@ -334,7 +334,7 @@ export function densityAudit(opts) {
     if (hues.size > 3) hit("colour-noise", box, `${hues.size} colours`);
   }
 
-  // primary-actions: filled main (bg-action, neutral by default) and brand (bg-primary / bg-secondary) buttons per view (dialog, form, example, page);
+  // primary-actions: filled main (bg-main-button, neutral by default) and brand (bg-primary / bg-secondary) buttons per view (dialog, form, example, page);
   // the nav's own mainAction sits in its own scope (<aside> / <nav>) and is not counted against the page.
   const hasBrand = (c) => c[3] > 0.5 && chroma(c) > 24;
   const brandFills = [accent, secondary].filter(hasBrand);
@@ -345,8 +345,8 @@ export function densityAudit(opts) {
       // A SplitButton's ▾ (data-split-menu) is part of its main action: one primary, not two.
       if (!visible(el) || skipped(el) || el.matches("[data-split-menu]") || el.closest("[role=switch], [role=checkbox], [role=radio], [role=tab], [role=gridcell], [aria-pressed=true], [aria-selected=true], [aria-checked=true], [aria-current]")) continue;
       const bg = rgba(css(el).backgroundColor);
-      // bg-action says it is a main button (its neutral fill is also the inverse button's, which a card may repeat).
-      if (bg[3] < 0.9 || !(el.classList.contains("bg-action") || brandFills.some((bf) => near(bg, bf, 12)))) continue;
+      // bg-main-button says it is a main button (its neutral fill is also the inverse button's, which a card may repeat).
+      if (bg[3] < 0.9 || !(el.classList.contains("bg-main-button") || brandFills.some((bf) => near(bg, bf, 12)))) continue;
       // A nested data-theme scope (the same screen shown in light and in dark) is a view of its own: the brand fill
       // is one colour in both themes, so the twin of a main button is not a second one.
       // The nav's mainAction (<aside> / <nav>) is its own scope, separate from the page's main action.

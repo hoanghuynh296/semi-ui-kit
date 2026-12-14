@@ -30,8 +30,8 @@ export const BTN_OUTLINE = `${BASE} px-3 bg-transparent border border-outline-li
 export const BTN_GHOST = `${BASE} px-3 bg-transparent hover:bg-item-hover text-body hover:text-strong`;
 
 /** The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the neutral inverse fill; the brand primary
- * where the product opts in (bg-action). */
-export const BTN_PRIMARY = `${BASE} px-3 bg-action hover:bg-action-hover text-on-action`;
+ * where the product opts in (bg-main-button). */
+export const BTN_PRIMARY = `${BASE} px-3 bg-main-button hover:bg-main-button-hover text-on-main-button`;
 
 /** The product's one signature action: the brand primary fill, whatever the main buttons are. */
 export const BTN_BRAND = `${BASE} px-3 bg-primary hover:bg-primary-hover text-on-primary`;
@@ -70,7 +70,7 @@ export const MODAL_BTN_INVERSE = `${MODAL_BASE} bg-inverted hover:bg-inverted-ho
 export const MODAL_BTN_GHOST = `${MODAL_BASE} bg-transparent hover:bg-item-hover text-body hover:text-strong`;
 
 /** Commit action of a dialog (Lưu, In lại, Gửi lệnh): as BTN_PRIMARY. */
-export const MODAL_BTN_PRIMARY = `${MODAL_BASE} bg-action hover:bg-action-hover text-on-action`;
+export const MODAL_BTN_PRIMARY = `${MODAL_BASE} bg-main-button hover:bg-main-button-hover text-on-main-button`;
 
 /** The signature action at dialog size: the brand primary. */
 export const MODAL_BTN_BRAND = `${MODAL_BASE} bg-primary hover:bg-primary-hover text-on-primary`;

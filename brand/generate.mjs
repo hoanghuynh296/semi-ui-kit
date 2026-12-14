@@ -191,7 +191,7 @@ const colorRule = (buttons) =>
   `${
     buttons === "brand"
       ? 'Thương hiệu này chọn nút chính màu thương hiệu ("buttons": "brand"): màu chính cho nút chính (Button variant="primary") của một trang, một hộp thoại hoặc thanh điều hướng, tối đa một nút tô đặc mỗi trang / hộp thoại'
-      : 'Nút chính (Button variant="primary") là màu trung tính; màu chính chỉ cho một hành động đặc trưng của sản phẩm (Button variant="brand")'
+      : 'Mọi nút chính (Button variant="primary") là màu trung tính; màu chính chỉ cho một hành động đặc trưng của sản phẩm (Button variant="brand")'
   }, badge đếm cần chú ý và gạch chân tab lớn đang chọn (nhãn “Mới” là xám trung tính). Mọi thứ khác (nút thường, mục đang chọn, link, focus, trạng thái) là màu trung tính hoặc màu trạng thái của Semi.`;
 const SECONDARY_RULE = "nút chính thứ hai (bg-secondary + text-on-secondary), không cho chữ, nền hay trang trí";
 
@@ -346,7 +346,7 @@ export function brandCss(t, version) {
     ["--semi-on-secondary", sec.on],
     // "buttons": "brand": every main button takes the primary (data-buttons="brand" in an app without a kit)
     ...(t.buttons === "brand"
-      ? [["--semi-action", "var(--semi-primary)"], ["--semi-action-hover", "var(--semi-primary-hover)"], ["--semi-on-action", "var(--semi-on-primary)"]]
+      ? [["--semi-main-button", "var(--semi-primary)"], ["--semi-main-button-hover", "var(--semi-primary-hover)"], ["--semi-on-main-button", "var(--semi-on-primary)"]]
       : []),
   ]) + "\n";
   const fontVars = [["--font-sans-family", family("sans")], ["--font-display-family", family("display")]].filter(([, v]) => v);

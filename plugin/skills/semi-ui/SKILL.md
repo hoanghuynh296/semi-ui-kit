@@ -52,7 +52,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `MinimalHeader`. `AppShell` renders once in a `layout.tsx`, items route by `href` (not `onSelect` + `router.push`),
   the session check runs once in that layout (best on the server) with `BootLoader` as the only centred spinner, and
   content loading is a `loading.tsx` with `PageSkeleton` inside the shell, never a skeleton gate around it. The nav's
-  one brand action is `mainAction`, its bottom row `tools` / `toolsMenu`; the account and the theme are the route
+  one main action is `mainAction`, its bottom row `tools` / `toolsMenu`; the account and the theme are the route
   header's avatar menu (`header.account`; the nav has no account; only an app with no avatar menu puts `ThemeSwitcher` in its settings page); phone navigation: the bottom tab bar (`mobileNav="tabs"`, `mobileTabIds`) when the product owner says phones are a main way of use ("half the time on our phones"); when they say nothing, 5 nav items or fewer: tabs, more than 5: the drawer (the default, the header's menu button); an explicit request from the owner wins. With tabs the shell shows no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With tabs a phone has no header bar (C-105): give pages a title row, set `homeId` to the dashboard (`false`: none) and `settingsId` (default `settings`); header actions (search…) open from that screen only; the app's one main header action (the AI assistant, "Soạn thư") goes in `header.floatAction: { label, icon, onClick, opensChat }` instead of `actions` (a header button from `md`, a float button on every phone screen, with tabs or the drawer; `opensChat: true` when it opens the app's chat, so a minimised chat shows no second button; never a float button or FAB of your own), the account menu is a row on Settings and theme / language (`account.preferences`) are its "Giao diện" item, drawn by the shell: build neither (not a screen: the profile is one `SubNav` item there, never also a second entry beside the row), the way back is the parent crumb (`useRecordCrumb`); never rebuild a phone header. Titles keep their normal size (no `largeTitle` unless the product's owner asks); a record covers the tab bar, so name a record route with `useRecordCrumb`, and give a create route's `FormActions` `create` + `onCancel` (it covers the bar too). Sub-views of one area are nav
   `children` (closed until the parent is chosen, optional grey icon, no colour; when
   `useAppShell().submenuVisible` is false, add a page picker). A detail page names its record with
@@ -65,8 +65,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   (`docs/LOGOS.md`).
 - **Which button** (`DESIGN_SYSTEM.md` §9): `subtle` (default) for ordinary actions, `surface` for toolbar actions,
   `inverse` for a card's or a list title row's main action (`size="xs" shape="round"` for the pill), `outline` beside
-  it, `ghost` for icon buttons, `primary` / `secondary` (the brand fills; `secondary` is the primary when the brand has
-  none) for the commit of a page or modal, `danger` (solid red) for deleting a stored record (it asks first), `danger-subtle` for a destructive
+  it, `ghost` for icon buttons, `primary` for the commit of a page or modal (brand opt-ins: `brand`, `secondary`), `danger` (solid red) for deleting a stored record (it asks first), `danger-subtle` for a destructive
   action that is not the main one; discarding a draft or anything with an undo ("Bỏ thư") is a quiet `subtle` button. Sizes: `md` by default, `lg` only for the one call to action of a page header, `sm`
   in dense rows, `pill` for a small pill CTA. Attention counts: `CountBadge` / Button `badge`; a new item: `NewTag`.
 - **Which tabs** (`DESIGN_SYSTEM.md` §4h): `PillTabs` for 5+ sections or sections with icons,
@@ -163,7 +162,7 @@ whole app (never a tone picked per screen); numbers, money and dates formatted i
 create and edit in a `Modal` for a few fields, a page for a long form; copy in the brand's voice and the product's language (default Vietnamese).
 
 **Final check** for every page you built: screenshot it at 375 and 1280, in dark and light. Is the first record visible
-without scrolling? Is there one `h1`? Is there at most one filled brand button? Does every colour mean something?
+without scrolling? Is there one `h1`? Is there at most one filled main button? Does every colour mean something?
 
 ## Control size: one per region
 

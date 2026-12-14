@@ -60,10 +60,10 @@ test("secondary: absent = the primary's values on the secondary tokens; present 
 test("buttons: main buttons are neutral unless brand.json says \"brand\"", () => {
   const plain = gen(brand());
   assert.equal(plain.tokens.buttons, "neutral");
-  assert.doesNotMatch(plain.css, /--semi-(action|on-action)/);
+  assert.doesNotMatch(plain.css, /--semi-(main-button|on-main-button)/);
   assert.match(plain.tokens.guide.color.rule, /màu trung tính[\s\S]*variant="brand"/);
   const on = gen(brand({ buttons: "brand" }));
-  assert.match(on.css, /--semi-action: var\(--semi-primary\);\n  --semi-action-hover: var\(--semi-primary-hover\);\n  --semi-on-action: var\(--semi-on-primary\);/);
+  assert.match(on.css, /--semi-main-button: var\(--semi-primary\);\n  --semi-main-button-hover: var\(--semi-primary-hover\);\n  --semi-on-main-button: var\(--semi-on-primary\);/);
   assert.match(on.tokens.guide.color.rule, /"buttons": "brand"/);
   assert.match(validateBrand(brand({ buttons: "primary" })).errors.join("\n"), /buttons: "primary"/);
 });

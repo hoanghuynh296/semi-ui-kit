@@ -131,9 +131,9 @@ if (darkVars.length > 0) {
   out += `/* Semantic Tokens: Light Mode */\n[data-theme="light"],\n.light {\n${lightVars.join("\n")}\n}\n\n`;
   out += `/* data-theme="system": follows the OS without JS (ThemeScript resolves it to dark|light before paint) */\n@media (prefers-color-scheme: light) {\n  [data-theme="system"] {\n${lightVars.map((l) => "  " + l).join("\n")}\n  }\n}\n\n`;
   out += contrastCss(tokens);
-  // Main buttons are neutral (color-action = inverted); this opt-in makes them the brand primary (C-128). After every
+  // Main buttons are neutral (color-main-button = inverted); this opt-in makes them the brand primary (C-128). After every
   // theme scope: same specificity on <html>, higher on a theme scope nested inside it.
-  out += `/* data-buttons="brand" on <html> (or a wrapper): every main button takes the brand primary fill. A brand kit does it with brand.json "buttons": "brand" */\n[data-buttons="brand"],\n[data-buttons="brand"] :is([data-theme], .dark, .light) {\n  --semi-action: var(--semi-primary);\n  --semi-action-hover: var(--semi-primary-hover);\n  --semi-on-action: var(--semi-on-primary);\n}\n\n`;
+  out += `/* data-buttons="brand" on <html> (or a wrapper): every main button takes the brand primary fill. A brand kit does it with brand.json "buttons": "brand" */\n[data-buttons="brand"],\n[data-buttons="brand"] :is([data-theme], .dark, .light) {\n  --semi-main-button: var(--semi-primary);\n  --semi-main-button-hover: var(--semi-primary-hover);\n  --semi-on-main-button: var(--semi-on-primary);\n}\n\n`;
   out += `/* --color-* runtime variables for app CSS (var(--color-panel)), re-resolved in every theme scope */\n:root,\n[data-theme],\n.dark,\n.light {\n${compatVars.join("\n")}\n}\n\n`;
   // Shape: utilities read --semi-<key> (rounded-card → var(--semi-radius-card)); :root and every [data-theme] scope set it,
   // plus the public --<key> for app CSS, so a value that uses a themed variable or the density unit follows a nested scope.

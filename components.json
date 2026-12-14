@@ -84,6 +84,9 @@
       "control-line",
       "control-line-hover",
       "divider",
+      "main-button",
+      "main-button-hover",
+      "on-main-button",
       "primary",
       "primary-hover",
       "on-primary",
@@ -739,7 +742,7 @@
       "kind": "component",
       "module": "src/Button.tsx",
       "client": true,
-      "summary": "The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fill only for the one main action, `danger` for a destructive one.",
+      "summary": "The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, `primary` for the one main action (neutral unless opted into the brand), `danger` for a destructive one.",
       "props": [
         "ref",
         "variant",
@@ -1891,6 +1894,7 @@
         "cancelLabel",
         "submitLabel",
         "create",
+        "brand",
         "onSubmit",
         "loading",
         "disabled",
@@ -4613,7 +4617,14 @@
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the brand primary fill."
+      "summary": "The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the neutral inverse fill; the brand primary where the product opts in (bg-main-button)."
+    },
+    {
+      "name": "BTN_BRAND",
+      "kind": "constant",
+      "module": "styles/buttons.ts",
+      "client": false,
+      "summary": "The product's one signature action: the brand primary fill, whatever the main buttons are."
     },
     {
       "name": "BTN_SECONDARY",
@@ -4697,7 +4708,14 @@
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "Commit action of a dialog (Lưu, In lại, Gửi lệnh): the brand primary."
+      "summary": "Commit action of a dialog (Lưu, In lại, Gửi lệnh): as BTN_PRIMARY."
+    },
+    {
+      "name": "MODAL_BTN_BRAND",
+      "kind": "constant",
+      "module": "styles/buttons.ts",
+      "client": false,
+      "summary": "The signature action at dialog size: the brand primary."
     },
     {
       "name": "MODAL_BTN_SECONDARY",

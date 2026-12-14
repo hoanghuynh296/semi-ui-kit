@@ -63,7 +63,7 @@ export function SplitButton({
   const visible = items.filter((it) => !it.hidden);
   const divider =
     variant === "primary"
-      ? "border-l border-on-action/25"
+      ? "border-l border-on-main-button/25"
       : variant === "brand"
       ? "border-l border-on-primary/25"
       : variant === "secondary"

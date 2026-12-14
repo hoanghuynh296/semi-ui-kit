@@ -111,7 +111,7 @@ export interface ShellAction {
 }
 
 /** The fill of the drawer's create row: the main button's, or the brand's for the signature action. */
-const createFill = (a: ShellAction) => (a.brand ? "bg-primary text-on-primary hover:bg-primary-hover" : "bg-action text-on-action hover:bg-action-hover");
+const createFill = (a: ShellAction) => (a.brand ? "bg-primary text-on-primary hover:bg-primary-hover" : "bg-main-button text-on-main-button hover:bg-main-button-hover"); // semi-lint-allow brand-colour-use: the signature action (ShellAction.brand)
 
 /** @deprecated Since 1.0: the nav's main action is `ShellAction` (AppShell `mainAction`). */
 export type ShellCreate = ShellAction;

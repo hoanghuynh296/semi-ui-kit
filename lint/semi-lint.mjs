@@ -374,7 +374,7 @@ export const WARN = [
   ],
   [
     "brand-colour-use",
-    "Brand colour (bg-primary / bg-secondary, text-primary, border-primary…) is allowed only in opted-in buttons (variant brand / secondary; primary is bg-action), the nav mainAction, the active big-tab underline (decoration-primary) and attention CountBadge (NewTag is neutral grey). Use neutral tokens (text-strong, bg-item-selected, border-outline-line; focus is FOCUS_RING), or opt in with `// semi-lint-allow brand-colour-use: <reason>`.",
+    "Brand colour (bg-primary / bg-secondary, text-primary, border-primary…) is allowed only in opted-in buttons (variant brand / secondary; primary is bg-main-button), the nav mainAction, the active big-tab underline (decoration-primary) and attention CountBadge (NewTag is neutral grey). Use neutral tokens (text-strong, bg-item-selected, border-outline-line; focus is FOCUS_RING), or opt in with `// semi-lint-allow brand-colour-use: <reason>`.",
   ],
   [
     "removed-token",
