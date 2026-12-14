@@ -4,8 +4,8 @@ import { Badge, Button, DescriptionItem, DescriptionList, ExternalLink, Item, It
 import { BASE, CHANNEL, NEXT, PAYMENT, STATUS, money, product, stamp, subtotal, total, type Order } from "../_lib/data";
 import { useStore } from "../_lib/store";
 
-export function OrderBadge({ status }: { status: Order["status"] }) {
-  return <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>;
+export function OrderBadge({ status, size }: { status: Order["status"]; size?: "sm" }) {
+  return <Badge tone={STATUS[status].tone} size={size}>{STATUS[status].label}</Badge>;
 }
 
 /** The record's actions: the next step of the order, then the rest in ⋯. */

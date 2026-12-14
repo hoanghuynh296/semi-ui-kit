@@ -165,7 +165,7 @@ export default function EmailPage() {
   };
   const sections: SubNavSection[] = [
     {
-      items: (Object.keys(VIEWS) as View[]).map((id) => ({ id, label: VIEWS[id].label, icon: VIEWS[id].icon, meta: counts[id] || undefined })),
+      items: (Object.keys(VIEWS) as View[]).map((id) => ({ id, label: VIEWS[id].label, icon: VIEWS[id].icon, tone: VIEWS[id].tone, meta: counts[id] || undefined })),
     },
   ];
 

@@ -1,4 +1,4 @@
-import type { IconName } from "@semi/ui";
+import type { IconName, SubNavItem } from "@semi/ui";
 import type { LogoName } from "@semi/ui/logos";
 import { TODAY } from "./data";
 
@@ -59,14 +59,14 @@ export type Draft = {
 };
 
 export type View = "inbox" | "starred" | "sent" | "drafts" | "archive" | "spam" | "trash";
-export const VIEWS: Record<View, { label: string; icon: IconName; empty: string }> = {
-  inbox: { label: "Hộp thư đến", icon: "inbox", empty: "Không còn thư nào trong hộp thư đến" },
-  starred: { label: "Gắn sao", icon: "star", empty: "Gắn sao cho thư cần quay lại, thư sẽ có ở đây" },
-  sent: { label: "Đã gửi", icon: "send", empty: "Chưa gửi thư nào" },
-  drafts: { label: "Thư nháp", icon: "fileText", empty: "Không có thư nháp" },
-  archive: { label: "Lưu trữ", icon: "archive", empty: "Chưa lưu trữ thư nào" },
-  spam: { label: "Thư rác", icon: "spam", empty: "Không có thư rác" },
-  trash: { label: "Thùng rác", icon: "trash", empty: "Thùng rác trống" },
+export const VIEWS: Record<View, { label: string; icon: IconName; tone: NonNullable<SubNavItem["tone"]>; empty: string }> = {
+  inbox: { label: "Hộp thư đến", icon: "inbox", tone: "blue", empty: "Không còn thư nào trong hộp thư đến" },
+  starred: { label: "Gắn sao", icon: "star", tone: "orange", empty: "Gắn sao cho thư cần quay lại, thư sẽ có ở đây" },
+  sent: { label: "Đã gửi", icon: "send", tone: "green", empty: "Chưa gửi thư nào" },
+  drafts: { label: "Thư nháp", icon: "fileText", tone: "gray", empty: "Không có thư nháp" },
+  archive: { label: "Lưu trữ", icon: "archive", tone: "purple", empty: "Chưa lưu trữ thư nào" },
+  spam: { label: "Thư rác", icon: "spam", tone: "rose", empty: "Không có thư rác" },
+  trash: { label: "Thùng rác", icon: "trash", tone: "gray", empty: "Thùng rác trống" },
 };
 
 const fromShop = (m: Mail) => m.from === SHOP.email;

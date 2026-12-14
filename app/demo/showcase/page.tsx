@@ -1,7 +1,7 @@
 "use client";
 
 import { BarChart, Button, Card, EmptyState, ErrorState, Item, ItemGroup, KpiCard, Page, SkeletonCard, SkeletonRows, Sparkline } from "@semi/ui";
-import { BASE, CHANNEL, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, stamp, summary, total, waits } from "./_lib/data";
+import { BASE, CHANNEL, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, summary, total, waits } from "./_lib/data";
 import { useDemoState, useStore } from "./_lib/store";
 
 /** 14 days ending today: 01/12 to 14/12. */
@@ -39,20 +39,20 @@ export default function TodayPage() {
 
   if (demo === "loading")
     return (
-      <Page title="Hôm nay">
+      <Page title="Hôm nay" largeTitle>
         <SkeletonCard />
         <SkeletonRows count={5} />
       </Page>
     );
   if (demo === "error")
     return (
-      <Page title="Hôm nay">
+      <Page title="Hôm nay" largeTitle>
         <ErrorState message="Không tải được số liệu hôm nay." onRetry={leaveDemo} />
       </Page>
     );
 
   return (
-    <Page title="Hôm nay" actions={actions}>
+    <Page title="Hôm nay" largeTitle actions={actions}>
       <div className="@container flex flex-col gap-group">
         <div className="grid grid-cols-2 gap-group @3xl:grid-cols-4">
           <KpiCard
@@ -83,7 +83,8 @@ export default function TodayPage() {
                   <Item
                     key={o.id}
                     title={o.customer.name}
-                    description={`${money(total(o))} · ${summary(o)} · ${stamp(o.date, o.time)}`}
+                    description={summary(o)}
+                    meta={<span className="tabular-nums">{money(total(o))}</span>}
                     href={`${BASE}orders/?open=${o.id}`}
                     actions={
                       <Button size="sm" icon="check" iconOnly aria-label={`Xác nhận đơn ${o.id} của ${o.customer.name}`} onClick={() => move([o.id], "packing")} />

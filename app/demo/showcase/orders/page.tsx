@@ -195,6 +195,7 @@ export default function OrdersPage() {
     <Page
       layout="work"
       title="Đơn hàng"
+      largeTitle
       actions={
         demo === "empty" ? undefined : (
           <>
@@ -270,7 +271,12 @@ export default function OrdersPage() {
                   <Item
                     key={o.id}
                     title={o.customer.name}
-                    description={`${STATUS[o.status].label} · ${o.date === TODAY ? o.time : dayLabel(o.date)}`}
+                    description={
+                      <>
+                        <OrderBadge status={o.status} size="sm" />
+                        {` · ${o.date === TODAY ? o.time : dayLabel(o.date)}`}
+                      </>
+                    }
                     meta={<span className="tabular-nums">{money(total(o))}</span>}
                     checked={sel.isChecked(o.id)}
                     onCheckedChange={(on) => sel.toggle(o.id, on)}

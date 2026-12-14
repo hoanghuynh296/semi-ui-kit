@@ -1,4 +1,4 @@
-import type { IconName } from "@semi/ui";
+import type { IconName, SubNavItem } from "@semi/ui";
 
 /** The app's "today": fixed, so the server render and the browser agree on every date. */
 export const TODAY = "2026-12-14";
@@ -59,11 +59,11 @@ export const NEXT: Partial<Record<Status, { to: Status; label: string; icon: Ico
 };
 
 /** A source is a company's mark (`Logo`) or, for the shop's own website and mail, an icon. */
-export const SOURCE: Record<Source, { label: string; mark: { logo: "facebook" | "zalo" | "shopee" } | { icon: IconName } }> = {
+export const SOURCE: Record<Source, { label: string; mark: { logo: "facebook" | "zalo" | "shopee" } | { icon: IconName; tone: NonNullable<SubNavItem["tone"]> } }> = {
   facebook: { label: "Facebook", mark: { logo: "facebook" } },
   zalo: { label: "Zalo", mark: { logo: "zalo" } },
-  web: { label: "Website", mark: { icon: "globe" } },
-  email: { label: "Email", mark: { icon: "mail" } },
+  web: { label: "Website", mark: { icon: "globe", tone: "blue" } },
+  email: { label: "Email", mark: { icon: "mail", tone: "green" } },
   shopee: { label: "Shopee", mark: { logo: "shopee" } },
 };
 /** The sources the shop can write first on: a website form only receives. */

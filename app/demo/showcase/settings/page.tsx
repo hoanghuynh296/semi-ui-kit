@@ -31,16 +31,16 @@ const SECTIONS: SubNavSection[] = [
   {
     label: "Cửa hàng",
     items: [
-      { id: "shop", label: "Thông tin", icon: "store" },
-      { id: "sales", label: "Giao hàng và thanh toán", icon: "truck" },
-      { id: "team", label: "Nhân viên", icon: "users" },
+      { id: "shop", label: "Thông tin", icon: "store", tone: "blue" },
+      { id: "sales", label: "Giao hàng và thanh toán", icon: "truck", tone: "green" },
+      { id: "team", label: "Nhân viên", icon: "users", tone: "orange" },
     ],
   },
   {
     label: "Của tôi",
     items: [
-      { id: "profile", label: "Hồ sơ", icon: "user" },
-      { id: "alerts", label: "Thông báo", icon: "bell" },
+      { id: "profile", label: "Hồ sơ", icon: "user", tone: "purple" },
+      { id: "alerts", label: "Thông báo", icon: "bell", tone: "rose" },
     ],
   },
 ];

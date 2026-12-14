@@ -130,13 +130,13 @@ export default function MailPage() {
 
   const waiting = (source?: Source) => all.filter((t) => waits(t) && (!source || t.source === source)).length || undefined;
   const sections: SubNavSection[] = [
-    { items: [{ id: "all", label: "Tất cả nguồn", icon: "inbox", meta: waiting() }] },
+    { items: [{ id: "all", label: "Tất cả nguồn", icon: "inbox", tone: "purple", meta: waiting() }] },
     {
       label: "Nguồn",
       // the same marks as the rows: a company's logo, else an icon
       items: SOURCES.map((id) => {
         const { label, mark } = SOURCE[id];
-        return { id, label, meta: waiting(id), ...("logo" in mark ? { leading: <Logo name={mark.logo} size="sm" /> } : { icon: mark.icon }) };
+        return { id, label, meta: waiting(id), ...("logo" in mark ? { leading: <Logo name={mark.logo} size="sm" /> } : { icon: mark.icon, tone: mark.tone }) };
       }),
     },
   ];
