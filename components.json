@@ -472,7 +472,12 @@
     "equal",
     "globe",
     "thumbsUp",
-    "thumbsDown"
+    "thumbsDown",
+    "reply",
+    "replyAll",
+    "forward",
+    "archive",
+    "spam"
   ],
   "components": [
     {

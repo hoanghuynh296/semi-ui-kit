@@ -143,3 +143,18 @@ test("#417 Badge: a status tone fills its icon, a grey badge only a status mark"
   assert.equal(fill({ tone: "emerald" }), "currentColor");
   for (const n of twins.STATUS_MARKS) assert.ok(twins.FILLED_ICONS[n], n);
 });
+
+test("mail action icons: reply, replyAll, forward, archive, spam on the grid, in the catalog, with a twin; aliases resolve", async () => {
+  const NEW = { reply: "reply", replyAll: "reply-all", forward: "forward", archive: "archive", spam: "octagon-alert" };
+  const twins = await import("../../src/iconFilled.ts");
+  for (const [n, lucide] of Object.entries(NEW)) {
+    assert.match(iconSrc.match(new RegExp(`^  ${n}:\\s*"([^"]+)"`, "m"))?.[1] ?? "", /^M/, n);
+    const entry = catBlock.slice(catBlock.indexOf(`  ${n}: {`), catBlock.indexOf("\n  },", catBlock.indexOf(`  ${n}: {`)));
+    assert.match(entry, new RegExp(`lucideEquivalent: "${lucide}"`), n);
+    assert.ok(twins.FILLED_ICONS[n], n);
+  }
+  // a name is its own icon now, never an alias to another one
+  for (const n of Object.keys(NEW)) assert.equal(aliases[n], undefined, n);
+  const expected = { reply_all: "replyAll", "reply-all": "replyAll", junk: "spam", report_spam: "spam", zip: "fileArchive", next: "arrowRight" };
+  for (const [k, t] of Object.entries(expected)) assert.equal(aliases[k], t, k);
+});

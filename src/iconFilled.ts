@@ -32,6 +32,7 @@ export const FILLED_ICONS: Record<IconName, string | FilledLayers> = {
   minus: "M12 2a10 10 0 100 20 10 10 0 000-20z M7 11h10v2H7z",
   calendar: "M7 2h2v2h6V2h2v2h2a2 2 0 012 2v13a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h2z M5 9v1.6h14V9z",
   shield: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+  spam: "M8.3 1h7.4L23 8.3v7.4L15.7 23H8.3L1 15.7V8.3z M11 6.5h2V13h-2z M12 14.4a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6z",
   shieldAlert: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 01-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 011-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 011.52 0C14.51 3.81 17 5 19 5a1 1 0 011 1z M11 7.5h2V13h-2z M12 14.4a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6z",
   badgeCheck: "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z M17.2 9.3l-6.7 6.9-3.7-3.7 1.5-1.5 2.2 2.2 5.2-5.4z",
   zap: "M13 2L4 14h7l-1 8 9-12h-7z",
@@ -208,8 +209,10 @@ export const FILLED_ICONS: Record<IconName, string | FilledLayers> = {
   tgdd: { fill: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z", cut: "M9.500 9.500l3.500 1.500 3-1.5M12 11v3.500M12 14.500l-2.500 3M12 14.500l3 2.500", hole: "M12.5 6.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z" },
   packagePlus: "M12 1.9l9.5 5.2q.5.3.5.9v3.5h-8a2 2 0 0 0-2 2v8.6L2.5 16.9q-.5-.3-.5-.9V8q0-.6.5-.9zM3.9 7.6l.7-1.3L12 10.4l7.4-4.1.7 1.3-8.1 4.5zM8.2 4l6.6 3.7-.8 1.4-6.7-3.8zM17 14h2v3h3v2h-3v3h-2v-3h-3v-2h3z",
   more: { fill: "M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z" },
+  archive: { fill: "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", cut: "M2.5 9.5h19 M10 13.5h4" },
   highlight: { fill: "M14 4L9.4 8.6a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0L22 12zM9 11l-6 6v3h9l3-3z", cut: "M9 11l6 6" },
   // Line-only glyphs: no area to fill, so the outline's path at the heavier stroke (HEAVY_STROKE)
+  reply: LINES, replyAll: LINES, forward: LINES,
   plus: LINES, close: LINES, menu: LINES, equal: LINES, arrow: LINES, arrowRight: LINES,
   chevron: LINES, chevronDown: LINES, chevronUp: LINES, back: LINES, send: LINES, resize: LINES,
   expand: LINES, shrink: LINES, download: LINES, upload: LINES, refresh: LINES, reset: LINES,
