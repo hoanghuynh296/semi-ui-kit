@@ -79,6 +79,8 @@ export const vi = {
   noResults: "Không có kết quả",
   noResultsHint: "Thử bỏ bớt bộ lọc hoặc đổi từ khoá.",
   clearFilters: "Xoá lọc",
+  /** The leading action of the phone filter sheet's head (FilterSheet): clears every filter. */
+  resetFilters: "Đặt lại",
   suggested: "Gợi ý",
   allValues: "Tất cả",
   retry: "Thử lại",
@@ -310,6 +312,7 @@ export const en: SemiStrings = {
   noResults: "No results",
   noResultsHint: "Try removing a filter or changing the search.",
   clearFilters: "Clear filters",
+  resetFilters: "Reset",
   suggested: "Suggestions",
   allValues: "All",
   retry: "Try again",

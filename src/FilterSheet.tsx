@@ -1,21 +1,25 @@
 "use client";
 
-// The phone config panel of a list page (opened by the SearchPill's config button): a bottom sheet with one iOS row per
-// filter group and the sort (the current value + a chevron); a row opens that group's OptionSheet on top. Switches are
-// toggles in the row. Same props as FilterPanel, so a page swaps one for the other.
-import React, { useEffect, useRef, useState } from "react";
+// The phone config panel of a list page (opened by the SearchPill's config button), iOS style: one bottom sheet with
+// "Đặt lại" · the title · "Xong" in its head and an inset grouped list (the page's views and the sort in one group, the
+// filters in the next; a switch is a toggle in its row); the number of results is a footnote under the last group. A
+// row pushes that group's options inside the same sheet, with a back button; Back (the back swipe) returns to the list,
+// a pick in a single-choice group too. Same props as FilterPanel, so a page swaps one for the other.
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { Switch } from "./Choice";
-import { Drawer } from "./Drawer";
+import { Drawer, type DrawerDetent } from "./Drawer";
+import { useHistoryLayer } from "./historyLayer";
 import { Icon } from "./Icon";
-import { OptionSheet } from "./OptionSheet";
-import type { FilterDef } from "./filterParams";
+import { OptionList, optionListSize, SHEET_SEARCH_ABOVE, type SheetOption } from "./optionList";
+import { activeFilterCount, type FilterDef } from "./filterParams";
 import { useSemiLocale } from "./locale";
 import type { SortDef, ViewDef } from "./SearchPill";
+import { SHEET_FOOTNOTE, SHEET_GROUP, SHEET_ROW_PRESS, SheetDone, SheetLead, groupIcons, sheetRow } from "./sheetGroup";
 import { cn } from "../styles/utils";
 
-const ROW =
-  "w-full min-h-12 semi-touch:min-h-(--semi-touch-target) px-5 py-2 flex items-center gap-3 text-left text-ui cursor-pointer outline-none transition-hover hover:bg-item-hover active:bg-item-hover focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid";
+const VIEW = "\u0000view";
+const SORT = "\u0000sort";
 
 /** The value a row shows: "Tất cả" for none, the labels for one or two, "a, b +n" beyond. */
 function summarize(def: FilterDef, all: string): string {
@@ -25,6 +29,9 @@ function summarize(def: FilterDef, all: string): string {
   if (names.length === 0) return all;
   return names.length <= 2 ? names.join(", ") : `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
 }
+
+/** The options page a row pushes. */
+type Detail = { title: string; options: SheetOption[]; selected: string[]; single: boolean; clearValue?: string; clearable: boolean; searchAbove: number; onChange: (s: string[]) => void };
 
 export function FilterSheet({
   open,
@@ -42,105 +49,193 @@ export function FilterSheet({
   onClose: () => void;
   filters: FilterDef[];
   onChange: (key: string, selected: string[], mode?: "push" | "replace") => void;
+  /** "Đặt lại" at the leading side of the head (disabled while no filter is set). */
   onClear: () => void;
-  /** Sort choices: a row that opens a single-choice sheet. */
+  /** Sort choices: a row that pushes its single-choice options. */
   sort?: SortDef;
-  /** The page's views (not a filter: "Xoá lọc" leaves them): the first row; the first option is the default. */
+  /** The page's views (not a filter: "Đặt lại" leaves them): the first row; the first option is the default. */
   views?: ViewDef;
-  /** Rows matching now, on the bottom button ("Xem 12 kết quả"); without it the button says "Xong". */
+  /** Rows matching now: a footnote under the last group ("12 kết quả"). */
   resultCount?: number;
-  /** Heading (default "Bộ lọc"). */
+  /** Heading of the list (default "Bộ lọc"). */
   title?: string;
   /** More settings under the filters (a ViewSwitch, a date range). */
   children?: React.ReactNode;
 }) {
   const t = useSemiLocale();
   const [detail, setDetail] = useState<string | null>(null);
-  useEffect(() => {
-    if (!open) setDetail(null); // a parent closed (Back, the scrim, "Xong") takes its open child with it
-  }, [open]);
+  const [detent, setDetent] = useState<DrawerDetent>("medium");
+  const [slide, setSlide] = useState<"push" | "pop" | null>(null); // how the page now shown came in
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setDetent("medium"); // a new opening starts at the list, at medium
+      setSlide(null);
+    } else setDetail(null); // closed (Back, the scrim, "Xong") with a page pushed: it opens at the list next time
+  }
+  const back = () => {
+    setDetail(null);
+    setSlide("pop");
+  };
+  // a pushed page owns one history entry above the sheet's: the back swipe returns to the list, the next one closes
+  useHistoryLayer(open && detail !== null, back);
+
   const label = title ?? t.filters;
-  const groups = filters.filter((f) => f.kind !== "switch" && f.kind !== "action");
-  // the sheet that was open stays rendered while it slides out
-  const last = useRef(detail);
-  if (detail !== null) last.current = detail;
-  const shownKey = detail ?? last.current;
-  const open1 = groups.find((f) => f.key === shownKey);
-  const sortOpen = shownKey === "\u0000sort" && sort;
-  const viewsOpen = shownKey === "\u0000view" && views;
-  return (
+  const groups = filters.filter((f) => f.kind !== "action");
+  const group = groups.find((f) => f.key === detail && f.kind !== "switch");
+  const page: Detail | null =
+    detail === VIEW && views
+      ? { title: views.label, options: views.options, selected: [views.value], single: true, clearable: false, searchAbove: SHEET_SEARCH_ABOVE, onChange: (s) => s[0] && views.onChange(s[0]) }
+      : detail === SORT && sort
+        ? { title: t.sort, options: sort.options, selected: [sort.value], single: true, clearable: false, searchAbove: SHEET_SEARCH_ABOVE, onChange: (s) => s[0] && sort.onChange(s[0]) }
+        : group
+          ? {
+              title: group.label,
+              options: group.options ?? [],
+              selected: group.selected,
+              single: group.kind === "single",
+              clearValue: group.clearValue,
+              clearable: group.kind !== "single" || group.clearValue === undefined,
+              searchAbove: group.searchable === false ? Infinity : SHEET_SEARCH_ABOVE,
+              onChange: (s) => onChange(group.key, s, "replace"),
+            }
+          : null;
+  const size = page ? optionListSize(page.options.length, page.searchAbove) : null;
+
+  const push = (key: string) => {
+    const g = groups.find((f) => f.key === key);
+    const n = key === VIEW ? views?.options.length : key === SORT ? sort?.options.length : g?.options?.length;
+    const s = optionListSize(n ?? 0, g?.searchable === false ? Infinity : SHEET_SEARCH_ABOVE);
+    if (s.first === "large") setDetent("large");
+    setDetail(key);
+    setSlide("push");
+  };
+  const pick = (v: string) => {
+    if (!page) return;
+    if (page.single) {
+      page.onChange(v === page.clearValue ? [] : [v]);
+      back(); // a single choice returns to the list
+    } else page.onChange(page.selected.includes(v) ? page.selected.filter((x) => x !== v) : [...page.selected, v]);
+  };
+  // Escape on a pushed page goes back to the list (a search clears first: it handles the key before this)
+  const escBack = (e: React.KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    back();
+  };
+
+  // push: the page starts at its top with focus on its tab stop; back: focus returns to the row that pushed it
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const prev = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const from = prev.current;
+    prev.current = detail;
+    if (!open || from === detail) return;
+    wrapRef.current?.closest<HTMLElement>("[data-sheet-body]")?.scrollTo({ top: 0 });
+    const to = detail !== null ? listRef.current?.querySelector<HTMLElement>("[data-row][tabindex='0']") : wrapRef.current?.querySelector<HTMLElement>(`[data-detail="${CSS.escape(from ?? "")}"]`);
+    to?.focus();
+  }, [detail, open]);
+  useEffect(() => {
+    if (!open) prev.current = null;
+  }, [open]);
+
+  const rowIcons = groupIcons(groups, (f) => f.icon);
+  const link = (key: string, name: string, value: string, set: boolean, icon?: FilterDef["icon"], icons = false) => (
+    <button key={key} type="button" data-detail={key} onClick={() => push(key)} className={cn(sheetRow(icons), SHEET_ROW_PRESS)}>
+      {icons && icon && <Icon name={icon} size="md" className="icon-unset-5 text-muted shrink-0" />}
+      <span className="flex-1 min-w-0 break-words text-strong">{name}</span>
+      <span className={cn("max-w-40 truncate semi-marks", set ? "text-strong" : "text-muted")}>{value}</span>
+      <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />
+    </button>
+  );
+
+  const list = (
     <>
-      <Drawer
-        open={open}
-        onClose={onClose}
-        title={label}
-        side="bottom"
-        detents={["medium", "large"]}
-        closeButton={false}
-        history
-        footer={
-          <>
-            <Button variant="subtle" size="modal" onClick={onClear}>
-              {t.clearFilters}
-            </Button>
-            <Button variant="primary" size="modal" onClick={onClose}>
-              {resultCount === undefined ? t.selectDone : t.showResults(resultCount)}
-            </Button>
-          </>
-        }
-      >
-        <div data-semi="FilterSheet" className="-mx-5 -my-5 divide-y divide-divider">
-          {views && (
-            <button type="button" aria-haspopup="dialog" onClick={() => setDetail("\u0000view")} className={ROW}>
-              <span className="flex-1 min-w-0 text-strong font-medium">{views.label}</span>
-              <span className="max-w-40 truncate semi-marks text-muted">{views.options.find((o) => o.value === views.value)?.label}</span>
-              <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />
-            </button>
-          )}
-          {sort && (
-            <button type="button" aria-haspopup="dialog" onClick={() => setDetail("\u0000sort")} className={ROW}>
-              <span className="flex-1 min-w-0 text-strong font-medium">{t.sort}</span>
-              <span className="max-w-40 truncate semi-marks text-muted">{sort.options.find((o) => o.value === sort.value)?.label}</span>
-              <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />
-            </button>
-          )}
-          {filters
-            .filter((f) => f.kind === "switch")
-            .map((f) => (
-              <div key={f.key} className={cn(ROW, "cursor-default hover:bg-transparent active:bg-transparent")}>
-                <Switch checked={f.selected.length > 0} onChange={(c) => onChange(f.key, c ? ["1"] : [], "replace")} label={f.label} className="w-full" />
-              </div>
-            ))}
-          {groups.map((f) => (
-            <button key={f.key} type="button" aria-haspopup="dialog" onClick={() => setDetail(f.key)} className={ROW}>
-              {f.icon && <Icon name={f.icon} size="md" className="icon-unset-5 text-muted shrink-0" />}
-              <span className="flex-1 min-w-0 break-words text-strong font-medium">{f.label}</span>
-              <span className={cn("max-w-40 truncate semi-marks", f.selected.length > 0 ? "text-strong" : "text-muted")}>{summarize(f, t.allValues)}</span>
-              <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />
-            </button>
-          ))}
-          {children && <div className="px-5 py-3">{children}</div>}
+      {(views || sort) && (
+        <div className={SHEET_GROUP}>
+          {views && link(VIEW, views.label, views.options.find((o) => o.value === views.value)?.label ?? "", false)}
+          {sort && link(SORT, t.sort, sort.options.find((o) => o.value === sort.value)?.label ?? "", false)}
         </div>
-      </Drawer>
-      {open1 && (
-        <OptionSheet
-          open={detail === open1.key}
-          onClose={() => setDetail(null)}
-          title={open1.label}
-          options={open1.options ?? []}
-          selected={open1.selected}
-          single={open1.kind === "single"}
-          clearValue={open1.clearValue}
-          searchAbove={open1.searchable === false ? Infinity : undefined}
-          onChange={(s) => onChange(open1.key, s, "replace")}
-        />
       )}
-      {viewsOpen && (
-        <OptionSheet open={detail === "\u0000view"} onClose={() => setDetail(null)} title={views.label} options={views.options} selected={[views.value]} single clearable={false} onChange={(s) => s[0] && views.onChange(s[0])} />
+      {groups.length > 0 && (
+        <div className={SHEET_GROUP}>
+          {groups.map((f) =>
+            f.kind === "switch" ? (
+              <div key={f.key} className={sheetRow(rowIcons)}>
+                <Switch
+                  checked={f.selected.length > 0}
+                  onChange={(c) => onChange(f.key, c ? ["1"] : [], "replace")}
+                  label={
+                    rowIcons && f.icon ? (
+                      <span className="flex items-center gap-3">
+                        <Icon name={f.icon} size="md" className="icon-unset-5 text-muted shrink-0" />
+                        {f.label}
+                      </span>
+                    ) : (
+                      f.label
+                    )
+                  }
+                  className="w-full"
+                />
+              </div>
+            ) : (
+              link(f.key, f.label, summarize(f, t.allValues), f.selected.length > 0, f.icon, rowIcons)
+            ),
+          )}
+        </div>
       )}
-      {sortOpen && (
-        <OptionSheet open={detail === "\u0000sort"} onClose={() => setDetail(null)} title={t.sort} options={sort.options} selected={[sort.value]} single clearable={false} onChange={(s) => s[0] && sort.onChange(s[0])} />
+      {children && <div>{children}</div>}
+      {resultCount !== undefined && (
+        <p role="status" className={cn(SHEET_FOOTNOTE, "-mt-3")}>
+          {t.resultsFound(resultCount)}
+        </p>
       )}
     </>
+  );
+
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={page ? page.title : label}
+      side="bottom"
+      grouped
+      detents={["medium", "large"]}
+      detent={detent}
+      onDetentChange={setDetent}
+      history
+      onBodyScroll={(top) => {
+        if (size?.long && detent === "medium" && top > 8) setDetent("large");
+      }}
+      headStart={
+        page ? (
+          <Button variant="subtle" shape="round" iconOnly icon="back" aria-label={t.back} onClick={back} onKeyDown={escBack} />
+        ) : (
+          <SheetLead onClick={onClear} disabled={activeFilterCount(filters) === 0}>
+            {t.resetFilters}
+          </SheetLead>
+        )
+      }
+      headEnd={<SheetDone onClick={onClose} onKeyDown={page ? escBack : undefined} />}
+    >
+      <div ref={wrapRef} data-semi="FilterSheet" data-page={page ? "options" : "list"} onKeyDown={page ? escBack : undefined} className={cn("space-y-5", slide === "push" && "semi-sheet-push", slide === "pop" && "semi-sheet-pop")} key={detail ?? ""}>
+        {page ? (
+          <>
+            <OptionList listRef={listRef} title={page.title} options={page.options} selected={page.selected} onPick={pick} single={page.single} clearValue={page.clearValue} searchAbove={page.searchAbove} />
+            {page.clearable && (
+              <div className={SHEET_GROUP}>
+                <button type="button" onClick={() => page.onChange([])} disabled={page.selected.length === 0} className={cn(sheetRow(false), SHEET_ROW_PRESS, "text-strong font-medium")}>
+                  {t.clearSelection}
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          list
+        )}
+      </div>
+    </Drawer>
   );
 }
