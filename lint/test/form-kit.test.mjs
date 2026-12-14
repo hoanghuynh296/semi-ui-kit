@@ -44,6 +44,8 @@ test("useUnsavedGuard: a link click to another page of the app is intercepted", 
 
 test("useUnsavedGuard: clicks that do not leave the page are not intercepted", () => {
   assert.equal(leavesPage(click(), link("https://app.example.com/printers/new?step=1#notes"), HOME), false, "same page, a hash");
+  assert.equal(leavesPage(click(), link("https://app.example.com/printers/new?step=1&sub=team"), HOME), false, "another item of the same two-column page");
+  assert.equal(leavesPage(click(), link("/printers?sub=team"), HOME), true, "an item of another page");
   assert.equal(leavesPage(click(), link("https://other.example.com/"), HOME), false, "another site (beforeunload covers it)");
   assert.equal(leavesPage(click(), link("/printers", { target: "_blank" }), HOME), false, "new tab");
   assert.equal(leavesPage(click(), link("/export.csv", { download: true }), HOME), false, "download");

@@ -7,7 +7,7 @@
 // The header's `actions` and `account` are not rendered a second time. Their DOM nodes move between the (hidden) header
 // and the place in the page, so a slot keeps one instance: its state, its effects, its hotkeys, across a route change and
 // a resize over md. React keeps owning them; each sits alone in a holder that stays in the header.
-import React, { createContext, useCallback, useContext, useEffect, useRef } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useAccountMenu } from "./accountMenu";
 import { LetterAvatar } from "./Feedback";
@@ -25,10 +25,28 @@ export type ShellPart = "actions" | "account";
 
 type Slot = { el: HTMLElement; parts: ShellPart[]; fallback: boolean };
 
+type ItemBack = { label: string; back: () => void };
+
 /** Where the header's nodes are: a place in the page on a phone, else their holder in the header. */
 export class ShellPhoneStore {
   private nodes = new Map<ShellPart, { node: HTMLElement; holder: HTMLElement }>();
   private slots = new Set<Slot>();
+
+  /** A two-column Page's item screen: its way back to the list, for the thin bar. */
+  private item: ItemBack | null = null;
+  private itemSubs = new Set<() => void>();
+  subscribeItem = (fn: () => void) => {
+    this.itemSubs.add(fn);
+    return () => void this.itemSubs.delete(fn);
+  };
+  getItem = () => this.item;
+  setItem = (item: ItemBack | null) => {
+    this.item = item;
+    this.itemSubs.forEach((fn) => fn());
+    return () => {
+      if (this.item === item) this.setItem(null);
+    };
+  };
 
   place = () => {
     const phone = window.matchMedia?.(PHONE).matches ?? false; // not in jsdom
@@ -106,9 +124,12 @@ function BackLink({ className, mark }: { className?: string; mark?: boolean }) {
   );
 }
 
-/** The way back, at the start of a title row. */
-export function ShellBack() {
-  return <BackLink mark className="-ml-2 -my-1" />;
+/**
+ * The way back, at the start of a title row. `line`: in a row that aligns its items at the top (PageTitle without
+ * actions), centre the button on the title's first line (`page-title-back`), not on the row's top.
+ */
+export function ShellBack({ line = false }: { line?: boolean }) {
+  return <BackLink mark className={cn("-ml-2", line ? "page-title-back" : "-my-1")} />;
 }
 
 /**
@@ -199,6 +220,8 @@ export function ShellFallback() {
 }
 
 const BAR_HEIGHT = "2.75rem"; // h-11
+const noSub = () => () => {};
+const noItem = () => null;
 
 /**
  * The thin bar a title collapses into (over the top of the content card, so nothing moves when it comes): the way back and
@@ -209,6 +232,8 @@ export function ShellBar() {
   const scope = useContext(LargeTitleContext);
   const { large } = useLargeTitleBar();
   const bar = useRef<HTMLDivElement | null>(null);
+  const t = useSemiLocale();
+  const item = useSyncExternalStore(shell?.store.subscribeItem ?? noSub, shell?.store.getItem ?? noItem, noItem);
   const shown = Boolean(large?.collapsed);
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
@@ -247,7 +272,13 @@ export function ShellBar() {
       )}
     >
       <div className="w-11 shrink-0">
-        <BackLink />
+        {item ? (
+          <button type="button" onClick={item.back} aria-label={`${t.backToList}: ${item.label}`} className={cn("size-11 rounded-full flex items-center justify-center text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}>
+            <Icon name="back" size="lg" />
+          </button>
+        ) : (
+          <BackLink />
+        )}
       </div>
       {large && <BarTitle large={{ ...large, bar: true }} className="flex-1 min-w-0 justify-center" />}
       <div className="w-11 shrink-0" />

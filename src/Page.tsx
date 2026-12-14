@@ -19,7 +19,8 @@ import { Icon, type IconName } from "./Icon";
 import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
-import { ShellAccountRow } from "./shellPhone";
+import { ShellAccountRow, ShellPhoneContext } from "./shellPhone";
+import { SubHeading, SubTitleContext } from "./subTitle";
 import { InlineScript } from "./inlineScript";
 import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
@@ -28,7 +29,8 @@ import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 import { SHELL_CONTAINER, STICKY_TABS } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 import { useCollapsingHeader } from "./collapsingHeader";
-import { patchSearch, subscribeUrl, viewParams, writeSearch } from "./urlState";
+import { entryId, hasStep, isPopping, isStep, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
+import { GUARD_STATE_KEY } from "./formGuard";
 
 /** One destination or filter item inside a `SubNavSection`. */
 export interface SubNavItem {
@@ -279,11 +281,16 @@ const SUBNAV_COLLAPSE = {
 // - `?sub=<id>`: the item's screen (a tap on an item without `href` pushes it, so Back returns to the list);
 // - `?sub=` (empty): the list (the way back from an item reached by a link);
 // - no `sub`: the screen of an `href` item the URL matches (a deep link, a tap on a route item), else the list.
-// The Page alone writes `?sub=`, on every width: a tap on an in-page item pushes it (phone list) or replaces it, and the
-// URL's `?sub=` is handed back to the app through onSelect. So an app keeps `activeId` in plain state, never in a param.
-// The page column carries it as `data-sub-screen="list" | "item"`, set before the first paint by an inline script
+// The Page alone writes `?sub=`, on every width, and the URL follows `activeId`, so an app keeps it in plain state, never
+// in a param. The history model is urlState.ts's; useSubScreens' reconcile is where the Page applies it:
+// - a `?sub=` it has not seen (a reload, a link, Back / Forward) leads: the item is selected;
+// - a new or revisited entry that lost `?sub=` (the app nav's link to the page) leads too: the default item;
+// - an `activeId` that changed leads: `?sub=` is rewritten; a phone's tap on the list pushes it instead; a choice in the
+//   SubNav also closes the record of the item left behind, taking its history entry off;
+// - a rewrite of the entry that lost `?sub=` does not lead: it is written back.
+// The page column carries the screen as `data-sub-screen="list" | "item"`, set before the first paint by an inline script
 // (server HTML) and in a layout effect after (client navigation), so the wrong screen never shows. CSS does the rest.
-export const SUB_PARAM = "sub";
+export { SUB_PARAM };
 viewParams.add(SUB_PARAM);
 
 const SubScreenContext = createContext<"list" | "item" | null>(null);
@@ -336,21 +343,23 @@ const PHONE = "(width < 48rem)";
 const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
 const hiddenEl = (el: Element | null) => !el || !el.isConnected || el.getClientRects().length === 0;
 
-/** The list entry a phone tap left from and the entry it opened, so the way back is the browser's Back. */
+/** The list entry a phone tap on a route item left from and the entry it opened, so the way back is the browser's Back. */
 let tap: { from: string; to: string | null } | null = null;
 
 const currentHref = () => window.location.href;
+const urlParams = () => new URLSearchParams(window.location.search);
+const recordOpen = () => [...recordParams].some((k) => urlParams().has(k));
 
 /**
  * The phone screens of a two-column page (see SUB_PARAM): sets `data-sub-screen` on the page column, wraps the SubNav's
- * handlers (a phone tap on an item opens its screen), syncs an in-page item named by `?sub=` (a deep link), moves the
+ * handlers (to know a choice from the app's own change), keeps `?sub=` and `activeId` in step (reconcile), moves the
  * focus when one screen replaces the other, and gives the back button its action.
  */
 function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav: React.ReactElement<React.ComponentProps<typeof SubNav>> | null) {
   const href = useSyncExternalStore(subscribeUrl, currentHref, () => null);
   const pathname = usePathname();
   const shown = useRef<"list" | "item" | null>(null);
-  const heldByView = useRef(false);
+  const heldByView = useRef<string | null>(null); // the entry whose view params alone show the item's screen
   const [screen, setScreen] = useState<"list" | "item" | null>(null);
   const on = Boolean(subNav);
   const items = subNav ? subNav.props.sections.flatMap((s) => s.items) : [];
@@ -370,13 +379,14 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       return;
     }
     let next = subScreenOf(hrefs);
-    const here = new URL(window.location.href).searchParams;
-    // a record closed on an item screen reached by its link (`?open=` and no `sub`): the item's screen stays
-    if (next === "list" && heldByView.current && here.get(SUB_PARAM) === null && subNav) {
+    const here = urlParams();
+    // a record closed by a rewrite of the entry, on an item screen reached by its link (`?open=` and no `sub`): the
+    // item's screen stays. Going back to the list's entry (a record opened from the list) shows the list
+    if (next === "list" && heldByView.current === entryId() && here.get(SUB_PARAM) === null && subNav) {
       patchSearch({ [SUB_PARAM]: subNav.props.activeId }, "replace");
       next = "item";
     }
-    heldByView.current = next === "item" && here.get(SUB_PARAM) === null && contentViews().some((k) => here.has(k));
+    heldByView.current = next === "item" && here.get(SUB_PARAM) === null && contentViews().some((k) => here.has(k)) ? entryId() : null;
     page.setAttribute("data-sub-screen", next);
     const was = shown.current;
     shown.current = next;
@@ -395,47 +405,93 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, href, pathname, hrefKey, columnRef]);
 
-  // a window that narrows to a phone keeps what it showed: the active item's screen, not the list
-  const activeRef = useRef<string | null>(null);
-  activeRef.current = subNav?.props.activeId ?? null;
+  const activeId = subNav?.props.activeId ?? null;
+  const activeRef = useRef(activeId);
+  activeRef.current = activeId;
+  /** The first `activeId`: the item a URL without `?sub=` stands for. */
+  const defaultRef = useRef(activeId);
+  const inPage = (id: string | null) => items.some((i) => i.id === id && !i.href);
+  const homeRef = useRef<string | null>(null);
+  homeRef.current = inPage(defaultRef.current) ? defaultRef.current : (items.find((i) => !i.href)?.id ?? null);
+
+  // a window that narrows to a phone keeps what it showed: the active item's screen, not the list. Widened from the list,
+  // the URL names the item shown beside it
   useEffect(() => {
     const query = on ? window.matchMedia?.(PHONE) : undefined;
     const onChange = () => {
-      if (query?.matches && activeRef.current && new URLSearchParams(window.location.search).get(SUB_PARAM) === null) {
-        if (subScreenOf(hrefsRef.current) === "list") patchSearch({ [SUB_PARAM]: activeRef.current }, "replace");
+      const id = activeRef.current;
+      const sub = urlParams().get(SUB_PARAM);
+      if (query?.matches) {
+        if (id && sub === null && subScreenOf(hrefsRef.current) === "list") patchSearch({ [SUB_PARAM]: id }, "replace");
+      } else if (id && !sub && id !== homeRef.current && !columnRef.current?.querySelector(`[data-page-subnav] a[data-subnav-active]`)) {
+        patchSearch({ [SUB_PARAM]: id }, "replace");
       }
       setScreen(query?.matches ? subScreenOf(hrefsRef.current) : null);
     };
     query?.addEventListener("change", onChange);
     return () => query?.removeEventListener("change", onChange);
-  }, [on]);
+  }, [on, columnRef]);
 
-  // the URL's `?sub=<id>` (a reload, a deep link, Back / Forward) selects the in-page item, as a tap would have
-  const syncRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!sub) syncRef.current = null;
-    if (!subNav || !sub || syncRef.current === sub) return;
-    syncRef.current = sub;
-    const item = items.find((i) => i.id === sub);
-    if (!item || item.href || item.id === subNav.props.activeId) return;
-    if (item.onClick) item.onClick();
-    else subNav.props.onSelect?.(item.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sub]);
+  /** A choice made in the SubNav, until `activeId` follows it: from a phone's list, or with a record open. */
+  const intent = useRef<{ id: string; list: boolean; record: boolean } | null>(null);
+  const seen = useRef<{ sub: string | null; entry: string; activeId: string | null } | null>(null);
+  const openItem = (id: string) => {
+    const item = items.find((i) => i.id === id);
+    if (item?.onClick) item.onClick();
+    else subNav?.props.onSelect?.(id);
+  };
 
-  // the app changed the item itself: a `?sub=` in the URL follows, so a reload shows the same. Never on mount, where the
-  // URL leads and `activeId` has not caught up yet
-  const activeId = activeRef.current;
-  const wasActive = useRef(activeId);
+  // reconcile the URL's `?sub=` and the app's `activeId` (the rules above)
   useEffect(() => {
-    if (wasActive.current === activeId) return;
-    wasActive.current = activeId;
-    const now = new URLSearchParams(window.location.search).get(SUB_PARAM);
-    if (now && activeId && now !== activeId && items.some((i) => i.id === activeId && !i.href)) patchSearch({ [SUB_PARAM]: activeId }, "replace");
+    if (!on) return;
+    // while the kit is going back (the app's `close()`), the URL is the entry being left: a switch made meanwhile is written
+    // on the entry it lands on, before Next reads it; everything else waits for the popstate
+    if (isPopping()) {
+      if (!seen.current || !activeId || activeId === seen.current.activeId || !inPage(activeId)) return;
+      seen.current = { ...seen.current, sub: activeId, activeId };
+      intent.current = null;
+      popEntry(() => {
+        if (urlParams().has(SUB_PARAM) || !isPhone()) patchSearch({ [SUB_PARAM]: activeId }, "replace");
+      });
+      return;
+    }
+    const sub = urlParams().get(SUB_PARAM);
+    const prev = seen.current;
+    const now = { sub, entry: entryId(), activeId };
+    seen.current = now;
+    const write = (id: string, clear: Record<string, null> = {}) => {
+      now.sub = id;
+      patchSearch({ ...clear, [SUB_PARAM]: id }, "replace");
+    };
+    if (sub && sub !== prev?.sub) {
+      intent.current = null;
+      if (sub !== activeId && inPage(sub)) openItem(sub);
+      return;
+    }
+    if (!prev || !activeId || !inPage(activeId)) return;
+    const list = columnRef.current?.getAttribute("data-sub-screen") === "list" && isPhone();
+    if (activeId !== prev.activeId) {
+      const chose = intent.current?.id === activeId ? intent.current : null;
+      intent.current = null;
+      if (chose?.list) {
+        now.sub = activeId;
+        patchSearch({ [SUB_PARAM]: activeId }, "push", LIST_STEP);
+      } else if (chose && (chose.record || recordOpen())) {
+        // the record belongs to the item left behind: take it off, so Back does not bring it back over another list
+        const clear = Object.fromEntries([...recordParams].map((k) => [k, null]));
+        if (isStep(RECORD_STEP)) popEntry(() => write(activeId, clear));
+        else write(activeId, clear);
+      } else if (!list && sub !== activeId && (sub || activeId !== homeRef.current)) write(activeId);
+    } else if (!sub && prev.sub && !isPhone()) {
+      if (now.entry === prev.entry) write(activeId);
+      else if (homeRef.current && homeRef.current !== activeId) openItem(homeRef.current);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId]);
+  }, [on, href, activeId]);
 
   const back = useCallback(() => {
+    // the list's entry is under this one (after a save, under the guard's spent entry too)
+    if (hasStep(LIST_STEP)) return popEntry(undefined, (window.history.state as Record<string, unknown> | null)?.[GUARD_STATE_KEY] === "spent" ? -2 : -1);
     if (tap && tap.to === window.location.href) {
       tap = null;
       window.history.back();
@@ -455,17 +511,24 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     }, "replace");
   }, [columnRef]);
 
-  // a phone tap on the list opens the item's screen; anywhere else a chosen in-page item is written to `?sub=`
-  const chosen = (id: string) => {
+  // a choice in the SubNav, after the app's own handler; `record`: one was open when it was made
+  const chosen = (id: string, record: boolean) => {
     const item = items.find((i) => i.id === id);
     if (!item) return;
-    if (isPhone() && columnRef.current?.getAttribute("data-sub-screen") === "list") {
-      tap = { from: window.location.href, to: null };
-      // a route item opens by its link; an in-page one by a history entry of its own, so Back returns to the list
-      if (!item.href) patchSearch({ [SUB_PARAM]: id }, "push");
-    } else if (!item.href) {
-      patchSearch({ [SUB_PARAM]: id }, "replace");
+    const list = isPhone() && columnRef.current?.getAttribute("data-sub-screen") === "list";
+    // a route item opens by its link
+    if (item.href) {
+      if (list) tap = { from: window.location.href, to: null };
+      return;
     }
+    // an in-page one by a history entry of its own on a phone's list, so Back returns to the list
+    if (id !== activeRef.current) intent.current = { id, list, record };
+    else if (list) patchSearch({ [SUB_PARAM]: id }, "push", LIST_STEP);
+  };
+  const choose = (id: string, handler: () => void) => {
+    const record = recordOpen();
+    handler();
+    chosen(id, record);
   };
 
   const wrapped = subNav
@@ -473,13 +536,10 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
         sections: subNav.props.sections.map((s) => ({
           ...s,
           items: s.items.map((item) =>
-            item.onClick && !item.href ? { ...item, onClick: () => (item.onClick?.(), chosen(item.id)) } : item,
+            item.onClick && !item.href ? { ...item, onClick: () => choose(item.id, () => item.onClick?.()) } : item,
           ),
         })),
-        onSelect: (id: string) => {
-          subNav.props.onSelect?.(id);
-          chosen(id);
-        },
+        onSelect: (id: string) => choose(id, () => subNav.props.onSelect?.(id)),
       })
     : null;
   return { back, screen, subNav: wrapped, script: on ? subScreenScript(hrefs) : null };
@@ -539,8 +599,8 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
  * - `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
  * - `layout="two-column"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both
  *   columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
- *   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (the content
- *   and a back row naming the item), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
+ *   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
+ *   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
  *   `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav`
  *   stacks above the content instead.
  *
@@ -600,10 +660,13 @@ export function Page({
   enter?: boolean | string;
   /**
    * Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's
-   * list screen and a tap opens the item's screen with a back row (C-102): `?sub=<id>` for an item without `href`, the
+   * list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` at
+   * its end (a labelled action with an icon shows the icon alone there). In the URL: `?sub=<id>` for an item without `href`, the
    * item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId`
-   * in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width and calls
-   * them for the `?sub=` it is opened with. No `useTabParam` or param of your own for the same choice.
+   * in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow
+   * it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId`
+   * again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record
+   * (`useDetailParam`): the app writes nothing for that.
    * `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in
    * the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px
    * of page content for `listWidth` sm / md / lg, #196).
@@ -688,12 +751,28 @@ export function Page({
       ? React.cloneElement(headTabs, { actions: tabsEnd })
       : tabs;
 
+  // a phone's item screen (two-column): its title row is ‹ + the item's name, not the page title (subTitle.tsx)
+  const activeItem = screens.subNav?.props.sections.flatMap((s) => s.items).find((i) => i.id === screens.subNav?.props.activeId);
+  const sub = activeItem ? { label: activeItem.label, back: screens.back, actions: Boolean(rowActions) } : null;
+  // the title row draws it; a page without one (or with big tabs as its title) gets a row of its own
+  const subInTitle = Boolean(hasTitle || titleEnd);
+  // under AppShell's tab bar the thin bar of a scrolled title keeps the way back
+  const shellStore = useContext(ShellPhoneContext)?.store;
+  const barBack = screens.screen === "item" ? activeItem?.label : undefined;
+  useEffect(() => {
+    if (barBack !== undefined) return shellStore?.setItem({ label: barBack, back: screens.back });
+  }, [shellStore, barBack, screens.back]);
+
   const sheet = screens.subNav ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
   const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 
   const headerNode = hasHeader ? (
     <header data-page-header="" className={cn("shrink-0 flex flex-col gap-7 min-w-0", hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8")}>
-      {(hasTitle || titleEnd) && <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />}
+      {subInTitle && (
+        <SubTitleContext.Provider value={sub}>
+          <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
+        </SubTitleContext.Provider>
+      )}
       {headTabs && tabsInHeader}
       {sheet}
       {!headTabs && tabsInHeader}
@@ -750,7 +829,6 @@ export function Page({
           ),
         })
       : subNav;
-    const activeItem = screens.subNav?.props.sections.flatMap((s) => s.items).find((i) => i.id === screens.subNav?.props.activeId);
     return wrap(
       // the shell container every page sits in, the header above both columns: the title is where every page's is
       <SubScreenContext.Provider value={screens.screen}>
@@ -776,23 +854,7 @@ export function Page({
           {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
           {headerNode}
           <ShellAccountRow where="page" />
-          {/* a phone's item screen: the way back to the list, naming the item it is on */}
-          {activeItem && (
-            <div data-page-subnav-back="" className="hidden max-md:in-data-[sub-screen=item]:flex shrink-0 min-w-0 mb-4">
-              <button
-                type="button"
-                onClick={screens.back}
-                className={cn(
-                  "-ml-2 h-control semi-touch:min-h-(--semi-touch-target) max-w-full min-w-0 px-2 rounded-control text-strong text-control font-medium flex items-center gap-1.5 hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
-                  FOCUS_RING,
-                )}
-              >
-                <Icon name="back" size="md-control" className="shrink-0 text-muted" />
-                <span className="sr-only">{t.backToList}: </span>
-                <span className="truncate semi-marks">{activeItem.label}</span>
-              </button>
-            </div>
-          )}
+          {sub && !subInTitle && <SubHeading {...sub} largeTitle={large.largeTitle} className="shrink-0 mb-4" />}
           {liftedTabs}
           {toolbar}
           <div data-page-columns="" className={cn("flex-1 min-w-0 flex flex-col md:flex-row gap-4", fixed && "min-h-0")}>

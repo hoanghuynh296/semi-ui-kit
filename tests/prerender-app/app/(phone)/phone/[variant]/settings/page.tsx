@@ -37,6 +37,8 @@ export default function Settings() {
         {/* the app changes the item itself */}
         <button type="button" onClick={() => setActive("source")} className="text-ui text-strong">Sang Nguồn</button>
       </PageSection>
+      {/* enough to scroll the title away */}
+      <div aria-hidden className="h-[900px]" />
     </Page>
   );
 }

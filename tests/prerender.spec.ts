@@ -523,7 +523,8 @@ test("Page layouts prerender cleanly under Next's App Router: work, reading, two
   ] as const) {
     await page.goto(`${BASE}${path}`);
     await expect(page.locator(`[data-page-layout="${layout}"]`)).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    // these routes load no stylesheet, so a two-column page's phone heading (hidden by CSS) is there too
+    await expect(page.getByRole("heading", { level: 1, name: heading }).first()).toBeVisible();
   }
 });
 

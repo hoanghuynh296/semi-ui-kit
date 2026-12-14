@@ -6,10 +6,12 @@
 // The title's line takes at least the control height (`page-title-line`, base-layers.css), so a page with actions and one
 // without put it at the same place.
 // One-column reading pages can opt into `variant="reading"` (display face 44 / 500, text-title-xl).
-import React from "react";
+import React, { useContext } from "react";
 import { useLargeTitle } from "./largeTitle";
+import { NavLabelContext } from "./navLabel";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { ShellActionsSlot, ShellBack, useShellTitle } from "./shellPhone";
+import { PAGE_HEADING_GIVES_WAY, SubHeading, SubTitleContext } from "./subTitle";
 import { WorkTitle } from "./workTitle";
 import { cn, TOUCH_ROW } from "../styles/utils";
 
@@ -63,6 +65,9 @@ export function PageTitle({
   // With a page action too they do not fit beside a title (320px): they take a line of their own above, at every width,
   // never a wrap that depends on the labels. The same child positions in both rows, so the heading is not mounted anew.
   const shell = useShellTitle();
+  // a two-column Page's item screen on a phone: ‹ + the item's name take this heading's place (subTitle.tsx)
+  const sub = useContext(SubTitleContext);
+  const item = sub && <SubHeading label={sub.label} back={sub.back} largeTitle={largeTitle} />;
   const heading = (layout?: string) =>
     variant === "reading" ? (
       <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>
@@ -73,8 +78,10 @@ export function PageTitle({
     return (
       <div data-semi="PageTitle" data-page-title-row="" className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:items-start max-md:gap-2", className)}>
         {null}
-        {shell && <ShellBack />}
-        {heading(shell ? "min-w-0 max-md:flex-1" : undefined)}
+        {shell && <ShellBack line={variant === "work"} />}
+        {heading(sub ? cn(shell && "min-w-0 max-md:flex-1", PAGE_HEADING_GIVES_WAY) : shell ? "min-w-0 max-md:flex-1" : undefined)}
+        {/* after the page's heading: the first h1 of the document stays the page's */}
+        {item}
         {shell && <ShellActionsSlot />}
       </div>
     );
@@ -84,8 +91,12 @@ export function PageTitle({
       {shell && <ShellActionsSlot line />}
       {shell && <ShellBack />}
       {/* large: a title that does not fit beside the actions takes the row, they go under it */}
-      {heading(cn("min-w-0 semi-touch:min-w-40 flex-1", largeTitle && variant === "work" && "semi-large:basis-auto"))}
-      <div data-page-actions="" className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", TOUCH_ROW)}>{actions}</div>
+      {heading(cn("min-w-0 semi-touch:min-w-40 flex-1", largeTitle && variant === "work" && "semi-large:basis-auto", sub && PAGE_HEADING_GIVES_WAY))}
+      {item}
+      {/* without an action of the page's own an item screen's open record takes the whole header (base-global.css) */}
+      <div data-page-actions={sub && !sub.actions ? undefined : ""} className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", sub && "max-md:ml-auto", TOUCH_ROW)}>
+        <NavLabelContext.Provider value={sub !== null}>{actions}</NavLabelContext.Provider>
+      </div>
     </div>
   );
 }

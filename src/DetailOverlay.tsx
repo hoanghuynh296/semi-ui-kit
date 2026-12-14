@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog } from "./a11y";
 import { BarTitle, LargeTitleStore, useLargeTitle, useLargeTitleBar, useLargeTitleOn } from "./largeTitle";
-import { currentSearch, navigationApi, patchSearch, subscribeUrl, viewParams } from "./urlState";
+import { currentSearch, isStep, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams } from "./urlState";
 import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { cn } from "../styles/utils";
@@ -28,38 +28,6 @@ export interface DetailParamState {
   close: () => void;
 }
 
-// History entries this page opened (pushed). With the Navigation API an entry keeps its key across Back / Forward and
-// replaceState, so close knows the entry is ours after Back then Forward too. Without it (Firefox, Safari < 26) only
-// the entry pushed last while the list is mounted is known (by its full address).
-const OWN_KEY = "semi:detail-entries";
-let lastPushedHref: string | null = null;
-
-function ownEntries(): string[] {
-  try {
-    return JSON.parse(sessionStorage.getItem(OWN_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-function markOwnEntry() {
-  lastPushedHref = window.location.href;
-  const key = navigationApi()?.currentEntry?.key;
-  if (!key) return;
-  try {
-    sessionStorage.setItem(OWN_KEY, JSON.stringify([...ownEntries().filter((k) => k !== key), key].slice(-50)));
-  } catch {
-    /* storage blocked: the in-memory mark below still covers the common case */
-  }
-}
-
-function isOwnEntry() {
-  const key = navigationApi()?.currentEntry?.key;
-  if (key) return ownEntries().includes(key);
-  // no Navigation API: only the entry this list pushed last, at exactly this address (‹ › keep it current)
-  return lastPushedHref !== null && lastPushedHref === window.location.href;
-}
-
 /**
  * Open an item of the DetailOverlay on this route from anywhere (a CommandPalette item, a notification): a new
  * history entry with `?<key>=<id>`, read at once by useDetailParam. Use it instead of `router.push("?open=…")` to the
@@ -67,42 +35,36 @@ function isOwnEntry() {
  * unless the list re-renders. For another route, navigate there with the param in the URL (the hook reads it on mount).
  */
 export function openDetail(id: string, key = "open") {
-  patchSearch({ [key]: id }, "push");
-  markOwnEntry();
+  viewParams.add(key);
+  recordParams.add(key);
+  patchSearch({ [key]: id }, "push", RECORD_STEP);
 }
 
 /**
- * The open item of a DetailOverlay in the URL, on the same URL state as useFilterParams (Next App Router safe: `null`
- * history state, deferred listeners, no `useSearchParams`; it follows Back / Forward). Keep the other list state
- * (filters, query, sort) in the URL too, so a shared link opens the same item over the same results. Opening is a
- * history entry, ‹ › replace it, and close goes back when the entry is one this page opened (also after Back then
- * Forward), else removes the param (a deep link), so the list never gets a duplicate entry.
+ * The open item of a DetailOverlay in the URL, on the same URL state as useFilterParams (Next App Router safe: no Next
+ * history state of our own, deferred listeners, no `useSearchParams`; it follows Back / Forward). Keep the other list
+ * state (filters, query, sort) in the URL too, so a shared link opens the same item over the same results. Opening is a
+ * history entry, ‹ › replace it, and `close()` goes back when this list pushed the entry (also after a reload or Back
+ * then Forward), else removes the param (a deep link), so the list never gets a duplicate entry. `close()` keeps the
+ * `?sub=` item of a two-column page (the browser's Back returns to the entry as it was); a URL write right after it
+ * lands on the list's entry.
  */
 export function useDetailParam(key = "open"): DetailParamState {
   viewParams.add(key);
+  recordParams.add(key);
   const search = useSyncExternalStore(subscribeUrl, currentSearch, () => "");
   const openId = useMemo(() => new URLSearchParams(search).get(key), [search, key]);
   const open = useCallback((id: string) => openDetail(id, key), [key]);
-  const show = useCallback(
-    (id: string) => {
-      const own = lastPushedHref === window.location.href;
-      patchSearch({ [key]: id }, "replace");
-      if (own) lastPushedHref = window.location.href;
-    },
-    [key],
-  );
-  // a list that unmounts (another route) forgets the entry it pushed: coming back by a link is not "ours"
-  useEffect(
-    () => () => {
-      lastPushedHref = null;
-    },
-    [],
-  );
+  const show = useCallback((id: string) => patchSearch({ [key]: id }, "replace"), [key]);
   const close = useCallback(() => {
-    if (isOwnEntry()) {
-      lastPushedHref = null;
-      window.history.back();
-    } else patchSearch({ [key]: null }, "replace");
+    if (!isStep(RECORD_STEP)) return patchSearch({ [key]: null }, "replace");
+    const sub = new URLSearchParams(currentSearch()).get(SUB_PARAM);
+    popEntry(() => {
+      // the app switched the list after the record was pushed: closing stays on the list it shows. Not on a phone's
+      // screen of lists (no `sub` there), which a `?sub=` would leave
+      const now = new URLSearchParams(currentSearch()).get(SUB_PARAM);
+      if (sub && now !== sub && (now || !window.matchMedia?.("(width < 48rem)").matches)) patchSearch({ [SUB_PARAM]: sub }, "replace");
+    });
   }, [key]);
   return { openId, open, show, close };
 }
