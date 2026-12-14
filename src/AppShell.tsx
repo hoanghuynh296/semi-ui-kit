@@ -25,6 +25,7 @@ import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { AccountRow, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone } from "./shellPhone";
+import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
 import { sheetCovers } from "./sheetInset";
@@ -367,7 +368,7 @@ function ShellScreen() {
       if (--shellsMounted === 0) document.documentElement.removeAttribute("data-shell-screen");
     };
   }, []);
-  return <script dangerouslySetInnerHTML={{ __html: SHELL_SCREEN_SCRIPT }} />;
+  return <InlineScript code={SHELL_SCREEN_SCRIPT} />;
 }
 
 /** The nav width rules: the rail from md, expanded from `railBelow` unless the user chose the rail, from lg if they chose expanded. */
@@ -963,7 +964,7 @@ export function AppShell({
       store: phoneStore,
       back: parent?.href ? { href: parent.href, label: parent.label } : null,
       take: onHome ? (withAccount ? ["actions", "account"] : ["actions"]) : null,
-      account: hasAccount && onSettings ? (fallback) => (isAccount(accountSlot) ? <AccountRow {...accountSlot} /> : <ShellAccountSlot fallback={fallback} />) : null,
+      account: hasAccount && onSettings ? (fallback) => (isAccount(accountSlot) ? <AccountRow {...accountSlot} settingsHref={settingsItem?.href} /> : <ShellAccountSlot fallback={fallback} />) : null,
     };
   })();
   const middleSlot = headerConf.middle !== undefined && headerConf.middle !== null ? <SlotHost slot={headerConf.middle} state={slotState} /> : undefined;
@@ -974,7 +975,7 @@ export function AppShell({
         <LargeTitleScope>
         <ShellScreen />
         <PageActionsProvider>
-          <script dangerouslySetInnerHTML={{ __html: navScript(storageKey) }} />
+          <InlineScript code={navScript(storageKey)} />
           <style dangerouslySetInnerHTML={{ __html: navWidthCss(railBelow, railWidth) }} />
           <div data-semi="AppShell" data-app-shell="" className={SHELL_OUTER}>
             {/* The nav panel (md+): its width is CSS (above), what the rail hides is a container query on it */}

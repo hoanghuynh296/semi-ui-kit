@@ -111,14 +111,17 @@ export function ShellBack() {
   return <BackLink mark className="-ml-2 -my-1" />;
 }
 
-/** The end of a title row on the home screen: the header's actions move in here. */
-export function ShellActionsSlot({ fallback = false }: { fallback?: boolean }) {
+/**
+ * The home screen's place for the header's actions. `line`: the title row also holds the page's own action, so they take
+ * a line of their own above it (a navigation bar over a large title); else they end the title row.
+ */
+export function ShellActionsSlot({ fallback = false, line = false }: { fallback?: boolean; line?: boolean }) {
   const shell = useContext(ShellPhoneContext);
   const store = shell?.store;
   const parts = shell?.take?.join(" ") ?? "";
   const ref = useCallback((el: HTMLDivElement | null) => store?.slot(parts.split(" ") as ShellPart[], fallback)(el), [store, parts, fallback]);
   if (!parts) return null;
-  return <div ref={ref} data-shell-actions="" data-shell-mark={fallback ? undefined : ""} className="md:hidden ml-auto flex shrink-0 items-center justify-end gap-1 empty:hidden" />;
+  return <div ref={ref} data-shell-actions="" data-shell-mark={fallback ? undefined : ""} className={cn("md:hidden ml-auto flex shrink-0 items-center justify-end gap-1 empty:hidden", line && "basis-full")} />;
 }
 
 /** The account row on top of the Settings list. `page`: in a `<Page>`, under its title; `fallback`: any other page. */
@@ -132,16 +135,25 @@ export function ShellAccountRow({ where }: { where: "page" | "fallback" }) {
   );
 }
 
-/** The account menu as a row (avatar, name, detail): what a data account draws on top of Settings. */
-export function AccountRow(props: ShellAccount) {
-  const menu = useAccountMenu(props);
+const pathOf = (href: string) => href.split(/[?#]/)[0].replace(/\/+$/, "");
+
+/**
+ * The account menu as a row (avatar, name, detail): what a data account draws on top of Settings. It is a menu, not a way
+ * to a screen: an item that links into Settings is left out here, the Settings list under the row has that screen.
+ */
+export function AccountRow({ settingsHref, ...props }: ShellAccount & { settingsHref?: string }) {
+  const here = settingsHref === undefined ? null : pathOf(settingsHref);
+  const items = props.items?.filter((i) => !i.href || here === null || pathOf(i.href) !== here && !(here && pathOf(i.href).startsWith(`${here}/`)));
+  const menu = useAccountMenu({ ...props, items });
   const { name, detail, avatarSrc } = props;
+  // the name holds every word the row shows (WCAG 2.5.3, label in name)
+  const label = detail ? `${menu.label}, ${detail}` : menu.label;
   return (
     <Menu data-semi="AccountMenu"
       {...menu}
       align="left"
       trigger={
-        <button type="button" aria-label={menu.label} className={cn("w-full min-w-0 min-h-16 px-4 py-3 flex items-center gap-3 rounded-card bg-card-field hover:bg-item-hover active:bg-item-hover text-left transition-hover cursor-pointer", FOCUS_RING)}>
+        <button type="button" aria-label={label} className={cn("w-full min-w-0 min-h-16 px-4 py-3 flex items-center gap-3 rounded-card bg-card-field hover:bg-item-hover active:bg-item-hover text-left transition-hover cursor-pointer", FOCUS_RING)}>
           <span aria-hidden className="inline-flex shrink-0">
             <LetterAvatar name={name} src={avatarSrc} size="md" />
           </span>
@@ -149,7 +161,8 @@ export function AccountRow(props: ShellAccount) {
             <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
             {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
           </span>
-          <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
+          {/* a menu, not a row that opens a screen */}
+          <Icon name="chevronDown" size="sm" className="icon-unset-4 shrink-0 text-muted" />
         </button>
       }
     />

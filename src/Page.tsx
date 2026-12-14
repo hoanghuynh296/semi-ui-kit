@@ -10,7 +10,7 @@
 // - Vertical rhythm owned by the layout: 16 / 24px from the card top to the header block, 28px from the title or tabs to
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { TextTabs } from "./TextTabs";
 import Link from "next/link";
@@ -20,6 +20,7 @@ import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
 import { ShellAccountRow } from "./shellPhone";
+import { InlineScript } from "./inlineScript";
 import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
@@ -37,7 +38,8 @@ export interface SubNavItem {
   icon?: IconName;
   /**
    * A mark before the label in place of `icon`: a brand or source logo, e.g. `<Logo name="facebook" size="sm" />`
-   * from `@semi/ui/logos` (24px) for a source inbox. Decorative: the label names the item.
+   * from `@semi/ui/logos` (24px) for a source inbox. Decorative: the label names the item. In a `SubNav` with a mark,
+   * every item's icon sits in the same 24px column, so the labels stay aligned.
    */
   leading?: React.ReactNode;
   /** Route link (`next/link`); omit for an in-page filter or view handled by `onClick` / `onSelect`. */
@@ -89,6 +91,10 @@ export function SubNav({
   className?: string;
 }) {
   const t = useSemiLocale();
+  // a phone's list of screens (two-column Page): nothing is chosen there, so nothing is current
+  const listScreen = useSubScreen() === "list";
+  // one column for icons and marks: 24px for every item once one has a mark
+  const marks = sections.some((s) => s.items.some((i) => i.leading));
   const itemBase = cn(
     "w-full h-control semi-touch:min-h-(--semi-touch-target) py-1 px-4 rounded-control flex items-center gap-2 text-control font-medium whitespace-nowrap transition-nav cursor-pointer",
     FOCUS_RING,
@@ -135,11 +141,17 @@ export function SubNav({
             <nav aria-label={section.label ?? `${label ?? t.subNav} ${idx + 1}`} className="flex flex-col gap-0.5">
               {section.items.map((item) => {
                 const active = item.id === activeId;
-                const stateCls = active ? "bg-item-selected text-strong" : "text-muted hover:bg-item-hover active:bg-item-hover hover:text-strong";
+                // the CSS half covers the server HTML, before the screen is known here
+                const stateCls = active && !listScreen
+                  ? "bg-item-selected text-strong max-md:in-data-[sub-screen=list]:bg-transparent max-md:in-data-[sub-screen=list]:text-muted"
+                  : "text-muted hover:bg-item-hover active:bg-item-hover hover:text-strong";
+                const current = active && !listScreen;
                 const inner = (
                   <>
-                    {item.leading ? (
-                      <span data-subnav-leading="" className="shrink-0 flex items-center">{item.leading}</span>
+                    {marks ? (
+                      <span data-subnav-leading="" className="w-6 shrink-0 flex items-center justify-center">
+                        {item.leading ?? (item.icon && <Icon name={item.icon} size="md-control" className="shrink-0" />)}
+                      </span>
                     ) : (
                       item.icon && <Icon name={item.icon} size="md-control" className="shrink-0" />
                     )}
@@ -155,7 +167,8 @@ export function SubNav({
                       key={item.id}
                       href={item.href}
                       onClick={() => onSelect?.(item.id)}
-                      aria-current={active ? "page" : undefined}
+                      aria-current={current ? "page" : undefined}
+                      data-subnav-active={active ? "" : undefined}
                       className={cn(itemBase, stateCls)}
                     >
                       {inner}
@@ -167,7 +180,8 @@ export function SubNav({
                     key={item.id}
                     type="button"
                     onClick={() => (item.onClick ? item.onClick() : onSelect?.(item.id))}
-                    aria-current={active ? "true" : undefined}
+                    aria-current={current ? "true" : undefined}
+                    data-subnav-active={active ? "" : undefined}
                     className={cn(itemBase, stateCls)}
                   >
                     {inner}
@@ -265,10 +279,23 @@ const SUBNAV_COLLAPSE = {
 // - `?sub=<id>`: the item's screen (a tap on an item without `href` pushes it, so Back returns to the list);
 // - `?sub=` (empty): the list (the way back from an item reached by a link);
 // - no `sub`: the screen of an `href` item the URL matches (a deep link, a tap on a route item), else the list.
+// The Page alone writes `?sub=`, on every width: a tap on an in-page item pushes it (phone list) or replaces it, and the
+// URL's `?sub=` is handed back to the app through onSelect. So an app keeps `activeId` in plain state, never in a param.
 // The page column carries it as `data-sub-screen="list" | "item"`, set before the first paint by an inline script
 // (server HTML) and in a layout effect after (client navigation), so the wrong screen never shows. CSS does the rest.
 export const SUB_PARAM = "sub";
 viewParams.add(SUB_PARAM);
+
+const SubScreenContext = createContext<"list" | "item" | null>(null);
+
+/**
+ * Which of a two-column page's two phone screens shows: `"list"` (the SubNav's items; the page's content is mounted but
+ * hidden) or `"item"` (one item's content). `null` on a wide screen (both show), outside such a page, and before mount.
+ * Read it inside the `Page`, e.g. to hold a hotkey or a "mark as read" back while the content is not on screen.
+ */
+export function useSubScreen() {
+  return useContext(SubScreenContext);
+}
 
 // Next inlines it (next/link puts it before a route's href); elsewhere there may be no `process`.
 let basePath = "";
@@ -324,6 +351,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
   const pathname = usePathname();
   const shown = useRef<"list" | "item" | null>(null);
   const heldByView = useRef(false);
+  const [screen, setScreen] = useState<"list" | "item" | null>(null);
   const on = Boolean(subNav);
   const items = subNav ? subNav.props.sections.flatMap((s) => s.items) : [];
   const hrefs = routeHrefs(items);
@@ -338,6 +366,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     if (!on) {
       page.removeAttribute("data-sub-screen");
       shown.current = null;
+      setScreen(null);
       return;
     }
     let next = subScreenOf(hrefs);
@@ -351,6 +380,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     page.setAttribute("data-sub-screen", next);
     const was = shown.current;
     shown.current = next;
+    setScreen(isPhone() ? next : null);
     if (next === "item" && tap && tap.to === null) tap.to = window.location.href;
     if (!isPhone()) return;
     // one screen replaced the other, or a tap opened a route item (a new page): focus what took its place
@@ -360,7 +390,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       page.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus();
     } else if (next === "list" && was === "item" && lost) {
       const nav = page.querySelector("[data-page-subnav]");
-      (nav?.querySelector<HTMLElement>("[aria-current]:is(a, button)") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus();
+      (nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, href, pathname, hrefKey, columnRef]);
@@ -371,16 +401,19 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
   useEffect(() => {
     const query = on ? window.matchMedia?.(PHONE) : undefined;
     const onChange = () => {
-      if (!query?.matches || !activeRef.current || new URLSearchParams(window.location.search).get(SUB_PARAM) !== null) return;
-      if (subScreenOf(hrefsRef.current) === "list") patchSearch({ [SUB_PARAM]: activeRef.current }, "replace");
+      if (query?.matches && activeRef.current && new URLSearchParams(window.location.search).get(SUB_PARAM) === null) {
+        if (subScreenOf(hrefsRef.current) === "list") patchSearch({ [SUB_PARAM]: activeRef.current }, "replace");
+      }
+      setScreen(query?.matches ? subScreenOf(hrefsRef.current) : null);
     };
     query?.addEventListener("change", onChange);
     return () => query?.removeEventListener("change", onChange);
   }, [on]);
 
-  // a deep link to an in-page item (`?sub=<id>`) selects it, as a tap would have
+  // the URL's `?sub=<id>` (a reload, a deep link, Back / Forward) selects the in-page item, as a tap would have
   const syncRef = useRef<string | null>(null);
   useEffect(() => {
+    if (!sub) syncRef.current = null;
     if (!subNav || !sub || syncRef.current === sub) return;
     syncRef.current = sub;
     const item = items.find((i) => i.id === sub);
@@ -389,6 +422,18 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     else subNav.props.onSelect?.(item.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sub]);
+
+  // the app changed the item itself: a `?sub=` in the URL follows, so a reload shows the same. Never on mount, where the
+  // URL leads and `activeId` has not caught up yet
+  const activeId = activeRef.current;
+  const wasActive = useRef(activeId);
+  useEffect(() => {
+    if (wasActive.current === activeId) return;
+    wasActive.current = activeId;
+    const now = new URLSearchParams(window.location.search).get(SUB_PARAM);
+    if (now && activeId && now !== activeId && items.some((i) => i.id === activeId && !i.href)) patchSearch({ [SUB_PARAM]: activeId }, "replace");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId]);
 
   const back = useCallback(() => {
     if (tap && tap.to === window.location.href) {
@@ -410,7 +455,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     }, "replace");
   }, [columnRef]);
 
-  // a phone tap on the list opens the item's screen; on a wide screen an in-page item keeps a `sub` already there current
+  // a phone tap on the list opens the item's screen; anywhere else a chosen in-page item is written to `?sub=`
   const chosen = (id: string) => {
     const item = items.find((i) => i.id === id);
     if (!item) return;
@@ -418,7 +463,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       tap = { from: window.location.href, to: null };
       // a route item opens by its link; an in-page one by a history entry of its own, so Back returns to the list
       if (!item.href) patchSearch({ [SUB_PARAM]: id }, "push");
-    } else if (!item.href && new URLSearchParams(window.location.search).get(SUB_PARAM)) {
+    } else if (!item.href) {
       patchSearch({ [SUB_PARAM]: id }, "replace");
     }
   };
@@ -437,7 +482,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
         },
       })
     : null;
-  return { back, subNav: wrapped, script: on ? subScreenScript(hrefs) : null };
+  return { back, screen, subNav: wrapped, script: on ? subScreenScript(hrefs) : null };
 }
 
 /** The SubNav in a sheet, behind a select-like trigger naming the active item (#196), under the page title. */
@@ -556,7 +601,10 @@ export function Page({
   /**
    * Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's
    * list screen and a tap opens the item's screen with a back row (C-102): `?sub=<id>` for an item without `href`, the
-   * item's route for one with it; title the page after the area, not the item. From `md`, with a `ListReaderLayout` in
+   * item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId`
+   * in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width and calls
+   * them for the `?sub=` it is opened with. No `useTabParam` or param of your own for the same choice.
+   * `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in
    * the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px
    * of page content for `listWidth` sm / md / lg, #196).
    */
@@ -705,71 +753,73 @@ export function Page({
     const activeItem = screens.subNav?.props.sections.flatMap((s) => s.items).find((i) => i.id === screens.subNav?.props.activeId);
     return wrap(
       // the shell container every page sits in, the header above both columns: the title is where every page's is
-      <div
-        data-semi="Page"
-        data-page-layout="two-column"
-        data-page-column=""
-        data-page-fixed={fixed ? "" : undefined}
-        ref={columnRef}
-        // data-sub-screen is set by its first child, an inline script, before React hydrates
-        suppressHydrationWarning={isSubNav || undefined}
-        className={cn(
-          "@container",
-          isSubNav && "group/page @container/page",
-          SHELL_CONTAINER,
-          "[&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4",
-          fixed && "h-full min-h-0 overflow-hidden",
-          className,
-        )}
-      >
-        {screens.script && <script dangerouslySetInnerHTML={{ __html: screens.script }} />}
-        {!hasHeader && sheet}
-        {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
-        {headerNode}
-        <ShellAccountRow where="page" />
-        {/* a phone's item screen: the way back to the list, naming the item it is on */}
-        {activeItem && (
-          <div data-page-subnav-back="" className="hidden max-md:in-data-[sub-screen=item]:flex shrink-0 min-w-0 mb-4">
-            <button
-              type="button"
-              onClick={screens.back}
-              className={cn(
-                "-ml-2 h-control semi-touch:min-h-(--semi-touch-target) max-w-full min-w-0 px-2 rounded-control text-strong text-control font-medium flex items-center gap-1.5 hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
-                FOCUS_RING,
-              )}
-            >
-              <Icon name="back" size="md-control" className="shrink-0 text-muted" />
-              <span className="sr-only">{t.backToList}: </span>
-              <span className="truncate semi-marks">{activeItem.label}</span>
-            </button>
-          </div>
-        )}
-        {liftedTabs}
-        {toolbar}
-        <div data-page-columns="" className={cn("flex-1 min-w-0 flex flex-col md:flex-row gap-4", fixed && "min-h-0")}>
-          {reveal}
-          {subNav && (
-            <div
-              data-page-subnav=""
-              ref={pane.ref}
-              id={pane.id}
-              className={cn(
-                "shrink-0 w-full md:w-60 flex flex-col",
-                // under a stuck bar, never behind it; sticky tabs are the one sticky layer
-                fixed ? cn("md:min-h-0", isSubNav && "max-md:min-h-0 max-md:shrink") : cn("md:self-start", !liftTabs && "md:sticky md:top-[calc(var(--semi-sticky-head,var(--semi-bar-top,0px))+var(--spacing)*4)]"),
-                isSubNav && cn(SUBNAV_COLLAPSE.hide, "max-md:in-data-[sub-screen=item]:hidden"),
-                pane.hidden && "md:hidden",
-              )}
-            >
-              {subNavEnhanced}
+      <SubScreenContext.Provider value={screens.screen}>
+        <div
+          data-semi="Page"
+          data-page-layout="two-column"
+          data-page-column=""
+          data-page-fixed={fixed ? "" : undefined}
+          ref={columnRef}
+          // data-sub-screen is set by its first child, an inline script, before React hydrates
+          suppressHydrationWarning={isSubNav || undefined}
+          className={cn(
+            "@container",
+            isSubNav && "group/page @container/page",
+            SHELL_CONTAINER,
+            "[&>[role=search]]:max-sm:-mx-4 [&>[role=search]]:max-sm:px-4",
+            fixed && "h-full min-h-0 overflow-hidden",
+            className,
+          )}
+        >
+          {screens.script && <InlineScript code={screens.script} />}
+          {!hasHeader && sheet}
+          {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
+          {headerNode}
+          <ShellAccountRow where="page" />
+          {/* a phone's item screen: the way back to the list, naming the item it is on */}
+          {activeItem && (
+            <div data-page-subnav-back="" className="hidden max-md:in-data-[sub-screen=item]:flex shrink-0 min-w-0 mb-4">
+              <button
+                type="button"
+                onClick={screens.back}
+                className={cn(
+                  "-ml-2 h-control semi-touch:min-h-(--semi-touch-target) max-w-full min-w-0 px-2 rounded-control text-strong text-control font-medium flex items-center gap-1.5 hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
+                  FOCUS_RING,
+                )}
+              >
+                <Icon name="back" size="md-control" className="shrink-0 text-muted" />
+                <span className="sr-only">{t.backToList}: </span>
+                <span className="truncate semi-marks">{activeItem.label}</span>
+              </button>
             </div>
           )}
-          <div data-page-main="" className={cn("@container flex-1 min-w-0 flex flex-col", fixed && "min-h-0", isSubNav && "max-md:in-data-[sub-screen=list]:hidden")}>
-            {bodyNode}
-            {footerNode}
+          {liftedTabs}
+          {toolbar}
+          <div data-page-columns="" className={cn("flex-1 min-w-0 flex flex-col md:flex-row gap-4", fixed && "min-h-0")}>
+            {reveal}
+            {subNav && (
+              <div
+                data-page-subnav=""
+                ref={pane.ref}
+                id={pane.id}
+                className={cn(
+                  "shrink-0 w-full md:w-60 flex flex-col",
+                  // under a stuck bar, never behind it; sticky tabs are the one sticky layer
+                  fixed ? cn("md:min-h-0", isSubNav && "max-md:min-h-0 max-md:shrink") : cn("md:self-start", !liftTabs && "md:sticky md:top-[calc(var(--semi-sticky-head,var(--semi-bar-top,0px))+var(--spacing)*4)]"),
+                  isSubNav && cn(SUBNAV_COLLAPSE.hide, "max-md:in-data-[sub-screen=item]:hidden"),
+                  pane.hidden && "md:hidden",
+                )}
+              >
+                {subNavEnhanced}
+              </div>
+            )}
+            <div data-page-main="" className={cn("@container flex-1 min-w-0 flex flex-col", fixed && "min-h-0", isSubNav && "max-md:in-data-[sub-screen=list]:hidden")}>
+              {bodyNode}
+              {footerNode}
+            </div>
           </div>
         </div>
-      </div>,
+      </SubScreenContext.Provider>,
     );
   }
 
