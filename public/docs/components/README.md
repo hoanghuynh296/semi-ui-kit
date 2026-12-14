@@ -60,7 +60,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Modal](modal.md) | `Modal` | A short task that needs the user's full attention (edit settings, create an item). |
 | [Option sheet](option-sheet.md) | `OptionSheet`, `CheckRow`, `MatchText` | A choice among many options on a phone: a filter group, a field of a form, a long list a popover would crop. |
 | [Popover](popover.md) | `Popover` | Quick edits without leaving the page (rename, set a limit), compact filter forms. |
-| [Toast](toast.md) | `ToastHost` | Confirm an action happened (Đã lưu): toast.success, shown once, never a modal. |
+| [Toast](toast.md) | `ToastHost` | A result that is not in front of the user (copied, exported, saved out of sight): toast.success, once, never a modal. A change the screen shows (a saved form, a switch, a new row) gets no toast. |
 | [Tooltip](tooltip.md) | `Tooltip` | Name an icon-only control; add a short hint to a truncated value. |
 
 ## Navigation & layout
@@ -144,7 +144,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Chat model picker](chat-model-picker.md) | `ChatModelPicker` | Let people pick the provider, model and thinking effort of an AI feature. |
 | [Context meter](context-meter.md) | `ContextMeter` | Next to the composer or model picker in long chats and agent sessions. |
 | [File tree](file-tree.md) | `FileTree` | Changes an agent made, a repo or export browser, attachments with folders. |
-| [Message thread](message-thread.md) | `MessageThread`, `ThreadMessage` | Mail or messages with a customer, a ticket's replies, an inbox chat: people writing to each other. |
+| [Message thread](message-thread.md) | `MessageThread`, `ThreadMessage` | Short messages back and forth between people: a chat with a customer, a support chat, comments on a record. |
 | [Reasoning](reasoning.md) | `Reasoning` | Models that expose thinking / reasoning text; show it before the AssistantMessage body. |
 | [Sources](sources.md) | `Sources`, `Citation` | Answers built from search or documents (RAG); every claim that came from a page. |
 | [Task list](task-list.md) | `TaskList` | Multi-step agent work (plans, migrations, onboarding jobs) people watch progress on. |

@@ -617,7 +617,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 | `useUnsavedGuard`, dirty | another item and a link to the page do not ask; another route does | ‹ or Back to the list does not ask (the content stays mounted); Back out of the page or of a record does |
 
     A new or revisited entry leads (the selection follows its `?sub=`); a rewrite of the same entry does not (the Page writes `?sub=` back). While `close()` is on its way back, URL writes of the kit wait and land on the list's entry. Keep a form's values in the page component: a section that unmounts them on a switch loses them without a question.
-- **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title and actions, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); **on a phone the open record is a screen** (below 41.5rem, the layout a direct child of the `Page` body): the whole screen, over the tab bar, no card around it, `ReaderHeader`'s `‹` and actions on top; the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **reply box** is the reader's last child: a `form` with `sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card` holding a `Textarea autoGrow` and the send button (the list-reader reply example); the header then has no "Trả lời" action. Messages are `Card`s (a card in a card takes the next fill, §5). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
+- **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title and actions, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); **on a phone the open record is a screen** (below 41.5rem, the layout a direct child of the `Page` body): the whole screen, over the tab bar, no card around it, `ReaderHeader`'s `‹` and actions on top; the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **chat** in the reader is `MessageThread` with `ChatComposer sticky` as the reader's last child, and its header has no "Trả lời" action. **Email and other long reading** take the mail recipe instead: "Trả lời" in the header, no box under the text (§14b, "Chat or mail"). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
   **On a phone (below 664px, under `AppShell`) such a fixed page scrolls as one, like any list page** (mail lists too):
   the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top (§4d) and the rows run down to the tab bar;
   an open record is still a screen of its own, and Back returns to the list's place. Wide screens keep independent panes.
@@ -1120,7 +1120,7 @@ it form by form; the four lint rules below are warnings until 1.0.
   a hint row under the text ("Gõ @ để nhắc người liên quan · Gõ / để chèn mẫu") and a suggestion list positioned with the Popover
   engine (portaled at `z-popover`, flips above near the bottom, never clipped by a pane or modal; `HintToken.insert` overrides
   what is inserted, `showValue` controls the right-hand key column, long values truncate; keyCode 229 / composing keys are left
-  to the input method). A reply to a person with its own send button is `ChatComposer` (§14b), not a `Textarea` or
+  to the input method). A chat reply with its own send button is `ChatComposer` (§14b; an email reply is the composer form), not a `Textarea` or
   `HintTextarea` beside a button. A long writing field inside a form takes `autoGrow` / `resizable` on `Textarea` or
   `HintTextarea` (grows from 3 rows up to 50% of its container, then scrolls; from `md` a top `role="separator"` resizes by
   drag or ArrowUp / ArrowDown ±24px up to 80%, double-click resets to auto; phones auto-grow only).
@@ -1327,13 +1327,15 @@ the lint rule `local-toast` is a warning until 1.0.
 
 **A toast shows only when the result is not visible in front of the user, or the action is dangerous or serious.** A row
 that appears, changes or goes, a switch that moves, a message that lands in its thread already answered the action: no
-toast. Serious includes what leaves the screen and cannot be recalled (an email sent from a compose window). A message
+toast. Serious includes what leaves the screen and cannot be recalled (an email sent from a compose window): its toast
+is an undo that holds the send. A message
 in a chat never toasts: the message itself says sending, failed (with retry) or its time (§14b).
 
 | The action is… | Feedback | Never |
 |---|---|---|
-| Done, the result is on screen (a row added or changed, a message sent in its thread) | nothing: the change is the answer | a toast that says what the screen shows |
-| Done, the result is not in front of the user (saved where it cannot be seen, copied, exported, an email sent) | `toast.success("Đã gửi thư")`, once | a modal, a second toast for the same thing |
+| Done, the result is on screen (a row added or changed, a switch moved, a saved form whose Save button goes disabled, a message sent in its chat) | nothing: the change is the answer | a toast that says what the screen shows |
+| Done, the result is not in front of the user (saved where it cannot be seen, copied, exported) | `toast.success("Đã xuất 128 đơn")`, once | a modal, a second toast for the same thing |
+| **An email sent** (it leaves the screen and cannot be recalled) | close the composer, `toast.undo("Đã gửi thư", reopen, { onCommit: send })`: sent when the window closes (C-069) | a confirm before every send; sending at once with no way back |
 | **Normal**, and it can be taken back (archive a note, remove from a list) | do it at once, then `toast.undo("Đã lưu trữ "A"", restore)`: "Hoàn tác" for 8 s | asking first |
 | **Dangerous** (principle 4: judged from the project) | `confirmDelete({ name })` or `confirmDialog` first, naming the object, with a button that says the verb; then run it with `toast.undo` | a bare "Bạn chắc chắn?", a red button that says "Đồng ý", no way back after the confirm |
 | Takes a moment and the result will not be on screen (import, export) | `toast.promise(promise, { loading, success, error })`; on screen: the button's `loading`, then the change | a page spinner, a modal "Đang lưu" |
@@ -1413,10 +1415,20 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   (label + three dots, before the first token), `ChatError` (status tint, optional retry). Empty conversation:
   `ChatIntro` + `ChatSuggestions` of `ChatSuggestion` rows (`href` = external link). `CHAT_ROW` / `CHAT_CHIP` for
   custom rows and chips.
-- **Conversations between people** (mail to a customer, a ticket's replies): `MessageThread` > `ThreadMessage`
-  (`own`, `author`, `time`, `status`, `onRetry`) with `ChatComposer sticky` after it, in the view's own scroller (the
-  reader, the record), so a large title scrolls with the thread.
-- **Where a conversation stands** (`MessageThread` and `ChatList` alike, built in): it **opens at its newest message**;
+- **Chat or mail.** A **chat** is short messages back and forth between people (a chat with a customer, a support chat,
+  comments on a record): `MessageThread` > `ThreadMessage` (`own`, `author`, `time`, `status`, `onRetry`) with
+  `ChatComposer sticky` after it, in the view's own scroller (the reader, the record), so a large title scrolls with the
+  thread. **Email, a ticket written as a document and other long reading are not chats**: they take the mail recipe,
+  never bubbles (`npx semi example list-reader`, the inbox):
+  - **Read** (`ListReaderLayout` or `DetailOverlay`): the subject as the large title with sender and time under it
+    (`meta`), then recipients, the text and its files (`Attachment` in an `ItemGroup`) in the body. It opens at the top.
+    Several mails of one thread are blocks one after another, each with its own sender, recipients, time and files.
+  - **Reply:** the header holds back, more and **"Trả lời"** (reply all and forward in ⋯). A reply, a forward and a new
+    mail open the composer form (`Modal` or a page with `FormActions` "Gửi"; recipients `MultiCombobox freeEntry`),
+    never a box under the text.
+  - **Send:** close the composer and hold the send behind `toast.undo("Đã gửi thư", reopen, { onCommit: send })` (§14c).
+- **Where a conversation stands** (`MessageThread` and `ChatList` alike, built in): it **opens at its newest message**
+  (a `MessageThread` never past that message's start: a long one is read from its beginning);
   **after the user's own send it scrolls to that message**, wherever they were; someone else's (or a streaming answer)
   is followed only while they are at the end, else a "jump to latest" button. Never write scroll code for it.
 - **State is on the message**, never a toast: `status="sending"`, `status="failed"` with `onRetry`, else `time`
@@ -1424,9 +1436,9 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   message needs no word at all.
 - **Typing never scrolls the content.** A scroller that holds a stuck composer keeps no scroll padding at its end, and
   the growing field is measured without collapsing.
-- **The composer is every reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
-  `busy`): for the AI chat and for a reply to a person (mail thread, ticket, inbox), so an app never builds the box
-  itself. `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
+- **The composer is every chat's reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
+  `busy`): for the AI chat and for a chat with a person (a customer chat, a support chat, comments), so an app never
+  builds the box itself. Email is written in the composer form ("Chat or mail" above). `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
   send back in; `triggers` (`HintTrigger`, as `HintTextarea`) give "/" snippets and "@" mentions, the list above the box
   (say the trigger in `placeholder`); `sticky` makes it the reply box at the bottom of a reader, record or page, clear of
   the tab bar and the home indicator. `AIChat` takes `emptyAction` and `triggers` too.
@@ -1509,7 +1521,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
-| `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a conversation between people in the scroller around it; opens at the newest message, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
+| `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a chat between people in the scroller around it (not email); opens at the newest message, never past its start, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
 | `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` (with `LoadMore` and `usePagedList`: chunks on phones) | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
@@ -1554,7 +1566,8 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |
 | Open a record from a list and step through it | `DetailOverlay` + `useDetailParam` (§4) |
-| A conversation between people (mail, ticket, inbox chat) | `MessageThread` + `ThreadMessage`, `ChatComposer sticky` under it (§14b) |
+| A chat between people: short messages back and forth (customer chat, support chat, comments) | `MessageThread` + `ThreadMessage`, `ChatComposer sticky` under it (§14b) |
+| Email or another long message to read and answer | the mail recipe (§14b, "Chat or mail"): `ReaderHeader` / `DetailOverlay` with "Trả lời", `Attachment`, the composer form, `toast.undo` |
 | A record's read-only attributes (label / value pairs) | `DescriptionList` + `DescriptionItem` (1.11.0+; `label` required, `labelWidth` `sm` / `md` / `lg` = 9 / 12 / 14rem, one per page; `card={false}` inside a panel that is already a card, e.g. `DetailOverlay`'s 360px column). Real `<dl>` / `<dt>` / `<dd>`; the term sits above the value until the list's own width is label + 16rem (a container query, not the viewport, so a side column stacks too); values wrap (`break-words`); an empty value (`null`, `undefined`, `false`, `""`; `0` is a value) shows an `aria-hidden` "—" and the `emptyValue` locale string for screen readers; `numeric` = `tabular-nums`. Not `Item` (an interactive row), `KpiCard` (one number), `Field` (editable). Put it in a block with a width, never a `w-fit` flex child (`@container` = inline-size containment). No `SkeletonDetail` pairing: its skeleton has the label above the value and would jump |
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
 | Feedback after an action whose result is not on screen (§14c) | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |

@@ -10,16 +10,21 @@ export default function FormActionsDiscard() {
   const [saved, setSaved] = useState({ subject, body });
   useUnsavedGuard(subject !== saved.subject || body !== saved.body);
 
-  const discard = () => {
+  // the draft leaves the form (discarded or sent), with a way back
+  const drop = (done: string, onCommit?: () => void) => {
     const kept = { subject, body };
     setSubject("");
     setBody("");
     setSaved({ subject: "", body: "" });
-    toast.undo("Đã bỏ thư nháp", () => {
-      setSubject(kept.subject);
-      setBody(kept.body);
-      setSaved(kept);
-    });
+    toast.undo(
+      done,
+      () => {
+        setSubject(kept.subject);
+        setBody(kept.body);
+        setSaved(kept);
+      },
+      { onCommit },
+    );
   };
 
   return (
@@ -28,8 +33,8 @@ export default function FormActionsDiscard() {
       className="w-full max-w-2xl flex flex-col gap-stack"
       onSubmit={(e) => {
         e.preventDefault();
-        setSaved({ subject, body });
-        toast.success("Đã gửi thư");
+        // a sent mail cannot be recalled: it goes out when the undo window closes
+        drop("Đã gửi thư", () => {} /* send here */);
       }}
     >
       <Field label="Tiêu đề">
@@ -41,7 +46,7 @@ export default function FormActionsDiscard() {
       <FormActions
         submitLabel="Gửi"
         destructive={
-          <Button variant="subtle" icon="trash" onClick={discard}>
+          <Button variant="subtle" icon="trash" onClick={() => drop("Đã bỏ thư nháp")}>
             Bỏ thư
           </Button>
         }

@@ -47,6 +47,8 @@ export default function SettingsPage() {
   const [notify, setNotify] = useState(true);
   const [digest, setDigest] = useState(false);
   const [webhook, setWebhook] = useState("https://hooks.semi.vn/orders");
+  // what is stored: Save is off while nothing differs, so a save shows on its button (no toast)
+  const [saved, setSaved] = useState({ name, lang, webhook });
   const error = name.trim().length < 3 ? "Tên cần ít nhất 3 ký tự." : undefined;
 
   return (
@@ -75,7 +77,7 @@ export default function SettingsPage() {
               </Field>
             </div>
             <div className="flex justify-end">
-              <Button variant="primary" disabled={Boolean(error)} onClick={() => toast.success("Đã lưu cấu hình chung")}>
+              <Button variant="primary" disabled={Boolean(error) || (name === saved.name && lang === saved.lang)} onClick={() => setSaved({ ...saved, name, lang })}>
                 Lưu
               </Button>
             </div>
@@ -109,7 +111,7 @@ export default function SettingsPage() {
               <Input value={webhook} onChange={(e) => setWebhook(e.target.value)} />
             </Field>
             <div className="flex justify-end">
-              <Button variant="primary" onClick={() => toast.success("Đã lưu webhook")}>
+              <Button variant="primary" disabled={webhook === saved.webhook} onClick={() => setSaved({ ...saved, webhook })}>
                 Lưu
               </Button>
             </div>

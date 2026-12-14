@@ -9,7 +9,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 
 ## Compose
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a known mark (company, channel, bank, payment) is `<Logo>`, not text.
-- AI conversations are `AIChat`, other reply boxes `ChatComposer`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action needs `ActionConfirmation`.
+- AI chats are `AIChat`, chat replies `ChatComposer` (not mail); agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action needs `ActionConfirmation`.
 
 ## Principles
 - As little text as possible: an icon, image or chart where it can (accessibly named).
@@ -23,7 +23,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - Nav marks are a `dot`; `count` only if the user asks.
 - An everywhere header action (assistant): `AppShell header.floatAction`, not your own FAB.
 - Each has states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
-- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only an unseen result or a dangerous or serious one (email sent), never a chat message (state is on it), never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
+- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only an unseen result or a dangerous or serious one (sent email: undo), never a chat message (state is on it), never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
 - One way to start one job; one filled button per view; at most one secondary beside it, the rest in a ⋯ `Menu`, danger last.
 - In a dialog, never React's `autoFocus` (closing loses focus); `data-autofocus` opens the phone keyboard, only where typing is the point.
 - No generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.

@@ -104,7 +104,7 @@ export default function ListReaderInShell() {
                     { label: "Chuyển tiếp", icon: "send", onSelect: () => toast.info("Chuyển tiếp") },
                     { label: "Lưu trữ", icon: "folder", onSelect: () => toast.info("Đã lưu trữ") },
                   ]}
-                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.success("Mở khung trả lời") }}
+                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.info("Mở form soạn thư") }}
                 />
                 <div className="p-4 sm:p-5 flex flex-col gap-3">
                   {active.paragraphs.map((p, idx) => (

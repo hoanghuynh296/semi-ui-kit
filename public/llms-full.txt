@@ -159,7 +159,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Chat model picker](./components/chat-model-picker/) ([markdown](./docs/components/chat-model-picker.md)): Provider → model → effort chips, for the toolbar of a chat composer. The lists are app data. Components: ChatModelPicker.
 - [Context meter](./components/context-meter/) ([markdown](./docs/components/context-meter.md)): How full the model's context window is: a small ring with the percent, token counts in a tooltip; amber from 80%, red from 95%. Components: ContextMeter.
 - [File tree](./components/file-tree/) ([markdown](./docs/components/file-tree.md)): Files and folders as a keyboard tree, with A / M / D marks for what an agent added, modified or deleted; select a file to open it. Components: FileTree.
-- [Message thread](./components/message-thread/) ([markdown](./docs/components/message-thread.md)): A conversation between people: `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, always follows the user's own send, follows the other side only at the end (else "jump to latest"), and each message shows its own state: sending, failed with retry, time. Components: MessageThread, ThreadMessage.
+- [Message thread](./components/message-thread/) ([markdown](./docs/components/message-thread.md)): A chat between people, short messages back and forth (not email): `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, never past its start, always follows the user's own send, follows the other side only at the end (else "jump to latest"), and each message shows its own state: sending, failed with retry, time. Components: MessageThread, ThreadMessage.
 - [Reasoning](./components/reasoning/) ([markdown](./docs/components/reasoning.md)): The model's reasoning above its answer: open while it streams, folded to “Đã suy luận trong N giây” when done, reopenable. Components: Reasoning.
 - [Sources](./components/sources/) ([markdown](./docs/components/sources.md)): Where an answer came from: Citation marks inside the text (numbered, linked) and a Sources list under the answer that opens to the pages. Components: Sources, Citation.
 - [Task list](./components/task-list/) ([markdown](./docs/components/task-list.md)): The agent's plan: steps with a status mark (chưa làm, đang làm, xong, lỗi, bỏ qua), an optional line under each, and a progress count. Components: TaskList.
@@ -278,8 +278,8 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
   - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
-  - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); a toast only when the result is not in front of the user, or the action is dangerous or serious (an email sent), never for a chat message, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
-  - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too). Between people: `MessageThread` + `ThreadMessage` (opens at the newest, follows your own send, else "jump to latest"; `status` sending / failed + `onRetry`, else `time`), the composer after it. Long unbroken text wraps; one-line rows cut it (`Item truncate`).
+  - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); a toast only when the result is not in front of the user, or the action is dangerous or serious (an email sent: `toast.undo` holding the send), never after a save or switch the screen shows, never for a chat message, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
+  - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too). A chat between people (short messages): `MessageThread` + `ThreadMessage` (opens at the newest, never past its start; follows your own send, else "jump to latest"; `status` sending / failed + `onRetry`, else `time`), the composer after it. **Email and other long reading are not chats** (mail recipe): sender, recipients, time, attachments; "Trả lời" in the header; reply / new mail open the composer form; send holds behind `toast.undo`. Long unbroken text wraps; one-line rows cut it (`Item truncate`).
   - Pickers on phones (§9b): a form field's list sits beside the field, never over it (no sheet; sheets are for filters); option `icon` = the chosen mark; a chosen option has a check.
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (minimised: a title bar from `md`, a float button on phones; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
@@ -1065,7 +1065,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 | `useUnsavedGuard`, dirty | another item and a link to the page do not ask; another route does | ‹ or Back to the list does not ask (the content stays mounted); Back out of the page or of a record does |
 
     A new or revisited entry leads (the selection follows its `?sub=`); a rewrite of the same entry does not (the Page writes `?sub=` back). While `close()` is on its way back, URL writes of the kit wait and land on the list's entry. Keep a form's values in the page component: a section that unmounts them on a switch loses them without a question.
-- **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title and actions, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); **on a phone the open record is a screen** (below 41.5rem, the layout a direct child of the `Page` body): the whole screen, over the tab bar, no card around it, `ReaderHeader`'s `‹` and actions on top; the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **reply box** is the reader's last child: a `form` with `sticky bottom-0 mt-auto shrink-0 border-t border-divider bg-app p-card` holding a `Textarea autoGrow` and the send button (the list-reader reply example); the header then has no "Trả lời" action. Messages are `Card`s (a card in a card takes the next fill, §5). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
+- **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title and actions, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); **on a phone the open record is a screen** (below 41.5rem, the layout a direct child of the `Page` body): the whole screen, over the tab bar, no card around it, `ReaderHeader`'s `‹` and actions on top; the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **chat** in the reader is `MessageThread` with `ChatComposer sticky` as the reader's last child, and its header has no "Trả lời" action. **Email and other long reading** take the mail recipe instead: "Trả lời" in the header, no box under the text (§14b, "Chat or mail"). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
   **On a phone (below 664px, under `AppShell`) such a fixed page scrolls as one, like any list page** (mail lists too):
   the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top (§4d) and the rows run down to the tab bar;
   an open record is still a screen of its own, and Back returns to the list's place. Wide screens keep independent panes.
@@ -1568,7 +1568,7 @@ it form by form; the four lint rules below are warnings until 1.0.
   a hint row under the text ("Gõ @ để nhắc người liên quan · Gõ / để chèn mẫu") and a suggestion list positioned with the Popover
   engine (portaled at `z-popover`, flips above near the bottom, never clipped by a pane or modal; `HintToken.insert` overrides
   what is inserted, `showValue` controls the right-hand key column, long values truncate; keyCode 229 / composing keys are left
-  to the input method). A reply to a person with its own send button is `ChatComposer` (§14b), not a `Textarea` or
+  to the input method). A chat reply with its own send button is `ChatComposer` (§14b; an email reply is the composer form), not a `Textarea` or
   `HintTextarea` beside a button. A long writing field inside a form takes `autoGrow` / `resizable` on `Textarea` or
   `HintTextarea` (grows from 3 rows up to 50% of its container, then scrolls; from `md` a top `role="separator"` resizes by
   drag or ArrowUp / ArrowDown ±24px up to 80%, double-click resets to auto; phones auto-grow only).
@@ -1775,13 +1775,15 @@ the lint rule `local-toast` is a warning until 1.0.
 
 **A toast shows only when the result is not visible in front of the user, or the action is dangerous or serious.** A row
 that appears, changes or goes, a switch that moves, a message that lands in its thread already answered the action: no
-toast. Serious includes what leaves the screen and cannot be recalled (an email sent from a compose window). A message
+toast. Serious includes what leaves the screen and cannot be recalled (an email sent from a compose window): its toast
+is an undo that holds the send. A message
 in a chat never toasts: the message itself says sending, failed (with retry) or its time (§14b).
 
 | The action is… | Feedback | Never |
 |---|---|---|
-| Done, the result is on screen (a row added or changed, a message sent in its thread) | nothing: the change is the answer | a toast that says what the screen shows |
-| Done, the result is not in front of the user (saved where it cannot be seen, copied, exported, an email sent) | `toast.success("Đã gửi thư")`, once | a modal, a second toast for the same thing |
+| Done, the result is on screen (a row added or changed, a switch moved, a saved form whose Save button goes disabled, a message sent in its chat) | nothing: the change is the answer | a toast that says what the screen shows |
+| Done, the result is not in front of the user (saved where it cannot be seen, copied, exported) | `toast.success("Đã xuất 128 đơn")`, once | a modal, a second toast for the same thing |
+| **An email sent** (it leaves the screen and cannot be recalled) | close the composer, `toast.undo("Đã gửi thư", reopen, { onCommit: send })`: sent when the window closes (C-069) | a confirm before every send; sending at once with no way back |
 | **Normal**, and it can be taken back (archive a note, remove from a list) | do it at once, then `toast.undo("Đã lưu trữ "A"", restore)`: "Hoàn tác" for 8 s | asking first |
 | **Dangerous** (principle 4: judged from the project) | `confirmDelete({ name })` or `confirmDialog` first, naming the object, with a button that says the verb; then run it with `toast.undo` | a bare "Bạn chắc chắn?", a red button that says "Đồng ý", no way back after the confirm |
 | Takes a moment and the result will not be on screen (import, export) | `toast.promise(promise, { loading, success, error })`; on screen: the button's `loading`, then the change | a page spinner, a modal "Đang lưu" |
@@ -1861,10 +1863,20 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   (label + three dots, before the first token), `ChatError` (status tint, optional retry). Empty conversation:
   `ChatIntro` + `ChatSuggestions` of `ChatSuggestion` rows (`href` = external link). `CHAT_ROW` / `CHAT_CHIP` for
   custom rows and chips.
-- **Conversations between people** (mail to a customer, a ticket's replies): `MessageThread` > `ThreadMessage`
-  (`own`, `author`, `time`, `status`, `onRetry`) with `ChatComposer sticky` after it, in the view's own scroller (the
-  reader, the record), so a large title scrolls with the thread.
-- **Where a conversation stands** (`MessageThread` and `ChatList` alike, built in): it **opens at its newest message**;
+- **Chat or mail.** A **chat** is short messages back and forth between people (a chat with a customer, a support chat,
+  comments on a record): `MessageThread` > `ThreadMessage` (`own`, `author`, `time`, `status`, `onRetry`) with
+  `ChatComposer sticky` after it, in the view's own scroller (the reader, the record), so a large title scrolls with the
+  thread. **Email, a ticket written as a document and other long reading are not chats**: they take the mail recipe,
+  never bubbles (`npx semi example list-reader`, the inbox):
+  - **Read** (`ListReaderLayout` or `DetailOverlay`): the subject as the large title with sender and time under it
+    (`meta`), then recipients, the text and its files (`Attachment` in an `ItemGroup`) in the body. It opens at the top.
+    Several mails of one thread are blocks one after another, each with its own sender, recipients, time and files.
+  - **Reply:** the header holds back, more and **"Trả lời"** (reply all and forward in ⋯). A reply, a forward and a new
+    mail open the composer form (`Modal` or a page with `FormActions` "Gửi"; recipients `MultiCombobox freeEntry`),
+    never a box under the text.
+  - **Send:** close the composer and hold the send behind `toast.undo("Đã gửi thư", reopen, { onCommit: send })` (§14c).
+- **Where a conversation stands** (`MessageThread` and `ChatList` alike, built in): it **opens at its newest message**
+  (a `MessageThread` never past that message's start: a long one is read from its beginning);
   **after the user's own send it scrolls to that message**, wherever they were; someone else's (or a streaming answer)
   is followed only while they are at the end, else a "jump to latest" button. Never write scroll code for it.
 - **State is on the message**, never a toast: `status="sending"`, `status="failed"` with `onRetry`, else `time`
@@ -1872,9 +1884,9 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   message needs no word at all.
 - **Typing never scrolls the content.** A scroller that holds a stuck composer keeps no scroll padding at its end, and
   the growing field is measured without collapsing.
-- **The composer is every reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
-  `busy`): for the AI chat and for a reply to a person (mail thread, ticket, inbox), so an app never builds the box
-  itself. `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
+- **The composer is every chat's reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
+  `busy`): for the AI chat and for a chat with a person (a customer chat, a support chat, comments), so an app never
+  builds the box itself. Email is written in the composer form ("Chat or mail" above). `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
   send back in; `triggers` (`HintTrigger`, as `HintTextarea`) give "/" snippets and "@" mentions, the list above the box
   (say the trigger in `placeholder`); `sticky` makes it the reply box at the bottom of a reader, record or page, clear of
   the tab bar and the home indicator. `AIChat` takes `emptyAction` and `triggers` too.
@@ -1957,7 +1969,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
-| `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a conversation between people in the scroller around it; opens at the newest message, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
+| `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a chat between people in the scroller around it (not email); opens at the newest message, never past its start, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
 | `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` (with `LoadMore` and `usePagedList`: chunks on phones) | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
@@ -2002,7 +2014,8 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |
 | Open a record from a list and step through it | `DetailOverlay` + `useDetailParam` (§4) |
-| A conversation between people (mail, ticket, inbox chat) | `MessageThread` + `ThreadMessage`, `ChatComposer sticky` under it (§14b) |
+| A chat between people: short messages back and forth (customer chat, support chat, comments) | `MessageThread` + `ThreadMessage`, `ChatComposer sticky` under it (§14b) |
+| Email or another long message to read and answer | the mail recipe (§14b, "Chat or mail"): `ReaderHeader` / `DetailOverlay` with "Trả lời", `Attachment`, the composer form, `toast.undo` |
 | A record's read-only attributes (label / value pairs) | `DescriptionList` + `DescriptionItem` (1.11.0+; `label` required, `labelWidth` `sm` / `md` / `lg` = 9 / 12 / 14rem, one per page; `card={false}` inside a panel that is already a card, e.g. `DetailOverlay`'s 360px column). Real `<dl>` / `<dt>` / `<dd>`; the term sits above the value until the list's own width is label + 16rem (a container query, not the viewport, so a side column stacks too); values wrap (`break-words`); an empty value (`null`, `undefined`, `false`, `""`; `0` is a value) shows an `aria-hidden` "—" and the `emptyValue` locale string for screen readers; `numeric` = `tabular-nums`. Not `Item` (an interactive row), `KpiCard` (one number), `Field` (editable). Put it in a block with a width, never a `w-fit` flex child (`@container` = inline-size containment). No `SkeletonDetail` pairing: its skeleton has the label above the value and would jump |
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
 | Feedback after an action whose result is not on screen (§14c) | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
@@ -4208,7 +4221,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 
 ## Compose
 - Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a known mark (company, channel, bank, payment) is `<Logo>`, not text.
-- AI conversations are `AIChat`, other reply boxes `ChatComposer`; agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action needs `ActionConfirmation`.
+- AI chats are `AIChat`, chat replies `ChatComposer` (not mail); agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action needs `ActionConfirmation`.
 
 ## Principles
 - As little text as possible: an icon, image or chart where it can (accessibly named).
@@ -4222,7 +4235,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - Nav marks are a `dot`; `count` only if the user asks.
 - An everywhere header action (assistant): `AppShell header.floatAction`, not your own FAB.
 - Each has states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
-- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only an unseen result or a dangerous or serious one (email sent), never a chat message (state is on it), never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
+- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only an unseen result or a dangerous or serious one (sent email: undo), never a chat message (state is on it), never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
 - One way to start one job; one filled button per view; at most one secondary beside it, the rest in a ⋯ `Menu`, danger last.
 - In a dialog, never React's `autoFocus` (closing loses focus); `data-autofocus` opens the phone keyboard, only where typing is the point.
 - No generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.
@@ -7007,8 +7020,8 @@ The same form behaviour everywhere: FormActions (Huỷ then Lưu / Tạo, sticky
 | Need | Use |
 |---|---|
 | The action row of a confirmation (Xoá? Huỷ / Xoá) | confirmDialog |
-| A setting that applies at once, no Save | Switch (a toast says it was saved) |
-| The result of Save (saved, failed to reach the server) | toast; a problem inside a field is Field error, never a toast |
+| A setting that applies at once, no Save | Switch (it shows its own state: no toast unless it could not be saved) |
+| The result of Save (saved, failed to reach the server) | Nothing when the screen shows it (the Save button goes disabled, the row changes); a toast only when the result is not in front of the user or the action is dangerous or serious; a problem inside a field is Field error, never a toast |
 | Page-level buttons of a list (Thêm máy in) | PageActions / PageTitle |
 
 ## Import
@@ -7062,6 +7075,7 @@ export default function FormActionsPageForm() {
     setTimeout(() => {
       setSaving(false);
       setSaved(values); // not dirty any more: leaving does not ask
+      // the form goes on to a screen that does not show the new printer: say it. Where the next screen shows it, no toast
       toast({ title: "Đã tạo máy in", tone: "success" });
     }, 600);
   };
@@ -7148,16 +7162,21 @@ export default function FormActionsDiscard() {
   const [saved, setSaved] = useState({ subject, body });
   useUnsavedGuard(subject !== saved.subject || body !== saved.body);
 
-  const discard = () => {
+  // the draft leaves the form (discarded or sent), with a way back
+  const drop = (done: string, onCommit?: () => void) => {
     const kept = { subject, body };
     setSubject("");
     setBody("");
     setSaved({ subject: "", body: "" });
-    toast.undo("Đã bỏ thư nháp", () => {
-      setSubject(kept.subject);
-      setBody(kept.body);
-      setSaved(kept);
-    });
+    toast.undo(
+      done,
+      () => {
+        setSubject(kept.subject);
+        setBody(kept.body);
+        setSaved(kept);
+      },
+      { onCommit },
+    );
   };
 
   return (
@@ -7166,8 +7185,8 @@ export default function FormActionsDiscard() {
       className="w-full max-w-2xl flex flex-col gap-stack"
       onSubmit={(e) => {
         e.preventDefault();
-        setSaved({ subject, body });
-        toast.success("Đã gửi thư");
+        // a sent mail cannot be recalled: it goes out when the undo window closes
+        drop("Đã gửi thư", () => {} /* send here */);
       }}
     >
       <Field label="Tiêu đề">
@@ -7179,7 +7198,7 @@ export default function FormActionsDiscard() {
       <FormActions
         submitLabel="Gửi"
         destructive={
-          <Button variant="subtle" icon="trash" onClick={discard}>
+          <Button variant="subtle" icon="trash" onClick={() => drop("Đã bỏ thư nháp")}>
             Bỏ thư
           </Button>
         }
@@ -7233,11 +7252,21 @@ export default function FormActionsModal() {
 import { useState } from "react";
 import { Button, Field, FormActions, Input, Modal, Textarea, toast } from "@semi/ui";
 
+const EMPTY = { to: "", body: "" };
+
 // A compose form. From md: the footer. On a phone, from the same props: × at the left, ⋯ (save draft, discard) left of
 // Send at the top right, and no Cancel.
 export default function FormActionsCompose() {
   const [open, setOpen] = useState(false);
+  const [mail, setMail] = useState(EMPTY);
   const close = () => setOpen(false);
+  // takes the mail off the screen, with a way back
+  const drop = (done: string, onCommit?: () => void) => {
+    const kept = mail;
+    close();
+    setMail(EMPTY);
+    toast.undo(done, () => (setMail(kept), setOpen(true)), { onCommit });
+  };
   return (
     <>
       <Button icon="edit" onClick={() => setOpen(true)}>
@@ -7253,23 +7282,23 @@ export default function FormActionsCompose() {
             placement="modal"
             submitLabel="Gửi"
             onCancel={close}
-            // toasts for what is not in front of the user: an email leaves the screen and cannot be recalled, a draft is
-            // kept out of sight. A chat reply shows on its message: no toast.
-            onSubmit={() => (close(), toast.success("Đã gửi thư"))}
+            // toasts for what is not in front of the user: an email leaves the screen and cannot be recalled, so the send
+            // is held while "Hoàn tác" shows; a draft is kept out of sight. A chat message shows its own state: no toast.
+            onSubmit={() => drop("Đã gửi thư", () => {} /* send here */)}
             moreActions={[{ label: "Lưu nháp", icon: "folder", onSelect: () => toast({ title: "Đã lưu nháp" }) }]}
             destructive={
-              <Button variant="subtle" icon="trash" onClick={close}>
+              <Button variant="subtle" icon="trash" onClick={() => drop("Đã bỏ thư nháp")}>
                 Bỏ thư
               </Button>
             }
           />
         }
       >
-        <Field label="Người nhận" required>
-          <Input type="email" />
+        <Field label="Người nhận" kind="email" required>
+          <Input value={mail.to} onChange={(e) => setMail({ ...mail, to: e.target.value })} />
         </Field>
         <Field label="Nội dung">
-          <Textarea rows={6} />
+          <Textarea rows={6} value={mail.body} onChange={(e) => setMail({ ...mail, body: e.target.value })} />
         </Field>
       </Modal>
     </>
@@ -10928,9 +10957,9 @@ One toast API for feedback after an action: toast.success / error / warning / in
 
 ## When to use
 
-- Confirm an action happened (Đã lưu): toast.success, shown once, never a modal.
+- A result that is not in front of the user (copied, exported, saved out of sight): toast.success, once, never a modal. A change the screen shows (a saved form, a switch, a new row) gets no toast.
 - Right after a destructive action (archive, remove, delete, move): toast.undo with Hoàn tác.
-- Work that takes a moment (save, import, send): toast.promise.
+- Work that takes a moment and whose result will not be on screen (import, export): toast.promise.
 
 ## Use something else when
 
@@ -11912,20 +11941,35 @@ import { ListReaderLayout, ReaderHeader } from "@semi/ui";
 
 ### Mail inbox (list + reader)
 
+The mail recipe: sender, recipients, time and attachments; reply in the header opens the composer; a send can be undone.
+
 ```tsx
 "use client";
 
-import { EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam } from "@semi/ui";
+import { useState } from "react";
+import { Attachment, EmptyState, Field, FormActions, Input, Item, ItemGroup, ListReaderLayout, Modal, MultiCombobox, ReaderHeader, Textarea, toast, useDetailParam } from "@semi/ui";
 
-type Thread = { id: string; subject: string; from: string; time: string; preview: string; paragraphs: string[] };
+type Mail = { id: string; subject: string; from: string; address: string; time: string; preview: string; paragraphs: string[]; files?: { name: string; size: number; href: string }[] };
+type Draft = { heading: string; to: string[]; subject: string; body: string };
 
-const THREADS: Thread[] = Array.from({ length: 12 }, (_, i) => ({
+const ME = "mua.hang@lamson.vn";
+const SENDERS = [
+  ["Gia vị Tây Nguyên", "banhang@taynguyen.vn"],
+  ["HTX Chư Sê", "lienhe@chuse.vn"],
+  ["Hương Quế Yên Bái", "sales@huongque.vn"],
+  ["Nông sản Đắk Lắk", "kho@daklak.vn"],
+];
+// Your files' URLs
+const PRICES = "data:text/csv;charset=utf-8,sku,price%0AGM-01,120000";
+
+const MAILS: Mail[] = Array.from({ length: 12 }, (_, i) => ({
   id: `m-${i + 1}`,
   subject:
     i === 0
       ? "Báo giá hạt tiêu đen hữu cơ xuất khẩu quý 4 và lịch giao container tại cảng Cát Lái"
       : `Trao đổi đơn hàng #${1040 + i} — xác nhận quy cách đóng gói`,
-  from: ["Gia vị Tây Nguyên", "HTX Chư Sê", "Hương Quế Yên Bái", "Nông sản Đắk Lắk"][i % 4],
+  from: SENDERS[i % 4][0],
+  address: SENDERS[i % 4][1],
   time: `${9 + (i % 9)}:${String((i * 13) % 60).padStart(2, "0")}`,
   preview: "Gửi anh chị bảng giá cập nhật theo lô 10 tấn và chứng từ kiểm định mới nhất.",
   paragraphs: Array.from(
@@ -11933,12 +11977,36 @@ const THREADS: Thread[] = Array.from({ length: 12 }, (_, i) => ({
     (_, p) =>
       `Đoạn ${p + 1}: Chúng tôi đã kiểm tra tồn kho và lịch tàu dự kiến trong tuần tới. Vui lòng xác nhận số lượng cuối cùng trước 15:00 để bộ phận kho giữ hàng và chuẩn bị hồ sơ xuất xưởng.`,
   ),
+  files: i === 0 ? [{ name: "bao-gia-quy-4.csv", size: 2_150, href: PRICES }] : undefined,
 }));
 
+/** Email is not a chat: it is read from the top (sender, recipients, time, attachments), the reply is in the header and
+ *  opens the composer form, and a send can be undone. A chat is `MessageThread` (doc message-thread). */
 export default function ListReaderInboxExample() {
   const detail = useDetailParam("mail");
+  const [gone, setGone] = useState<string[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const mails = MAILS.filter((m) => !gone.includes(m.id));
   // only what the person picked (?mail=): a preselected first item would open a phone straight on the reader
-  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
+  const active = mails.find((m) => m.id === detail.openId) ?? null;
+
+  const compose = (heading: string, to: string[], prefix: string) => active && setDraft({ heading, to, subject: `${prefix}: ${active.subject}`, body: "" });
+  // a sent mail cannot be recalled: the send is held while "Hoàn tác" shows, and undo brings the form back
+  const send = () => {
+    const mail = draft;
+    setDraft(null);
+    toast.undo("Đã gửi thư", () => setDraft(mail), { onCommit: () => {} /* send `mail` here */ });
+  };
+  const discard = () => {
+    const kept = draft;
+    setDraft(null);
+    if (kept?.body) toast.undo("Đã bỏ thư nháp", () => setDraft(kept));
+  };
+  const remove = (done: string, id: string) => {
+    setGone((g) => [...g, id]);
+    detail.close();
+    toast.undo(done, () => setGone((g) => g.filter((x) => x !== id)));
+  };
 
   return (
     <div className="h-[440px] flex flex-col min-h-0">
@@ -11950,7 +12018,7 @@ export default function ListReaderInboxExample() {
         empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
         listLabel="Danh sách thư"
         readerLabel="Nội dung thư"
-        list={THREADS.map((item) => (
+        list={mails.map((item) => (
           <Item
             key={item.id}
             title={item.subject}
@@ -11967,33 +12035,61 @@ export default function ListReaderInboxExample() {
                 title={active.subject}
                 meta={`${active.from} · ${active.time}`}
                 moreActions={[
-                  { label: "Chuyển tiếp", icon: "send", onSelect: () => toast({ title: "Chuyển tiếp thư" }) },
-                  { label: "Lưu trữ", icon: "folder", onSelect: () => toast({ title: "Đã lưu trữ" }) },
-                  { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => toast({ title: "Đã xoá", tone: "danger" }) },
+                  { label: "Chuyển tiếp", icon: "send", onSelect: () => compose("Chuyển tiếp", [], "Fwd") },
+                  { label: "Lưu trữ", icon: "folder", onSelect: () => remove("Đã lưu trữ thư", active.id) },
+                  { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => remove("Đã xoá thư", active.id) },
                 ]}
-                action={{
-                  label: "Trả lời",
-                  icon: "send",
-                  onClick: () => toast({ title: `Trả lời ${active.from}` }),
-                }}
+                action={{ label: "Trả lời", icon: "reply", onClick: () => compose("Trả lời", [active.address], "Re") }}
               />
               <div className="p-4 sm:p-5 flex flex-col gap-3">
+                <div className="text-chrome text-muted wrap-anywhere">
+                  <p>Từ: {active.address}</p>
+                  <p>Đến: {ME}</p>
+                </div>
                 {active.paragraphs.map((text, idx) => (
                   <p key={idx} className="text-ui text-body">
                     {text}
                   </p>
                 ))}
+                {active.files && (
+                  <ItemGroup label="Tệp đính kèm">
+                    {active.files.map((file) => (
+                      <Attachment key={file.name} {...file} />
+                    ))}
+                  </ItemGroup>
+                )}
               </div>
             </>
           )
         }
       />
+      <Modal
+        open={draft !== null}
+        onClose={discard}
+        title={draft?.heading ?? ""}
+        closeOnBackdrop={false}
+        footer={<FormActions placement="modal" submitLabel="Gửi" disabled={!draft?.to.length} onCancel={discard} onSubmit={send} />}
+      >
+        {draft && (
+          <>
+            <Field label="Đến" required>
+              <MultiCombobox freeEntry value={draft.to} onChange={(to) => setDraft({ ...draft, to })} options={SENDERS.map(([label, value]) => ({ value, label }))} />
+            </Field>
+            <Field label="Tiêu đề">
+              <Input value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+            </Field>
+            <Field label="Nội dung">
+              <Textarea rows={6} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
+            </Field>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }
 ```
 
-### A customer's thread with a reply box
+### A chat with a customer
 
 The customer's name as the title (large on a phone), a MessageThread; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
 
@@ -12022,7 +12118,7 @@ const SNIPPETS: HintTrigger[] = [
   },
 ];
 
-/** A customer's thread with its reply box: `MessageThread` opens at the newest message and follows what is sent,
+/** A chat with a customer (email is not a chat: the inbox example): `MessageThread` opens at the newest message and follows what is sent,
  *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
  *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
@@ -12050,9 +12146,9 @@ export default function ListReaderReplyExample() {
         openKey={active?.id}
         onClose={detail.close}
         listWidth="sm"
-        listLabel="Danh sách phiếu"
-        readerLabel="Nội dung phiếu"
-        empty={<EmptyState icon="mail" title="Chọn một phiếu để đọc" />}
+        listLabel="Danh sách trò chuyện"
+        readerLabel="Cuộc trò chuyện"
+        empty={<EmptyState icon="mail" title="Chọn một cuộc trò chuyện" />}
         list={TICKETS.map((t) => (
           <Item key={t.id} title={t.customer} description={t.subject} meta={closed.includes(t.id) ? "Đã đóng" : t.time} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
         ))}
@@ -12064,7 +12160,7 @@ export default function ListReaderReplyExample() {
                 title={active.customer}
                 meta={active.subject}
                 // no toast: the row says it is closed
-                moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => setClosed((c) => [...c, active.id]) }]}
+                moreActions={[{ label: "Kết thúc trò chuyện", icon: "check", onSelect: () => setClosed((c) => [...c, active.id]) }]}
               />
               <MessageThread label={active.customer}>
                 {messages.map((m, i) => (
@@ -12109,7 +12205,7 @@ const THREADS = [
   { id: "m-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc" },
 ];
 
-/** The reply box in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
+/** A chat in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
  *  the header stays and the messages scroll. Nothing to write for it. */
 export default function ListReaderReplyShell() {
   const detail = useDetailParam("open");
@@ -12122,20 +12218,20 @@ export default function ListReaderReplyShell() {
     <AppShell
       page="fixed"
       productName="Gốm Mộc"
-      logoIcon="mail"
+      logoIcon="comment"
       activeId="inbox"
-      sections={[{ items: [{ id: "inbox", label: "Thư khách", icon: "mail", href: "/demo/example/list-reader/reply-shell/" }] }]}
+      sections={[{ items: [{ id: "inbox", label: "Tin nhắn", icon: "comment", href: "/demo/example/list-reader/reply-shell/" }] }]}
       header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị" } }}
     >
-      <Page fixed title="Thư khách">
+      <Page fixed title="Tin nhắn">
         <ListReaderLayout
           open={active !== null}
           openKey={active?.id}
           recordTitle={active?.customer}
           onClose={detail.close}
-          listLabel="Danh sách thư"
-          readerLabel="Nội dung thư"
-          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
+          listLabel="Danh sách trò chuyện"
+          readerLabel="Cuộc trò chuyện"
+          empty={<EmptyState icon="comment" title="Chọn một cuộc trò chuyện" />}
           list={THREADS.map((t) => (
             <Item key={t.id} title={t.customer} description={t.subject} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
           ))}
@@ -12282,7 +12378,7 @@ export default function ListReaderInShell() {
                     { label: "Chuyển tiếp", icon: "send", onSelect: () => toast.info("Chuyển tiếp") },
                     { label: "Lưu trữ", icon: "folder", onSelect: () => toast.info("Đã lưu trữ") },
                   ]}
-                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.success("Mở khung trả lời") }}
+                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.info("Mở form soạn thư") }}
                 />
                 <div className="p-4 sm:p-5 flex flex-col gap-3">
                   {active.paragraphs.map((p, idx) => (
@@ -12397,7 +12493,7 @@ export default function ListReaderHidePanes() {
                     { label: "Lưu trữ", icon: "folder", onSelect: () => toast.info("Đã lưu trữ") },
                     { label: "Đóng thư", icon: "close", onSelect: () => setOpenId(null) },
                   ]}
-                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.success("Mở khung trả lời") }}
+                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.info("Mở form soạn thư") }}
                 />
                 <div className="p-4 sm:p-5 flex flex-col gap-3 max-w-3xl">
                   {active.paragraphs.map((p, idx) => (
@@ -12492,13 +12588,14 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 ## Notes
 
 - On a phone (below 664px, under AppShell) a `Page fixed` with this layout scrolls as one, as any list page: the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar; a record is a screen of its own and Back returns to the list's place. Nothing to write; wide screens keep independent panes.
-- On a phone (below md) `ReaderHeader` is one sticky row, Back, then ⋯ and the main action at the top right; `title` (large) and `meta` are under it and move into the row, one line each, once scrolled away. For a conversation with a customer the `title` is their name. Nothing to write.
+- On a phone (below md) `ReaderHeader` is one sticky row, Back, then ⋯ and the main action at the top right; `title` (large) and `meta` are under it and move into the row, one line each, once scrolled away. In a chat the `title` is the person's name. Nothing to write.
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
-- A conversation in the reader is `MessageThread` + `ThreadMessage` (doc message-thread): it opens at the newest message.
+- Email, tickets written as documents and other long reading are not chats (the inbox example): large title with sender and time, then recipients, the text and `Attachment`s, read from the top; "Trả lời" is the header's main action and opens the composer form (reply all, forward, new mail too), never a box under the text; a send is `toast.undo` holding it until `onCommit`.
+- A chat in the reader is `MessageThread` + `ThreadMessage` (doc message-thread): it opens at the newest message, never past its start.
 - The list's rows are one line each (`Item truncate`, on by default here): a long subject or message is cut with an ellipsis.
-- A reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. With a reply box the header has no "Trả lời" action: one way to start one job.
+- A chat's reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. A chat has no "Trả lời" action in its header: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
@@ -19886,7 +19983,7 @@ The parts of a conversation, to compose your own chat: UserMessage, AssistantMes
 ## When to use
 
 - A chat that does not fit AIChat's layout; AI output inside another feature.
-- A reply to a person (inbox, ticket, comment): MessageThread (doc message-thread) with ChatComposer sticky under it, triggers for / snippets and emptyAction for "draft for me".
+- A chat with a person (inbox chat, support chat, comments; not email): MessageThread (doc message-thread) with ChatComposer sticky under it, triggers for / snippets and emptyAction for "draft for me".
 
 ## Use something else when
 
@@ -20407,16 +20504,17 @@ joined by "/".
 
 # Message thread
 
-A conversation between people: `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, always follows the user's own send, follows the other side only at the end (else "jump to latest"), and each message shows its own state: sending, failed with retry, time.
+A chat between people, short messages back and forth (not email): `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, never past its start, always follows the user's own send, follows the other side only at the end (else "jump to latest"), and each message shows its own state: sending, failed with retry, time.
 
 ## When to use
 
-- Mail or messages with a customer, a ticket's replies, an inbox chat: people writing to each other.
+- Short messages back and forth between people: a chat with a customer, a support chat, comments on a record.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
+| Email, a ticket written as a document, other long reading | The mail recipe (doc list-reader, inbox): sender, recipients, time, Attachment; reply in the header opening the composer form |
 | A conversation with an AI | AIChat (or ChatList + UserMessage / AssistantMessage) |
 | A log of events on a record (who changed what) | ItemGroup |
 
@@ -20483,7 +20581,8 @@ export default function MessageThreadExample() {
 
 ### MessageThread
 
-The messages of a conversation between people (role="log"), in the scroller around it. It opens at the newest message;
+A chat between people: short messages back and forth (role="log"), in the scroller around it. Not for email or other
+long reading. It opens at the newest message, never past its start (a long one is read from its beginning);
 after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are
 at the end, else "jump to latest" shows above the composer. In a `ListReaderLayout` another thread opens at its end by
 itself; elsewhere give it `key={conversationId}`.
@@ -21431,6 +21530,8 @@ export default function SettingsPage() {
   const [notify, setNotify] = useState(true);
   const [digest, setDigest] = useState(false);
   const [webhook, setWebhook] = useState("https://hooks.semi.vn/orders");
+  // what is stored: Save is off while nothing differs, so a save shows on its button (no toast)
+  const [saved, setSaved] = useState({ name, lang, webhook });
   const error = name.trim().length < 3 ? "Tên cần ít nhất 3 ký tự." : undefined;
 
   return (
@@ -21459,7 +21560,7 @@ export default function SettingsPage() {
               </Field>
             </div>
             <div className="flex justify-end">
-              <Button variant="primary" disabled={Boolean(error)} onClick={() => toast.success("Đã lưu cấu hình chung")}>
+              <Button variant="primary" disabled={Boolean(error) || (name === saved.name && lang === saved.lang)} onClick={() => setSaved({ ...saved, name, lang })}>
                 Lưu
               </Button>
             </div>
@@ -21493,7 +21594,7 @@ export default function SettingsPage() {
               <Input value={webhook} onChange={(e) => setWebhook(e.target.value)} />
             </Field>
             <div className="flex justify-end">
-              <Button variant="primary" onClick={() => toast.success("Đã lưu webhook")}>
+              <Button variant="primary" disabled={webhook === saved.webhook} onClick={() => setSaved({ ...saved, webhook })}>
                 Lưu
               </Button>
             </div>

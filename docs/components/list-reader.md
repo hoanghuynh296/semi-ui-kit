@@ -23,20 +23,35 @@ import { ListReaderLayout, ReaderHeader } from "@semi/ui";
 
 ### Mail inbox (list + reader)
 
+The mail recipe: sender, recipients, time and attachments; reply in the header opens the composer; a send can be undone.
+
 ```tsx
 "use client";
 
-import { EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam } from "@semi/ui";
+import { useState } from "react";
+import { Attachment, EmptyState, Field, FormActions, Input, Item, ItemGroup, ListReaderLayout, Modal, MultiCombobox, ReaderHeader, Textarea, toast, useDetailParam } from "@semi/ui";
 
-type Thread = { id: string; subject: string; from: string; time: string; preview: string; paragraphs: string[] };
+type Mail = { id: string; subject: string; from: string; address: string; time: string; preview: string; paragraphs: string[]; files?: { name: string; size: number; href: string }[] };
+type Draft = { heading: string; to: string[]; subject: string; body: string };
 
-const THREADS: Thread[] = Array.from({ length: 12 }, (_, i) => ({
+const ME = "mua.hang@lamson.vn";
+const SENDERS = [
+  ["Gia vị Tây Nguyên", "banhang@taynguyen.vn"],
+  ["HTX Chư Sê", "lienhe@chuse.vn"],
+  ["Hương Quế Yên Bái", "sales@huongque.vn"],
+  ["Nông sản Đắk Lắk", "kho@daklak.vn"],
+];
+// Your files' URLs
+const PRICES = "data:text/csv;charset=utf-8,sku,price%0AGM-01,120000";
+
+const MAILS: Mail[] = Array.from({ length: 12 }, (_, i) => ({
   id: `m-${i + 1}`,
   subject:
     i === 0
       ? "Báo giá hạt tiêu đen hữu cơ xuất khẩu quý 4 và lịch giao container tại cảng Cát Lái"
       : `Trao đổi đơn hàng #${1040 + i} — xác nhận quy cách đóng gói`,
-  from: ["Gia vị Tây Nguyên", "HTX Chư Sê", "Hương Quế Yên Bái", "Nông sản Đắk Lắk"][i % 4],
+  from: SENDERS[i % 4][0],
+  address: SENDERS[i % 4][1],
   time: `${9 + (i % 9)}:${String((i * 13) % 60).padStart(2, "0")}`,
   preview: "Gửi anh chị bảng giá cập nhật theo lô 10 tấn và chứng từ kiểm định mới nhất.",
   paragraphs: Array.from(
@@ -44,12 +59,36 @@ const THREADS: Thread[] = Array.from({ length: 12 }, (_, i) => ({
     (_, p) =>
       `Đoạn ${p + 1}: Chúng tôi đã kiểm tra tồn kho và lịch tàu dự kiến trong tuần tới. Vui lòng xác nhận số lượng cuối cùng trước 15:00 để bộ phận kho giữ hàng và chuẩn bị hồ sơ xuất xưởng.`,
   ),
+  files: i === 0 ? [{ name: "bao-gia-quy-4.csv", size: 2_150, href: PRICES }] : undefined,
 }));
 
+/** Email is not a chat: it is read from the top (sender, recipients, time, attachments), the reply is in the header and
+ *  opens the composer form, and a send can be undone. A chat is `MessageThread` (doc message-thread). */
 export default function ListReaderInboxExample() {
   const detail = useDetailParam("mail");
+  const [gone, setGone] = useState<string[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const mails = MAILS.filter((m) => !gone.includes(m.id));
   // only what the person picked (?mail=): a preselected first item would open a phone straight on the reader
-  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
+  const active = mails.find((m) => m.id === detail.openId) ?? null;
+
+  const compose = (heading: string, to: string[], prefix: string) => active && setDraft({ heading, to, subject: `${prefix}: ${active.subject}`, body: "" });
+  // a sent mail cannot be recalled: the send is held while "Hoàn tác" shows, and undo brings the form back
+  const send = () => {
+    const mail = draft;
+    setDraft(null);
+    toast.undo("Đã gửi thư", () => setDraft(mail), { onCommit: () => {} /* send `mail` here */ });
+  };
+  const discard = () => {
+    const kept = draft;
+    setDraft(null);
+    if (kept?.body) toast.undo("Đã bỏ thư nháp", () => setDraft(kept));
+  };
+  const remove = (done: string, id: string) => {
+    setGone((g) => [...g, id]);
+    detail.close();
+    toast.undo(done, () => setGone((g) => g.filter((x) => x !== id)));
+  };
 
   return (
     <div className="h-[440px] flex flex-col min-h-0">
@@ -61,7 +100,7 @@ export default function ListReaderInboxExample() {
         empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
         listLabel="Danh sách thư"
         readerLabel="Nội dung thư"
-        list={THREADS.map((item) => (
+        list={mails.map((item) => (
           <Item
             key={item.id}
             title={item.subject}
@@ -78,33 +117,61 @@ export default function ListReaderInboxExample() {
                 title={active.subject}
                 meta={`${active.from} · ${active.time}`}
                 moreActions={[
-                  { label: "Chuyển tiếp", icon: "send", onSelect: () => toast({ title: "Chuyển tiếp thư" }) },
-                  { label: "Lưu trữ", icon: "folder", onSelect: () => toast({ title: "Đã lưu trữ" }) },
-                  { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => toast({ title: "Đã xoá", tone: "danger" }) },
+                  { label: "Chuyển tiếp", icon: "send", onSelect: () => compose("Chuyển tiếp", [], "Fwd") },
+                  { label: "Lưu trữ", icon: "folder", onSelect: () => remove("Đã lưu trữ thư", active.id) },
+                  { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => remove("Đã xoá thư", active.id) },
                 ]}
-                action={{
-                  label: "Trả lời",
-                  icon: "send",
-                  onClick: () => toast({ title: `Trả lời ${active.from}` }),
-                }}
+                action={{ label: "Trả lời", icon: "reply", onClick: () => compose("Trả lời", [active.address], "Re") }}
               />
               <div className="p-4 sm:p-5 flex flex-col gap-3">
+                <div className="text-chrome text-muted wrap-anywhere">
+                  <p>Từ: {active.address}</p>
+                  <p>Đến: {ME}</p>
+                </div>
                 {active.paragraphs.map((text, idx) => (
                   <p key={idx} className="text-ui text-body">
                     {text}
                   </p>
                 ))}
+                {active.files && (
+                  <ItemGroup label="Tệp đính kèm">
+                    {active.files.map((file) => (
+                      <Attachment key={file.name} {...file} />
+                    ))}
+                  </ItemGroup>
+                )}
               </div>
             </>
           )
         }
       />
+      <Modal
+        open={draft !== null}
+        onClose={discard}
+        title={draft?.heading ?? ""}
+        closeOnBackdrop={false}
+        footer={<FormActions placement="modal" submitLabel="Gửi" disabled={!draft?.to.length} onCancel={discard} onSubmit={send} />}
+      >
+        {draft && (
+          <>
+            <Field label="Đến" required>
+              <MultiCombobox freeEntry value={draft.to} onChange={(to) => setDraft({ ...draft, to })} options={SENDERS.map(([label, value]) => ({ value, label }))} />
+            </Field>
+            <Field label="Tiêu đề">
+              <Input value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+            </Field>
+            <Field label="Nội dung">
+              <Textarea rows={6} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
+            </Field>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }
 ```
 
-### A customer's thread with a reply box
+### A chat with a customer
 
 The customer's name as the title (large on a phone), a MessageThread; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
 
@@ -133,7 +200,7 @@ const SNIPPETS: HintTrigger[] = [
   },
 ];
 
-/** A customer's thread with its reply box: `MessageThread` opens at the newest message and follows what is sent,
+/** A chat with a customer (email is not a chat: the inbox example): `MessageThread` opens at the newest message and follows what is sent,
  *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
  *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
@@ -161,9 +228,9 @@ export default function ListReaderReplyExample() {
         openKey={active?.id}
         onClose={detail.close}
         listWidth="sm"
-        listLabel="Danh sách phiếu"
-        readerLabel="Nội dung phiếu"
-        empty={<EmptyState icon="mail" title="Chọn một phiếu để đọc" />}
+        listLabel="Danh sách trò chuyện"
+        readerLabel="Cuộc trò chuyện"
+        empty={<EmptyState icon="mail" title="Chọn một cuộc trò chuyện" />}
         list={TICKETS.map((t) => (
           <Item key={t.id} title={t.customer} description={t.subject} meta={closed.includes(t.id) ? "Đã đóng" : t.time} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
         ))}
@@ -175,7 +242,7 @@ export default function ListReaderReplyExample() {
                 title={active.customer}
                 meta={active.subject}
                 // no toast: the row says it is closed
-                moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => setClosed((c) => [...c, active.id]) }]}
+                moreActions={[{ label: "Kết thúc trò chuyện", icon: "check", onSelect: () => setClosed((c) => [...c, active.id]) }]}
               />
               <MessageThread label={active.customer}>
                 {messages.map((m, i) => (
@@ -220,7 +287,7 @@ const THREADS = [
   { id: "m-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc" },
 ];
 
-/** The reply box in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
+/** A chat in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
  *  the header stays and the messages scroll. Nothing to write for it. */
 export default function ListReaderReplyShell() {
   const detail = useDetailParam("open");
@@ -233,20 +300,20 @@ export default function ListReaderReplyShell() {
     <AppShell
       page="fixed"
       productName="Gốm Mộc"
-      logoIcon="mail"
+      logoIcon="comment"
       activeId="inbox"
-      sections={[{ items: [{ id: "inbox", label: "Thư khách", icon: "mail", href: "/demo/example/list-reader/reply-shell/" }] }]}
+      sections={[{ items: [{ id: "inbox", label: "Tin nhắn", icon: "comment", href: "/demo/example/list-reader/reply-shell/" }] }]}
       header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị" } }}
     >
-      <Page fixed title="Thư khách">
+      <Page fixed title="Tin nhắn">
         <ListReaderLayout
           open={active !== null}
           openKey={active?.id}
           recordTitle={active?.customer}
           onClose={detail.close}
-          listLabel="Danh sách thư"
-          readerLabel="Nội dung thư"
-          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
+          listLabel="Danh sách trò chuyện"
+          readerLabel="Cuộc trò chuyện"
+          empty={<EmptyState icon="comment" title="Chọn một cuộc trò chuyện" />}
           list={THREADS.map((t) => (
             <Item key={t.id} title={t.customer} description={t.subject} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
           ))}
@@ -393,7 +460,7 @@ export default function ListReaderInShell() {
                     { label: "Chuyển tiếp", icon: "send", onSelect: () => toast.info("Chuyển tiếp") },
                     { label: "Lưu trữ", icon: "folder", onSelect: () => toast.info("Đã lưu trữ") },
                   ]}
-                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.success("Mở khung trả lời") }}
+                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.info("Mở form soạn thư") }}
                 />
                 <div className="p-4 sm:p-5 flex flex-col gap-3">
                   {active.paragraphs.map((p, idx) => (
@@ -508,7 +575,7 @@ export default function ListReaderHidePanes() {
                     { label: "Lưu trữ", icon: "folder", onSelect: () => toast.info("Đã lưu trữ") },
                     { label: "Đóng thư", icon: "close", onSelect: () => setOpenId(null) },
                   ]}
-                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.success("Mở khung trả lời") }}
+                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.info("Mở form soạn thư") }}
                 />
                 <div className="p-4 sm:p-5 flex flex-col gap-3 max-w-3xl">
                   {active.paragraphs.map((p, idx) => (
@@ -603,13 +670,14 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 ## Notes
 
 - On a phone (below 664px, under AppShell) a `Page fixed` with this layout scrolls as one, as any list page: the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar; a record is a screen of its own and Back returns to the list's place. Nothing to write; wide screens keep independent panes.
-- On a phone (below md) `ReaderHeader` is one sticky row, Back, then ⋯ and the main action at the top right; `title` (large) and `meta` are under it and move into the row, one line each, once scrolled away. For a conversation with a customer the `title` is their name. Nothing to write.
+- On a phone (below md) `ReaderHeader` is one sticky row, Back, then ⋯ and the main action at the top right; `title` (large) and `meta` are under it and move into the row, one line each, once scrolled away. In a chat the `title` is the person's name. Nothing to write.
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
-- A conversation in the reader is `MessageThread` + `ThreadMessage` (doc message-thread): it opens at the newest message.
+- Email, tickets written as documents and other long reading are not chats (the inbox example): large title with sender and time, then recipients, the text and `Attachment`s, read from the top; "Trả lời" is the header's main action and opens the composer form (reply all, forward, new mail too), never a box under the text; a send is `toast.undo` holding it until `onCommit`.
+- A chat in the reader is `MessageThread` + `ThreadMessage` (doc message-thread): it opens at the newest message, never past its start.
 - The list's rows are one line each (`Item truncate`, on by default here): a long subject or message is cut with an ellipsis.
-- A reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. With a reply box the header has no "Trả lời" action: one way to start one job.
+- A chat's reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. A chat has no "Trả lời" action in its header: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.

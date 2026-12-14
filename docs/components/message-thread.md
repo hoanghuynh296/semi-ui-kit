@@ -1,15 +1,16 @@
 # Message thread
 
-A conversation between people: `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, always follows the user's own send, follows the other side only at the end (else "jump to latest"), and each message shows its own state: sending, failed with retry, time.
+A chat between people, short messages back and forth (not email): `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, never past its start, always follows the user's own send, follows the other side only at the end (else "jump to latest"), and each message shows its own state: sending, failed with retry, time.
 
 ## When to use
 
-- Mail or messages with a customer, a ticket's replies, an inbox chat: people writing to each other.
+- Short messages back and forth between people: a chat with a customer, a support chat, comments on a record.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
+| Email, a ticket written as a document, other long reading | The mail recipe (doc list-reader, inbox): sender, recipients, time, Attachment; reply in the header opening the composer form |
 | A conversation with an AI | AIChat (or ChatList + UserMessage / AssistantMessage) |
 | A log of events on a record (who changed what) | ItemGroup |
 
@@ -76,7 +77,8 @@ export default function MessageThreadExample() {
 
 ### MessageThread
 
-The messages of a conversation between people (role="log"), in the scroller around it. It opens at the newest message;
+A chat between people: short messages back and forth (role="log"), in the scroller around it. Not for email or other
+long reading. It opens at the newest message, never past its start (a long one is read from its beginning);
 after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are
 at the end, else "jump to latest" shows above the composer. In a `ListReaderLayout` another thread opens at its end by
 itself; elsewhere give it `key={conversationId}`.

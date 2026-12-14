@@ -1,15 +1,19 @@
 {
   "title": "Message thread",
   "group": "AI",
-  "description": "A conversation between people: `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, always follows the user's own send, follows the other side only at the end (else \"jump to latest\"), and each message shows its own state: sending, failed with retry, time.",
+  "description": "A chat between people, short messages back and forth (not email): `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, never past its start, always follows the user's own send, follows the other side only at the end (else \"jump to latest\"), and each message shows its own state: sending, failed with retry, time.",
   "components": [
     "MessageThread",
     "ThreadMessage"
   ],
   "when": [
-    "Mail or messages with a customer, a ticket's replies, an inbox chat: people writing to each other."
+    "Short messages back and forth between people: a chat with a customer, a support chat, comments on a record."
   ],
   "instead": [
+    {
+      "need": "Email, a ticket written as a document, other long reading",
+      "use": "The mail recipe (doc list-reader, inbox): sender, recipients, time, Attachment; reply in the header opening the composer form"
+    },
     {
       "need": "A conversation with an AI",
       "use": "AIChat (or ChatList + UserMessage / AssistantMessage)"

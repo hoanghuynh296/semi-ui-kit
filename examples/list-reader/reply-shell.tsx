@@ -8,7 +8,7 @@ const THREADS = [
   { id: "m-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc" },
 ];
 
-/** The reply box in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
+/** A chat in an app: on a phone the open thread is a screen of its own; with the keyboard up only the box rises,
  *  the header stays and the messages scroll. Nothing to write for it. */
 export default function ListReaderReplyShell() {
   const detail = useDetailParam("open");
@@ -21,20 +21,20 @@ export default function ListReaderReplyShell() {
     <AppShell
       page="fixed"
       productName="Gốm Mộc"
-      logoIcon="mail"
+      logoIcon="comment"
       activeId="inbox"
-      sections={[{ items: [{ id: "inbox", label: "Thư khách", icon: "mail", href: "/demo/example/list-reader/reply-shell/" }] }]}
+      sections={[{ items: [{ id: "inbox", label: "Tin nhắn", icon: "comment", href: "/demo/example/list-reader/reply-shell/" }] }]}
       header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị" } }}
     >
-      <Page fixed title="Thư khách">
+      <Page fixed title="Tin nhắn">
         <ListReaderLayout
           open={active !== null}
           openKey={active?.id}
           recordTitle={active?.customer}
           onClose={detail.close}
-          listLabel="Danh sách thư"
-          readerLabel="Nội dung thư"
-          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
+          listLabel="Danh sách trò chuyện"
+          readerLabel="Cuộc trò chuyện"
+          empty={<EmptyState icon="comment" title="Chọn một cuộc trò chuyện" />}
           list={THREADS.map((t) => (
             <Item key={t.id} title={t.customer} description={t.subject} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
           ))}

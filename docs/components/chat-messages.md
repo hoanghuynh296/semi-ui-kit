@@ -5,7 +5,7 @@ The parts of a conversation, to compose your own chat: UserMessage, AssistantMes
 ## When to use
 
 - A chat that does not fit AIChat's layout; AI output inside another feature.
-- A reply to a person (inbox, ticket, comment): MessageThread (doc message-thread) with ChatComposer sticky under it, triggers for / snippets and emptyAction for "draft for me".
+- A chat with a person (inbox chat, support chat, comments; not email): MessageThread (doc message-thread) with ChatComposer sticky under it, triggers for / snippets and emptyAction for "draft for me".
 
 ## Use something else when
 

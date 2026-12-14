@@ -36,6 +36,7 @@ export default function FormActionsPageForm() {
     setTimeout(() => {
       setSaving(false);
       setSaved(values); // not dirty any more: leaving does not ask
+      // the form goes on to a screen that does not show the new printer: say it. Where the next screen shows it, no toast
       toast({ title: "Đã tạo máy in", tone: "success" });
     }, 600);
   };

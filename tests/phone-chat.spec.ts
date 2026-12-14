@@ -3,6 +3,7 @@
 // toast (R4), long unbroken text never breaks the layout (R5). The keyboard is an emulated visualViewport and Safari's
 // pan on focus cannot be emulated: a real iPhone is UNVERIFIED.
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { PRERENDER_PORT } from "../playwright.config";
 
 const SIZE = { width: 375, height: 667 };
 const KEYBOARD = 291;
@@ -11,6 +12,7 @@ const REPLY = "/demo/example/list-reader/reply-shell/?open=m-1";
 const THREAD = "/components/message-thread/";
 const CHAT = "/components/chat-messages/";
 const LONG = "GM2041VN".repeat(30);
+const LONG_THREAD = `http://127.0.0.1:${PRERENDER_PORT}/message-thread?open=long`;
 
 declare global {
   interface Window {
@@ -251,6 +253,47 @@ test("R3: a thread in a reader opens at its end, and so does the next one", asyn
   await expect(thread.getByText("Tin 12: Đĩa lót")).toBeInViewport();
   await atEnd(thread);
 });
+
+// The newest message's first line below the reader's header, at most 40px of air over it.
+async function atStartOfNewest(page: Page) {
+  const newest = page.locator('[data-semi="ThreadMessage"]').last();
+  const header = page.locator("[data-reader-header]");
+  await expect
+    .poll(async () => {
+      const [m, h] = [await newest.boundingBox(), await header.boundingBox()];
+      return m && h ? m.y - (h.y + h.height) : -1;
+    })
+    .toBeGreaterThanOrEqual(0);
+  const [m, h] = [(await newest.boundingBox())!, (await header.boundingBox())!];
+  expect(m.y - (h.y + h.height)).toBeLessThanOrEqual(40);
+  await expect(page.getByRole("button", { name: "Xuống tin nhắn mới nhất" })).toBeVisible();
+}
+
+for (const [name, query, size] of [
+  ["a phone", "", SIZE],
+  ["a phone, history arriving late", "&late=1", SIZE],
+  ["desktop", "", { width: 1280, height: 720 }],
+] as const) {
+  test(`R3: a long newest message is read from its start, and a send goes to what was sent (${name})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await ready(page, `${LONG_THREAD}${query}`);
+    const thread = page.locator('[data-semi="MessageThread"]');
+    await atStartOfNewest(page);
+    // and it stays there: nothing pulls the reader to the end afterwards
+    await page.waitForTimeout(300);
+    await atStartOfNewest(page);
+
+    const field = page.locator('[data-semi="ChatComposer"] textarea');
+    await field.click();
+    await page.waitForTimeout(100);
+    await atStartOfNewest(page);
+    await field.fill(Array.from({ length: 40 }, (_, i) => `Dòng ${i + 1}`).join("\n"));
+    await field.press("Enter");
+    await expect(thread.locator('[data-semi="ThreadMessage"]')).toHaveCount(10);
+    await atEnd(thread);
+    await expect(page.getByRole("button", { name: "Xuống tin nhắn mới nhất" })).toHaveCount(0);
+  });
+}
 
 test("R5: a long unbroken string wraps in a message, and a reader's list row stays one line", async ({ page }) => {
   const shown = await example(page, THREAD, "message-thread/thread");
