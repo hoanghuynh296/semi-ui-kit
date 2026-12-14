@@ -26,7 +26,14 @@ export type Order = {
   note?: string;
 };
 
-export type Message = { id: string; from: "customer" | "shop"; text: string; time: string };
+export type Message = {
+  id: string;
+  from: "customer" | "shop";
+  text: string;
+  time: string;
+  /** The shop's message on its way, or not gone: said on the message itself. */
+  status?: "sending" | "failed";
+};
 /** Where a customer wrote from: each is an inbox of "Thư khách". */
 export type Source = "facebook" | "zalo" | "web" | "email" | "shopee";
 export type Thread = {
@@ -82,6 +89,9 @@ export const short = (time: string) => (time.startsWith("Hôm nay ") ? time.slic
 /** The customer wrote last: somebody has to answer. */
 export const waits = (t: Thread) => !t.archived && t.messages[t.messages.length - 1]?.from === "customer";
 export const stamp = (date: string, time: string) => `${dayLabel(date)} ${time}`;
+/** True when that record is the one open in front of the person: what happens to it needs no toast. */
+export const onScreen = (area: "mail" | "email", id: string) =>
+  window.location.pathname.includes(`${BASE}${area}`) && new URLSearchParams(window.location.search).get("open") === id;
 
 export const PRODUCTS: Product[] = [
   { id: "p1", name: "Bát cơm men tro", price: 85_000, stock: 42, lowAt: 12 },

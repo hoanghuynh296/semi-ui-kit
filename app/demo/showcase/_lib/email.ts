@@ -29,6 +29,7 @@ const STRANGERS: Record<string, string> = {
 
 export const contact = (email: string) => CONTACTS.find((c) => c.email === email);
 export const nameOf = (email: string) => (email === SHOP.email ? SHOP.name : contact(email)?.name ?? STRANGERS[email] ?? email);
+export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 export type Attachment = { name: string; size: number };
 export type Mail = {
@@ -42,6 +43,8 @@ export type Mail = {
   attachments: Attachment[];
   /** Held in the undo window: not sent yet. */
   sending?: boolean;
+  /** It did not go: the message says so and offers to send it again. */
+  failed?: boolean;
 };
 /** Where a conversation lives; "sent" and "starred" are views over these, as in every mail app. */
 export type Folder = "inbox" | "archive" | "spam" | "trash";

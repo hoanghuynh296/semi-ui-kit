@@ -5,7 +5,7 @@ import {
   Attachment,
   Avatar,
   Button,
-  Card,
+  ChatComposer,
   EmptyState,
   ErrorState,
   FilterChipRow,
@@ -13,6 +13,7 @@ import {
   Item,
   ItemGroup,
   ListReaderLayout,
+  MessageThread,
   NewTag,
   Page,
   Pagination,
@@ -21,12 +22,14 @@ import {
   SkeletonList,
   StickyContextBar,
   SubNav,
+  ThreadMessage,
   confirmDelete,
   normalizeSearch,
   toast,
   useDetailParam,
   useFilterParams,
   useListSelection,
+  usePagedList,
   type FilterSpec,
   type ListSelection,
   type MenuItem,
@@ -41,6 +44,7 @@ import {
   contact,
   counterpart,
   fileSize,
+  isEmail,
   last,
   nameOf,
   whenLong,
@@ -49,7 +53,7 @@ import {
   type Mail,
   type View,
 } from "../_lib/email";
-import { useMailbox } from "../_lib/mailbox";
+import { replyFields, useMailbox } from "../_lib/mailbox";
 import { useDemoState } from "../_lib/store";
 
 const SPECS: (FilterSpec & { key: "unread" | "files" })[] = [
@@ -98,11 +102,7 @@ export default function EmailPage() {
   }, [all, view, f.values, needle]);
   const draftRows = drafts.filter((d) => !needle || normalizeSearch(`${d.subject} ${names(d.to)} ${d.text}`).includes(needle));
 
-  const result = JSON.stringify([q, view, f.values]);
-  const [paging, setPaging] = useState({ result, page: 1 });
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = paging.result === result ? Math.min(paging.page, pages) : 1;
-  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paged = usePagedList({ rows, pageSize: PAGE_SIZE, resetKey: JSON.stringify([q, view, f.values]), id: "email" });
 
   const open = view === "drafts" ? null : all.find((c) => c.id === detail.openId) ?? null;
   const openId = open?.id;
@@ -170,14 +170,27 @@ export default function EmailPage() {
     },
   ];
 
+  /* Spam and trash have no reply box: the way out of there is the main action instead. */
+  const answerable = (c: Conversation) => c.folder !== "spam" && c.folder !== "trash";
+  const replyDraft = open ? box.drafts.find((d) => d.conversationId === open.id) : undefined;
+  const replyTo = open ? replyDraft?.to ?? replyFields(open, "reply").to : [];
+  const reply = () => {
+    if (!open || !replyDraft) return;
+    // an address left wrong in the full form is fixed there
+    if (!replyDraft.to.length || ![...replyDraft.to, ...replyDraft.cc].every(isEmail)) return box.openDraft(replyDraft.id);
+    box.send(replyDraft.id, true);
+  };
+
   const more = (c: Conversation): MenuItem[] => [
     { label: "Trả lời tất cả", icon: "replyAll", onSelect: () => box.compose({ conversationId: c.id, mode: "all" }) },
     { label: "Chuyển tiếp", icon: "forward", onSelect: () => box.compose({ conversationId: c.id, mode: "forward" }) },
     { label: c.starred ? "Bỏ gắn sao" : "Gắn sao", icon: "star", onSelect: () => box.star(c.id) },
     { label: "Đánh dấu chưa đọc", icon: "mail", onSelect: () => unread([c.id]) },
-    c.folder === "inbox"
-      ? { label: "Lưu trữ", icon: "archive", onSelect: () => archive([c.id]) }
-      : { label: "Về hộp thư đến", icon: "inbox", onSelect: () => toInbox([c.id]) },
+    ...(c.folder === "inbox"
+      ? [{ label: "Lưu trữ", icon: "archive" as const, onSelect: () => archive([c.id]) }]
+      : c.folder === "archive"
+        ? [{ label: "Về hộp thư đến", icon: "inbox" as const, onSelect: () => toInbox([c.id]) }]
+        : []),
     ...(c.folder === "spam" ? [] : [{ label: "Báo thư rác", icon: "spam" as const, onSelect: () => spam([c.id]) }]),
     c.folder === "trash"
       ? { label: "Xoá vĩnh viễn", icon: "trash", danger: true, onSelect: () => void destroy([c.id]) }
@@ -218,7 +231,7 @@ export default function EmailPage() {
       )
     ) : (
       <>
-        {shown.map((c) => {
+        {paged.rows.map((c) => {
           const m = last(c);
           const who = view === "sent" ? m.to[0] ?? counterpart(c) : counterpart(c);
           const files = c.mails.some((x) => x.attachments.length);
@@ -235,7 +248,7 @@ export default function EmailPage() {
                   {c.subject}
                 </>
               }
-              meta={<span className="tabular-nums">{m.sending ? "Đang gửi…" : whenShort(m.at)}</span>}
+              meta={<span className="tabular-nums">{m.failed ? "Chưa gửi" : m.sending ? "Đang gửi…" : whenShort(m.at)}</span>}
               checked={sel.isChecked(c.id)}
               onCheckedChange={(on) => sel.toggle(c.id, on)}
               selected={open?.id === c.id}
@@ -243,7 +256,7 @@ export default function EmailPage() {
             />
           );
         })}
-        <Pagination page={page} pages={pages} onChange={(p) => setPaging({ result, page: p })} className="justify-center p-card" />
+        <Pagination {...paged.pager} className="justify-center p-card" />
       </>
     );
 
@@ -294,15 +307,33 @@ export default function EmailPage() {
               <>
                 <ReaderHeader
                   title={open.subject}
-                  meta={open.mails.length > 1 ? `${names([...new Set(open.mails.map((m) => m.from))])} · ${open.mails.length} thư · ${whenLong(last(open).at)}` : `${nameOf(open.mails[0].from)} · ${whenLong(open.mails[0].at)}`}
-                  action={{ label: "Trả lời", icon: "reply", onClick: () => box.compose({ conversationId: open.id, mode: "reply" }) }}
+                  // names and times are on the messages: here the address, which tells who it really is
+                  meta={open.mails.length > 1 ? `${counterpart(open)} · ${open.mails.length} thư` : counterpart(open)}
+                  action={answerable(open) ? undefined : { label: "Về hộp thư đến", icon: "inbox", onClick: () => toInbox([open.id]) }}
                   moreActions={more(open)}
                 />
-                <div className="flex flex-col gap-group p-card">
+                <MessageThread key={open.id} label={open.subject}>
                   {open.mails.map((m) => (
-                    <MailCard key={m.id} mail={m} />
+                    <MailMessage key={m.id} mail={m} other={counterpart(open)} onRetry={() => box.retry(open.id, m.id)} />
                   ))}
-                </div>
+                </MessageThread>
+                {answerable(open) && (
+                  <ChatComposer
+                    key={open.id}
+                    sticky
+                    value={replyDraft?.text ?? ""}
+                    onChange={(text) => box.writeReply(open.id, text)}
+                    onSend={reply}
+                    ariaLabel={`Trả lời thư "${open.subject}"`}
+                    placeholder={`Trả lời ${replyTo.length === 1 ? nameOf(replyTo[0]) : `${replyTo.length} người`}…`}
+                    toolbar={
+                      // files, Cc and the subject are in the full form, on the same draft
+                      <Button size="sm" variant="ghost" icon="paperclip" onClick={() => box.compose({ conversationId: open.id, mode: "reply" })}>
+                        {replyDraft?.attachments.length ? `${replyDraft.attachments.length} tệp đính kèm` : "Đính kèm"}
+                      </Button>
+                    }
+                  />
+                )}
               </>
             )
           }
@@ -312,33 +343,23 @@ export default function EmailPage() {
   );
 }
 
-function MailCard({ mail: m }: { mail: Mail }) {
+/** One mail of the conversation. The shop is on the right; recipients are said only when they are not the obvious ones. */
+function MailMessage({ mail: m, other, onRetry }: { mail: Mail; other: string; onRetry: () => void }) {
+  const own = m.from === SHOP.email;
+  const to = own && (m.to.length > 1 || m.to[0] !== other) ? `Tới ${names(m.to)}` : "";
+  const cc = m.cc.length ? `Cc ${names(m.cc)}` : "";
+  const author = [own ? to : nameOf(m.from), cc].filter(Boolean).join(" · ");
   return (
-    <article className="flex flex-col gap-stack">
-      <Card className="flex flex-col gap-stack">
-        <header className="flex items-start gap-2">
-          <Who email={m.from} />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <p className="text-ui text-strong">
-              {nameOf(m.from)} <span className="text-chrome text-muted">{m.from === SHOP.email ? "" : m.from}</span>
-            </p>
-            <p className="text-chrome text-muted">
-              Tới {names(m.to)}
-              {m.cc.length > 0 && ` · Cc ${names(m.cc)}`}
-            </p>
-          </div>
-          <p className="shrink-0 text-chrome text-muted tabular-nums">{m.sending ? "Đang gửi…" : whenLong(m.at)}</p>
-        </header>
-        <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
-      </Card>
+    <ThreadMessage own={own} author={author || undefined} time={whenLong(m.at)} status={m.failed ? "failed" : m.sending ? "sending" : undefined} onRetry={onRetry}>
+      <span className="whitespace-pre-wrap">{m.text}</span>
       {m.attachments.length > 0 && (
-        <ItemGroup label="Tệp đính kèm">
+        <ItemGroup label="Tệp đính kèm" className="mt-stack">
           {m.attachments.map((a) => (
             // the demo keeps names and sizes only: the download is a placeholder file under that name
             <Attachment key={a.name} name={a.name} size={fileSize(a.size)} href={`data:text/plain;charset=utf-8,${encodeURIComponent(a.name)}`} />
           ))}
         </ItemGroup>
       )}
-    </article>
+    </ThreadMessage>
   );
 }

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { confirmDialog, toast } from "@semi/ui";
-import { NOW, ORDERS, STATUS, THREADS, TODAY, type Message, type Order, type Source, type Status, type Thread } from "./data";
+import { NOW, ORDERS, STATUS, THREADS, TODAY, onScreen, type Message, type Order, type Source, type Status, type Thread } from "./data";
 
 type Store = {
   orders: Order[];
@@ -17,10 +17,12 @@ type Store = {
   addOrder: (o: Omit<Order, "id" | "date" | "time" | "status">) => string;
   markRead: (threadId: string, read?: boolean) => void;
   archive: (threadId: string) => void;
-  /** Sends after the undo window: a mail cannot be called back. */
+  /** Sends a reply: the message itself says sending, failed (with retry) or its time. */
   reply: (threadId: string, text: string) => void;
-  /** The shop writes first: a new conversation on that source, sent after the undo window like a reply. Returns its id. */
-  startThread: (to: { name: string; contact: string; source: Source }, text: string, onUndo?: () => void) => string;
+  /** Sends a failed message again. */
+  retry: (threadId: string, messageId: string) => void;
+  /** The shop writes first: a new conversation on that source. Returns its id. */
+  startThread: (to: { name: string; contact: string; source: Source }, text: string) => string;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -48,6 +50,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const patch = (ids: string[], change: (o: Order) => Order) => setOrders((list) => list.map((o) => (ids.includes(o.id) ? change(o) : o)));
     const restore = (before: Order[]) => setOrders((list) => list.map((o) => before.find((b) => b.id === o.id) ?? o));
     const patchThread = (id: string, change: (t: Thread) => Thread) => setThreads((list) => list.map((t) => (t.id === id ? change(t) : t)));
+    const patchMessage = (threadId: string, messageId: string, change: Partial<Message>) =>
+      patchThread(threadId, (t) => ({ ...t, messages: t.messages.map((m) => (m.id === messageId ? { ...m, ...change } : m)) }));
+    /* The real send belongs here. Offline it fails on the message; said aloud only when that thread is not on screen. */
+    const deliver = (threadId: string, messageId: string, name: string) => {
+      patchMessage(threadId, messageId, { status: "sending", time: "" });
+      setTimeout(() => {
+        const sent = navigator.onLine;
+        patchMessage(threadId, messageId, sent ? { status: undefined, time: "Vừa xong" } : { status: "failed" });
+        if (!sent && !onScreen("mail", threadId)) toast.error(`Không gửi được tin nhắn cho ${name}`);
+      }, 900);
+    };
     return {
       setDraft: (id: string, text: string) =>
         setDrafts((d) => {
@@ -62,26 +75,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         patchThread(id, (t) => ({ ...t, archived: true, unread: false }));
         toast.undo("Đã lưu trữ thư", () => patchThread(id, (t) => ({ ...t, archived: false })));
       },
-      reply: (id: string, text: string) => {
-        const message: Message = { id: `r${Date.now()}`, from: "shop", time: "Đang gửi…", text };
+      reply: (id: string, name: string, text: string) => {
+        const message: Message = { id: `r${Date.now()}`, from: "shop", time: "", text, status: "sending" };
         patchThread(id, (t) => ({ ...t, unread: false, messages: [...t.messages, message] }));
-        toast.undo(
-          "Đã gửi trả lời",
-          () => {
-            patchThread(id, (t) => ({ ...t, messages: t.messages.filter((m) => m.id !== message.id) }));
-            setDrafts((d) => ({ ...d, [id]: text }));
-          },
-          // the real send belongs here: after the undo window
-          { onCommit: () => patchThread(id, (t) => ({ ...t, messages: t.messages.map((m) => (m.id === message.id ? { ...m, time: "Vừa xong" } : m)) })) },
-        );
+        deliver(id, message.id, name);
       },
-      startThread: (to: { name: string; contact: string; source: Source }, text: string, onUndo?: () => void) => {
+      retry: deliver,
+      startThread: (to: { name: string; contact: string; source: Source }, text: string) => {
         const id = `n${Date.now()}`;
         const subject = text.split("\n")[0].slice(0, 60);
-        setThreads((list) => [{ id, ...to, subject, unread: false, archived: false, messages: [{ id: "m1", from: "shop", time: "Đang gửi…", text }] }, ...list]);
-        toast.undo("Đã gửi tin nhắn", () => (setThreads((list) => list.filter((t) => t.id !== id)), onUndo?.()), {
-          onCommit: () => patchThread(id, (t) => ({ ...t, messages: t.messages.map((m) => ({ ...m, time: "Vừa xong" })) })),
-        });
+        setThreads((list) => [{ id, ...to, subject, unread: false, archived: false, messages: [{ id: "m1", from: "shop", time: "", text, status: "sending" }] }, ...list]);
+        deliver(id, "m1", to.name);
         return id;
       },
       addOrder: (o: Omit<Order, "date" | "time" | "status">) => {
@@ -106,7 +110,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setDraft: actions.setDraft,
       markRead: actions.markRead,
       archive: actions.archive,
-      reply: actions.reply,
+      reply: (id, text) => actions.reply(id, threads.find((t) => t.id === id)?.name ?? "", text),
+      retry: (id, messageId) => actions.retry(id, messageId, threads.find((t) => t.id === id)?.name ?? ""),
       startThread: actions.startThread,
       addOrder: (o) => {
         const id = `GM-${Math.max(...orders.map((x) => Number(x.id.slice(3)))) + 1}`;

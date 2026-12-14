@@ -5,8 +5,9 @@ import { BASE, NEXT, PAYMENT, STATUS, money, product, subtotal, total, type Orde
 import { useStore } from "../_lib/store";
 import { ChannelMark } from "./ChannelMark";
 
+/** `STATUS` is also the record's `state` in the overlay's header: one tone, icon and word everywhere. */
 export function OrderBadge({ status, size }: { status: Order["status"]; size?: "sm" }) {
-  return <Badge tone={STATUS[status].tone} size={size}>{STATUS[status].label}</Badge>;
+  return <Badge tone={STATUS[status].tone} icon={STATUS[status].icon} size={size}>{STATUS[status].label}</Badge>;
 }
 
 /** The record's actions: the next step of the order, then the rest in ⋯. */

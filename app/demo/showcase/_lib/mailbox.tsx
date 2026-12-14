@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@semi/ui";
-import { CONVERSATIONS, DRAFTS, IN_VIEW, SHOP, last, nowIso, whenLong, nameOf, type Conversation, type Draft, type Folder, type Mail } from "./email";
+import { CONVERSATIONS, DRAFTS, IN_VIEW, SHOP, last, nowIso, whenLong, nameOf, counterpart, type Conversation, type Draft, type Folder, type Mail } from "./email";
+import { onScreen } from "./data";
 
 export type ReplyMode = "reply" | "all" | "forward";
 
@@ -22,10 +23,15 @@ type Mailbox = {
   compose: (from?: { conversationId: string; mode: ReplyMode }) => void;
   openDraft: (id: string) => void;
   updateDraft: (id: string, patch: Partial<Draft>) => void;
-  /** Closes the composer: typed work stays as a draft, an empty new draft goes. */
-  closeComposer: () => void;
+  /** Closes the composer: typed work stays as a draft, an empty new draft goes. `shown`: the draft stays on screen. */
+  closeComposer: (shown?: boolean) => void;
   discardDraft: (id: string) => void;
-  send: (id: string) => void;
+  /** Sends after the undo window. `inline`: from the reply box, so undo puts the text back there. */
+  send: (id: string, inline?: boolean) => void;
+  /** Typing in a conversation's reply box: its reply draft, so typed work is never lost. */
+  writeReply: (conversationId: string, text: string) => void;
+  /** Sends a failed message again. */
+  retry: (conversationId: string, mailId: string) => void;
 };
 
 const Ctx = createContext<Mailbox | null>(null);
@@ -38,6 +44,14 @@ export const useMailbox = () => {
 const DRAFTS_KEY = "gom-moc-mail-drafts";
 const isEmpty = (d: Draft) => !d.to.length && !d.cc.length && !d.subject.trim() && !d.text.trim() && !d.attachments.length;
 const prefixed = (prefix: string, subject: string) => (subject.toLocaleLowerCase("vi").startsWith(prefix.toLocaleLowerCase("vi")) ? subject : `${prefix} ${subject}`);
+
+/** Who an answer goes to: the last mail that left, or its other side when the shop wrote it. */
+export function replyFields(c: Conversation, mode: "reply" | "all") {
+  const m = [...c.mails].reverse().find((x) => !x.sending && !x.failed) ?? last(c);
+  const others = (list: string[]) => list.filter((x) => x !== SHOP.email);
+  const to = m.from === SHOP.email ? m.to : mode === "all" ? [m.from, ...others(m.to)] : [m.from];
+  return { to: to.length ? to : [counterpart(c)], cc: mode === "all" ? others(m.cc) : [], subject: prefixed("Re:", c.subject), conversationId: c.id };
+}
 
 export function MailboxProvider({ children }: { children: React.ReactNode }) {
   const [conversations, setConversations] = useState(CONVERSATIONS);
@@ -74,6 +88,15 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
       setComposing(draft.id);
     };
 
+    const patchMail = (conversationId: string, mailId: string, change: Partial<Mail>) =>
+      patch([conversationId], (c) => ({ ...c, mails: c.mails.map((m) => (m.id === mailId ? { ...m, ...change } : m)) }));
+    /* The real send belongs here. Offline it fails on the message; said aloud only when it is not on screen. */
+    const deliver = (conversationId: string, mailId: string) => {
+      const sent = navigator.onLine;
+      patchMail(conversationId, mailId, { sending: false, failed: !sent });
+      if (!sent && !onScreen("email", conversationId)) toast.error("Không gửi được thư", { description: now.current.conversations.find((c) => c.id === conversationId)?.subject });
+    };
+
     return {
       markRead: (ids: string[], read = true) => patch(ids, (c) => (c.unread === !read ? c : { ...c, unread: !read })),
       star: (id: string) => patch([id], (c) => ({ ...c, starred: !c.starred })),
@@ -94,30 +117,33 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
         if (!c) return;
         const started = now.current.drafts.find((d) => d.conversationId === c.id);
         if (started && from.mode !== "forward") return setComposing(started.id);
-        const m = [...c.mails].reverse().find((x) => !x.sending) ?? last(c);
-        const mine = m.from === SHOP.email;
-        if (from.mode === "forward") {
-          const head = `\n\n---------- Thư chuyển tiếp ----------\nTừ: ${nameOf(m.from)} <${m.from}>\nNgày: ${whenLong(m.at)}\nTiêu đề: ${c.subject}\n\n`;
-          return newDraft({ to: [], cc: [], subject: prefixed("Fwd:", c.subject), text: head + m.text, attachments: m.attachments });
-        }
-        const others = (list: string[]) => list.filter((x) => x !== SHOP.email);
-        newDraft({
-          to: mine ? m.to : from.mode === "all" ? [m.from, ...others(m.to)] : [m.from],
-          cc: from.mode === "all" ? others(m.cc) : [],
-          subject: prefixed("Re:", c.subject),
-          text: "",
-          attachments: [],
-          conversationId: c.id,
+        if (from.mode !== "forward") return newDraft({ ...replyFields(c, from.mode), text: "", attachments: [] });
+        const m = [...c.mails].reverse().find((x) => !x.sending && !x.failed) ?? last(c);
+        const head = `\n\n---------- Thư chuyển tiếp ----------\nTừ: ${nameOf(m.from)} <${m.from}>\nNgày: ${whenLong(m.at)}\nTiêu đề: ${c.subject}\n\n`;
+        newDraft({ to: [], cc: [], subject: prefixed("Fwd:", c.subject), text: head + m.text, attachments: m.attachments });
+      },
+      writeReply: (conversationId: string, text: string) => {
+        const c = now.current.conversations.find((x) => x.id === conversationId);
+        if (!c) return;
+        setDrafts((list) => {
+          const d = list.find((x) => x.conversationId === conversationId);
+          if (!d) return text ? [{ ...replyFields(c, "reply"), text, attachments: [], id: `d${Date.now()}`, at: nowIso() }, ...list] : list;
+          if (!text && !d.attachments.length) return list.filter((x) => x.id !== d.id);
+          return list.map((x) => (x.id === d.id ? { ...x, text, at: nowIso() } : x));
         });
+      },
+      retry: (conversationId: string, mailId: string) => {
+        patchMail(conversationId, mailId, { sending: true, failed: false });
+        setTimeout(() => deliver(conversationId, mailId), 900);
       },
       openDraft: (id: string) => setComposing(id),
       updateDraft: (id: string, change: Partial<Draft>) => setDrafts((list) => list.map((d) => (d.id === id ? { ...d, ...change, at: nowIso() } : d))),
-      closeComposer: () => {
+      closeComposer: (shown?: boolean) => {
         const d = now.current.drafts.find((x) => x.id === now.current.composing);
         setComposing(null);
         if (!d) return;
         if (isEmpty(d)) setDrafts((list) => list.filter((x) => x.id !== d.id));
-        else toast.success("Đã lưu thư nháp");
+        else if (!shown) toast.success("Đã lưu thư nháp");
       },
       discardDraft: (id: string) => {
         const d = now.current.drafts.find((x) => x.id === id);
@@ -127,7 +153,7 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
         setDrafts((list) => list.filter((x) => x.id !== id));
         if (!isEmpty(d)) toast.undo("Đã bỏ thư nháp", () => setDrafts((list) => [...list.slice(0, at), d, ...list.slice(at)]));
       },
-      send: (id: string) => {
+      send: (id: string, inline?: boolean) => {
         const d = now.current.drafts.find((x) => x.id === id);
         if (!d) return;
         const mail: Mail = { id: `s${Date.now()}`, from: SHOP.email, to: d.to, cc: d.cc, at: nowIso(), text: d.text, attachments: d.attachments, sending: true };
@@ -147,10 +173,10 @@ export function MailboxProvider({ children }: { children: React.ReactNode }) {
               joins ? list.map((c) => (c.id === joins ? { ...c, mails: c.mails.filter((m) => m.id !== mail.id) } : c)) : list.filter((c) => c.id !== conversationId),
             );
             setDrafts((list) => [d, ...list]);
-            setComposing(d.id);
+            if (!inline) setComposing(d.id);
           },
-          // the real send belongs here: after the undo window
-          { onCommit: () => patch([conversationId], (c) => ({ ...c, mails: c.mails.map((m) => (m.id === mail.id ? { ...m, sending: false } : m)) })) },
+          // after the undo window
+          { onCommit: () => deliver(conversationId, mail.id) },
         );
       },
     };

@@ -67,10 +67,8 @@ function useSaved<T extends Record<string, string>>(initial: T) {
     dirty,
     set: (key: keyof T, value: string) => setValues((v) => ({ ...v, [key]: value })),
     reset: () => setValues(saved),
-    save: () => {
-      setSaved(values);
-      toast.success("Đã lưu");
-    },
+    // no toast: the values are on screen and the save row goes away
+    save: () => setSaved(values),
   };
 }
 
@@ -103,10 +101,7 @@ export default function SettingsPage() {
       actions={
         <Switch
           checked={on[key]}
-          onChange={(v) => {
-            setOn((s) => ({ ...s, [key]: v }));
-            toast.success(v ? `Đã bật: ${label}` : `Đã tắt: ${label}`);
-          }}
+          onChange={(v) => setOn((s) => ({ ...s, [key]: v }))}
           aria-label={label}
         />
       }
@@ -244,10 +239,7 @@ export default function SettingsPage() {
                         aria-label={`Vai trò của ${m.name}`}
                         placeholder="Vai trò"
                         value={m.role}
-                        onChange={(role) => {
-                          setMembers((ms) => ms.map((x) => (x.email === m.email ? { ...x, role } : x)));
-                          toast.success(`Đã đổi vai trò của ${m.name}`);
-                        }}
+                        onChange={(role) => setMembers((ms) => ms.map((x) => (x.email === m.email ? { ...x, role } : x)))}
                         options={[
                           { value: "staff", label: "Bán hàng" },
                           { value: "packer", label: "Đóng gói" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Button,
   DataTable,
@@ -25,6 +25,7 @@ import {
   useDetailParam,
   useFilterParams,
   useListSelection,
+  usePagedList,
   type DataTableColumn,
   type FilterSpec,
   type ListSelection,
@@ -115,11 +116,8 @@ export default function OrdersPage() {
     return sortRows(list, COLUMNS, f.sort);
   }, [data, q, view, f.values, f.sort]);
 
-  const result = JSON.stringify([q, view, f.values, f.sort]);
-  const [paging, setPaging] = useState({ result, page: 1 });
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = paging.result === result ? Math.min(paging.page, pages) : 1;
-  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // the phone's rows: the next chunk loads at the end of the list (the table does its own)
+  const paged = usePagedList({ rows, pageSize: PAGE_SIZE, resetKey: JSON.stringify([q, view, f.values, f.sort]), id: "orders-rows" });
 
   const openOrder = detail.openId ? orders.find((o) => o.id === detail.openId) ?? null : null;
   const openIndex = openOrder ? rows.findIndex((r) => r.id === openOrder.id) : -1;
@@ -275,7 +273,7 @@ export default function OrdersPage() {
               nothing
             ) : (
               <ItemGroup label="Danh sách đơn hàng">
-                {shown.map((o) => (
+                {paged.rows.map((o) => (
                   <Item
                     key={o.id}
                     title={o.customer.name}
@@ -294,7 +292,7 @@ export default function OrdersPage() {
                 ))}
               </ItemGroup>
             )}
-            <Pagination page={page} pages={pages} onChange={(p) => setPaging({ result, page: p })} className="justify-end" />
+            <Pagination {...paged.pager} className="justify-end" />
           </div>
         </>
       )}
@@ -303,6 +301,7 @@ export default function OrdersPage() {
         open={openOrder !== null}
         onClose={detail.close}
         title={openOrder ? `Đơn ${openOrder.id}` : ""}
+        state={openOrder ? STATUS[openOrder.status] : undefined}
         subtitle={openOrder ? `${openOrder.customer.name} · ${stamp(openOrder.date, openOrder.time)}` : undefined}
         index={openIndex >= 0 ? openIndex : undefined}
         total={openIndex >= 0 ? rows.length : undefined}

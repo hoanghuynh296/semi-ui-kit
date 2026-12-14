@@ -17,7 +17,6 @@ import {
   Page,
   Stepper,
   Textarea,
-  toast,
   useFormValidation,
   useRecordCrumb,
   useUnsavedGuard,
@@ -82,7 +81,7 @@ export default function NewOrderPage() {
       shipping: amount(values.shipping),
       note: values.note.trim() || undefined,
     });
-    toast.success(`Đã tạo đơn ${id}`);
+    // no toast: the new order opens in front of the person
     setCreated(id);
   };
 

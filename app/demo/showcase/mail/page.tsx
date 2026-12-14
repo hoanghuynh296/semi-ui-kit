@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import {
   Avatar,
   Button,
-  Card,
   ChatComposer,
   CustomSelect,
   EmptyState,
@@ -16,20 +15,24 @@ import {
   IconTile,
   Item,
   ListReaderLayout,
+  MessageThread,
   Modal,
   MultiCombobox,
   NewTag,
   Page,
+  Pagination,
   ReaderHeader,
   SearchPill,
   SkeletonList,
   StickyContextBar,
   SubNav,
+  ThreadMessage,
   confirmDelete,
   normalizeSearch,
   toast,
   useDetailParam,
   useFilterParams,
+  usePagedList,
   type FilterSpec,
   type HintToken,
   type SubNavSection,
@@ -63,6 +66,7 @@ const SNIPPETS: HintToken[] = [
 const TRIGGERS = [{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }];
 
 const SOURCES = Object.keys(SOURCE) as Source[];
+const PAGE_SIZE = 25;
 
 /** Where a message came from, at a glance: the company's logo, or an icon for the shop's own website and mail. */
 function SourceMark({ source }: { source: Source }) {
@@ -76,7 +80,7 @@ function SourceMark({ source }: { source: Source }) {
 }
 
 export default function MailPage() {
-  const { threads, orders, drafts, setDraft, markRead, archive, reply, startThread } = useStore();
+  const { threads, orders, drafts, setDraft, markRead, archive, reply, retry, startThread } = useStore();
   const [demo, leaveDemo] = useDemoState();
   const detail = useDetailParam();
   const f = useFilterParams(SPECS);
@@ -97,6 +101,7 @@ export default function MailPage() {
       (box === "archived" ? t.archived : !t.archived && (box !== "waiting" || waits(t))) &&
       (!needle || normalizeSearch(`${t.name} ${t.subject} ${t.messages.map((m) => m.text).join(" ")}`).includes(needle)),
   );
+  const paged = usePagedList({ rows: shown, pageSize: PAGE_SIZE, resetKey: JSON.stringify([q, box, src]), id: "customer-mail" });
   const open = all.find((t) => t.id === detail.openId) ?? null;
   const order = open?.orderId ? orders.find((o) => o.id === open.orderId) : undefined;
   const draft = open ? drafts[open.id] ?? "" : "";
@@ -147,10 +152,7 @@ export default function MailPage() {
 
   const sendNew = (to: { name: string; contact: string; source: Source }, text: string) => {
     setWriting(false);
-    const id = startThread(to, text, () => {
-      setWriting(true);
-      setNewMessage((m) => ({ ...m, text }));
-    });
+    const id = startThread(to, text);
     setNewMessage(EMPTY_NEW);
     // the list follows the message
     if (src !== "all") setSrc(to.source);
@@ -217,7 +219,8 @@ export default function MailPage() {
                   />
                 )
               ) : (
-                shown.map((t) => (
+                <>
+                  {paged.rows.map((t) => (
                   <Item
                     key={t.id}
                     // inside one source its mark would repeat on every row: the person instead
@@ -225,11 +228,13 @@ export default function MailPage() {
                       title={t.name}
                     badge={t.unread ? <NewTag /> : undefined}
                     description={t.subject}
-                    meta={<span className="tabular-nums">{short(t.messages[t.messages.length - 1].time)}</span>}
+                    meta={<span className="tabular-nums">{t.messages[t.messages.length - 1].status === "failed" ? "Chưa gửi" : short(t.messages[t.messages.length - 1].time) || "Đang gửi…"}</span>}
                     selected={open?.id === t.id}
                     onClick={() => detail.open(t.id)}
                   />
-                ))
+                  ))}
+                  <Pagination {...paged.pager} className="justify-center p-card" />
+                </>
               )
             }
             reader={
@@ -247,7 +252,8 @@ export default function MailPage() {
                     }
                     action={
                       order && (
-                        <Button href={`${BASE}orders/?open=${order.id}`} variant="inverse" icon="bag">
+                        // quiet: the view's main action is send, in the reply box
+                        <Button href={`${BASE}orders/?open=${order.id}`} icon="bag">
                           Đơn {order.id}
                         </Button>
                       )
@@ -257,25 +263,19 @@ export default function MailPage() {
                       { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => void remove(open) },
                     ]}
                   />
-                  <div className="flex flex-col gap-group p-card">
-                    {order && (
-                      <p className="text-chrome text-muted tabular-nums">
-                        {money(total(order))} · {order.paid ? "đã thu tiền" : "chưa thu tiền"}
-                      </p>
-                    )}
+                  {order && (
+                    <p className="px-card pt-card text-chrome text-muted tabular-nums">
+                      {money(total(order))} · {order.paid ? "đã thu tiền" : "chưa thu tiền"}
+                    </p>
+                  )}
+                  {/* the customer's name is the title: no message needs to name its sender */}
+                  <MessageThread label={`Trò chuyện với ${open.name}`}>
                     {open.messages.map((m) => (
-                      <article key={m.id} className={m.from === "shop" ? "ml-6 sm:ml-12" : "mr-6 sm:mr-12"}>
-                        <p className="pb-1 text-chrome text-muted">
-                          {/* the customer's name is the title: only the shop's own messages name their sender */}
-                          {m.from === "shop" && "Gốm Mộc · "}
-                          {m.time}
-                        </p>
-                        <Card>
-                          <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
-                        </Card>
-                      </article>
+                      <ThreadMessage key={m.id} own={m.from === "shop"} time={m.time || undefined} status={m.status} onRetry={() => retry(open.id, m.id)}>
+                        {m.text}
+                      </ThreadMessage>
                     ))}
-                  </div>
+                  </MessageThread>
                   <ChatComposer
                     key={open.id}
                     sticky
