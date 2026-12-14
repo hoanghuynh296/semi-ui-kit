@@ -118,7 +118,10 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   "Select" button: bulk actions swap in place on the filter row as rows are ticked (`useListSelection`); on phones a long
   press on a row starts. One sort: `useFilterParams`' `sort` gives `sortDef` (row and `config`) and `sort` / `setSort`
   for `DataTable` (with `defaultSort`), so menu and headers show one state; never a second. Every view of the list,
-  phones included, reaches every row (`pageSize`, or `Pagination` under `Item`s and cards): never a bare `slice`. A
+  phones included, reaches every row, never a bare `slice`: `DataTable pageSize`, else `usePagedList` (rows in memory,
+  or `load` a server page) with `Pagination {...list.pager}` after the rows. Phones then have no page numbers: chunks
+  load at the end of the list and Back keeps the place; never build a load-more or infinite scroll of your own
+  (`LoadMore` for a cursor). A
   phone `Item` has one short thing in `meta` (amount or time; a status goes in `description`); a bulk action is a short
   verb with an `icon`; a row's name is a plain `<button>` / `Link`, never `Button`.
   **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>`, on phones too
@@ -159,7 +162,8 @@ sheen, also on a register / sign-up page), error (`error.tsx` →
 | **Empty state** | `EmptyState` `first-use` (one sentence, the action that fills the page; hide the title row's main action while it shows) or `no-results` (with "Xoá lọc") · `GuidedEmptyState` when the first use needs steps | compact, at most 40% of the screen |
 
 **Boring defaults** (do these without being asked): a status is a `<Badge tone>` from one status → tone mapping for the
-whole app (never a tone picked per screen); numbers, money and dates formatted in one app helper (`Intl` with the product's locale, default `vi-VN`);
+whole app (never a tone picked per screen), and every record header (`DetailOverlay`, `ReaderHeader`, a detail page's
+`PageTitle` / `Page`) takes it as `state={{ tone, label }}` (the icon beside the title; the Badge stays in the body); numbers, money and dates formatted in one app helper (`Intl` with the product's locale, default `vi-VN`);
 create and edit in a `Modal` for a few fields, a page for a long form; copy in the brand's voice and the product's language (default Vietnamese).
 
 **Final check** for every page you built: screenshot it at 375 and 1280, in dark and light. Is the first record visible

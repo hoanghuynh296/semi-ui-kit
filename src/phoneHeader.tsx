@@ -5,7 +5,8 @@
 // the title and the sub line, one line each.
 import React, { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { isPhone, subscribePhone } from "./phoneQuery";
-import { StateMark, type RecordState } from "./recordState";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 import { cn } from "../styles/utils";
 
 /** Below md. False on the server and during hydration. */

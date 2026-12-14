@@ -2,25 +2,13 @@
 
 // A record's state as a mark beside its title (C-129): the icon the body's state `Badge` draws, named for assistive
 // technology, with no visible word. Internal but for the `RecordState` type: DetailOverlay, ReaderHeader, PageTitle and
-// the header copies of their titles draw it.
+// the header copies of their titles draw it. The type is Badge's (public).
 import React from "react";
 import { Icon, type IconName, type IconSize } from "./Icon";
 import { STATUS_MARKS } from "./iconFilled";
+import type { RecordState } from "./Badge";
 import { BADGE_ICON, type SemanticTone } from "../styles/surfaces";
 import { cn } from "../styles/utils";
-
-/**
- * The state of a record (paid, waiting, closed…), for the header that names it. Give the body's `Badge` the same `tone`,
- * `icon` and `label`: the state row is where people learn what the icon means.
- */
-export interface RecordState {
-  /** The state's word: the mark's accessible name, never shown beside the title. */
-  label: string;
-  /** Colour and default icon, as `Badge tone`. @default "gray" */
-  tone?: SemanticTone;
-  /** In place of the tone's icon. A `"gray"` state has no icon of its own: give one (else `info`). */
-  icon?: IconName;
-}
 
 /** A distinct shape per status tone, so a status never rests on colour alone. */
 export const TONE_ICON: Partial<Record<SemanticTone, IconName>> = {

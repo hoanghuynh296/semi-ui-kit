@@ -19,7 +19,7 @@ import { Icon, type IconName, type TileTone } from "./Icon";
 import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
-import type { RecordState } from "./recordState";
+import type { RecordState } from "./Badge";
 import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";
 import { SubHeading, SubTitleContext } from "./subTitle";
 import { InlineScript } from "./inlineScript";

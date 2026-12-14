@@ -4,7 +4,8 @@
 // aria-hidden copy of its text that fades in (opacity only) once the h1 has gone under the bar. The two meet in a scope:
 // AppShell has one, a frame of its own wraps its bar and page in `LargeTitleScope`.
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { StateMark, type RecordState } from "./recordState";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 import { cn } from "../styles/utils";
 
 /** The condition of `semi-large:` (styles/base-global.css). */

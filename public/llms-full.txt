@@ -8,7 +8,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ## Machine-readable
 
-- [components.json](./components.json): all 191 components, hooks and constants with props, summaries and their doc page
+- [components.json](./components.json): all 192 components, hooks and constants with props, summaries and their doc page
 - [docs/components/README.md](./docs/components/README.md): every component doc by group, with when to use it
 - [QUICK_REF.md](./docs/QUICK_REF.md): Quick reference: the rules and imports to read before any UI change
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md): Full design system rules (layout, colour, components, accessibility, anti-patterns)
@@ -99,7 +99,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Page actions](./components/page-actions/) ([markdown](./docs/components/page-actions.md)): Lets a page put its actions into a slot of the shared header: PageActionsProvider wraps the layout, PageActionsSlot marks where they render, PageActions sends them from the page. Components: PageActions, PageActionsProvider, PageActionsSlot.
 - [Page layouts](./components/page/) ([markdown](./docs/components/page.md)): Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; on a phone the sub-nav is the page's list screen and an item opens its own screen). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8). Components: Page, PageEnter, SubNav, useSubScreen, PageSection, PageGrid.
 - [Page title](./components/page-title/) ([markdown](./docs/components/page-title.md)): PageTitle is the 22 / 500 UI sans heading of a work page on the same row as the page's main action (`actions`), with `variant="reading"` (44 / 500 display face, text-title-xl) for one-column reading pages only. Components: PageTitle, LargeTitleScope.
-- [Pagination](./components/pagination/) ([markdown](./docs/components/pagination.md)): Page numbers with previous / next for long tables. For card lists prefer auto-loading with “Xem thêm”. Components: Pagination.
+- [Pagination](./components/pagination/) ([markdown](./docs/components/pagination.md)): Page numbers with previous / next for a long list, from md. A phone has no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore). Components: Pagination, LoadMore.
 - [Pill tabs](./components/pill-tabs/) ([markdown](./docs/components/pill-tabs.md)): Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h28 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out. Components: PillTabs.
 - [Resizable panels](./components/resizable/) ([markdown](./docs/components/resizable.md)): Panels side by side or stacked with handles to resize them (an editor beside a preview, a list beside details). Sizes are percentages and can be remembered. Components: ResizablePanels.
 - [Route header banner](./components/route-header-banner/) ([markdown](./docs/components/route-header-banner.md)): One announcement in the route header's centre slot: a “Mới” tag, one line of text, an optional date, a pill CTA and a close button. Closed once per user per id (localStorage by default, or your own store). Below md the header's centre is hidden and the same banner is one row at the top of the page content. Components: RouteHeaderBanner.
@@ -325,7 +325,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (191)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (192)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
@@ -376,6 +376,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `KpiCard`: `KpiCard`
 - `LargeTitleScope`: `LargeTitleScope`
 - `ListReader`: `ReaderHeader`, `ListReaderLayout`
+- `LoadMore`: `LoadMore`
 - `Markdown`: `Markdown`
 - `MediaCard`: `MediaCard`
 - `MegaMenu`: `MegaMenu`
@@ -433,7 +434,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `logos/Logo`: `Logo`
 - `matchText`: `MatchText`
 
-**Hooks:** `useAppShell`, `useHotkey`, `useRegisterCommands`, `useDetailParam`, `useField`, `useListSelection`, `useFilterParams`, `useCoarsePointer`, `useSubScreen`, `useRecordCrumb`, `useTheme`, `useOptionalTheme`, `useThemeChoices`, `useThemeUtility`, `useScrollLock`, `useBackdropClose`, `useFocusTrap`, `useDialog`, `useAnchoredPosition`, `useFormValidation`, `useSemiLocale`, `useScrollEdges`, `useTabParam`, `useUnsavedGuard` · **Functions:** `navScript`, `isoDay`, `parseDay`, `chipClass`, `chipIconClass`, `filterCommands`, `openCommandPalette`, `openDetail`, `isSelecting`, `pageWindow`, `startTask`, `themeChoices`, `themeScript`, `updateToast`, `dismissToast`, `focusFirstField`, `ensureFocusModality`, `normalizeHex`, `hexToHsl`, `hslToHex`, `confirmDialog`, `confirmDelete`, `kindAttrs`, `readFilterValues`, `readFilters`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `parseSort`, `formatSort`, `readSort`, `writeSort`, `composeRefs`, `cloneTrigger`, `normalizeSearch`, `searchRows`, `sortRows`, `isLogoName`, `logoSrc`, `matchRange`, `currentSearch`, `hasStep`, `isStep`, `isPopping`, `popEntry`, `entryId`, `resultsSearch`, `navigationApi`, `subscribeUrl`, `holdPending`, `flushPending`, `writeSearch`, `patchSearch`, `replaceFilters`, `cn`
+**Hooks:** `useAppShell`, `useHotkey`, `useRegisterCommands`, `useDetailParam`, `useField`, `useListSelection`, `useFilterParams`, `useCoarsePointer`, `useSubScreen`, `useRecordCrumb`, `useTheme`, `useOptionalTheme`, `useThemeChoices`, `useThemeUtility`, `useScrollLock`, `useBackdropClose`, `useFocusTrap`, `useDialog`, `useAnchoredPosition`, `useFormValidation`, `useSemiLocale`, `useScrollEdges`, `usePagedList`, `useTabParam`, `useUnsavedGuard` · **Functions:** `navScript`, `isoDay`, `parseDay`, `chipClass`, `chipIconClass`, `filterCommands`, `openCommandPalette`, `openDetail`, `isSelecting`, `pageWindow`, `startTask`, `themeChoices`, `themeScript`, `updateToast`, `dismissToast`, `focusFirstField`, `ensureFocusModality`, `normalizeHex`, `hexToHsl`, `hslToHex`, `confirmDialog`, `confirmDelete`, `kindAttrs`, `readFilterValues`, `readFilters`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `parseSort`, `formatSort`, `readSort`, `writeSort`, `composeRefs`, `cloneTrigger`, `normalizeSearch`, `searchRows`, `sortRows`, `isLogoName`, `logoSrc`, `matchRange`, `currentSearch`, `hasStep`, `isStep`, `isPopping`, `popEntry`, `entryId`, `resultsSearch`, `navigationApi`, `subscribeUrl`, `holdPending`, `flushPending`, `writeSearch`, `patchSearch`, `replaceFilters`, `cn`
 <!-- generated:components:end -->
 
 
@@ -1180,8 +1181,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   `useFilterParams({ sort })`): the row's menu, the phone sheet and `DataTable`'s sortable headers read and write it, so
   they cannot disagree; a header sort that is not a menu choice leaves the menu named "Sắp xếp", and on the default
   sort's own column (`defaultSort`) the header only reverses. **Every row is reachable** in every view of a list, on a
-  phone too: a pager (`DataTable pageSize`, `Pagination` under `Item` rows or cards) or a load-more, never a `slice` of
-  the first few. **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
+  phone too (`DataTable pageSize`, or `usePagedList` with `Pagination` under `Item` rows or cards), never a `slice` of
+  the first few; **a phone has no numbered pager** (below). **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
   or the time stays there and the status goes into the description as a `<Badge size="sm">` (it keeps its filled icon;
   never bare text), never a Badge beside an amount. A mark beside the name ("Mới", a count) is the `badge` prop, never
   part of `title`: it sits inline after the title's last word and wraps with it, the title keeping the full width. **A bulk action's
@@ -1216,6 +1217,17 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 - **Search on Enter** (a server-searched list): `SearchInput` (in a `SubpageToolbar`: `onSearchSubmit`, `onSearchClear`, `searchActive`, `searchDisabled`) gets the draft as `value`, plus `onSubmit` (Enter),
   `onClear` (the clear button, Escape) and `active` while a query is applied, so an empty box never folds away over a
   filter that is still on (#228).
+- **Long lists on a phone (below `md`, C-130):** no numbered pager: the list loads the next chunk when its end is
+  reached, never every row at once and then hidden. `LoadMore` draws it: a loading row, a failed chunk with a retry
+  (nothing loads by itself meanwhile), the count (`20 / 70`, stuck to the bottom of the view while rows are left) and an
+  end mark. Back from a record (a route, a `DetailOverlay`, a reload) shows the same chunks at the same scroll position;
+  a new visit starts at the first. From `md` the numbered pager stays. `DataTable pageSize` does it by itself; any other
+  list draws `usePagedList`'s `rows` (in memory, or a page at a time with `load`) and spreads its `pager` into
+  `Pagination`. A list with no page numbers (a cursor) uses `LoadMore` directly.
+- **A record's state is beside its title (C-129):** a record with a state passes `state` (`RecordState`: `tone`, `label`,
+  `icon?`) to `DetailOverlay`, `ReaderHeader`, `PageTitle` / `Page`: its filled icon sits beside the title, also in the
+  header once the title has scrolled away, named by the word, which is not shown. The state row in the body stays, with
+  the same tone, icon and word: it is where people learn the icon.
 - **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
   a stale `?page=` link): no current page, and Previous goes to the last one (#227). Render it under an empty page too.
   While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`; on unlock
@@ -1909,7 +1921,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
-| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
+| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` (with `LoadMore` and `usePagedList`: chunks on phones) | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
@@ -9447,7 +9459,7 @@ Open a row, step with ← →, press Back: the list is where you left it.
 ```tsx
 "use client";
 
-import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam } from "@semi/ui";
+import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam, type RecordState } from "@semi/ui";
 
 const ORDERS = Array.from({ length: 12 }, (_, i) => ({
   id: `DH-${1040 + i}`,
@@ -9461,6 +9473,9 @@ const ORDERS = Array.from({ length: 12 }, (_, i) => ({
       : null,
 }));
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
+// the record's state: the header's mark and the body's Badge are the same one
+const PAID: RecordState = { tone: "emerald", label: "Đã trả" };
+const UNPAID: RecordState = { tone: "amber", label: "Chưa trả" };
 
 // Click a row: the order opens over the list with ?item= in the URL. ‹ › (or ← →) go through the list, Back or Esc
 // closes it and the list is where it was. Reload with ?item=DH-1045 to open it from a link.
@@ -9468,6 +9483,7 @@ export default function DetailOverlayList() {
   const { openId, open, show, close } = useDetailParam("item");
   const index = ORDERS.findIndex((o) => o.id === openId);
   const order = index >= 0 ? ORDERS[index] : null;
+  const state = order?.paid ? PAID : UNPAID;
   return (
     <>
       <ItemGroup label="Đơn hàng">
@@ -9479,6 +9495,7 @@ export default function DetailOverlayList() {
         open={order !== null}
         onClose={close}
         title={order ? `Đơn ${order.id}${order.note ? ` — ${order.note}` : ""}` : ""}
+        state={order ? state : undefined}
         subtitle={order?.customer}
         index={index}
         total={ORDERS.length}
@@ -9522,8 +9539,8 @@ export default function DetailOverlayList() {
               <div>
                 <dt className="text-ui text-muted">Thanh toán</dt>
                 <dd>
-                  <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
-                    {order.paid ? "Đã trả" : "Chưa trả"}
+                  <Badge tone={state.tone} size="sm">
+                    {state.label}
                   </Badge>
                 </dd>
               </div>
@@ -9679,6 +9696,7 @@ export default function DetailOverlayLarge() {
 | `open` * | `boolean` |  | Drive it from the URL: `open={openId !== null}` with useDetailParam. |
 | `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a full screen over AppShell's tab bar and the button is ‹. |
 | `title` * | `React.ReactNode` |  | The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). Below md it is whole and large on top of the body, and once scrolled past, one line in the header. |
+| `state` | `RecordState` |  | The record's state: its icon beside the title, also in the header once scrolled past. Pass it for every record that has one, and give the state row in the body (a `Badge`) the same tone, icon and word. |
 | `subtitle` | `React.ReactNode` |  | One line under the title: who and when (the buyer, the sender and the time), the region, the category. Below md it is under the large title, and once scrolled past, one line under the header's copy. |
 | `index` | `number` |  | Place of the item in the current result set (0-based) and its size: shows "n / N". |
 | `total` | `number` |  |  |
@@ -9702,6 +9720,7 @@ export default function DetailOverlayLarge() {
 
 ## Notes
 
+- A record with a state (paid, waiting, closed…) passes `state` ({ tone, label, icon? }, type RecordState): its icon sits beside the title, also in a phone's header once scrolled away, with the word as its accessible name. Give the state row in the body a Badge with the same tone, icon and label: that row is where people learn the icon. ReaderHeader, PageTitle and Page take the same prop.
 - The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton (reply, the status change), then one ⋯ Menu: on a phone they are the header, main one at the top right and ⋯ left of it, so no third button.
 - Open a record from elsewhere on the same route (a CommandPalette item, a notification) with the hook's `open(id)` or `openDetail(id)`, not `router.push("?open=…")`: browsers without the Navigation API (Firefox, Safari < 26) do not tell the hook about Next's own same-route navigation, so the overlay would not open unless the list re-renders. To another route, navigate with the param in the URL; the hook reads it when the list mounts.
 - Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.
@@ -12410,6 +12429,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `title` * | `React.ReactNode` |  | Subject or record title (a thread: the customer's name) on the left; wraps, at most 3 lines (a string also shows in full as the native tooltip; a cut title gets a toggle that shows it whole, #196). Below md: large and whole, under the header's row. |
+| `state` | `RecordState` |  | The record's state (a ticket, an order): its icon beside the title, also in the header once scrolled past. Give the state row in the body (a `Badge`) the same tone, icon and word. |
 | `meta` | `React.ReactNode` |  | Optional quiet meta line directly under the title (sender and time, channel, ticket id). |
 | `action` | `ReaderMainAction \| React.ReactNode` |  | The one main action on the right (e.g. Trả lời / Reply), or a custom button element at `size="md"`. |
 | `moreActions` | `MenuItem[]` |  | Every other reader action (Chuyển tiếp, Lưu trữ, Đóng ticket, Xoá…) goes into this `•••` Menu. |
@@ -12437,6 +12457,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
 - Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one.
+- A thread or record with a state (open ticket, shipped order) passes `ReaderHeader state`: its icon beside the title, also once scrolled away; the body keeps the state row.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/list-reader/ and the types in src/ -->
 
@@ -13152,6 +13173,7 @@ Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px 
 | `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` and the item's own (`SubNavItem.actions`) at its end (a labelled action with an icon keeps its label while the name still fits its line, else shows the icon alone). In the URL: `?sub=<id>` for an item without `href`, the item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId` in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId` again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record (`useDetailParam`): the app writes nothing for that. `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). |
 | `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. On a phone's screens or as a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
 | `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. |
+| `state` | `RecordState` |  | A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. |
 | `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
 | `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
 | `barTitle` | `string` |  | The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). |
@@ -13319,6 +13341,26 @@ export default function PageTitleActions() {
 }
 ```
 
+### A record's page: its state beside the title
+
+```tsx
+"use client";
+
+import { Badge, Button, PageTitle, type RecordState } from "@semi/ui";
+
+// one mapping for the state row in the body and the mark beside the title
+const PAID: RecordState = { tone: "emerald", label: "Đã thanh toán" };
+
+export default function PageTitleRecord() {
+  return (
+    <div>
+      <PageTitle title="Đơn DH-1042" state={PAID} actions={<Button variant="inverse" icon="truck">Giao hàng</Button>} />
+      <Badge tone={PAID.tone}>{PAID.label}</Badge>
+    </div>
+  );
+}
+```
+
 ### A long title: two lines, then the toggle
 
 ```tsx
@@ -13403,6 +13445,7 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `title` * | `React.ReactNode` |  | A work title that is plain text takes two lines at most: a string, a number, fragments of them, and `b`, `strong`, `em`, `i`, `mark`, `span`, `time` without a class or style around them. Any other title (a component such as `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size). |
+| `state` | `RecordState` |  | On a record's detail page: the record's state, its icon beside the title and in the header once scrolled away. Give the state row in the body (a `Badge`) the same tone, icon and word. |
 | `actions` | `React.ReactNode` |  | The page's own action at the right end of the title row: one `<Button variant="inverse">` (or `primary` when it is the page's one commit action) with an icon and text, optionally a `RefreshButton` or `•••` `Menu` before it. Leave it out on a page whose `SubpageToolbar` carries the actions. |
 | `variant` | `'work' \| 'reading'` | `"work"` | `"work"` (default): 22 / 500 UI sans (`text-page-title`), for lists, workspaces and two-column pages. `"reading"`: 44 / 500 display face (`text-title-xl`, lh 1.2, −0.01em), for one-column reading pages only. |
 | `largeTitle` | `boolean` | `false` | Below 640px the title is large (`text-hero`) at rest, and the route header shows the same text on one line once it has scrolled away (1.5.0+). A long title of plain text takes three lines, with the toggle past that. The header's copy is hidden from assistive technology: this `h1` stays the one heading. `variant="reading"` keeps its size and only collapses. Elsewhere nothing changes. Needs a `RouteHeader` in the same `AppShell` or `LargeTitleScope`. |
@@ -13433,6 +13476,7 @@ frame that composes its own column (a sticky `RouteHeader` over the document scr
 - Actions stay on the same row as the title and wrap only when out of width.
 - A page whose SubpageToolbar carries the actions leaves `actions` out.
 - largeTitle (1.5.0+): under 1024px or with a coarse pointer (a narrow desktop window too) the title is text-hero 400, three lines at most, its actions under it when it does not fit beside them; elsewhere nothing changes. Give barTitle when the title holds a Badge. AppShell needs nothing else; a frame of your own puts its sticky RouteHeader and the page inside LargeTitleScope and, with a StickyContextBar, sets style={{ "--semi-bar-top": "var(--bar)" }} and className="[--bar:3.5rem] lg:[--bar:3.75rem]" (the header is 56px, 60 from lg). Page fixed ignores it. One RouteHeader per scope: with two, both show the title and the last mounted one, also when it is hidden, decides when.
+- A record's detail page passes `state` (PageTitle / Page): the state's icon beside the title and in the header once scrolled away, no word; the body keeps the state row (a Badge with the same tone and label).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/page-title/ and the types in src/ -->
 
@@ -13443,22 +13487,23 @@ frame that composes its own column (a sticky `RouteHeader` over the document scr
 
 # Pagination
 
-Page numbers with previous / next for long tables. For card lists prefer auto-loading with “Xem thêm”.
+Page numbers with previous / next for a long list, from md. A phone has no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore).
 
 ## When to use
 
-- Server-paged tables and reports.
+- A long list of rows or cards, in memory or paged by the server: draw usePagedList's rows and spread its pager.
+- LoadMore itself: a list with no page numbers (a cursor, a feed).
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
-| A feed or card grid | auto-load near the end + a “Xem thêm” Button |
+| A table of rows | DataTable pageSize (chunks on phones by itself) |
 
 ## Import
 
 ```tsx
-import { Pagination, pageWindow } from "@semi/ui";
+import { Pagination, LoadMore, pageWindow, usePagedList, type PagedList, type PagedListOptions, type LoadMoreProps } from "@semi/ui";
 ```
 
 ## Examples
@@ -13474,6 +13519,50 @@ import { Pagination } from "@semi/ui";
 export default function PaginationBasic() {
   const [page, setPage] = useState(3);
   return <Pagination page={page} pages={12} onChange={setPage} />;
+}
+```
+
+### A server list: pages from md, chunks on a phone
+
+```tsx
+"use client";
+
+import { ErrorState, Item, ItemGroup, Pagination, Skeleton, usePagedList } from "@semi/ui";
+
+const ORDERS = Array.from({ length: 64 }, (_, i) => ({ id: `DH-${1040 + i}`, customer: ["Cửa hàng Minh An", "Nhà sách Phú Lợi", "Quán Bếp Nhà"][i % 3] }));
+const SIZE = 12;
+let offline = true;
+
+// stands for the server: one page and the size of the whole result
+async function fetchOrders(page: number) {
+  await new Promise((done) => setTimeout(done, 600));
+  if (page === 3 && offline) {
+    offline = false; // once, to show the retry
+    throw new Error("offline");
+  }
+  return { rows: ORDERS.slice((page - 1) * SIZE, page * SIZE), total: ORDERS.length };
+}
+
+// Make the window narrow (below md): no page numbers, the next rows load as the end is reached.
+export default function PaginationPhone() {
+  const list = usePagedList({ pageSize: SIZE, load: fetchOrders });
+  return (
+    <div className="flex flex-col gap-3">
+      {list.loading ? (
+        <Skeleton className="h-40 w-full" />
+      ) : list.error && !list.rows.length ? (
+        // the pager below offers the retry
+        <ErrorState title="Không tải được đơn hàng" />
+      ) : (
+        <ItemGroup label="Đơn hàng">
+          {list.rows.map((o) => (
+            <Item key={o.id} title={o.customer} description={o.id} />
+          ))}
+        </ItemGroup>
+      )}
+      <Pagination {...list.pager} />
+    </div>
+  );
 }
 ```
 
@@ -13554,7 +13643,8 @@ export default function PaginationLoading() {
 ### Pagination
 
 Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a
-stale `?page=` link): then it stays, with no current page, and Previous goes to the last page.
+stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. Phones (below md) have
+no numbered pager: spread `usePagedList`'s `pager` and the same element loads the next chunk as the end is reached.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -13563,16 +13653,39 @@ stale `?page=` link): then it stays, with no current page, and Previous goes to 
 | `onChange` * | `(page: number) => void` |  |  |
 | `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and the button that had focus gets it back on unlock (the current page when that button is gone or disabled). |
 | `className` | `string` | `""` |  |
+| `more` | `LoadMoreProps` |  | The same list loaded in chunks: below md this is drawn in place of the numbers (`LoadMore`); its error also shows above the numbers. Comes with `usePagedList`'s `pager`, whose rows are every loaded chunk on a phone. |
+
+### LoadMore
+
+Put it right after the rows of a list loaded in chunks, in the same container (its count sticks to the bottom of the
+view while rows are left). Never render every row and hide some: hand it only what is loaded. `Pagination` (with
+`usePagedList`'s `pager`) and `DataTable pageSize` already draw it on phones; use it yourself for a list with no page
+numbers (a cursor).
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `shown` * | `number` |  | Rows on screen. |
+| `total` | `number` |  | Rows of the whole result: stays on screen beside the rows. Leave it out while it is not known. |
+| `hasMore` * | `boolean` |  | There are rows after these. |
+| `onMore` * | `() => void` |  | Load the next chunk. Called when the end of the list is reached, never while `loading` or with an `error`. |
+| `loading` | `boolean` | `false` | The next chunk is on its way. |
+| `error` | `string \| boolean` | `false` | The next chunk failed: `true`, or what to say. Nothing loads by itself until the person retries. |
+| `onRetry` | `() => void` | `onMore` | The retry button. |
+| `anchorRef` | `RefObject<HTMLDivElement \| null>` |  | Internal: what `usePagedList` and `DataTable` use to put a list back as it was left. |
 
 ## Accessibility
 
 - A nav landmark; the current page has aria-current="page"; arrows are labelled.
 - A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus; on unlock the button that had focus gets it back (the current page, else Previous, when that button is gone or disabled).
+- LoadMore: the count and the end mark are read as they change (role=status); a failed chunk is an alert with a retry button. Rows load as scrolling or tabbing reaches the end.
 
 ## Notes
 
 - Hidden when there is one page or none, unless page is past the last one (deleted rows, a stale ?page= link): then it stays as the way back. Render it on an empty page too, never behind your own pages > 1 check, and give it the real page count (while the count is not known yet, leave it out).
 - disabled while a page loads: a second click would race the first request.
+- usePagedList: `rows` (in memory) or `load(page, signal)` answering `{ rows, total }`. Put what the result depends on (query, filters, sort) in `resetKey`. `rows` is the page from md and every loaded chunk below it: never slice it, never hide rows with CSS. `loading` is the first load (draw a skeleton), `error` the last failed page (the pager offers the retry); `reload()` asks the server again after a record changed.
+- On a phone Back from a record (a route, a DetailOverlay, a reload of the entry) shows the same chunks at the same scroll position; a new visit starts at the first chunk. Give two lists on one page their own `id`. Keep the query and filters in the URL (useFilterParams), so the list that comes back is the one that was left.
+- Put the pager right after the rows, in the same container: the count (20 / 70) sticks to the bottom of the view while rows are left. A plain `<Pagination page pages onChange />` without `more` keeps its numbers on a phone: switch it to usePagedList.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/pagination/ and the types in src/ -->
 
@@ -16827,7 +16940,7 @@ A table that sorts, filters, selects and pages rows on the client, built on Tabl
 |---|---|
 | A static table with no interaction | Table |
 | Entities with images and states | a grid of Card |
-| Server-side paging and sorting | control sort / page, pass the current page's rows |
+| Server-side paging and sorting | control sort, pass usePagedList's rows and put its pager after the table |
 
 ## Import
 
@@ -17069,7 +17182,9 @@ export default function DataTableControlSize() {
 
 Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable
 column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk
-actions bar), page with Pagination. Shows skeleton rows while `loading` and an EmptyState when nothing is left.
+actions bar), page with Pagination (below md: the next `pageSize` rows as the end is reached, `LoadMore`, and Back to
+the list shows what was loaded at the same place). Shows skeleton rows while `loading` and an EmptyState when nothing
+is left.
 When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what
 still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table
 focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table
@@ -17092,7 +17207,7 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 | `onSelectedChange` | `(ids: string[]) => void` |  |  |
 | `activeRowId` | `null \| string` |  | ID of the currently open record (`useDetailParam().openId`): paints that row `bg-item-selected` (`aria-current="true"`), distinct from checked rows (`bg-item-checked`). |
 | `bulkActions` | `(ids: string[]) => ReactNode` |  | Shown above the table while rows are selected: buttons that act on the selection. On 1.0 list pages (#149), prefer the filter row's `selection` (`FilterChipRow`) instead so checking a row never pushes the list down. |
-| `pageSize` | `number` | `0` | Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. |
+| `pageSize` | `number` | `0` | Rows per page (below md: per chunk); 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. |
 | `loading` | `boolean` | `false` |  |
 | `empty` | `React.ReactNode` |  | Shown when there are no rows (or none match the search). |
 | `onRowClick` | `(row: T) => void` |  | Make rows clickable (open the record). Keep a link or button in the row for keyboard users: the record's name as a plain `<button type="button">` or `Link` with `FOCUS_RING` (never `Button`: its own padding and border push the name off the column's edge). |
@@ -17125,6 +17240,7 @@ A two-line cell: a title and one secondary line (12px, muted).
 - `colSpan` counts the columns as you pass them: an app that hides or reorders columns returns the count for those. The cell covers the same columns whatever is folded: it sits on those still shown, and is on the folded line (with its own column's header) when none is. It can widen its columns, so it counts in what folds; `wrap` lets it wrap instead. With `stickyFirstColumn`, a first cell over several columns wraps and never widens its columns (give it text, not a node that cannot wrap); while the table scrolls it stays in the pinned column, as wide as its header, and an empty cell covers the others.
 - Pass `activeRowId` to highlight the open record's row (`bg-item-selected`, `aria-current="true"`); checked rows use `bg-item-checked`.
 - A table wider than its box draws a 2px strong line (outline-line) on each edge that has columns past it (in every table; with `stickyFirstColumn` the left line is the pinned column's edge) and keeps the first column (and the checkbox column) in place with `stickyFirstColumn`; the table then sits on `bg-card`. The sorted column never folds: its header is the only sort control.
+- On a phone (below md) `pageSize` is the size of a chunk, not of a page: no numbered pager, the next rows come as the end is reached, with the count and an end mark, and Back shows the table as it was left (LoadMore). Nothing to write. A server-paged table passes `usePagedList`'s `rows` without `pageSize` and puts `<Pagination {...list.pager} />` after it.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/data-table/ and the types in src/ -->
 
@@ -20831,6 +20947,7 @@ import {
   useFilterParams,
   sortRows,
   useListSelection,
+  usePagedList,
   cn,
   type DataTableColumn,
   type FilterSpec,
@@ -20931,13 +21048,11 @@ export default function ListPage() {
     return sortRows(list, COLUMNS, f.sort);
   }, [q, view, f.values, f.sort]);
 
-  // Cards and phone rows page too (the table pages itself): every row can be reached. A new result starts at page 1.
-  const result = JSON.stringify([q, view, f.values, f.sort]);
-  const [paging, setPaging] = useState({ result, page: 1 });
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = paging.result === result ? Math.min(paging.page, pages) : 1;
-  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const pager = <Pagination page={page} pages={pages} onChange={(p) => setPaging({ result, page: p })} className="justify-end" />;
+  // Cards and phone rows page too (the table pages itself): pages from md, chunks loaded at the end below it. A new
+  // result starts at the first one.
+  const list = usePagedList({ rows, pageSize: PAGE_SIZE, resetKey: [q, view, f.values, f.sort] });
+  const shown = list.rows;
+  const pager = <Pagination {...list.pager} className="justify-end" />;
 
   const openIndex = detail.openId ? rows.findIndex((r) => r.id === detail.openId) : -1;
   const openOrder = openIndex >= 0 ? rows[openIndex] : null;
@@ -21059,16 +21174,20 @@ export default function ListPage() {
         open={openOrder !== null}
         onClose={detail.close}
         title={openOrder ? `${openOrder.id} · ${openOrder.customer}` : ""}
-        subtitle={openOrder ? `${STATUS[openOrder.status][1]} · ${openOrder.date}` : undefined}
+        state={openOrder ? { tone: STATUS[openOrder.status][0], label: STATUS[openOrder.status][1] } : undefined}
+        subtitle={openOrder?.date}
         index={openIndex >= 0 ? openIndex : undefined}
         total={rows.length}
         onPrev={openIndex > 0 ? () => detail.show(rows[openIndex - 1].id) : undefined}
         onNext={openIndex >= 0 && openIndex < rows.length - 1 ? () => detail.show(rows[openIndex + 1].id) : undefined}
       >
         {openOrder && (
-          <p className="text-ui text-body tabular-nums">
-            Tổng giá trị: <span className="font-medium text-strong">{openOrder.total.toLocaleString("vi-VN")} ₫</span>
-          </p>
+          <>
+            <Badge tone={STATUS[openOrder.status][0]}>{STATUS[openOrder.status][1]}</Badge>
+            <p className="text-ui text-body tabular-nums">
+              Tổng giá trị: <span className="font-medium text-strong">{openOrder.total.toLocaleString("vi-VN")} ₫</span>
+            </p>
+          </>
         )}
       </DetailOverlay>
     </Page>

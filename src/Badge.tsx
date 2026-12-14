@@ -24,6 +24,19 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 /**
+ * The state of a record (paid, waiting, closed…), for the header that names it. Give the body's `Badge` the same `tone`,
+ * `icon` and `label`: the state row is where people learn what the icon means.
+ */
+export interface RecordState {
+  /** The state's word: the mark's accessible name, never shown beside the title. */
+  label: string;
+  /** Colour and default icon, as `Badge tone`. @default "gray" */
+  tone?: SemanticTone;
+  /** In place of the tone's icon. A `"gray"` state has no icon of its own: give one (else `info`). */
+  icon?: IconName;
+}
+
+/**
  * Status or category label: no fill, no border (#190). A status tone colours its icon; the text stays readable in both
  * themes. `tone="overlay"` is the only filled one, on media.
  */

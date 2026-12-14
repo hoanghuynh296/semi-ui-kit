@@ -9,7 +9,8 @@
 import React, { useContext } from "react";
 import { FormHeaderSlot } from "./formHeader";
 import { useLargeTitle } from "./largeTitle";
-import { StateMark, type RecordState } from "./recordState";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 import { NavLabelContext } from "./navLabel";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { BelowTitle, MovesBelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellDeeper, useShellTitle } from "./shellPhone";

@@ -26,7 +26,8 @@ import { CARD } from "../styles/surfaces";
 import { cn, TOUCH_ROW } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
 import { flows } from "./stickyBar";
-import { StateMark, type RecordState } from "./recordState";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).

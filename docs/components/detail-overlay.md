@@ -30,7 +30,7 @@ Open a row, step with ← →, press Back: the list is where you left it.
 ```tsx
 "use client";
 
-import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam } from "@semi/ui";
+import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam, type RecordState } from "@semi/ui";
 
 const ORDERS = Array.from({ length: 12 }, (_, i) => ({
   id: `DH-${1040 + i}`,
@@ -44,6 +44,9 @@ const ORDERS = Array.from({ length: 12 }, (_, i) => ({
       : null,
 }));
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
+// the record's state: the header's mark and the body's Badge are the same one
+const PAID: RecordState = { tone: "emerald", label: "Đã trả" };
+const UNPAID: RecordState = { tone: "amber", label: "Chưa trả" };
 
 // Click a row: the order opens over the list with ?item= in the URL. ‹ › (or ← →) go through the list, Back or Esc
 // closes it and the list is where it was. Reload with ?item=DH-1045 to open it from a link.
@@ -51,6 +54,7 @@ export default function DetailOverlayList() {
   const { openId, open, show, close } = useDetailParam("item");
   const index = ORDERS.findIndex((o) => o.id === openId);
   const order = index >= 0 ? ORDERS[index] : null;
+  const state = order?.paid ? PAID : UNPAID;
   return (
     <>
       <ItemGroup label="Đơn hàng">
@@ -62,6 +66,7 @@ export default function DetailOverlayList() {
         open={order !== null}
         onClose={close}
         title={order ? `Đơn ${order.id}${order.note ? ` — ${order.note}` : ""}` : ""}
+        state={order ? state : undefined}
         subtitle={order?.customer}
         index={index}
         total={ORDERS.length}
@@ -105,8 +110,8 @@ export default function DetailOverlayList() {
               <div>
                 <dt className="text-ui text-muted">Thanh toán</dt>
                 <dd>
-                  <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
-                    {order.paid ? "Đã trả" : "Chưa trả"}
+                  <Badge tone={state.tone} size="sm">
+                    {state.label}
                   </Badge>
                 </dd>
               </div>
@@ -262,6 +267,7 @@ export default function DetailOverlayLarge() {
 | `open` * | `boolean` |  | Drive it from the URL: `open={openId !== null}` with useDetailParam. |
 | `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a full screen over AppShell's tab bar and the button is ‹. |
 | `title` * | `React.ReactNode` |  | The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). Below md it is whole and large on top of the body, and once scrolled past, one line in the header. |
+| `state` | `RecordState` |  | The record's state: its icon beside the title, also in the header once scrolled past. Pass it for every record that has one, and give the state row in the body (a `Badge`) the same tone, icon and word. |
 | `subtitle` | `React.ReactNode` |  | One line under the title: who and when (the buyer, the sender and the time), the region, the category. Below md it is under the large title, and once scrolled past, one line under the header's copy. |
 | `index` | `number` |  | Place of the item in the current result set (0-based) and its size: shows "n / N". |
 | `total` | `number` |  |  |
@@ -285,6 +291,7 @@ export default function DetailOverlayLarge() {
 
 ## Notes
 
+- A record with a state (paid, waiting, closed…) passes `state` ({ tone, label, icon? }, type RecordState): its icon sits beside the title, also in a phone's header once scrolled away, with the word as its accessible name. Give the state row in the body a Badge with the same tone, icon and label: that row is where people learn the icon. ReaderHeader, PageTitle and Page take the same prop.
 - The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton (reply, the status change), then one ⋯ Menu: on a phone they are the header, main one at the top right and ⋯ left of it, so no third button.
 - Open a record from elsewhere on the same route (a CommandPalette item, a notification) with the hook's `open(id)` or `openDetail(id)`, not `router.push("?open=…")`: browsers without the Navigation API (Firefox, Safari < 26) do not tell the hook about Next's own same-route navigation, so the overlay would not open unless the list re-renders. To another route, navigate with the param in the URL; the hook reads it when the list mounts.
 - Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.

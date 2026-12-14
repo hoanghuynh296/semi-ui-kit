@@ -20,7 +20,8 @@ import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { cn } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
-import { StateMark, type RecordState } from "./recordState";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 
 /** What useDetailParam returns: the open id and the ways to change it (all write the URL). */
 export interface DetailParamState {

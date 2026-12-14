@@ -9,7 +9,8 @@ import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useLargeTitle } from "./largeTitle";
 import { isPlainText } from "./buttonText";
 import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT } from "./pageTitleText";
-import { StateMark, type RecordState } from "./recordState";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 import { cn } from "../styles/utils";
 
 /**

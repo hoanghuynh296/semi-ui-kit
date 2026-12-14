@@ -737,8 +737,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   `useFilterParams({ sort })`): the row's menu, the phone sheet and `DataTable`'s sortable headers read and write it, so
   they cannot disagree; a header sort that is not a menu choice leaves the menu named "Sắp xếp", and on the default
   sort's own column (`defaultSort`) the header only reverses. **Every row is reachable** in every view of a list, on a
-  phone too: a pager (`DataTable pageSize`, `Pagination` under `Item` rows or cards) or a load-more, never a `slice` of
-  the first few. **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
+  phone too (`DataTable pageSize`, or `usePagedList` with `Pagination` under `Item` rows or cards), never a `slice` of
+  the first few; **a phone has no numbered pager** (below). **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
   or the time stays there and the status goes into the description as a `<Badge size="sm">` (it keeps its filled icon;
   never bare text), never a Badge beside an amount. A mark beside the name ("Mới", a count) is the `badge` prop, never
   part of `title`: it sits inline after the title's last word and wraps with it, the title keeping the full width. **A bulk action's
@@ -773,6 +773,17 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 - **Search on Enter** (a server-searched list): `SearchInput` (in a `SubpageToolbar`: `onSearchSubmit`, `onSearchClear`, `searchActive`, `searchDisabled`) gets the draft as `value`, plus `onSubmit` (Enter),
   `onClear` (the clear button, Escape) and `active` while a query is applied, so an empty box never folds away over a
   filter that is still on (#228).
+- **Long lists on a phone (below `md`, C-130):** no numbered pager: the list loads the next chunk when its end is
+  reached, never every row at once and then hidden. `LoadMore` draws it: a loading row, a failed chunk with a retry
+  (nothing loads by itself meanwhile), the count (`20 / 70`, stuck to the bottom of the view while rows are left) and an
+  end mark. Back from a record (a route, a `DetailOverlay`, a reload) shows the same chunks at the same scroll position;
+  a new visit starts at the first. From `md` the numbered pager stays. `DataTable pageSize` does it by itself; any other
+  list draws `usePagedList`'s `rows` (in memory, or a page at a time with `load`) and spreads its `pager` into
+  `Pagination`. A list with no page numbers (a cursor) uses `LoadMore` directly.
+- **A record's state is beside its title (C-129):** a record with a state passes `state` (`RecordState`: `tone`, `label`,
+  `icon?`) to `DetailOverlay`, `ReaderHeader`, `PageTitle` / `Page`: its filled icon sits beside the title, also in the
+  header once the title has scrolled away, named by the word, which is not shown. The state row in the body stays, with
+  the same tone, icon and word: it is where people learn the icon.
 - **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
   a stale `?page=` link): no current page, and Previous goes to the last one (#227). Render it under an empty page too.
   While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`; on unlock
@@ -1466,7 +1477,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
-| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
+| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` (with `LoadMore` and `usePagedList`: chunks on phones) | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
