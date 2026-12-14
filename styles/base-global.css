@@ -941,8 +941,8 @@ html[data-shell-screen] body {
     padding-bottom: 0;
   }
   [data-app-shell][data-semi-kb-screen] [data-shell-column] > [data-shell-card] > [data-shell-container] { padding-bottom: 0; }
-  [data-semi-kb-screen] [data-semi="ChatComposer"] { padding-bottom: 0.75rem; }
-  [data-semi-kb-screen] [data-semi="ChatComposer"] textarea { max-height: calc(var(--semi-vv-height) * 0.4); }
+  [data-semi-kb-screen] [data-composer] { padding-bottom: 0.75rem; }
+  [data-semi-kb-screen] [data-composer] textarea { max-height: calc(var(--semi-vv-height) * 0.4); }
 }
 @media (width < 40rem) {
   [data-semi-kb-screen] > [aria-modal="true"] { height: 100%; }

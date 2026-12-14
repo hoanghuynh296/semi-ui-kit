@@ -62,7 +62,7 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
     const update = () => {
       frame = 0;
       const root = ref.current;
-      if (!root || (nested && root.parentElement?.closest('.semi-sheet,[data-semi="Modal"],[data-semi-chat][role="dialog"]'))) return clear();
+      if (!root || (nested && root.parentElement?.closest('.semi-sheet,[data-semi-kb-owner],[data-semi-chat][role="dialog"]'))) return clear();
       const field = typingIn(root);
       const layout = Math.max(window.innerHeight, document.documentElement.clientHeight);
       // pinch zoom is no keyboard

@@ -478,6 +478,7 @@ export function ChatComposer({
 
   return (
     <form data-semi="ChatComposer"
+      data-composer=""
       ref={formRef}
       className={cn(COMPOSER_BAR, sticky ? COMPOSER_STICKY : COMPOSER_PANEL)}
       style={lift ? { bottom: lift } : undefined}

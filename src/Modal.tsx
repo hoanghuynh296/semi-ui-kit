@@ -163,6 +163,7 @@ export function Modal({
         ref={panelRef}
         role={role}
         aria-modal="true"
+        data-semi-kb-owner=""
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         // focusable only for dialogs that can be busy: the panel holds focus while their buttons are disabled
