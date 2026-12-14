@@ -7,6 +7,7 @@
 // without put it at the same place.
 // One-column reading pages can opt into `variant="reading"` (display face 44 / 500, text-title-xl).
 import React, { useContext } from "react";
+import { FormHeaderSlot } from "./formHeader";
 import { useLargeTitle } from "./largeTitle";
 import { NavLabelContext } from "./navLabel";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
@@ -86,11 +87,13 @@ export function PageTitle({
     return (
       <div data-semi="PageTitle" data-page-title-row="" data-title-deeper={deeper} className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-2", className)}>
         {null}
+        <FormHeaderSlot place="lead" />
         {shell && <ShellBack line={variant === "work"} />}
         {heading(sub ? cn(shell && "min-w-0 max-md:flex-1", PAGE_HEADING_GIVES_WAY) : shell ? cn("min-w-0", home ? "max-md:flex-auto" : "max-md:flex-1") : undefined)}
         {/* after the page's heading: the first h1 of the document stays the page's */}
         {item}
         {shell && <ShellActionsSlot />}
+        <FormHeaderSlot place="actions" />
         <BelowTitle />
       </div>
     );
@@ -98,6 +101,7 @@ export function PageTitle({
   return (
     <div ref={navRow} data-semi="PageTitle" data-page-title-row="" data-title-deeper={deeper} className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
       {null}
+      <FormHeaderSlot place="lead" />
       {shell && <ShellBack />}
       {/* large: a title that does not fit beside the actions takes the row, they go under it */}
       {heading(cn("min-w-0 flex-1", home ? "max-md:flex-auto md:semi-touch:min-w-40" : "semi-touch:min-w-40", largeTitle && variant === "work" && "semi-large:basis-auto", sub && PAGE_HEADING_GIVES_WAY))}
@@ -108,6 +112,7 @@ export function PageTitle({
           <NavLabelContext.Provider value={sub !== null}>{actions}</NavLabelContext.Provider>
         </MovesBelowTitle>
       </div>
+      <FormHeaderSlot place="actions" />
       <BelowTitle />
     </div>
   );

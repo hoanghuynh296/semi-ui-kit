@@ -3,6 +3,7 @@
 // Shared modal dialog of the Semi Design System (docs/DESIGN_SYSTEM.md §14).
 // Full screen on phones (< sm), centred rounded-panel dialog from sm up, with standard MODAL_HEAD + MODAL_FOOT.
 // Focus moves into the dialog and stays there, returns to the opener on close; the page behind does not scroll.
+// On a phone (below md) the close button is at the left, where ‹ is, and a `FormActions` footer is the header's Submit.
 import React, { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
@@ -11,6 +12,8 @@ import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useBackdropClose, useDialog } from "./a11y";
 import { isTopDialog } from "./dialogStack";
+import { FormHeaderSlot } from "./formHeader";
+import { usePhone } from "./phoneHeader";
 import { useSemiLocale } from "./locale";
 import {
   MODAL_BACKDROP,
@@ -107,7 +110,11 @@ export function Modal({
   title: React.ReactNode;
   /** Optional one-line description under the title (announced with the dialog). */
   description?: React.ReactNode;
-  /** Action buttons rendered inside MODAL_FOOT (use MODAL_BTN_PRIMARY / MODAL_BTN_SUBTLE / MODAL_BTN_DANGER or <Button size="modal">). */
+  /**
+   * Action buttons rendered inside MODAL_FOOT (use MODAL_BTN_PRIMARY / MODAL_BTN_SUBTLE / MODAL_BTN_DANGER or <Button size="modal">).
+   * A form's footer is `<FormActions placement="modal" …>`: below md its Submit then sits at the header's right, Cancel
+   * goes (× does it) and the footer with it.
+   */
   footer?: React.ReactNode;
   /** Width class on >= sm screens (e.g. "max-w-md", "max-w-lg", "max-w-2xl"). */
   maxWidth?: string;
@@ -146,12 +153,27 @@ export function Modal({
   const edges = useScrollEdges(bodyRef);
   // A long title wraps and clamps to 3 lines; the toggle shows it whole (also on touch, where `title=` never shows).
   const clamp = useClampToggle<HTMLHeadingElement>(`${open}:${typeof title === "string" ? title : ""}`);
+  // below md × is where ‹ is, at the left
+  const phone = usePhone();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   if (!open || !mounted) return null;
+
+  const closeNode = showClose && (
+    <button
+      type="button"
+      data-modal-close=""
+      onClick={onClose}
+      disabled={held || undefined}
+      aria-label={t.close}
+      className={cn(MODAL_CLOSE, "self-start", held && "disabled:opacity-40 disabled:pointer-events-none")}
+    >
+      <Icon name="close" size="sm" className="icon-unset-4" />
+    </button>
+  );
 
   return createPortal(
     <div data-semi="Modal" data-control-size="regular" className={MODAL_BACKDROP} {...backdrop}>
@@ -167,7 +189,9 @@ export function Modal({
         onFocus={onPanelFocus}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`${MODAL_HEAD} border-b border-divider`}>
+        <div data-modal-head="" className={`${MODAL_HEAD} border-b border-divider`}>
+          <FormHeaderSlot place="lead" />
+          {phone && closeNode}
           {/* As tall as the close button, so a one-line title stays centred on it and a wrapped one starts at its top. */}
           <div className="min-w-0 flex-1 min-h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) flex flex-col justify-center">
             <div className="flex items-start gap-1">
@@ -183,25 +207,16 @@ export function Modal({
               </p>
             )}
           </div>
-          {showClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={held || undefined}
-              aria-label={t.close}
-              className={cn(MODAL_CLOSE, "self-start", held && "disabled:opacity-40 disabled:pointer-events-none")}
-            >
-              <Icon name="close" size="sm" className="icon-unset-4" />
-            </button>
-          )}
+          {!phone && closeNode}
+          <FormHeaderSlot place="actions" />
         </div>
         <div className="relative flex-1 min-h-0 flex flex-col">
-          <div ref={bodyRef} id={alert && hasBody ? bodyId : undefined} className="p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-py-8 space-y-4">
+          <div ref={bodyRef} data-modal-body="" id={alert && hasBody ? bodyId : undefined} className="p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-py-8 space-y-4">
             {children}
           </div>
           {scrollEdgeFades(edges)}
         </div>
-        {footer && <div className={MODAL_FOOT}>{footer}</div>}
+        {footer && <div data-modal-foot="" className={MODAL_FOOT}>{footer}</div>}
         {busy !== undefined && (
           <span role="status" className="sr-only">
             {overdue ? t.stillWorking : null}
