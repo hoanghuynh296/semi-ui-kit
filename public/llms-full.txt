@@ -267,7 +267,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Loading: `Skeleton` / `SkeletonCard` / `SkeletonGrid` / `SkeletonRows` / `PageSkeleton` (`shape="cards|list|detail|workspace"`, quiet `motion-pulse` opacity pulse, stops under reduced motion; never a shimmer / moving sheen, neither for page loading nor on a register / sign-up page); no "Đang tải…" text or page spinners. Only exception: `BootLoader` (below).
   - States (§13, §13c): `EmptyState variant="first-use"` (one icon, one sentence, one primary action) or `"no-results"` (+ `onClearFilters` → "Xoá lọc"); hide the title-row primary while the empty state shows its own; `ErrorState onRetry`, `NotFound`, `Forbidden` (link home). Each route group ships `loading.tsx` (`<PageSkeleton shape inShell />`), `error.tsx` (`<ErrorState headingLevel={1} onRetry={reset} />`), `not-found.tsx` (`<NotFound />`), plus root `app/error.tsx` and `app/global-error.tsx`; `npx semi example states`.
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
-  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
+  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
@@ -1312,7 +1312,7 @@ neutral for every variant, at least 44 × 44px on a phone with a touch screen (`
 | `outline` | `BTN_OUTLINE` | transparent, 1px `outline-line` | beside an inverse one (Chia sẻ) |
 | `ghost` | `BTN_GHOST` | no fill, `item-hover` on hover | icon buttons, the nav bottom row, quiet row actions |
 | `primary` / `secondary` | `BTN_PRIMARY` / `BTN_SECONDARY` | the brand fills with their on-colours | only the one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav, or a case the app's owner asks for; `secondary` is the brand secondary (the primary when the brand has none) |
-| `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | destructive actions; the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`) |
+| `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | deleting a stored record for real (it asks first); the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`). Not for discarding a draft or anything with an undo: that is `subtle` (§9b) |
 | `danger-subtle` | `BTN_DANGER_SUBTLE` | the danger status fill (tint, line, danger text): the pre-#189 `danger` | a destructive action that is not the main one (remove from a group beside other actions) |
 
 Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 500, the control radius: the one call to
@@ -1361,7 +1361,10 @@ Forms behave the same everywhere and nobody loses typed work (owner decision C-0
 it form by form; the four lint rules below are warnings until 1.0.
 
 - **`FormActions`** is the action row: `Huỷ` (ghost) then `Lưu` (edit) or `Tạo` (`create`, a new record) as the primary,
-  right-aligned, with any destructive action (`destructive`, a `variant="danger"` button) alone on the left. On a page it
+  right-aligned, with any destructive action (`destructive`) alone on the left. Its weight follows what it destroys:
+  discarding what is being typed or anything with an undo (a mail draft's "Bỏ thư", removing an attachment) is a quiet
+  `variant="subtle"` button with `trash` and asks nothing; deleting a stored record for real (Xoá máy in) is solid
+  `variant="danger"` and asks first (`confirmDelete`). A draft never gets a red button. On a page it
   is **sticky** at the bottom of the page (`FORM_ACTIONS_STICKY`: `sticky bottom-0 z-sticky bg-app`, a line above), lifted
   above the on-screen keyboard (it follows `visualViewport`) and padded by the safe-area inset; buttons are `h-11` below
   `sm`. In a `Modal` pass `placement="modal"` and put it in `footer`; the primary is then `type="button"` with `onSubmit`
@@ -6839,7 +6842,7 @@ export default function FormActionsPageForm() {
 
 ### Destructive action on the left
 
-Editing an existing record: Xoá is alone on the left, away from Lưu, and asks first (after the unsaved-changes question, if the form is dirty).
+Editing an existing record: Xoá is alone on the left, away from Lưu, solid red because it deletes a stored record, and asks first (after the unsaved-changes question, if the form is dirty).
 
 ```tsx
 "use client";
@@ -6873,6 +6876,64 @@ export default function FormActionsDestructive() {
         destructive={
           <Button variant="danger" icon="trash" onClick={() => confirmLeave(remove)}>
             Xoá máy in
+          </Button>
+        }
+      />
+    </form>
+  );
+}
+```
+
+### Discarding a draft is quiet
+
+A mail composer: "Bỏ thư" is a subtle button with trash on the left, no question, an undo toast after. Solid red is only for deleting a stored record (the example above).
+
+```tsx
+"use client";
+
+import { Button, Field, FormActions, Input, Textarea, toast, useUnsavedGuard } from "@semi/ui";
+import { useState } from "react";
+
+export default function FormActionsDiscard() {
+  const [subject, setSubject] = useState("Báo giá bàn gỗ sồi");
+  const [body, setBody] = useState("Chào anh Minh,\nEm gửi báo giá như đã trao đổi.");
+  // the draft as last saved (an app autosaves it): typing since then is what the guard protects
+  const [saved, setSaved] = useState({ subject, body });
+  useUnsavedGuard(subject !== saved.subject || body !== saved.body);
+
+  const discard = () => {
+    const kept = { subject, body };
+    setSubject("");
+    setBody("");
+    setSaved({ subject: "", body: "" });
+    toast.undo("Đã bỏ thư nháp", () => {
+      setSubject(kept.subject);
+      setBody(kept.body);
+      setSaved(kept);
+    });
+  };
+
+  return (
+    <form
+      data-form="discard"
+      className="w-full max-w-2xl flex flex-col gap-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved({ subject, body });
+        toast.success("Đã gửi thư");
+      }}
+    >
+      <Field label="Tiêu đề">
+        <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+      </Field>
+      <Field label="Nội dung">
+        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
+      </Field>
+      <FormActions
+        submitLabel="Gửi"
+        destructive={
+          <Button variant="subtle" icon="trash" onClick={discard}>
+            Bỏ thư
           </Button>
         }
       />
@@ -6931,7 +6992,7 @@ of the screen, above the on-screen keyboard and the home indicator; in a Modal p
 | `onSubmit` | `() => void` |  | Runs when the primary is pressed. Omit it inside a `<form>`: the button is then `type="submit"` and the form's `onSubmit` handles it (Enter in a field works too). Pass it in a Modal footer, which sits outside the form. |
 | `loading` | `boolean` | `false` | The save is running: the primary shows a spinner and blocks clicks. |
 | `disabled` | `boolean` | `false` | Disables the primary (nothing changed, or the form is invalid and the screen chose not to say so on press). |
-| `destructive` | `React.ReactNode` |  | A destructive action (Xoá…) shown alone on the left, away from the primary. A `variant="danger"` Button. |
+| `destructive` | `React.ReactNode` |  | A destructive action shown alone on the left, away from the primary. How loud it is depends on what it destroys: - quiet, `<Button variant="subtle" icon="trash">`: throwing away what is being typed or anything with an undo (discard a draft, "Bỏ thư", remove an attachment); no question first, `toast.undo` after when there is something to bring back; - solid red, `<Button variant="danger">`: deleting a stored record for real (Xoá máy in); it asks first (`confirmDelete`), and that dialog's confirm is the red button too. Never solid red for a draft: every composer would carry a red button beside its Gửi. |
 | `placement` | `'modal' \| 'page'` | `"page"` | `page` (default): sticky at the bottom of the page. `modal`: the footer of a Modal (not sticky, stretched on phones by the footer). |
 | `className` | `string` |  |  |
 
@@ -6966,6 +7027,7 @@ under its field (the summary renders nothing), so a form never says the same thi
 
 ## Notes
 
+- Destructive weight: discarding what is being typed or anything with an undo ("Bỏ thư", remove an attachment) is `variant="subtle" icon="trash"`, no question; deleting a stored record for real is solid `variant="danger"` after `confirmDelete`. A composer never shows a red button beside Gửi.
 - Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. "Tạo" (`create`) when the form makes something new, "Lưu" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).
 - Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement="modal"` as the footer.
 - Validation timing: nothing while a field is first filled, its error on blur, then on every change (it clears the moment it is fixed). On submit `form.validate()` touches every field. One error shows only under its field; two or more also show a FormErrorSummary above FormActions.

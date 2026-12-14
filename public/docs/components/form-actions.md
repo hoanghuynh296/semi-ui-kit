@@ -95,7 +95,7 @@ export default function FormActionsPageForm() {
 
 ### Destructive action on the left
 
-Editing an existing record: Xoá is alone on the left, away from Lưu, and asks first (after the unsaved-changes question, if the form is dirty).
+Editing an existing record: Xoá is alone on the left, away from Lưu, solid red because it deletes a stored record, and asks first (after the unsaved-changes question, if the form is dirty).
 
 ```tsx
 "use client";
@@ -129,6 +129,64 @@ export default function FormActionsDestructive() {
         destructive={
           <Button variant="danger" icon="trash" onClick={() => confirmLeave(remove)}>
             Xoá máy in
+          </Button>
+        }
+      />
+    </form>
+  );
+}
+```
+
+### Discarding a draft is quiet
+
+A mail composer: "Bỏ thư" is a subtle button with trash on the left, no question, an undo toast after. Solid red is only for deleting a stored record (the example above).
+
+```tsx
+"use client";
+
+import { Button, Field, FormActions, Input, Textarea, toast, useUnsavedGuard } from "@semi/ui";
+import { useState } from "react";
+
+export default function FormActionsDiscard() {
+  const [subject, setSubject] = useState("Báo giá bàn gỗ sồi");
+  const [body, setBody] = useState("Chào anh Minh,\nEm gửi báo giá như đã trao đổi.");
+  // the draft as last saved (an app autosaves it): typing since then is what the guard protects
+  const [saved, setSaved] = useState({ subject, body });
+  useUnsavedGuard(subject !== saved.subject || body !== saved.body);
+
+  const discard = () => {
+    const kept = { subject, body };
+    setSubject("");
+    setBody("");
+    setSaved({ subject: "", body: "" });
+    toast.undo("Đã bỏ thư nháp", () => {
+      setSubject(kept.subject);
+      setBody(kept.body);
+      setSaved(kept);
+    });
+  };
+
+  return (
+    <form
+      data-form="discard"
+      className="w-full max-w-2xl flex flex-col gap-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved({ subject, body });
+        toast.success("Đã gửi thư");
+      }}
+    >
+      <Field label="Tiêu đề">
+        <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+      </Field>
+      <Field label="Nội dung">
+        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
+      </Field>
+      <FormActions
+        submitLabel="Gửi"
+        destructive={
+          <Button variant="subtle" icon="trash" onClick={discard}>
+            Bỏ thư
           </Button>
         }
       />
@@ -187,7 +245,7 @@ of the screen, above the on-screen keyboard and the home indicator; in a Modal p
 | `onSubmit` | `() => void` |  | Runs when the primary is pressed. Omit it inside a `<form>`: the button is then `type="submit"` and the form's `onSubmit` handles it (Enter in a field works too). Pass it in a Modal footer, which sits outside the form. |
 | `loading` | `boolean` | `false` | The save is running: the primary shows a spinner and blocks clicks. |
 | `disabled` | `boolean` | `false` | Disables the primary (nothing changed, or the form is invalid and the screen chose not to say so on press). |
-| `destructive` | `React.ReactNode` |  | A destructive action (Xoá…) shown alone on the left, away from the primary. A `variant="danger"` Button. |
+| `destructive` | `React.ReactNode` |  | A destructive action shown alone on the left, away from the primary. How loud it is depends on what it destroys: - quiet, `<Button variant="subtle" icon="trash">`: throwing away what is being typed or anything with an undo (discard a draft, "Bỏ thư", remove an attachment); no question first, `toast.undo` after when there is something to bring back; - solid red, `<Button variant="danger">`: deleting a stored record for real (Xoá máy in); it asks first (`confirmDelete`), and that dialog's confirm is the red button too. Never solid red for a draft: every composer would carry a red button beside its Gửi. |
 | `placement` | `'modal' \| 'page'` | `"page"` | `page` (default): sticky at the bottom of the page. `modal`: the footer of a Modal (not sticky, stretched on phones by the footer). |
 | `className` | `string` |  |  |
 
@@ -222,6 +280,7 @@ under its field (the summary renders nothing), so a form never says the same thi
 
 ## Notes
 
+- Destructive weight: discarding what is being typed or anything with an undo ("Bỏ thư", remove an attachment) is `variant="subtle" icon="trash"`, no question; deleting a stored record for real is solid `variant="danger"` after `confirmDelete`. A composer never shows a red button beside Gửi.
 - Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. "Tạo" (`create`) when the form makes something new, "Lưu" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).
 - Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement="modal"` as the footer.
 - Validation timing: nothing while a field is first filled, its error on blur, then on every change (it clears the moment it is fixed). On submit `form.validate()` touches every field. One error shows only under its field; two or more also show a FormErrorSummary above FormActions.

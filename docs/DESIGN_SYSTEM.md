@@ -878,7 +878,7 @@ neutral for every variant, at least 44 × 44px on a phone with a touch screen (`
 | `outline` | `BTN_OUTLINE` | transparent, 1px `outline-line` | beside an inverse one (Chia sẻ) |
 | `ghost` | `BTN_GHOST` | no fill, `item-hover` on hover | icon buttons, the nav bottom row, quiet row actions |
 | `primary` / `secondary` | `BTN_PRIMARY` / `BTN_SECONDARY` | the brand fills with their on-colours | only the one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav, or a case the app's owner asks for; `secondary` is the brand secondary (the primary when the brand has none) |
-| `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | destructive actions; the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`) |
+| `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | deleting a stored record for real (it asks first); the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`). Not for discarding a draft or anything with an undo: that is `subtle` (§9b) |
 | `danger-subtle` | `BTN_DANGER_SUBTLE` | the danger status fill (tint, line, danger text): the pre-#189 `danger` | a destructive action that is not the main one (remove from a group beside other actions) |
 
 Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 500, the control radius: the one call to
@@ -927,7 +927,10 @@ Forms behave the same everywhere and nobody loses typed work (owner decision C-0
 it form by form; the four lint rules below are warnings until 1.0.
 
 - **`FormActions`** is the action row: `Huỷ` (ghost) then `Lưu` (edit) or `Tạo` (`create`, a new record) as the primary,
-  right-aligned, with any destructive action (`destructive`, a `variant="danger"` button) alone on the left. On a page it
+  right-aligned, with any destructive action (`destructive`) alone on the left. Its weight follows what it destroys:
+  discarding what is being typed or anything with an undo (a mail draft's "Bỏ thư", removing an attachment) is a quiet
+  `variant="subtle"` button with `trash` and asks nothing; deleting a stored record for real (Xoá máy in) is solid
+  `variant="danger"` and asks first (`confirmDelete`). A draft never gets a red button. On a page it
   is **sticky** at the bottom of the page (`FORM_ACTIONS_STICKY`: `sticky bottom-0 z-sticky bg-app`, a line above), lifted
   above the on-screen keyboard (it follows `visualViewport`) and padded by the safe-area inset; buttons are `h-11` below
   `sm`. In a `Modal` pass `placement="modal"` and put it in `footer`; the primary is then `type="button"` with `onSubmit`

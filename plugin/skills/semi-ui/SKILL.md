@@ -66,8 +66,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
 - **Which button** (`DESIGN_SYSTEM.md` §9): `subtle` (default) for ordinary actions, `surface` for toolbar actions,
   `inverse` for a card's or a list title row's main action (`size="xs" shape="round"` for the pill), `outline` beside
   it, `ghost` for icon buttons, `primary` / `secondary` (the brand fills; `secondary` is the primary when the brand has
-  none) for the commit of a page or modal, `danger` (solid red) for destructive, `danger-subtle` for a destructive
-  action that is not the main one. Sizes: `md` by default, `lg` only for the one call to action of a page header, `sm`
+  none) for the commit of a page or modal, `danger` (solid red) for deleting a stored record (it asks first), `danger-subtle` for a destructive
+  action that is not the main one; discarding a draft or anything with an undo ("Bỏ thư") is a quiet `subtle` button. Sizes: `md` by default, `lg` only for the one call to action of a page header, `sm`
   in dense rows, `pill` for a small pill CTA. Attention counts: `CountBadge` / Button `badge`; a new item: `NewTag`.
 - **Which tabs** (`DESIGN_SYSTEM.md` §4h): `PillTabs` for 5+ sections or sections with icons,
   `SegmentedControl` for 2–5 filter values shown in full with counts (not the deprecated `Pills`), big `TextTabs` for
