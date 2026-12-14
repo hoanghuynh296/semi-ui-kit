@@ -133,7 +133,7 @@ export default function FullShell() {
 
   return (
     <>
-      // more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs"
+      {/* more than 5 nav items and no word that phones are a main way of use: the phone drawer (the default), not mobileNav="tabs" */}
       <AppShell
         productName="Sales Hub"
         logoIcon="bag"
