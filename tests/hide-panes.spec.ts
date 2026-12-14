@@ -157,7 +157,7 @@ test("nothing open: the list shows, by keyboard the next opening hides it again 
   expect(await toggle(page, "subnav").count()).toBe(1);
 });
 
-test("hidden on a wide window, then narrow: Back, the sheet trigger, also on a phone, is as without the props; wide again, still hidden", async ({ page }) => {
+test("hidden on a wide window, then narrow: Back, the sheet trigger and a phone's screens are as without the props; wide again, still hidden", async ({ page }) => {
   await open(page, DEMO);
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
@@ -173,9 +173,11 @@ test("hidden on a wide window, then narrow: Back, the sheet trigger, also on a p
   await expect(page.locator("[data-page-subnav-trigger]")).toBeHidden();
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
-  await page.getByRole("button", { name: "Về danh sách" }).click();
+  await page.getByRole("button", { name: "Về danh sách", exact: true }).click();
   await expect(list(page)).toBeVisible();
-  await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible();
+  // a phone: no trigger; the folder's screen, with its way back to the SubNav list (C-102)
+  await expect(page.locator("[data-page-subnav-trigger]")).toBeHidden();
+  await expect(page.locator("[data-page-subnav-back]")).toBeVisible();
   expect(await focusIn(page, "[data-reader-list]")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-reader-focus]")).toBeFocused();
@@ -228,7 +230,11 @@ test("a server page: the sub-nav hidden in the server HTML, a row of its own for
       await expect(nav(page)).toBeHidden();
     }
     await page.setViewportSize({ width: 700, height: 900 });
-    await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible(); // a phone: the trigger
+    // a phone (C-102): this URL is the SubNav's first link, so its screen, with the way back to the list (without
+    // scripts, both); never the sheet trigger
+    if (js) await expect(page.locator("[data-page-subnav-back]")).toBeVisible();
+    else await expect(nav(page)).toBeVisible();
+    await expect(page.locator("[data-page-subnav-trigger]")).toBeHidden();
     await expect(toggle(page, "subnav")).toHaveCount(0);
     await ctx.close();
   }
@@ -270,7 +276,7 @@ for (const theme of ["dark", "light"] as const)
       const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, colorScheme: theme });
       const page = await ctx.newPage();
       await page.addInitScript((t) => localStorage.setItem("semi-theme", t), theme);
-      await page.goto(DEMO);
+      await page.goto(`${DEMO}?sub=inbox`); // a phone: the folder's screen (C-102)
       await hydrated(page);
       await list(page).getByRole("button").first().click();
       await page.waitForTimeout(800); // the breadcrumb fade
@@ -500,19 +506,6 @@ test("a resize that hides the focused control hands focus to what took its place
   await resize(700);
   await page.waitForTimeout(150);
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-});
-
-test("a sub-nav hidden when wide: focus on its phone trigger goes to the toggle when the window gets wide, and back", async ({ page }) => {
-  await page.setViewportSize({ width: 700, height: 900 });
-  await page.goto(`${BASE}/panes/server`);
-  await hydrated(page);
-  const trigger = page.locator("[data-page-subnav-trigger] button");
-  await trigger.focus();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(nav(page)).toBeHidden();
-  await expect(toggle(page, "subnav")).toBeFocused();
-  await page.setViewportSize({ width: 700, height: 900 });
-  await expect(trigger).toBeFocused();
 });
 
 test("a hard load of ?open= leaves the focus alone, with and without a remembered hidden list; opening a row still moves it", async ({ page }) => {

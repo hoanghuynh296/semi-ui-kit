@@ -37,7 +37,8 @@ export default function PageTwoColumnExample() {
     <Page
       layout="two-column"
       subNav={<SubNav sections={sections} activeId={active} onSelect={setActive} label="Thư mục hộp thư" />}
-      title={current?.label ?? "Hộp thư"}
+      // the area, not the active item: on a phone the title heads the list screen, the back row names the item
+      title="Hộp thư"
       actions={
         <Button variant="inverse" icon="plus" onClick={() => toast({ title: "Soạn thư mới" })}>
           Soạn thư

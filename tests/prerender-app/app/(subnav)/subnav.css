@@ -1,0 +1,7 @@
+/* Semi's styles for these routes only: which phone screen shows is CSS. */
+@import "tailwindcss";
+@import "../../../../tokens/tokens.css";
+@import "../../../../styles/base.css";
+@source "../../../../src";
+@source "../../../../styles";
+@source "./";
