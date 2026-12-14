@@ -38,7 +38,7 @@ export default function DetailOverlayList() {
         onPrev={index > 0 ? () => show(ORDERS[index - 1].id) : undefined}
         onNext={index >= 0 && index < ORDERS.length - 1 ? () => show(ORDERS[index + 1].id) : undefined}
         onCopyLink={() => (navigator.clipboard?.writeText(window.location.href), toast({ title: "Đã sao chép liên kết" }))}
-        side={
+        actions={
           order && (
             <>
               <SplitButton
@@ -63,21 +63,25 @@ export default function DetailOverlayList() {
                   ]}
                 />
               </div>
-              <dl className="grid grid-cols-2 gap-3">
-                <div>
-                  <dt className="text-ui text-muted">Tổng tiền</dt>
-                  <dd className="text-ui text-strong tabular-nums">{vnd(order.total)}</dd>
-                </div>
-                <div>
-                  <dt className="text-ui text-muted">Thanh toán</dt>
-                  <dd>
-                    <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
-                      {order.paid ? "Đã trả" : "Chưa trả"}
-                    </Badge>
-                  </dd>
-                </div>
-              </dl>
             </>
+          )
+        }
+        side={
+          order && (
+            <dl className="grid grid-cols-2 gap-3">
+              <div>
+                <dt className="text-ui text-muted">Tổng tiền</dt>
+                <dd className="text-ui text-strong tabular-nums">{vnd(order.total)}</dd>
+              </div>
+              <div>
+                <dt className="text-ui text-muted">Thanh toán</dt>
+                <dd>
+                  <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
+                    {order.paid ? "Đã trả" : "Chưa trả"}
+                  </Badge>
+                </dd>
+              </div>
+            </dl>
           )
         }
       >

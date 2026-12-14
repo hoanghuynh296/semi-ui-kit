@@ -36,6 +36,8 @@ async function open(page: Page, path: string, width = 1440, height = 900) {
   await page.setViewportSize({ width, height });
   await page.goto(path);
   await hydrated(page);
+  // nothing is preselected (the list-reader rule): pick the first thread of the demo
+  if (path === DEMO) await list(page).getByRole("button").first().click();
   // the key in the title comes after mount: the shortcut is bound from then on
   if (width >= 1180 && path !== `${BASE}/panes/server`) await expect(toggle(page, "subnav")).toHaveAttribute("title", /\[/);
 }
@@ -161,17 +163,19 @@ test("hidden on a wide window, then narrow: Back, the sheet trigger, also on a p
   await page.keyboard.press("Alt+BracketLeft");
   await expect(list(page)).toBeHidden();
   await expect(nav(page)).toBeHidden();
-  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.setViewportSize({ width: 1060, height: 800 });
   await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible();
   await expect(toggle(page, "subnav")).toHaveCount(0);
   await page.keyboard.press("Alt+BracketLeft");
   await page.setViewportSize({ width: 390, height: 844 });
   for (const kind of ["list", "subnav"] as const) await expect(toggle(page, kind)).toHaveCount(0);
-  await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible();
+  // an open record takes the page header (and the trigger in it) off a phone: Back brings it
+  await expect(page.locator("[data-page-subnav-trigger]")).toBeHidden();
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
   await page.getByRole("button", { name: "Về danh sách" }).click();
   await expect(list(page)).toBeVisible();
+  await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible();
   expect(await focusIn(page, "[data-reader-list]")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-reader-focus]")).toBeFocused();
@@ -268,6 +272,7 @@ for (const theme of ["dark", "light"] as const)
       await page.addInitScript((t) => localStorage.setItem("semi-theme", t), theme);
       await page.goto(DEMO);
       await hydrated(page);
+      await list(page).getByRole("button").first().click();
       await page.waitForTimeout(800); // the breadcrumb fade
       for (const hide of [false, true]) {
         if (hide) for (const kind of ["list", "subnav"] as const) if (await toggle(page, kind).count()) await toggle(page, kind).click();

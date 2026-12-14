@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AppShell, Button, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, toast, useDetailParam, type SubNavSection } from "@semi/ui";
+import { AppShell, Button, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, toast, useDetailParam, type SubNavSection } from "@semi/ui";
 
 type Thread = { id: string; subject: string; from: string; time: string; paragraphs: string[] };
 
@@ -27,9 +27,7 @@ const THREADS: Thread[] = Array.from({ length: 24 }, (_, i) => ({
 export default function ListReaderInShell() {
   const detail = useDetailParam("open");
   const [folder, setFolder] = useState("inbox");
-  const [fallbackId, setFallbackId] = useState<string | null>(THREADS[0].id);
-  const openId = detail.openId ?? fallbackId;
-  const active = THREADS.find((t) => t.id === openId) ?? null;
+  const active = THREADS.find((t) => t.id === detail.openId) ?? null;
   const [q, setQ] = useState("");
   const needle = q.trim().toLocaleLowerCase("vi");
   const shown = THREADS.filter((t) => `${t.subject} ${t.from}`.toLocaleLowerCase("vi").includes(needle));
@@ -82,10 +80,8 @@ export default function ListReaderInShell() {
           open={active !== null}
           openKey={active?.id}
           recordTitle={active?.subject}
-          onClose={() => {
-            setFallbackId(null);
-            if (detail.openId) detail.close();
-          }}
+          onClose={detail.close}
+          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
           listLabel="Danh sách thư"
           readerLabel="Nội dung thư"
           list={shown.map((item) => (
@@ -95,10 +91,7 @@ export default function ListReaderInShell() {
               description={item.from}
               meta={item.time}
               selected={active?.id === item.id}
-              onClick={() => {
-                setFallbackId(item.id);
-                detail.open(item.id);
-              }}
+              onClick={() => detail.open(item.id)}
             />
           ))}
           reader={

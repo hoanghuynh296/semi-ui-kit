@@ -216,7 +216,8 @@ test("in the bar: fixed chips with the full text in title, icon buttons keep the
   await scope.getByRole("button", { name: "Lọc", exact: true }).click();
   const chips = bar.locator('[data-filter-chips] button[title]:not([title="Xoá lọc"]), [data-filter-chips] button:has(span[title])');
   await expect(chips).toHaveCount(2);
-  for (const chip of await chips.all()) expect((await chip.boundingBox())!.width).toBe(160);
+  // a multi chip is cut at 160px, a single one ("label: option") at 224px
+  expect([(await chips.nth(0).boundingBox())!.width, (await chips.nth(1).boundingBox())!.width]).toEqual([160, 224]);
   await expect(bar.getByTitle("Đang xử lý, chờ khách xác nhận lại địa chỉ giao hàng")).toBeVisible();
   const clear = bar.getByRole("button", { name: "Xoá lọc" });
   expect((await clear.boundingBox())!.width).toBeLessThan(40);

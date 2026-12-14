@@ -132,9 +132,11 @@ const selectionKey = (selected: string[]) => [...selected].sort().join("\n");
 // "Xoá lọc", the text button of the row
 const CLEAR =
   "shrink-0 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-control font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer max-sm:data-segmented:hidden";
-// in a StickyContextBar from lg (#429): a chip hugs its content up to 160px. No control is widened to hold a place:
-// the row keeps what a chip or the sort could still grow by as free space before the right group.
+// in a StickyContextBar from lg (#429): a chip hugs its content up to 160px, a single-choice one up to 224px (its text is
+// "label: option", so "Ngày đặt: Mọi ngày" shows in full). No control is widened to hold a place: the row keeps what a
+// chip or the sort could still grow by as free space before the right group.
 const BAR_CHIP = "lg:max-w-40";
+const BAR_CHIP_SINGLE = "lg:max-w-56";
 const BAR_CHIP_TEXT = "lg:min-w-0 lg:max-w-none";
 const BAR_LAYER = "contents lg:flex lg:items-center lg:gap-1.5";
 /** From lg the selection bar is out of flow, over the end of the row, so it never adds to the row's width. */
@@ -272,7 +274,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
       <button data-semi="FilterChip"
         type="button"
         disabled={disabled}
-        className={cn(CHIP, on ? CHIP_ON : CHIP_OFF, disabled && "opacity-40 cursor-not-allowed", inBar && BAR_CHIP)}
+        className={cn(CHIP, on ? CHIP_ON : CHIP_OFF, disabled && "opacity-40 cursor-not-allowed", inBar && BAR_CHIP_SINGLE)}
       >
         {icon}
         <span title={inBar ? text : undefined} className={cn("max-w-56 truncate semi-marks", inBar && BAR_CHIP_TEXT)}>{text}</span>
@@ -688,10 +690,11 @@ export function FilterChipRow({
     </>
   );
   return (
-    <div data-semi="FilterChipRow" data-control-size={controlSize} data-filter-row="" data-phone-selecting={phoneBar ? "" : undefined} className={cn("min-h-control flex semi-touch:flex-wrap items-center gap-2 min-w-0", className, phoneBar && "max-sm:flex! max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:bg-app max-sm:px-4 max-sm:flex-nowrap")}>
+    <div data-semi="FilterChipRow" data-control-size={controlSize} data-filter-row="" data-phone-selecting={phoneBar ? "" : undefined} className={cn("min-h-control flex semi-touch:flex-wrap items-center gap-2 min-w-0", Boolean(leading) && "sm:max-lg:flex-wrap", className, phoneBar && "max-sm:flex! max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:bg-app max-sm:px-4 max-sm:flex-nowrap")}>
+      {/* 640-1023px: page views take most of the row, so the chips take a line of their own rather than a sliver */}
       {leading && <div data-filter-leading="" className={cn("shrink-0 flex items-center gap-1 pr-2 border-r border-divider", phoneBar && "max-sm:hidden")}>{leading}</div>}
       {/* `inline` while selecting, on a phone: the selection bar takes the choices' place; they keep the row's height */}
-      <div data-filter-chips="" className={cn("relative flex-1 min-w-0 semi-touch:min-w-40", yields && "max-sm:invisible max-sm:flex-none max-sm:w-0 max-sm:!min-w-0 max-sm:-mr-2 max-sm:overflow-hidden")}>
+      <div data-filter-chips="" className={cn("relative flex-1 min-w-0 semi-touch:min-w-40", Boolean(leading) && "sm:max-lg:min-w-60", yields && "max-sm:invisible max-sm:flex-none max-sm:w-0 max-sm:!min-w-0 max-sm:-mr-2 max-sm:overflow-hidden")}>
         {cue.prev}
         <div ref={ref} role="group" aria-label={label ?? inlineDef?.label ?? t.filters} style={cue.style} className="flex items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
           {inlineDef ? (
@@ -735,7 +738,7 @@ export function FilterChipRow({
                   {f.kind === "action" && <Icon name="chevronDown" size="sm" className="shrink-0" />}
                 </span>
               ) : (
-                <span key={f.key} className="w-40 shrink-0" />
+                <span key={f.key} className={cn("shrink-0", f.kind === "single" ? "w-56" : "w-40")} />
               ),
             )}
             {onClear && <span className="w-control shrink-0" />}

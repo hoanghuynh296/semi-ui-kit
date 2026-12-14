@@ -141,6 +141,12 @@ const PAGES = {
     <div data-filter-row><div style="display:flex;gap:8px;overflow-x:auto">
       ${Array.from({ length: 10 }, (_, i) => `<button style="flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px">Bộ lọc ${i + 1}</button>`).join("")}
     </div></div>
+    <div data-filter-row><div style="display:flex;gap:8px;overflow-x:auto">
+      <div role="radiogroup" style="display:flex;flex:0 0 auto">
+        ${Array.from({ length: 8 }, (_, i) => `<button role="radio" aria-checked="${i === 0}" style="flex:0 0 auto;width:120px;height:30px">Kho ${i + 1}</button>`).join("")}
+      </div>
+      <button style="flex:0 0 auto;height:34px;padding:0 14px">Xoá lọc</button>
+    </div></div>
     <div style="display:flex;gap:8px;overflow-x:auto">
       ${Array.from({ length: 10 }, (_, i) => `<button style="flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px">Nhãn ${i + 1}</button>`).join("")}
     </div>

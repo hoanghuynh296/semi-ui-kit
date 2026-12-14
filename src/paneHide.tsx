@@ -22,9 +22,9 @@ const NARROW = { list: "[data-reader-header] > button", subnav: "[data-page-subn
 
 const layoutOf = (kind: PaneKind, pane: Element | null) => pane?.closest<HTMLElement>(LAYOUT[kind]) ?? null;
 const shown = (el: HTMLElement) => el.getClientRects().length > 0;
-/** The toggle of this pane, if it is on screen: it is always inside the pane's sibling. */
+/** The toggle of this pane, if it is on screen: inside its layout, never in the pane itself. */
 export const visibleToggle = (kind: PaneKind, pane: HTMLElement | null) =>
-  [...(pane?.parentElement?.querySelectorAll<HTMLElement>(`[data-pane-toggle="${kind}"] button`) ?? [])].find((el) => shown(el) && el.closest(LAYOUT[kind]) === layoutOf(kind, pane));
+  [...(layoutOf(kind, pane)?.querySelectorAll<HTMLElement>(`[data-pane-toggle="${kind}"] button`) ?? [])].find((el) => shown(el) && el.closest(LAYOUT[kind]) === layoutOf(kind, pane));
 /** A modal dialog the pane is not in. */
 const modalElsewhere = (pane: HTMLElement) => [...document.querySelectorAll<HTMLElement>('[aria-modal="true"], dialog[open]')].some((el) => !el.contains(pane) && shown(el));
 /** A list drawn as a listbox in the layout (pane, main card, reader) is no layer; one that an expanded control points at is. */

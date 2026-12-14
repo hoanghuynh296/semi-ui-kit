@@ -228,7 +228,14 @@ export default function ListPage() {
             <Item
               key={o.id}
               title={o.id}
-              description={`${o.customer} · ${STATUS[o.status][1]}`}
+              description={
+                <>
+                  <Badge tone={STATUS[o.status][0]} size="sm">
+                    {STATUS[o.status][1]}
+                  </Badge>
+                  {` · ${o.customer}`}
+                </>
+              }
               meta={`${o.total.toLocaleString("vi-VN")} ₫`}
               checked={sel.isChecked(o.id)}
               onCheckedChange={(on) => sel.toggle(o.id, on)}

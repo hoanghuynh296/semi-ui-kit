@@ -442,9 +442,12 @@ export function densityAudit(opts) {
   const intendedScroller = (sc, sLeft, sRight) => {
     if (scrollerOk.has(sc)) return scrollerOk.get(sc);
     const tabList = isTabScroller(sc);
+    // a filter row's first control is often a choice (an inline segmented control's radio), not an action
+    const filterRow = !!sc.closest("[data-filter-row], [data-semi=FilterChipRow]");
     let meant =
       tabList ||
-      !!sc.closest("[data-filter-row], [data-semi=FilterChipRow], [aria-roledescription=carousel], [data-semi=Carousel]") ||
+      filterRow ||
+      !!sc.closest("[aria-roledescription=carousel], [data-semi=Carousel]") ||
       sc.hasAttribute("data-rail") ||
       sc.hasAttribute("data-edges") ||
       isSlideTrack(sc);
@@ -473,7 +476,7 @@ export function densityAudit(opts) {
         if (uniform && k0.left >= sLeft - 2 && k0.right <= sRight + 2 && peek) meant = true;
       }
     }
-    const ok = meant && firstVisible(sc, sLeft, sRight, tabList);
+    const ok = meant && firstVisible(sc, sLeft, sRight, tabList || filterRow);
     scrollerOk.set(sc, ok);
     return ok;
   };

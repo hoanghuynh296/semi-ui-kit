@@ -206,7 +206,10 @@ const SPLIT = {
  * closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`.
  * When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail,
  * a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
- * Back button), so the reader never drops below 360px (#188).
+ * Back button), so the reader never drops below 360px (#188). As a direct child of a `Page` body it then also takes the
+ * page's header (title, search, filters) off the screen, until Back.
+ * Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would
+ * open a phone straight on the reader; side by side the reader shows `empty`.
  * Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
  * side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
  * The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven
@@ -231,7 +234,7 @@ export function ListReaderLayout({
   list: React.ReactNode;
   /** The open record (`<ReaderHeader … />` + body). Shown when `open` is true. */
   reader: React.ReactNode;
-  /** True while an item is open (`openId !== null` from `useDetailParam()`). */
+  /** True while an item is open (`openId !== null` from `useDetailParam()`). Never preselect an item: see above. */
   open: boolean;
   /** Identifier of the open item (resets reader scroll to top when switching items). */
   openKey?: string | null;
@@ -329,7 +332,7 @@ export function ListReaderLayout({
   return (
     <ReaderContext.Provider value={{ onClose, backHidden: split.back, openKey, paneToggle }}>
       {/* the container: its width (not the viewport) decides side by side or one pane */}
-      <div data-semi="ListReaderLayout" data-list-reader="" data-panels="" data-list-width={listWidth} className={cn("@container/reader-layout flex-1 min-h-0 min-w-0 flex flex-col", className)}>
+      <div data-semi="ListReaderLayout" data-list-reader="" data-panels="" data-list-width={listWidth} data-reader-open={open ? "" : undefined} className={cn("@container/reader-layout flex-1 min-h-0 min-w-0 flex flex-col", className)}>
         <div className={cn("flex-1 min-h-0 min-w-0 grid grid-cols-1 gap-group", split.grid, gridClassName)}>
           <section
             ref={pane.ref}

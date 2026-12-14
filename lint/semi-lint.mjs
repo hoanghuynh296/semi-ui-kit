@@ -75,8 +75,8 @@ export const HARD = [
     "use canonical IconName (e.g. trash for delete, close for cancel/x, refresh for reload, settings for gear, filter for funnel, user for profile, bell for notifications, tag for category/label). See docs/ICONS.md",
   ],
   ["home-button", /name="home"/, "app headers have no Home button: logo + title go home (AppHeader)"],
-  // An external href on anything but <ExternalLink> (which is the fix, so it must not be flagged).
-  ["external-link", /window\.open\(|<(?!ExternalLink\b)[A-Za-z][\w.]*\b[^>]*\bhref=\{?["'`]https?:\/\//, "links to other sites use ExternalLink from @semi/ui"],
+  // An external href on anything but <ExternalLink> (which is the fix, so it must not be flagged) or <Button> (it draws one).
+  ["external-link", /window\.open\(|<(?!(?:ExternalLink|Button)\b)[A-Za-z][\w.]*\b[^>]*\bhref=\{?["'`]https?:\/\//, "links to other sites use ExternalLink from @semi/ui"],
   [
     "app-chrome-copy",
     /h-(?:\[34px\]|control) px-4 rounded-(?:lg|control) text-(?:\[12px\]|label|chrome|ui) font-semibold|p-1 sm:p-1\.5 rounded-(?:2xl|panel) z-20|rounded-(?:2xl|panel) p-1 gap-1 select-none shadow-(?:xl|float)/,

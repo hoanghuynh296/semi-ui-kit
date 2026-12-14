@@ -34,7 +34,7 @@ async function trail(page: import("@playwright/test").Page) {
   });
 }
 
-for (const path of ["/demo/list-reader/", "/demo/sticky-reader/?open=m-1"]) {
+for (const path of ["/demo/list-reader/?open=m-1", "/demo/sticky-reader/?open=m-1"]) {
   for (const size of SIZES) {
     test(`reader header, breadcrumb and reader width · ${path} · ${size.width}px (#188)`, async ({ browser }) => {
       const page = await newPage(browser, size);
@@ -83,7 +83,7 @@ for (const size of SIZES) {
 
 test("ListReaderLayout at 744 (single pane): the reader replaces the list, Back and an item work by keyboard (#188)", async ({ browser }) => {
   const page = await newPage(browser, SIZES[1]);
-  await page.goto("/demo/list-reader/");
+  await page.goto("/demo/list-reader/?open=m-1");
   const pane = page.locator("[data-reader-pane]");
   const list = page.locator("[data-reader-list]");
   const back = pane.getByRole("button", { name: "Về danh sách" });
@@ -172,6 +172,7 @@ for (const size of SIZES) {
   test(`SubNav becomes a sheet trigger · /demo/list-reader/ · ${size.width}px (#196)`, async ({ browser }) => {
     const page = await newPage(browser, size);
     await page.goto("/demo/list-reader/");
+    // nothing is preselected: on a phone the list (and the page's header, with the trigger) is what shows
     const trigger = page.getByRole("button", { name: "Thư mục hộp thư: Hộp thư đến" });
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -183,7 +184,10 @@ for (const size of SIZES) {
       await expect(list).toBeVisible();
       expect((await pane.boundingBox())!.width).toBeGreaterThanOrEqual(360);
       await expect(pane.getByRole("button", { name: "Về danh sách" })).toBeHidden();
-    } else await expect(list).toBeHidden();
+    } else {
+      await expect(list).toBeVisible();
+      await expect(pane).toBeHidden();
+    }
     // keyboard: Enter opens the sheet (retry until hydrated), Tab to a folder, Enter chooses it and closes the sheet
     const sheet = page.getByRole("dialog", { name: "Thư mục hộp thư" });
     await expect(async () => {
@@ -266,6 +270,11 @@ for (const size of [SIZES[0], SIZES[2]]) {
 test("SubNav sheet: a link item navigates by keyboard and closes the sheet · 744px (#196)", async ({ browser }) => {
   const page = await newPage(browser, SIZES[1]);
   await page.goto("/demo/sticky-reader/");
+  // this demo opens a mail by itself; an open record takes the page header (and the trigger in it) off the screen
+  await expect(async () => {
+    await page.getByRole("button", { name: "Về danh sách" }).click({ timeout: 500 });
+    await expect(page.locator("[data-reader-list]")).toBeVisible({ timeout: 500 });
+  }).toPass();
   const trigger = page.getByRole("button", { name: "Thư mục: Hộp thư đến" });
   const sheet = page.getByRole("dialog", { name: "Thư mục" });
   await expect(async () => {

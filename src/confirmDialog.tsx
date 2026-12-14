@@ -5,6 +5,7 @@
 import React, { useRef, useSyncExternalStore } from "react";
 import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
+import { normalizeSearch } from "./listQuery";
 import type { ReactNode } from "react";
 import { MODAL_BTN_DANGER, MODAL_BTN_PRIMARY, MODAL_BTN_SUBTLE } from "../styles/buttons";
 import { cn } from "../styles/utils";
@@ -17,7 +18,8 @@ export interface ConfirmOptions {
   message?: string;
   /** Label of the button that does the action, e.g. "Xoá" (default "Đồng ý"). */
   confirmLabel?: string;
-  /** Label of the button that backs out, e.g. "Giữ lại" (default "Huỷ"). */
+  /** Label of the button that backs out, e.g. "Giữ đơn". Default "Huỷ"; when `confirmLabel` itself starts with that word
+   *  ("Huỷ đơn", "Cancel order") it is the locale's `keep` ("Giữ lại"), so the two buttons never read the same. */
   cancelLabel?: string;
   /** "danger" paints the confirm button red (delete, stop, discard). */
   tone?: "default" | "danger";
@@ -96,6 +98,9 @@ export function ConfirmHost() {
   const title = c.title ?? (c.kind === "delete" ? t.deleteTitle(c.name ?? "") : "");
   const message = c.message ?? (c.kind === "delete" ? t.deleteMessage : undefined);
   const confirmText = c.confirmLabel || (c.kind === "delete" ? t.delete : t.ok);
+  // "Huỷ đơn" beside a "Huỷ" that keeps the order would read as the same button twice (also written "Hủy")
+  const cancelsSomething = `${normalizeSearch(confirmText)} `.startsWith(`${normalizeSearch(t.cancel)} `);
+  const cancelText = c.cancelLabel || (cancelsSomething ? t.keep : t.cancel);
   const descId = `${titleId}-desc`;
 
   return (
@@ -144,7 +149,7 @@ export function ConfirmHost() {
           className={`px-5 pt-4 pb-5 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2 shrink-0 ${c.icon ? "*:flex-1" : "justify-end max-sm:*:flex-1"}`}
         >
           <button type="button" data-autofocus={danger ? "" : undefined} onClick={() => resolveConfirm(false)} className={MODAL_BTN_SUBTLE}>
-            {c.cancelLabel || t.cancel}
+            {cancelText}
           </button>
           <button
             type="button"

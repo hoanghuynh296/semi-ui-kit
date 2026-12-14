@@ -11,12 +11,13 @@
     "Icon-only toolbar actions (iconOnly + aria-label); an attention count on one with badge.",
     "Dialog footers (size=\"modal\": 44px touch target on phones): commit primary, cancel subtle, a destructive confirm danger.",
     "The one call to action of a page header: size=\"lg\" (40px; lint one-large-button warns on a second one in the same header). A small pill CTA: size=\"pill\" (24px, fully rounded).",
-    "Round icon buttons over media, in an overlay header or beside a carousel (iconOnly + shape=\"round\"); the inverse pill of a list title row (size=\"xs\" shape=\"round\")."
+    "Round icon buttons over media, in an overlay header or beside a carousel (iconOnly + shape=\"round\"); the inverse pill of a list title row (size=\"xs\" shape=\"round\").",
+    "A page's action that goes somewhere (the form of a new record, a download): `href` draws next/link with the button's look."
   ],
   "instead": [
     {
-      "need": "Go to another page",
-      "use": "next/link (styled with BTN_* from @semi/ui/styles when it must look like a button)"
+      "need": "A link inside text, a row or a card",
+      "use": "next/link (a button look only for a page or card action: Button href)"
     },
     {
       "need": "Link to another site",
@@ -32,7 +33,7 @@
     }
   ],
   "a11y": [
-    "Renders a real <button type=\"button\"> (pass type=\"submit\" in forms).",
+    "Renders a real <button type=\"button\"> (pass type=\"submit\" in forms); with `href` a real link, announced and keyboard-operated as one (Enter, not Space).",
     "iconOnly requires aria-label (the types enforce it); keep a title for the tooltip. With badge, say the count in the aria-label (\"Thông báo, 3 chưa đọc\").",
     "loading sets aria-busy and blocks clicks. Keyboard focus is a 2px outline in the strong text colour on every variant; disabled is neutral for every variant.",
     "A 24px hit area at every size that grows to 44px on a touch screen (any-pointer-coarse), without a bigger drawn button.",
@@ -48,6 +49,11 @@
       "file": "icons",
       "title": "Icon and icon-only",
       "description": "icon adds a leading icon; iconOnly needs an aria-label."
+    },
+    {
+      "file": "link",
+      "title": "A link that looks like a button",
+      "description": "href: next/link with the variant's look; target=\"_blank\" adds rel=\"noopener noreferrer\"."
     },
     {
       "file": "round",

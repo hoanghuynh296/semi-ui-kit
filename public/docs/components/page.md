@@ -1,6 +1,6 @@
 # Page layouts
 
-Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).
+Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; a sheet trigger under the title below md). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).
 
 ## When to use
 
@@ -80,7 +80,7 @@ export default function PageReadingExample() {
 }
 ```
 
-### Two-column layout (SubNav + main card)
+### Two-column layout (SubNav beside the content)
 
 ```tsx
 "use client";
@@ -141,21 +141,25 @@ on every page. A page never narrows itself; only a form column or a section insi
 - `layout="work"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the
   body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels.
 - `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
-- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card, the container inside the main card (so
-  its title sits right of the sub-nav). Below `md`, and beside a `ListReaderLayout` that needs the room, the `SubNav`
-  is a trigger under the title that opens it in a sheet (a custom `subNav` stacks above instead).
+- `layout="two-column"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both
+  columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
+  Below `md`, and beside a `ListReaderLayout` that needs the room, the `SubNav` is a trigger under the title that opens
+  it in a sheet (a custom `subNav` stacks above the content instead).
+
+On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
+list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen.
 
 Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (the shell container: centred max 1440px, content left aligned), `"reading"` (the same, for article pages), or `"two-column"` (240px sub-nav card + 4px gap + main card). |
+| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (the shell container: centred max 1440px, content left aligned), `"reading"` (the same, for article pages), or `"two-column"` (the same, with a 240px sub-nav card beside the content under the header). |
 | `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
 | `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
 | `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
-| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). With a `ListReaderLayout` in the page, it turns into a sheet trigger at the top of the main card while list + reader + SubNav do not fit (956 / 1020 / 1068px of page for `listWidth` sm / md / lg, #196). |
-| `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the title (in a row of its own without a title) and Alt / ⌥ + `[`. Where the sub-nav stacks or becomes a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
+| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). With a `ListReaderLayout` in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). |
+| `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. Where the sub-nav stacks or becomes a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
 | `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. |
 | `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
 | `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
@@ -185,7 +189,7 @@ arriving after `windowMs` do not animate. Under `prefers-reduced-motion: reduce`
 ### SubNav
 
 The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
-padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
+a `bg-card` card, padding 16 / 8, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
 faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
 `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
 `bg-item-selected text-strong`).
@@ -228,7 +232,7 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 
 - Page renders one h1 via PageTitle, groups its header in <header>, and SubNav is an <aside> landmark with <nav> lists and aria-current on the active item.
 - SubNav icon actions carry aria-label, Tooltip, HIT_AREA and FOCUS_RING.
-- `hideSubNav` (1.5.0+): one toggle before the title hides and brings back the SubNav, so focus stays on it; its name says what it does now (Ẩn / Hiện menu phụ). A hidden SubNav is out of the tab order; hidden by the shortcut from inside it, focus moves to the toggle.
+- `hideSubNav` (1.5.0+): one toggle at the end of the title row hides and brings back the SubNav (the title never moves), so focus stays on it; its name says what it does now (Ẩn / Hiện menu phụ). A hidden SubNav is out of the tab order; hidden by the shortcut from inside it, focus moves to the toggle.
 - SubNav group actions (20px) are 24px apart wherever their hit area is 44px (a touch screen, or a text size at a touch width), so no tap is shared.
 
 ## Notes
@@ -238,8 +242,8 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 - Wrap AppShell children in PageEnter (or pass enter on Page) to run motion-enter + motion-stagger on top blocks and the first ~10 rows / cards once per route. PageEnter renders display: contents so fixed-height chains and inner scrollers keep working; filter, search, sort and ?tab= changes never replay it.
 - A page never narrows itself (no max-w-* on Page or its body): only a form column or a section inside it may (max-w-2xl).
 - Vertical rhythm from the card top: 16px on phones / 24px from sm to the header block, 28px title/tabs to intro or toolbar, 16px toolbar to list, 32px between blocks, 16px heading to content (PageSection), 8px inside grids (PageGrid).
-- two-column + ListReaderLayout (#196): where list + reader + SubNav do not fit (page narrower than 956 / 1020 / 1068px for listWidth sm / md / lg), the SubNav card hides and a trigger naming the active item opens it in a left Drawer; at 1024 with the rail, list and reader then sit side by side. Only a <SubNav> element collapses; pages without a ListReaderLayout keep the card.
-- `hideSubNav` (1.5.0+, off by default) on two-column pages that need the width: Alt / ⌥ + [ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while the SubNav sits beside the main card: stacked below md and as the sheet trigger it is as without the prop. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once.
+- two-column + ListReaderLayout (#196): where list + reader + SubNav do not fit (page narrower than 920 / 984 / 1032px for listWidth sm / md / lg), the SubNav card hides and a trigger naming the active item opens it in a left Drawer; at 1024 with the rail, list and reader then sit side by side. Only a <SubNav> element collapses; pages without a ListReaderLayout keep the card.
+- `hideSubNav` (1.5.0+, off by default) on two-column pages that need the width: Alt / ⌥ + [ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while the SubNav sits beside the content: stacked below md and as the sheet trigger it is as without the prop. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once.
 - `largeTitle` / `barTitle` (1.5.0+, off by default): on touch the title is large and collapses into the route header (see Page title). A `fixed` page ignores it.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/page/ and the types in src/ -->
