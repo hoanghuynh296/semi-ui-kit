@@ -35,7 +35,7 @@ export interface AttachmentProps {
   name: string;
   /** Bytes (shown as "1.2 MB") or your own text; under the name. */
   size?: number | string;
-  /** The file's URL (`blob:` and `data:` work too). */
+  /** The file's URL (`blob:` works too; a `data:` URL only downloads, browsers block a tab on it). */
   href: string;
   /**
    * Where a download comes from when it is not `href`: a URL the server answers with `Content-Disposition: attachment`.
@@ -57,7 +57,8 @@ export interface AttachmentProps {
  */
 export function Attachment({ name, size, href, downloadHref, type, onOpen, onDownload, className }: AttachmentProps) {
   const t = useSemiLocale();
-  const opens = viewable(name, type);
+  // (a browser blocks a tab on a `data:` URL: that one only downloads)
+  const opens = viewable(name, type) && !href.startsWith("data:");
   const image = opens && !(type ? type === "application/pdf" : /\.pdf$/i.test(name));
   const download = () => {
     const url = downloadHref ?? href;

@@ -22,7 +22,7 @@
     "The name is a real link (underlined, so it reads as pressable) with the row as its target; the download button is separate and named \"Tải <file>\"."
   ],
   "notes": [
-    "An image or a PDF (by `type`, else the name's extension) opens in a new tab and is saved; other types, SVG included, only download: a web page cannot open a saved file.",
+    "An image or a PDF (by `type`, else the name's extension) opens in a new tab and is saved; other types (SVG and `data:` URLs included) only download: a web page cannot open a saved file.",
     "A file on another origin: pass `downloadHref`, a URL answered with `Content-Disposition: attachment`. Without it the browser can only open the file."
   ],
   "examples": [

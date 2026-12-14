@@ -410,3 +410,41 @@ test("forced colours: the fade ends in the system colour of the surface under it
     expect(c.fade).toBe(c.surface);
   }
 });
+
+// #113u: on a phone the fade covers the side padding; wider it stays in the content box. Nothing widens the scroller.
+for (const [width, full] of [[320, true], [375, true], [1280, false]] as const) {
+  test(`at ${width}px the fade is as wide as the ${full ? "scroller" : "content box"}`, async ({ page }) => {
+    await open(page, width, 800);
+    const flex = page.locator('[data-test="flex"]');
+    await expect(flex).toHaveAttribute("data-scroll-fade", "");
+    const r = await flex.evaluate((e) => {
+      const s = getComputedStyle(e);
+      const a = getComputedStyle(e, "::after");
+      return { w: parseFloat(a.width), ml: parseFloat(a.marginLeft), cw: e.clientWidth, pl: parseFloat(s.paddingLeft), pr: parseFloat(s.paddingRight), sw: e.scrollWidth };
+    });
+    expect(Math.abs(r.w - (full ? r.cw : r.cw - r.pl - r.pr))).toBeLessThanOrEqual(1);
+    expect(r.ml).toBe(full ? -r.pl : 0);
+    expect(r.sw).toBeLessThanOrEqual(r.cw);
+  });
+}
+
+// #113u (the order form's fade came and went): where it ends is measured on every scroll, not once per change of content
+test("a change made near the end, and a footer lifted by its style, leave the fade right above the footer", async ({ page }) => {
+  await open(page);
+  const footer = page.locator('[data-test="footer"]');
+  const inset = () => footer.evaluate((e) => parseFloat(e.style.getPropertyValue("--semi-fade-inset")));
+  const above = () =>
+    footer.evaluate((e) => {
+      const bar = e.lastElementChild!.getBoundingClientRect();
+      return Math.round(e.getBoundingClientRect().top + e.clientTop + e.clientHeight - bar.top);
+    });
+  await footer.evaluate((e) => { e.scrollTop = 100; });
+  await expect.poll(async () => Math.abs((await inset()) - (await above()))).toBeLessThanOrEqual(1);
+  const stuck = await inset();
+  await footer.evaluate((e) => { e.scrollTop = e.scrollHeight - e.clientHeight - 4; e.lastElementChild!.before(document.createElement("i")); });
+  await footer.evaluate((e) => { e.scrollTop = 100; });
+  await expect.poll(inset).toBe(stuck);
+  await footer.evaluate((e) => { (e.lastElementChild as HTMLElement).style.bottom = "60px"; }); // as over a keyboard
+  await expect.poll(inset).toBeGreaterThan(stuck + 40);
+  await expect.poll(async () => Math.abs((await inset()) - (await above()))).toBeLessThanOrEqual(1);
+});
