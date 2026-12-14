@@ -11,7 +11,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useAccountMenu } from "./accountMenu";
-import { DetailOverlay } from "./DetailOverlay";
+import { DetailOverlay, KeepTabBarContext } from "./DetailOverlay";
 import { RadioGroup } from "./Choice";
 import { LetterAvatar } from "./Feedback";
 import { Icon } from "./Icon";
@@ -22,7 +22,7 @@ import { useSemiLocale } from "./locale";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import type { Theme } from "./ThemeScript";
 import { APPEARANCE_PARAM, APPEARANCE_STEP, currentSearch, isStep, patchSearch, popEntry, subscribeUrl } from "./urlState";
-import { BADGE_SURFACE, CARD } from "../styles/surfaces";
+import { CARD } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
 /** Below md: the range of the tab bar (`md:hidden`). */
@@ -197,14 +197,9 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
       {card ? (
         <span className="w-8 shrink-0 flex justify-center text-muted"><Icon name="palette" size="md" /></span>
       ) : (
-        <>
-          <span data-subnav-icon="" className="contents">
-            <Icon name="palette" size="md-control" className="shrink-0" />
-          </span>
-          <span aria-hidden data-subnav-tile="" className={cn("hidden size-7.5 shrink-0 items-center justify-center rounded-control", BADGE_SURFACE.indigo)}>
-            <Icon name="palette" size="md" className="icon-unset-4.5" />
-          </span>
-        </>
+        <span data-subnav-icon="" className="contents">
+          <Icon name="palette" size="md-control" className="shrink-0" />
+        </span>
       )}
       <span className="flex-1 min-w-0 truncate semi-marks">{t.appearance}</span>
       <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
@@ -244,6 +239,7 @@ export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellA
   ];
   return (
     // semi-lint-allow detail-overlay-url: it is driven by the URL (`?appearance`), a screen rather than a record
+    <KeepTabBarContext.Provider value={true}>
     <DetailOverlay open={phone && new URLSearchParams(search).has(APPEARANCE_PARAM)} onClose={closeAppearance} title={t.appearance}>
       {groups.map((g) => (
         <section key={g.label} className="flex flex-col gap-2 min-w-0">
@@ -266,6 +262,7 @@ export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellA
         </section>
       ))}
     </DetailOverlay>
+    </KeepTabBarContext.Provider>
   );
 }
 
@@ -352,7 +349,8 @@ const noItem = () => null;
 
 /**
  * The thin bar a title collapses into (over the top of the content card, so nothing moves when it comes): the way back and
- * one line of the title, once the heading has scrolled away. Never on a page with a sticky row (search, tabs): that row
+ * one line of the title, once the heading has scrolled away. Only where there is a way back, or for a `largeTitle`: any
+ * other title just scrolls away with the page. Never on a page with a sticky row (search, tabs): that row
  * is what stays at the top, with the way back at its start (stickyRow.tsx).
  */
 export function ShellBar() {
@@ -363,7 +361,7 @@ export function ShellBar() {
   const t = useSemiLocale();
   const item = useSyncExternalStore(shell?.store.subscribeItem ?? noSub, shell?.store.getItem ?? noItem, noItem);
   const row = useHasStickyRow();
-  const shown = Boolean(large?.collapsed) && !row;
+  const shown = Boolean(large?.collapsed) && !row && Boolean(large?.bar || item || shell?.back);
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
       bar.current = el;

@@ -182,6 +182,8 @@ function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: Rou
                   "inline-flex items-center gap-1 min-w-0",
                   last && fade,
                   last && (titled || copied) && "opacity-0",
+                  // a phone's screen with no parent: a title that scrolled away stays away (no `largeTitle`, no copy of it)
+                  last && !!large && !large.bar && crumbs.length === 1 && "max-md:opacity-0",
                   last && copied && "@max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-100",
                 )}
               >

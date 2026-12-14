@@ -20,7 +20,7 @@ import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
 import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";
-import { SubHeading, SubTitleContext, SubListContext } from "./subTitle";
+import { SubHeading, SubTitleContext } from "./subTitle";
 import { InlineScript } from "./inlineScript";
 import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
@@ -37,13 +37,12 @@ import { GUARD_STATE_KEY } from "./formGuard";
 export interface SubNavItem {
   id: string;
   label: string;
-  /** Optional 16px icon before the label. On a phone's list screen it is drawn on a coloured rounded tile (`tone`). */
+  /** Optional 16px icon before the label: one colour, like the other nav icons. */
   icon?: IconName;
   /**
-   * The colour of the icon's tile on a phone's list screen (`Page layout="two-column"` below `md`, which looks like the
-   * list of iOS Settings): a solid system colour with its readable glyph, fixed in both themes and under any brand.
-   * Give neighbouring items different tones, as Settings does. Wide screens show the plain icon: nothing changes there.
-   * @default "gray"
+   * Opt-in only: draws the icon on a coloured rounded tile on a phone's list screen. Leave it unset unless the product's
+   * owner asks for coloured icons. Values: `green`, `emerald`, `orange`, `rose`, `pink`, `sky`, `blue`, `indigo`,
+   * `violet`, `purple`, `cyan`, `teal`, `amber`, `gray`.
    */
   tone?: TileTone;
   /**
@@ -163,15 +162,17 @@ export function SubNav({
                   ? "bg-item-selected text-strong max-md:in-data-[sub-screen=list]:bg-transparent max-md:in-data-[sub-screen=list]:text-muted"
                   : "text-muted hover:bg-item-hover active:bg-item-hover hover:text-strong";
                 const current = active && !listScreen;
-                // a phone's list screen draws the icon on a coloured tile (base-global.css shows one of the two)
+                // `tone` (opt-in) draws the icon on a tile on a phone's list screen (base-global.css shows one of the two)
                 const icon = item.icon && (
                   <>
                     <span data-subnav-icon="" className="contents">
                       <Icon name={item.icon} size="md-control" className="shrink-0" />
                     </span>
-                    <span aria-hidden data-subnav-tile="" className={cn("hidden size-7.5 shrink-0 items-center justify-center rounded-control", BADGE_SURFACE[item.tone ?? "gray"])}>
-                      <Icon name={item.icon} size="md" className="icon-unset-4.5 text-current" />
-                    </span>
+                    {item.tone && (
+                      <span aria-hidden data-subnav-tile="" className={cn("hidden size-7.5 shrink-0 items-center justify-center rounded-control", BADGE_SURFACE[item.tone])}>
+                        <Icon name={item.icon} size="md" className="icon-unset-4.5 text-current" />
+                      </span>
+                    )}
                   </>
                 );
                 const inner = (
@@ -819,14 +820,11 @@ export function Page({
   const sheet = screens.subNav ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
   const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 
-  // the title over a phone's list of screens is a large one (PageTitle)
   const headerNode = hasHeader ? (
     <header data-page-header="" className={cn("shrink-0 flex flex-col gap-7 min-w-0", hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8")}>
       {subInTitle && (
         <SubTitleContext.Provider value={sub}>
-          <SubListContext.Provider value={Boolean(screens.subNav)}>
-            <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
-          </SubListContext.Provider>
+          <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
         </SubTitleContext.Provider>
       )}
       {headTabs && tabsInHeader}

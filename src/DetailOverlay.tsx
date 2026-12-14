@@ -6,7 +6,7 @@
 // pinned at the bottom below it, so the main one is always on screen; `side` holds the facts. Existing detail routes
 // stay as deep-link targets. On a phone it is a screen: edge to edge, ‹ to leave, and above the bottom tab bar, which
 // stays usable.
-import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, createContext, useContext } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog, useScrollLock } from "./a11y";
@@ -80,7 +80,10 @@ function subscribeWide(onChange: () => void) {
 }
 const useWide = () => useSyncExternalStore(subscribeWide, () => !!window.matchMedia?.(WIDE).matches, () => false);
 
-/** AppShell's bottom tab bar while it shows (below md): a record stops above it and it stays usable. */
+/** A record on a phone covers AppShell's tab bar. Not a screen of Settings ("Giao diện", shellPhone.tsx): that one stops
+ * above the bar, which stays usable. */
+export const KeepTabBarContext = createContext(false);
+
 const PHONE = "(width < 48rem)";
 function useTabBarUnder(shown: boolean) {
   const [bar, setBar] = useState<HTMLElement | null>(null);
@@ -127,7 +130,7 @@ export function DetailOverlay({
   open: boolean;
   /**
    * Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a
-   * full screen, the button is ‹ and ‹ › point up and down; under AppShell's tab bar it stops above the bar, which stays
+   * full screen, the button is ‹ and ‹ › point up and down; on a phone it covers AppShell's tab bar
    * usable (the dialog is not modal there, the rest of the page is inert).
    */
   onClose: () => void;
@@ -180,7 +183,8 @@ export function DetailOverlay({
   // collapsed again for another item or a new opening
   const clamp = useClampToggle<HTMLHeadingElement>(`${shown}:${index ?? ""}:${typeof title === "string" ? title : ""}`);
   // over a tab bar it is not modal: the bar is a way out, so no trap, and everything else is inert instead
-  const tabBar = useTabBarUnder(shown);
+  const keepTabBar = useContext(KeepTabBarContext);
+  const tabBar = useTabBarUnder(shown && keepTabBar);
   useDialog(ref, shown, onClose, { modal: !tabBar });
   useScrollLock(shown && Boolean(tabBar));
   // what was on body when it opened: later nodes may be its own widgets, so they are not behind it
@@ -331,7 +335,7 @@ export function DetailOverlay({
             )}
           </div>
         </div>
-        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div ref={scrollRef} className={cn("flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]", !(actions && !wide) && !tabBar && "max-md:pb-[env(safe-area-inset-bottom)]")}>
           <div ref={scrollFade} data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
             {large && (
               <div data-detail-large-title="" className="wrap-anywhere">

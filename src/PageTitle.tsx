@@ -11,7 +11,7 @@ import { useLargeTitle } from "./largeTitle";
 import { NavLabelContext } from "./navLabel";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { ShellActionsSlot, ShellBack, useShellTitle } from "./shellPhone";
-import { PAGE_HEADING_GIVES_WAY, SubHeading, SubTitleContext, useNavFit, SubListContext } from "./subTitle";
+import { PAGE_HEADING_GIVES_WAY, SubHeading, SubTitleContext, useNavFit } from "./subTitle";
 import { WorkTitle } from "./workTitle";
 import { cn, TOUCH_ROW } from "../styles/utils";
 
@@ -67,15 +67,13 @@ export function PageTitle({
   const shell = useShellTitle();
   // a two-column Page's item screen on a phone: ‹ + the item's name take this heading's place (subTitle.tsx)
   const sub = useContext(SubTitleContext);
-  // a phone's list of screens: a large title (the item screen's own name stays a small one)
-  const large = useContext(SubListContext) || largeTitle;
   const navRow = useNavFit(Boolean(sub));
   const item = sub && <SubHeading label={sub.label} back={sub.back} largeTitle={largeTitle} />;
   const heading = (layout?: string) =>
     variant === "reading" ? (
       <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>
     ) : (
-      <WorkTitle title={title} className={layout} large={large} barTitle={barTitle} row />
+      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} row />
     );
   if (!actions) {
     return (
@@ -94,7 +92,7 @@ export function PageTitle({
       {shell && <ShellActionsSlot line />}
       {shell && <ShellBack />}
       {/* large: a title that does not fit beside the actions takes the row, they go under it */}
-      {heading(cn("min-w-0 semi-touch:min-w-40 flex-1", large && variant === "work" && "semi-large:basis-auto", sub && PAGE_HEADING_GIVES_WAY))}
+      {heading(cn("min-w-0 semi-touch:min-w-40 flex-1", largeTitle && variant === "work" && "semi-large:basis-auto", sub && PAGE_HEADING_GIVES_WAY))}
       {item}
       <div data-page-actions="" className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", sub && "max-md:ml-auto", TOUCH_ROW)}>
         <NavLabelContext.Provider value={sub !== null}>{actions}</NavLabelContext.Provider>
