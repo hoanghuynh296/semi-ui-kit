@@ -34,7 +34,7 @@
     "One search per page, feeding the list or DataTable (C-021 D5): never a second search in the table header.",
     "debounce={0} sends every key (a small local list).",
     "Opening a row (useDetailParam().open, openDetail) or a filter chip inside the debounce sends the pending text first, onto the list's history entry: Back keeps the query, no need for debounce={0}. Text typed before a navigation to another route is dropped. This needs an onChange that writes the URL at once: useFilterParams().setParams({ q: v }, \"replace\"). router.replace, nuqs or state + an effect still land after the push.",
-    "Where the page's one filter is shown in full (`<FilterChipRow inline>`, #385), `config` holds only the sort: a sort-only `OptionSheet` with `config.label` (not `FilterSheet`, whose \"Xoá lọc\" clears the row's filter), and no `config` without a sort."
+    "Where the page's one filter is shown in full (`<FilterChipRow inline>`, #385), `config` holds only the sort: a sort-only `OptionSheet` with `config.label` (not `FilterSheet`, whose \"Đặt lại\" clears the row's filter), and no `config` without a sort."
   ],
   "examples": [
     {

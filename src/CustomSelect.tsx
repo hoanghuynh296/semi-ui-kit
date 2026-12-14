@@ -47,7 +47,7 @@ interface CustomSelectProps {
    *  followed by the value it shows, so speech users can say what they see. */
   "aria-label"?: string;
   title?: string;
-  /** Below 640px the list is a bottom sheet (OptionSheet: check rows, a search above 5 options, "Bỏ chọn" · "Xong"; its heading is `aria-label`, else the `Field` label, else the placeholder); from there up, the popover. `false` keeps the popover on phones too. @default true */
+  /** Below 640px the list is a bottom sheet (OptionSheet: check rows in an inset rounded group, a search above 5 options, "Xong" in the head; its heading is `aria-label`, else the `Field` label, else the placeholder); from there up, the popover. `false` keeps the popover on phones too. @default true */
   sheet?: boolean;
 }
 

@@ -1125,7 +1125,7 @@
       "kind": "component",
       "module": "src/CheckRow.tsx",
       "client": true,
-      "summary": "One choice of a list in a sheet (iOS style): the label, its count and a check mark at the end while chosen. A radio (`mode=\"single\"`, put in a `role=\"radiogroup\"`) or a checkbox (`\"multi\"`, in a `role=\"group\"`). `query` bolds the matching part of the label. At least 44px high.",
+      "summary": "One choice of a list in a sheet (iOS inset grouped style): a row of a rounded group, its separator inset to the text, the label, its count and a check mark at the end while chosen. Put the rows of one group in one `rounded-card bg-panel` box on a `bg-canvas` surface (`Drawer grouped`); give every row of a group an icon or none. A radio (`mode=\"single\"`, put in a `role=\"radiogroup\"`) or a checkbox (`\"multi\"`, in a `role=\"group\"`). `query` bolds the matching part of the label. At least 44px high.",
       "props": [
         "label",
         "checked",
@@ -1540,6 +1540,9 @@
         "closeButton",
         "history",
         "onBodyScroll",
+        "headStart",
+        "headEnd",
+        "grouped",
         "children"
       ],
       "doc": "docs/components/drawer.md"
@@ -1833,7 +1836,7 @@
       "kind": "component",
       "module": "src/FilterSheet.tsx",
       "client": true,
-      "summary": "The phone config panel of a list page (opened by the SearchPill's config button): a bottom sheet with one iOS row per filter group and the sort (the current value + a chevron); a row opens that group's OptionSheet on top.",
+      "summary": "The phone config panel of a list page (opened by the SearchPill's config button), iOS style: one bottom sheet with \"Đặt lại\" · the title · \"Xong\" in its head and an inset grouped list (the page's views and the sort in one group, the filters in the next; a switch is a toggle in its row); the number of results is a footnote under the last group.",
       "props": [
         "open",
         "onClose",
@@ -2302,7 +2305,7 @@
       "kind": "component",
       "module": "src/OptionSheet.tsx",
       "client": true,
-      "summary": "A bottom sheet to choose among options (iOS style): check rows, a search field and \"Gợi ý\" only above a few options, footer [Bỏ chọn] [Xong].",
+      "summary": "A bottom sheet to choose among options (iOS style): the head has \"Bỏ chọn\" at the leading side, the title centred and \"Xong\" at the trailing side; the options are check rows in inset rounded groups, a search field and \"Gợi ý\" only above a few options.",
       "props": [
         "open",
         "onClose",
@@ -4214,13 +4217,6 @@
       "module": "src/MobileTabBar.tsx",
       "client": true,
       "summary": "Height of the bar above the safe area; AppShell pads its main scroll area by this much."
-    },
-    {
-      "name": "SHEET_SEARCH_ABOVE",
-      "kind": "constant",
-      "module": "src/OptionSheet.tsx",
-      "client": true,
-      "summary": "More options than this get the search field and \"Gợi ý\"."
     },
     {
       "name": "RecordCrumbContext",

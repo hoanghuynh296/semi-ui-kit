@@ -12,7 +12,7 @@ import { cn } from "../styles/utils";
 /** One group: a rounded card of rows on the sheet's canvas. */
 export const SHEET_GROUP = "rounded-card bg-panel overflow-hidden";
 /** The small heading above a group (a section of options, "Gợi ý"). */
-export const SHEET_GROUP_HEAD = "px-4 pb-1.5 text-chrome font-medium text-muted truncate";
+export const SHEET_GROUP_HEAD = "px-4 pb-1.5 text-chrome font-medium text-muted truncate semi-marks";
 /** The muted line under the last group (the number of results). */
 export const SHEET_FOOTNOTE = "px-4 pt-2 text-chrome text-muted";
 

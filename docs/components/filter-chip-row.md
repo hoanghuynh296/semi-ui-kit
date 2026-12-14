@@ -274,7 +274,7 @@ export default function FilterChipRowInline() {
         <FilterChipRow inline filters={f.filters} onChange={f.onChange} onClear={f.onClear} sort={f.sortDef} />
       </StickyContextBar>
       <p className="text-ui text-muted">{rows.map((o) => `#${o.id}`).join(" · ") || "—"}</p>
-      {/* the sort alone: a FilterSheet would add "Xoá lọc", which clears the filter on the row */}
+      {/* the sort alone: a FilterSheet would add "Đặt lại", which clears the filter on the row */}
       <OptionSheet
         open={open}
         onClose={() => setOpen(false)}
