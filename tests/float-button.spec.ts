@@ -104,6 +104,15 @@ test("hidden on full screens, over layers and while the keyboard is up", async (
   await expect(floats(page)).toHaveCount(0);
   await page.locator("[data-more-sheet]").getByRole("button", { name: "Đóng" }).click();
   await expect(floats(page)).toHaveCount(1);
+  // a menu, a bottom sheet on phones (the account row of Settings)
+  await tab(page, "Cài đặt").click();
+  await expect(floats(page)).toHaveCount(1);
+  await page.getByRole("button", { name: /^Tài khoản: Lan Anh/ }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(floats(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(floats(page)).toHaveCount(1);
+  await tab(page, "Trang chủ").click();
   // a field on a touch device: the on-screen keyboard
   await page.getByRole("textbox", { name: "Ghi chú" }).focus();
   await expect(floats(page)).toHaveCount(0);
