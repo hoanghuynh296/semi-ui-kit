@@ -19,7 +19,18 @@ export default function PageTwoColumnExample() {
       label: "Nhóm thư",
       actions: [{ label: "Tạo nhóm thư", icon: "plus", onClick: () => toast({ title: "Tạo nhóm thư mới" }) }],
       items: [
-        { id: "suppliers", label: "Nhà cung cấp", icon: "tag", meta: 4 },
+        {
+          id: "suppliers",
+          label: "Nhà cung cấp",
+          icon: "tag",
+          meta: 4,
+          // this item's own action: in the title row while it is shown, never on a phone's list screen
+          actions: (
+            <Button icon="plus" onClick={() => toast({ title: "Thêm nhà cung cấp" })}>
+              Thêm nhà cung cấp
+            </Button>
+          ),
+        },
         { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
       ],
     },

@@ -207,7 +207,8 @@ const SPLIT = {
  * When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail,
  * a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
  * Back button), so the reader never drops below 360px (#188). As a direct child of a `Page` body it then also takes the
- * page's header (title, search, filters) off the screen, until Back.
+ * page's header (title, actions, search, filters) off the screen, until Back. On a phone the record is then a screen of
+ * its own: edge to edge down to the tab bar, without the card.
  * Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would
  * open a phone straight on the reader; side by side the reader shows `empty`.
  * Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,

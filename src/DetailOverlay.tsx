@@ -87,7 +87,7 @@ function useTabBarUnder(shown: boolean) {
   useLayoutEffect(() => {
     if (!shown) return setBar(null);
     const query = window.matchMedia?.(PHONE); // not in a test DOM
-    const read = () => setBar(query?.matches ? document.querySelector<HTMLElement>('[data-semi="MobileTabBar"]') : null);
+    const read = () => setBar(query?.matches ? document.querySelector<HTMLElement>("[data-tab-bar]") : null);
     read();
     query?.addEventListener("change", read);
     return () => query?.removeEventListener("change", read);
@@ -272,7 +272,7 @@ export function DetailOverlay({
         tabIndex={-1}
         aria-labelledby={label ? undefined : titleId}
         aria-label={label}
-        className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 md:rounded-panel max-md:pt-[env(safe-area-inset-top)] shadow-overlay overflow-hidden outline-none"
+        className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 md:rounded-panel max-md:pt-[env(safe-area-inset-top)] shadow-overlay overflow-hidden"
       >
         {/* One row (56px) while the title keeps 60% of it; in a narrow dialog the counter and ‹ › wrap to a row under
             the title, which then may take up to 3 lines (#188). A large title (#246): one row, the copy has what is left */}

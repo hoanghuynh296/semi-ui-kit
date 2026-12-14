@@ -104,7 +104,18 @@ export default function PageTwoColumnExample() {
       label: "Nhóm thư",
       actions: [{ label: "Tạo nhóm thư", icon: "plus", onClick: () => toast({ title: "Tạo nhóm thư mới" }) }],
       items: [
-        { id: "suppliers", label: "Nhà cung cấp", icon: "tag", meta: 4 },
+        {
+          id: "suppliers",
+          label: "Nhà cung cấp",
+          icon: "tag",
+          meta: 4,
+          // this item's own action: in the title row while it is shown, never on a phone's list screen
+          actions: (
+            <Button icon="plus" onClick={() => toast({ title: "Thêm nhà cung cấp" })}>
+              Thêm nhà cung cấp
+            </Button>
+          ),
+        },
         { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
       ],
     },
@@ -159,8 +170,8 @@ on every page. A page never narrows itself; only a form column or a section insi
   stacks above the content instead.
 
 On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
-list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen. On a
-phone the title row stays when it holds `actions`, so the page's main action (compose) stays one tap away.
+list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the
+screen, edge to edge on a phone.
 
 Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
@@ -259,7 +270,7 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 
 ## Notes
 
-- Phones (below md, C-102): a <SubNav> is the page's main screen, its items as rows with ›; a tap opens the item's screen, titled ‹ + the item's name in one row in place of the page title, with the page's actions at its end (a labelled action with an icon shows the icon alone). In the URL: `?sub=<id>` for an item without `href` (Back returns to the list; a deep link selects it), an `href` item's own route, `?sub=` (empty) for the list at an item's own URL; a URL with `?open=` / `?tab=` is the item's screen. Set before paint, so no wrong screen on load. Title the page after the area, not the active item. The Page alone writes `?sub=`: keep `activeId` in useState and set it in onSelect (no useTabParam for it). The list screen has no selection; `useSubScreen()` inside the Page says which screen shows.
+- Phones (below md, C-102): a <SubNav> is the page's main screen, its items as rows with ›; a tap opens the item's screen, titled ‹ + the item's name in one row in place of the page title, with the page's actions and the item's own (SubNavItem.actions: never on the list screen, no useSubScreen() for it) at its end (a labelled action keeps its label while the name fits its line, else shows its icon). In the URL: `?sub=<id>` for an item without `href` (Back returns to the list; a deep link selects it), an `href` item's own route, `?sub=` (empty) for the list at an item's own URL; a URL with `?open=` / `?tab=` is the item's screen. Set before paint, so no wrong screen on load. Title the page after the area, not the active item. The Page alone writes `?sub=`: keep `activeId` in useState and set it in onSelect (no useTabParam for it). The list screen has no selection; `useSubScreen()` inside the Page says which screen shows.
 - Inside AppShell every route view is a Page: do not mix PageTitle / SubpageToolbar with plain divs (no Page, no card padding rules; /semi-check warns, check `page-wrapper`). With Next 16 cacheComponents / React Activity the previous route stays mounted with display: none; a hidden Page beside the visible view no longer changes the shell padding (1.10.1, #343), but keep one Page per route view.
 - Inside AppShell, a direct-child Page automatically overrides the default 1440px container and switches two-column / fixed modes in CSS without remounting AppShell (also works when wrapped in PageEnter).
 - Wrap AppShell children in PageEnter (or pass enter on Page) to run motion-enter + motion-stagger on top blocks and the first ~10 rows / cards once per route. PageEnter renders display: contents so fixed-height chains and inner scrollers keep working; filter, search, sort and ?tab= changes never replay it.

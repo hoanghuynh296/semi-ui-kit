@@ -188,7 +188,7 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
         className,
       )}
     >
-      <Icon name="palette" size={card ? "md" : "md-control"} className={cn("shrink-0", card && "text-muted w-8")} />
+      {card ? <span className="w-8 shrink-0 flex justify-center text-muted"><Icon name="palette" size="md" /></span> : <Icon name="palette" size="md-control" className="shrink-0" />}
       <span className="flex-1 min-w-0 truncate semi-marks">{t.appearance}</span>
       <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
     </button>
@@ -226,6 +226,7 @@ export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellA
     ...preferences,
   ];
   return (
+    // semi-lint-allow detail-overlay-url: it is driven by the URL (`?appearance`), a screen rather than a record
     <DetailOverlay open={phone && new URLSearchParams(search).has(APPEARANCE_PARAM)} onClose={closeAppearance} title={t.appearance}>
       {groups.map((g) => (
         <section key={g.label} className="flex flex-col gap-2 min-w-0">

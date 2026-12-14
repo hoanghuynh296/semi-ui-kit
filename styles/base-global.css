@@ -400,23 +400,15 @@ html[data-shell-screen] body {
   [data-shell-container]:has(> [data-list-reader][data-reader-open]) {
     padding: 0;
   }
-  [data-shell-container]:has([data-list-reader][data-reader-open]) > :is([data-shell-fallback], [data-shell-account], [data-semi="PageActionsSlot"]) {
+  [data-shell-container]:has([data-list-reader][data-reader-open]) > :is([data-shell-fallback], [data-shell-account], [data-page-actions-slot]) {
     display: none;
   }
   :is([data-page-body], [data-shell-container]) > [data-list-reader][data-reader-open] [data-reader-pane] {
     border: 0;
-    border-radius: 0;
+    border-radius: unset;
     box-shadow: none;
     background-color: var(--color-panel);
     --semi-app: var(--semi-panel);
-  }
-}
-/* "Menu" of the tab bar over a record screen (DetailOverlay): its sheet lies over the record, above the bar. */
-@media (width < 48rem) {
-  body:has([data-semi="DetailOverlay"]) [data-more-sheet] {
-    z-index: calc(var(--z-modal) + 1);
-    bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
-    padding-bottom: 0;
   }
 }
 /* A phone under the tab bar, no header bar (C-105, src/shellPhone.tsx). A page with a title row has the way back and the

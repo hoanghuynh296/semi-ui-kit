@@ -275,7 +275,8 @@ export interface AppShellProps {
    *
    * With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions`
    * (or `right`) are in the title row of the home screen (`homeId`; on a line of their own above the title when that row
-   * also has the page's `actions`), the account menu is a row on top of Settings (`settingsId`), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
+   * also has the page's `actions`), the account menu is a row on top of Settings (`settingsId`), the theme and
+   * `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
    * shown there. From md, and with the drawer, the route header is as ever.
    */
   mobileNav?: "drawer" | "tabs";
@@ -1255,7 +1256,8 @@ export function AppShell({
 
             {/* tabs mode: the bottom sheet when the app has more routes than fit on MobileTabBar */}
             {hasMoreSheet && moreOpen && (
-              <div data-more-sheet="" className="md:hidden fixed inset-0 z-sticky bg-overlay backdrop-blur-sm flex flex-col justify-end pb-16" role="presentation" onClick={() => setMoreOpen(false)}>
+              // above a record screen (DetailOverlay), ending at the tab bar, which stays
+              <div data-more-sheet="" className="md:hidden fixed inset-x-0 top-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-[calc(var(--z-modal)+1)] bg-overlay backdrop-blur-sm flex flex-col justify-end" role="presentation" onClick={() => setMoreOpen(false)}>
                 <div ref={scrollFade} className="bg-panel border-t border-line rounded-t-panel p-4 max-h-[75dvh] overflow-y-auto space-y-3" role="presentation" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-between px-1">
                     <span className="font-display text-lead font-semibold text-strong">{productName}</span>
