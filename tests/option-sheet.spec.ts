@@ -2,6 +2,7 @@
 // this checks behaviour (roles, history, URL state), not geometry. iPhone behaviour (keyboard, back swipe, touch) is UNVERIFIED.
 import { expect, test } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { a11yAudit } from "../lint/a11y.mjs";
 
 const URL_ = `http://127.0.0.1:${PRERENDER_PORT}/sticky/sheet`;
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -323,3 +324,21 @@ test("options that change while the sheet is open keep the search query and the 
   await expect(search).toHaveValue("Mục 1");
   expect(await detent(page, "Tải dần")).toBe("large");
 });
+
+// (focus-ring is left out: the grabber draws its ring on its bar, which the audit does not see)
+const AUDIT = ["contrast", "edge", "name", "target-size", "touch-spacing"];
+// The docs site has the CSS: the grouped sheet (canvas surface, panel groups, head actions, footnote) in both themes.
+for (const theme of ["dark", "light"] as const)
+  test(`the grouped sheet and a pushed page pass the audit (contrast, edges, names), ${theme}`, async ({ page }) => {
+    await page.goto("/components/filter-panel/");
+    await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+    await page.locator('[data-example="filter-panel/sheet"]').getByRole("button", { name: /Bộ lọc và sắp xếp/ }).click();
+    const main = page.getByRole("dialog", { name: "Bộ lọc" });
+    await expect(main).toBeVisible();
+    await page.waitForTimeout(500); // the sheet's slide
+    expect(await page.evaluate(a11yAudit, { scope: "[role=dialog]", only: AUDIT })).toEqual([]);
+    await main.getByRole("button", { name: /Quốc gia/ }).click();
+    await expect(page.getByRole("dialog", { name: "Quốc gia" }).getByRole("textbox")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(a11yAudit, { scope: "[role=dialog]", only: AUDIT })).toEqual([]);
+  });
