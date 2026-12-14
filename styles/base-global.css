@@ -422,7 +422,7 @@ html[data-shell-screen] body {
   [data-page-column][data-sub-screen="list"] [data-subnav] {
     background: transparent;
     border: 0;
-    border-radius: 0;
+    border-radius: unset;
     box-shadow: none;
     padding: 0;
     gap: calc(var(--semi-spacing) * 5);
@@ -454,7 +454,7 @@ html[data-shell-screen] body {
     min-height: calc(var(--semi-spacing) * 13);
     padding-block: calc(var(--semi-spacing) * 2);
     gap: calc(var(--semi-spacing) * 3);
-    border-radius: 0;
+    border-radius: unset;
     color: var(--semi-text-strong);
     font-size: var(--text-ui);
   }
@@ -731,10 +731,10 @@ html[data-shell-screen] body {
   }
   /* a frame of your own with a sticky RouteHeader keeps it, with no page title in it (AppShell's scrolls away, below): the
      current crumb keeps its place for a screen reader */
-  [data-semi="RouteHeader"][data-sticky-row]:not([data-shell-column] > *) [data-bar-title] {
+  [data-route-header][data-sticky-row]:not([data-shell-column] > *) [data-bar-title] {
     visibility: hidden;
   }
-  [data-semi="RouteHeader"][data-sticky-row]:not([data-shell-column] > *) [aria-current="page"] {
+  [data-route-header][data-sticky-row]:not([data-shell-column] > *) [aria-current="page"] {
     opacity: 0;
   }
   [data-sticky-toolbar] {
@@ -746,7 +746,7 @@ html[data-shell-screen] body {
   [data-shell-column][data-header-leaves] {
     position: relative;
   }
-  [data-shell-column][data-header-leaves] > [data-semi="RouteHeader"] {
+  [data-shell-column][data-header-leaves] > [data-route-header] {
     position: absolute;
     inset-inline: 0;
     top: 0;

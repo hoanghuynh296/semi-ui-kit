@@ -260,7 +260,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   }, [leaving]);
 
   return (
-    <header ref={setHeader} data-semi="RouteHeader" data-sticky-row={row ? "" : undefined} data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell && "max-md:hidden", className)}>
+    <header ref={setHeader} data-semi="RouteHeader" data-route-header="" data-sticky-row={row ? "" : undefined} data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell && "max-md:hidden", className)}>
       {onMenu && (
         <button
           type="button"

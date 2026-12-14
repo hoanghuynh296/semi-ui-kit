@@ -78,7 +78,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `md` the page carries it there (`className="md:hidden"`). Another job stays in the title row as `inverse`.
 - **Which layout** (`DESIGN_SYSTEM.md` §4a; `Page`, `SubNav`, `ListReaderLayout`, `ReaderHeader`): **work** for lists,
   tables, workspaces, settings and catalogues; **reading** for article pages only (the display title); **two-column** for an area with sub-pages (240px `SubNav`
-  card beside the content, under the title every page has; below `md` the SubNav is the list screen and an item opens its own screen titled ‹ + its name (one item's actions go on `SubNavItem.actions`, never a `section ===` test or `useSubScreen()`; give actions an `icon`, which stands alone where the label does not fit), so title the page after the area, and keep `activeId` in plain state: the Page owns `?sub=`, no `useTabParam` for it, and it closes the open record on a switch, so no `close()` in `onSelect`; a form's values live in the page component, not in the section); **list + reader** for mail, tickets and chat
+  card beside the content, under the title every page has; below `md` the SubNav is the list screen, drawn like iOS Settings (give items an `icon` and a `tone`, group them into `sections`, account via `header.account`), and an item opens its own screen titled ‹ + its name (one item's actions go on `SubNavItem.actions`, never a `section ===` test or `useSubScreen()`; give actions an `icon`, which stands alone where the label does not fit), so title the page after the area, and keep `activeId` in plain state: the Page owns `?sub=`, no `useTabParam` for it, and it closes the open record on a switch, so no `close()` in `onSelect`; a form's values live in the page component, not in the section); **list + reader** for mail, tickets and chat
   (`hideList` / `Page hideSubNav` when people need the room of a pane, 1.5.0+, never a hide button of your own). Rhythm
   24 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). One heading style per page: `PageSection` titles over stacked
   blocks, or every block a titled card (`ItemGroup showLabel="inside"` beside charts), never both. Every layout sits in one centred container (max 1440px) with
@@ -113,7 +113,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   with `BarActions` in `actions`, `FilterChipRow` with `sort` and `selection` from `sm`; on phones filters, sort and
   views sit behind the one `config` button in the search field), no `ResultLine`, filter and sort state in the URL
   (`useFilterParams`), chips on one line, never wrapped rows; from 1024px `StickyContextBar` puts filters and sort on the
-  search's row by itself (the search shrinks), so never lay them out by hand; the filter bar is the one sticky layer (a
+  search's row by itself (the search shrinks), so never lay them out by hand; on a phone the stuck row stands alone (no title, no `BarActions`, `‹` added by Semi; `SubpageToolbar` scrolls away), and a mail-style `Page fixed` + `ListReaderLayout` + `toolbar` scrolls as one by itself; the filter bar is the one sticky layer (a
   table's `stickyHeader` and a tab bar's `sticky` only when nothing else holds the top). Checkboxes show by default, no
   "Select" button: bulk actions swap in place on the filter row as rows are ticked (`useListSelection`); on phones a long
   press on a row starts. One sort: `useFilterParams`' `sort` gives `sortDef` (row and `config`) and `sort` / `setSort`
