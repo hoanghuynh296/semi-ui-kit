@@ -10,6 +10,7 @@ import { useField } from "./Field";
 import { Icon } from "./Icon";
 import { ensureFocusModality, FLOATING_LAYER } from "./a11y";
 import { useAnchoredPosition } from "./floating";
+import { usePhonePosition } from "./phonePosition";
 import { normalizeSearch } from "./listQuery";
 import { FIELD_INPUT } from "../styles/surfaces";
 import { cn } from "../styles/utils";
@@ -18,6 +19,8 @@ import { scrollFade } from "./scrollFade";
 export interface CustomComboboxOption {
   value: string;
   label?: string;
+  /** The option's mark (a customer's channel logo, a bank's): in the list, and in the field once it is the value. */
+  icon?: React.ReactNode;
   /** Group heading the option is listed under (options of a group must be consecutive). */
   group?: string;
   disabled?: boolean;
@@ -59,13 +62,17 @@ export function CustomCombobox({
   useEffect(() => scrollFade(listRef.current));
   const listId = useId();
   // the list is portaled with fixed positioning, so a scrolling panel or a modal never clips it
-  const pos = useAnchoredPosition(containerRef, open, { minWidth: 0, gap: 6 });
+  const anchored = useAnchoredPosition(containerRef, open, { minWidth: 0, gap: 6 });
+  // a phone: under the field and inside what the keyboard leaves visible
+  const phone = usePhonePosition(containerRef, open, { minWidth: 0, gap: 6, reveal: true });
+  const pos = phone ?? anchored;
 
   const normalizedOptions = useMemo<CustomComboboxOption[]>(
     () => options.map((opt) => (typeof opt === "string" ? { value: opt, label: opt } : opt)),
     [options],
   );
   const qRaw = (value || "").trim();
+  const chosenIcon = normalizedOptions.find((o) => o.value.toLowerCase() === qRaw.toLowerCase() || o.label?.toLowerCase() === qRaw.toLowerCase())?.icon;
   const q = normalizeSearch(qRaw);
   const filteredOptions = useMemo(
     () =>
@@ -163,7 +170,10 @@ export function CustomCombobox({
                 : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong cursor-pointer",
         )}
       >
-        <span className="truncate semi-marks">{opt.label || opt.value}</span>
+        <span className="flex items-center gap-1.5 min-w-0">
+          {opt.icon}
+          <span className="truncate semi-marks">{opt.label || opt.value}</span>
+        </span>
         {isSelected && <Icon name="check" size="xs" className="icon-unset-3.5 text-strong shrink-0" />}
       </div>
     );
@@ -172,6 +182,11 @@ export function CustomCombobox({
   return (
     <div data-semi="CustomCombobox" ref={containerRef} className="relative w-full">
       <div className="relative flex items-center">
+        {chosenIcon && (
+          <span aria-hidden data-chosen-icon="" className="absolute left-3 flex items-center pointer-events-none">
+            {chosenIcon}
+          </span>
+        )}
         <input
           id={id ?? field?.id}
           type="text"
@@ -199,6 +214,8 @@ export function CustomCombobox({
           }}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
+          // the chosen option's mark sits in the field's start
+          style={chosenIcon ? { paddingInlineStart: "2.5rem" } : undefined}
           className={cn(FIELD_INPUT, "pr-8 pointer-coarse:max-sm:pr-11 semi-touch:pr-(--semi-touch-target) aria-invalid:border-danger-fg aria-invalid:focus:border-danger-fg")}
         />
         <button
@@ -224,7 +241,7 @@ export function CustomCombobox({
             id={listId}
             role="listbox"
             aria-label={ariaLabel ?? placeholder}
-            style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.minWidth, maxHeight: Math.min(256, pos.maxHeight) }}
+            style={{ left: pos.left, top: pos.top, bottom: pos.bottom, translate: phone?.translate, width: pos.minWidth, maxHeight: Math.min(256, pos.maxHeight) }}
             className="fixed overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay z-popover p-1 flex flex-col gap-0.5"
           >
             {filteredOptions.length === 0 ? (

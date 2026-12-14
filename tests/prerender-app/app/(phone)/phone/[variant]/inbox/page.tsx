@@ -12,7 +12,16 @@ function Inbox() {
       open={open}
       onClose={() => setOpen(false)}
       list={<button type="button" onClick={() => setOpen(true)} className="text-ui text-strong">Thư đầu</button>}
-      reader={<><ReaderHeader title="Thư đầu" /><p className="text-ui text-body">Nội dung thư</p></>}
+      reader={
+        <>
+          <ReaderHeader title="Cửa hàng Minh An" meta="Đổi lịch giao đơn · 09:12" action={{ label: "Trả lời", icon: "send", onClick: () => {} }} moreActions={[{ label: "Lưu trữ", onSelect: () => {} }]} />
+          <div className="flex flex-col gap-2 p-4">
+            {Array.from({ length: 30 }, (_, i) => (
+              <p key={i} className="text-ui text-body">{i ? `Đoạn ${i + 1}` : "Nội dung thư"}</p>
+            ))}
+          </div>
+        </>
+      }
     />
   );
 }

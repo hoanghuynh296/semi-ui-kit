@@ -12,6 +12,9 @@
   "a11y": [
     "hint becomes the card's title (tooltip); the figure uses tabular-nums."
   ],
+  "notes": [
+    "Sales channels, payment methods or banks in the sub line are their marks (`<Logo size=\"xs\" title>` from `@semi/ui/logos`), not names joined as text."
+  ],
   "examples": [
     {
       "file": "row",

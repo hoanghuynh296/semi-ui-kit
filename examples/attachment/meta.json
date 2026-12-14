@@ -1,0 +1,34 @@
+{
+  "title": "Attachment",
+  "group": "Data display",
+  "description": "A file that came with a mail, a message or a record: its name as a link, its size under it and a download button. The name opens and downloads; the button only downloads.",
+  "components": [
+    "Attachment"
+  ],
+  "when": [
+    "Files someone sent or attached that the reader opens or saves: in an ItemGroup under the mail, message or record. Never hand-build the row from Item or a button."
+  ],
+  "instead": [
+    {
+      "need": "Picking or uploading files, with progress and remove",
+      "use": "FileDrop"
+    },
+    {
+      "need": "A link to a page, not a file",
+      "use": "ExternalLink or a plain link"
+    }
+  ],
+  "a11y": [
+    "The name is a real link (underlined, so it reads as pressable) with the row as its target; the download button is separate and named \"Tải <file>\"."
+  ],
+  "notes": [
+    "An image or a PDF (by `type`, else the name's extension) opens in a new tab and is saved; other types (SVG and `data:` URLs included) only download: a web page cannot open a saved file.",
+    "A file on another origin: pass `downloadHref`, a URL answered with `Content-Disposition: attachment`. Without it the browser can only open the file."
+  ],
+  "examples": [
+    {
+      "file": "list",
+      "title": "Attachments of a mail"
+    }
+  ]
+}

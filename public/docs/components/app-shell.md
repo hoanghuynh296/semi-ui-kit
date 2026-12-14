@@ -64,7 +64,7 @@ const SECTIONS: ShellNavSection[] = [
         icon: "bag",
         href: "#orders",
         children: [
-          // how many orders wait changes what the person does next: a count (the closed parent shows a dot)
+          // a `dot` is the default; this number is here because the shop's owner asked for it (the closed parent shows a dot)
           { id: "orders-open", label: "Đang xử lý", count: 5 },
           { id: "orders-done", label: "Đã giao" },
         ],
@@ -102,7 +102,7 @@ const SECTIONS: ShellNavSection[] = [
 const PINNED = {
   label: "Đã ghim",
   items: [
-    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", count: 2 },
+    { id: "pin-late", label: "Đơn trễ hạn", icon: "clock", dot: true },
     { id: "pin-vip", label: "Khách VIP", icon: "star" },
   ] satisfies ShellNavItem[],
 };
@@ -513,6 +513,10 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 
 ### MobileTabBar
 
+The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a
+deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, "Giao diện"), and on the
+first screen scrolls the page to the top; `onSelect` still runs.
+
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `tabs` * | `MobileTabItem[]` |  |  |
@@ -554,7 +558,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - Pinned items in the rail: give each a distinct icon, or none so the rail shows its initials (shortLabel to choose them).
 - Shortcut hints in a CommandPalette: shortcut: useAppShell().shortcuts[id] inside the shell, or navShortcutKeys(n) outside it.
 - The nav's stored choice is set on <html> (data-semi-nav) by an inline script before paint: give <html> suppressHydrationWarning, as ThemeScript already asks. A slot main action is not repeated in the phone drawer (one instance): give phones its action elsewhere, or pass the data form.
-- Nav marks: `count` only when how many changes what the person does next, else `dot` (something new), else nothing. Semi draws them in the nav, rail, tab bar and drawer and names them; never a number of your own in `right`. In tab-bar mode the shell draws no mainAction on phones: the page carries it as its title-row action.
+- Nav marks: `dot` for something new or waiting, else nothing; a number (`count`) only when the app's owner asks for one. Semi draws them in the nav, rail, tab bar and drawer and names them; never a number of your own in `right`. In tab-bar mode the shell draws no mainAction on phones: the page carries it as its title-row action.
 - Two levels at most in the nav: an area and its sub-items (children have no children). What is deeper belongs to the page: a list page when people look for one of many records, a SubNav (Page layout="two-column") for a fixed set of places. One area has either sub-items or a SubNav, not both.
 - A page with `largeTitle` (1.5.0+, touch) collapses into the route header: the title takes the current crumb's place; actions, your own `left` and the banner keep theirs (see Page title).
 

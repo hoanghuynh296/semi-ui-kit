@@ -23,7 +23,7 @@ import { Logo } from "@semi/ui/logos";
 - `semi logos add --used` copies the ids written as `<Logo name="…">` or `logoSrc("…")` in files that import
   `@semi/ui/logos`. It cannot see ids that come from data: add those by name, or `--banks`, `--brands`, `--tech`, `--all`.
   Run it from the app's folder (`--dir` for another place), and again after an update of `@semi/ui`.
-- Sizes `sm | md | lg | xl` are 24 / 32 / 40 / 48px high. A bank wordmark sits on a white plate 2.5 times as wide, in
+- Sizes `xs | sm | md | lg | xl` are 20 / 24 / 32 / 40 / 48px high; `xs` is the mark in a line of text. A bank wordmark sits on a white plate 2.5 times as wide, in
   both themes; the others are square. Tech logos with a version for dark grounds switch with the theme.
 - An app under a base path sets `NEXT_PUBLIC_SEMI_LOGOS=/base/logos`. `logoSrc(name)` gives the URL itself.
 - Data: `import logos from "@semi/ui/logos.json"` (id, kind, name, brand colour, statement spellings `aliases`,

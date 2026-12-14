@@ -5,6 +5,7 @@ The same form behaviour everywhere: FormActions (Huỷ then Lưu / Tạo, sticky
 ## When to use
 
 - Every form: the action row is FormActions, never a hand-ordered pair of buttons.
+- A create / edit screen or a form Modal on a phone: FormActions puts Submit at the header's top right by itself (save draft, discard: `moreActions` and `destructive`, in ⋯).
 - Any form the user can lose by leaving (a page, a long modal): useUnsavedGuard(dirty).
 - Validation of a form with more than one required field: useFormValidation + Field error.
 
@@ -229,12 +230,71 @@ export default function FormActionsModal() {
 }
 ```
 
+### Compose: rare actions in ⋯
+
+`moreActions` (save draft) and `destructive` (discard): in the footer from md; on a phone in ⋯ left of Send, at the top right.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Button, Field, FormActions, Input, Modal, Textarea, toast } from "@semi/ui";
+
+// A compose form. From md: the footer. On a phone, from the same props: × at the left, ⋯ (save draft, discard) left of
+// Send at the top right, and no Cancel.
+export default function FormActionsCompose() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button icon="edit" onClick={() => setOpen(true)}>
+        Soạn thư
+      </Button>
+      <Modal
+        open={open}
+        onClose={close}
+        title="Thư mới"
+        closeOnBackdrop={false}
+        footer={
+          <FormActions
+            placement="modal"
+            submitLabel="Gửi"
+            onCancel={close}
+            onSubmit={() => (close(), toast.success("Đã gửi thư"))}
+            moreActions={[{ label: "Lưu nháp", icon: "folder", onSelect: () => toast({ title: "Đã lưu nháp" }) }]}
+            destructive={
+              <Button variant="subtle" icon="trash" onClick={close}>
+                Bỏ thư
+              </Button>
+            }
+          />
+        }
+      >
+        <Field label="Người nhận" required>
+          <Input type="email" />
+        </Field>
+        <Field label="Nội dung">
+          <Textarea rows={6} />
+        </Field>
+      </Modal>
+    </>
+  );
+}
+```
+
 ## API
 
 ### FormActions
 
 Cancel (ghost) then Save / Create (primary), right-aligned, `destructive` on the left. Page forms stick to the bottom
 of the screen, above the on-screen keyboard and the home indicator; in a Modal pass `placement="modal"` as the footer.
+
+On a phone (below md) the same props give the header's form: in a Modal, and on a form screen (`create` with
+`onCancel`, or a screen with a back button; the page's title is Semi's `PageTitle` / `Page title`, not two-column),
+Submit sits at the top right level with the title, which stays stuck on one line; Cancel is left out, since ‹ / × does
+that (give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `destructive` and
+`moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves; one inside a box of its
+own that scrolls or clips (a panel) stays where it is.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -246,6 +306,7 @@ of the screen, above the on-screen keyboard and the home indicator; in a Modal p
 | `loading` | `boolean` | `false` | The save is running: the primary shows a spinner and blocks clicks. |
 | `disabled` | `boolean` | `false` | Disables the primary (nothing changed, or the form is invalid and the screen chose not to say so on press). |
 | `destructive` | `React.ReactNode` |  | A destructive action shown alone on the left, away from the primary. How loud it is depends on what it destroys: - quiet, `<Button variant="subtle" icon="trash">`: throwing away what is being typed or anything with an undo (discard a draft, "Bỏ thư", remove an attachment); no question first, `toast.undo` after when there is something to bring back; - solid red, `<Button variant="danger">`: deleting a stored record for real (Xoá máy in); it asks first (`confirmDelete`), and that dialog's confirm is the red button too. Never solid red for a draft: every composer would carry a red button beside its Gửi. |
+| `moreActions` | `MenuItem[]` |  | Rare actions of the form (save a draft, a preview): a ⋯ menu left of Cancel / Submit, on a phone's header left of Submit, together with `destructive`. Never one of them as a second button. |
 | `placement` | `'modal' \| 'page'` | `"page"` | `page` (default): sticky at the bottom of the page. `modal`: the footer of a Modal (not sticky, stretched on phones by the footer). |
 | `className` | `string` |  |  |
 
@@ -275,11 +336,13 @@ under its field (the summary renders nothing), so a form never says the same thi
 
 - Tab order follows the visual order: destructive action, Huỷ, then the primary; Enter in a field submits the form (the primary is type="submit").
 - Buttons are 44px high (h-11) below sm; the page bar sits above the on-screen keyboard and the home-indicator inset.
+- On a phone, a form screen or Modal has its actions in the header (× or ‹, ⋯, Submit), in tab order before the fields; the submit button keeps its form, so Enter in a field still submits.
 - A field error is announced (role="alert") and sets aria-invalid; the Alert summary (several errors) is role="alert" too.
 - useUnsavedGuard asks with confirmDialog (a focus-trapped dialog, Escape stays); reload and tab close use the browser's own prompt.
 
 ## Notes
 
+- On a phone (below md) the same props give the header's form. In a Modal, and on a form screen (`create` with `onCancel`, or a screen with a back button; the title is `PageTitle` / `Page title`, not a two-column page), Submit is at the top right level with the title, which stays stuck on one line; no Cancel (‹ / × does it: give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `moreActions` and `destructive` are in ⋯ left of Submit; no footer or bottom bar. Other forms (a section of a settings screen) keep their row.
 - Destructive weight: discarding what is being typed or anything with an undo ("Bỏ thư", remove an attachment) is `variant="subtle" icon="trash"`, no question; deleting a stored record for real is solid `variant="danger"` after `confirmDelete`. A composer never shows a red button beside Gửi.
 - Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. "Tạo" (`create`) when the form makes something new, "Lưu" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).
 - Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement="modal"` as the footer.

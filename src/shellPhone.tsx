@@ -5,8 +5,10 @@
 // (theme and the app's preferences) as an item of its own there, and a thin bar with the title once it has scrolled away.
 // Internal: nothing here is exported.
 //
-// On a phone nothing renders above a page's title (C-116, docs/DECISIONS.md): what AppShell or a page draws there
+// On a phone nothing renders above a main page's title (C-116, docs/DECISIONS.md): what AppShell or a page draws there
 // (the banner, a `PageActions` slot, a `MinimalHeader`) moves the same way to under the title row (`BelowTitle`).
+// A page with a back button has ‹ and its actions on top and the title large under them (base-global.css); once that
+// title has scrolled away, the thin bar holds ‹, its copy and the same actions, their DOM node moved.
 //
 // The header's `actions` and `account` are not rendered a second time. Their DOM nodes move between the (hidden) header
 // and the place in the page, so a slot keeps one instance: its state, its effects, its hotkeys, across a route change and
@@ -29,7 +31,7 @@ import { APPEARANCE_PARAM, APPEARANCE_STEP, currentSearch, isStep, patchSearch, 
 import { CARD } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
-export type ShellPart = "actions" | "account" | BelowPart;
+export type ShellPart = "actions" | "account" | "record-actions" | BelowPart;
 /** What moves under the title only while it would be above it. */
 type BelowPart = "banner" | "page-actions" | "page-header";
 const BELOW: ShellPart[] = ["banner", "page-actions", "page-header"];
@@ -66,10 +68,16 @@ export class ShellPhoneStore {
       const below = BELOW.includes(part);
       // what moves below a title: only from above it, and never out of a dialog
       const above = (el: HTMLElement) => !holder.closest('[role="dialog"]') && Boolean(holder.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
-      const takes = phone ? [...this.slots].filter((s) => s.parts.includes(part) && !s.el.closest('[role="dialog"]') && (!below || above(s.el))) : [];
+      // a page's own actions leave only the title row of a page with a back button, and only the one on screen
+      const stays = part === "record-actions" && !holder.closest("[data-title-deeper]")?.getClientRects().length;
+      const takes = phone && !stays ? [...this.slots].filter((s) => s.parts.includes(part) && !s.el.closest('[role="dialog"]') && (!below || above(s.el))) : [];
       takes.sort((a, b) => Number(a.fallback) - Number(b.fallback) || (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       const to = takes[0]?.el ?? holder;
-      if (node.parentElement !== to) to.appendChild(node);
+      if (node.parentElement === to) continue;
+      // a moved node loses the focus inside it
+      const focused = node.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+      to.appendChild(node);
+      focused?.focus({ preventScroll: true });
     }
   };
 
@@ -127,13 +135,19 @@ export function useShellTitle() {
   return useContext(ShellPhoneContext) !== null;
 }
 
+/** Whether this screen has a back button: a phone's screen deeper than a nav item. */
+export function useShellDeeper() {
+  return Boolean(useContext(ShellPhoneContext)?.back);
+}
+
 /** Whether this screen's title row takes the header's actions (the home screen). */
 export function useShellActions() {
   return Boolean(useContext(ShellPhoneContext)?.take);
 }
 
-/** Wraps what may stand above a title: on a phone its node moves under the title row. Outside AppShell: nothing added. */
-export function MovesBelowTitle({ part, children }: { part: BelowPart; children: React.ReactNode }) {
+/** Wraps what may stand above a title (on a phone its node moves under the title row), and a title row's actions (they
+ * move into the thin bar). Outside AppShell: nothing added. */
+export function MovesBelowTitle({ part, children }: { part: BelowPart | "record-actions"; children: React.ReactNode }) {
   const store = useContext(BelowTitleContext);
   const ref = useCallback((el: HTMLDivElement | null) => store?.node(part)(el), [store, part]);
   if (!store) return children;
@@ -367,13 +381,12 @@ export function ShellFallback() {
   );
 }
 
-const BAR_HEIGHT = "2.75rem"; // h-11
 const noSub = () => () => {};
 const noItem = () => null;
 
 /**
- * The thin bar a title collapses into (over the top of the content card, so nothing moves when it comes): the way back and
- * one line of the title, once the heading has scrolled away. Only where there is a way back, or for a `largeTitle`: any
+ * The thin bar a title collapses into (over the top of the content card, so nothing moves when it comes): the way back,
+ * one line of the title and, with a back button, the page's actions, once the heading has scrolled away. Only where there is a way back, or for a `largeTitle`: any
  * other title just scrolls away with the page. Never on a page with a sticky row (search, tabs): that row
  * is what stays at the top, with the way back at its start (stickyRow.tsx).
  */
@@ -393,11 +406,15 @@ export function ShellBar() {
     },
     [scope],
   );
+  const store = shell?.store;
+  const actionsSlot = useCallback((el: HTMLDivElement | null) => store?.slot(["record-actions"], false)(el), [store]);
   useEffect(() => {
     const card = bar.current?.parentElement?.querySelector<HTMLElement>(":scope > [data-shell-card]");
     if (!shown || !card || !window.matchMedia?.(PHONE).matches) return;
-    card.style.setProperty("--semi-bar-top", BAR_HEIGHT);
-    card.style.scrollPaddingTop = BAR_HEIGHT;
+    // its own height: taller while it holds a page's actions (base-global.css)
+    const height = `${bar.current!.offsetHeight}px`;
+    card.style.setProperty("--semi-bar-top", height);
+    card.style.scrollPaddingTop = height;
     return () => {
       card.style.removeProperty("--semi-bar-top");
       card.style.scrollPaddingTop = "";
@@ -410,8 +427,8 @@ export function ShellBar() {
       data-shell-bar=""
       className={cn(
         "md:hidden absolute inset-x-0 top-[env(safe-area-inset-top)] z-sticky h-11 px-2 flex items-center bg-panel/95 backdrop-blur-xl border-b border-divider",
-        "motion-safe:[transition:opacity_var(--motion-hover),visibility_var(--motion-hover)]",
-        !shown && "invisible opacity-0",
+        // visible at once when it comes: a focused action moved into it keeps the focus
+        shown ? "motion-safe:[transition:opacity_var(--motion-hover)]" : "invisible opacity-0 motion-safe:[transition:opacity_var(--motion-hover),visibility_var(--motion-hover)]",
       )}
     >
       <div className="w-11 shrink-0">
@@ -424,7 +441,12 @@ export function ShellBar() {
         )}
       </div>
       {large && <BarTitle large={{ ...large, bar: true }} className="flex-1 min-w-0 justify-center" />}
-      <div className="w-11 shrink-0" />
+      {/* there only while the bar shows: the actions are back in the title row otherwise */}
+      {shown && shell.back && !item ? (
+        <div ref={actionsSlot} data-bar-actions="" className="semi-touch-row ml-auto min-w-11 shrink-0 flex items-center justify-end gap-2" />
+      ) : (
+        <div className="w-11 shrink-0" />
+      )}
     </div>
   );
 }

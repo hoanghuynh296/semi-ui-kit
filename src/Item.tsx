@@ -6,6 +6,7 @@
 // open record state (`selected`, bg-item-selected) with keyboard-accessible sibling controls.
 import React, { useId, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
+import type { SemiName } from "./a11y";
 import { Checkbox } from "./Choice";
 import { Icon, type IconName } from "./Icon";
 import { useSemiLocale } from "./locale";
@@ -32,7 +33,8 @@ export function Item({
   "aria-disabled": ariaDisabled = false,
   disabledReason,
   className,
-}: {
+  "data-semi": semi = "Item",
+}: SemiName & {
   /** A leading icon (or pass `media` for an Avatar, IconTile or image). */
   icon?: IconName;
   media?: React.ReactNode;
@@ -142,7 +144,7 @@ export function Item({
   const lock = { "aria-disabled": true, "aria-describedby": reason && ariaLabel ? reasonId : undefined } as const;
   return (
     <div
-      data-semi="Item"
+      data-semi={semi}
       data-item-row=""
       data-motion-item=""
       {...(selectable && onCheckedChange

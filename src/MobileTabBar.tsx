@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { sheetCovers, subscribeSheetInset } from "./sheetInset";
 import { NavMark, navMark, type NavMarkData } from "./navMark";
+import { retapTab } from "./tabRetap";
 
 export interface MobileTabItem {
   id: string;
@@ -14,7 +15,7 @@ export interface MobileTabItem {
   title: string;
   shortTitle?: string;
   href?: string;
-  /** Attention count, only when how many matters (else `dot`): a badge on the icon, "99+" above 99, nothing at 0. */
+  /** A number on the icon ("99+" above 99, nothing at 0), only when the app's owner asks for numbers: else `dot`. */
   count?: number;
   /** Something is new behind this tab: a dot on the icon (`count` wins). */
   dot?: boolean;
@@ -23,6 +24,11 @@ export interface MobileTabItem {
 /** Height of the bar above the safe area; AppShell pads its main scroll area by this much. */
 export const TAB_BAR_PAD = "max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]";
 
+/**
+ * The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a
+ * deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, "Giao diện"), and on the
+ * first screen scrolls the page to the top; `onSelect` still runs.
+ */
 export function MobileTabBar({
   tabs,
   active,
@@ -52,6 +58,11 @@ export function MobileTabBar({
     if (sheetCovers()) set();
     return subscribeSheetInset(set);
   }, []);
+  // the tap on the tab you are on; a modified click (a new tab) is the browser's
+  const retap = (e: React.MouseEvent<HTMLElement>, link?: string) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (retapTab(link)) e.preventDefault();
+  };
   const itemClass = (on: boolean) =>
     `relative flex-1 min-w-0 h-16 flex flex-col items-center justify-center gap-1 transition-hover motion-safe:active:scale-[0.98] cursor-pointer ${
       on ? "text-strong" : "text-muted"
@@ -88,7 +99,10 @@ export function MobileTabBar({
               <Link
                 key={t.id}
                 href={t.href}
-                onClick={() => onSelect?.(t.id)}
+                onClick={(e) => {
+                  onSelect?.(t.id);
+                  if (on) retap(e, e.currentTarget.href);
+                }}
                 aria-current={on ? "page" : undefined}
                 className={itemClass(on)}
               >
@@ -100,7 +114,10 @@ export function MobileTabBar({
             <button
               key={t.id}
               type="button"
-              onClick={() => onSelect?.(t.id)}
+              onClick={(e) => {
+                onSelect?.(t.id);
+                if (on) retap(e);
+              }}
               aria-current={on ? "page" : undefined}
               className={itemClass(on)}
             >

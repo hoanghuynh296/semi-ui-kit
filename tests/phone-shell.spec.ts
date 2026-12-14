@@ -77,26 +77,17 @@ test("a deeper page: the parent crumb is the way back, and the title collapses i
   await expect(back).toHaveAccessibleName("Quay lại: Đơn hàng");
   const [b, h] = await Promise.all([back.boundingBox(), page.getByRole("heading", { level: 1, name: "DH-1042" }).boundingBox()]);
   expect(b!.width).toBeGreaterThanOrEqual(44);
-  expect(b!.x + b!.width).toBeLessThanOrEqual(h!.x);
-  // the back button's centre is on the centre of the title's first line, on touch and with a mouse in a narrow window
-  const offCentre = (p: Page) =>
-    p.evaluate(() => {
-      const h1 = document.querySelector("[data-page-title-row] h1")!;
-      const b = document.querySelector("[data-page-title-row] [data-shell-back]")!.getBoundingClientRect();
-      const css = getComputedStyle(h1);
-      return Math.abs(b.y + b.height / 2 - (h1.getBoundingClientRect().y + parseFloat(css.paddingTop) + parseFloat(css.lineHeight) / 2));
-    });
-  expect(await offCentre(page)).toBeLessThan(0.6);
-  const mouse = await browser.newPage({ viewport: { width: 375, height: 812 } });
-  await ready(mouse, `${APP}/data/orders/dh-1042`);
-  expect(await offCentre(mouse)).toBeLessThan(0.6);
-  await mouse.close();
+  // a page with a way back: ‹ and the page's actions on top, the title under them
+  expect(b!.y + b!.height).toBeLessThanOrEqual(h!.y + 1);
+  const main = (await page.locator("[data-page-title-row] [data-page-actions] > * button").last().boundingBox())!;
+  expect(Math.abs(main.y + main.height / 2 - (b!.y + b!.height / 2))).toBeLessThanOrEqual(1);
   await expect(bar(page)).toBeHidden();
   await scrollDown(page);
   await expect(bar(page)).toBeVisible();
   await expect(bar(page).locator("[data-bar-title]")).toHaveText("DH-1042");
   await expect(bar(page).locator("[data-bar-title]")).toHaveCSS("opacity", "1");
-  expect((await bar(page).boundingBox())!.height).toBe(44);
+  // 56px while it holds the page's actions
+  expect((await bar(page).boundingBox())!.height).toBe(56);
   await bar(page).getByRole("link", { name: "Quay lại: Đơn hàng" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/phone\/data\/orders\/?$/);
@@ -235,10 +226,11 @@ const above = (page: Page) =>
       .map((el) => el.outerHTML.slice(0, 120));
   });
 
+// data/orders/dh-1042 has a way back: its ‹ and actions are on top (phone-headers.spec.ts), so it is not in this list
 for (const width of [375, 320]) {
   test(`nothing stands above a page title at ${width}px`, async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true });
-    for (const path of ["data", "data/orders", "data/orders/dh-1042", "data/settings", "data/views", "data/report", "data/toolbar", "data/above", "data/tool"]) {
+    for (const path of ["data", "data/orders", "data/settings", "data/views", "data/report", "data/toolbar", "data/above", "data/tool"]) {
       await ready(page, `${APP}/${path}`);
       await expect(page.locator("[data-shell-container] h1").first()).toBeVisible();
       expect(await above(page), path).toEqual([]);

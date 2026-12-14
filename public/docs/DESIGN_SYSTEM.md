@@ -434,10 +434,9 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   contenteditable, and when the app already took the key; `shortcuts={false}` turns them off. The keys are in the
   expanded nav's titles, the rail tooltips, `useAppShell().shortcuts` and `navShortcutKeys(n)` (for a CommandPalette
   item's `shortcut`).
-- **Nav marks** (`count` / `dot` on a nav item, a sub-item, a `MobileTabItem`): an item shows a **count** only when how
-  many changes what the person does next; when it only matters that there is something new, a **dot**; otherwise
-  nothing. Judge it from the product: who opens this nav, and would they act differently at 2 than at 20? The mark goes
-  away once it is seen or done. Semi draws it (brand fill, "99+", nothing at 0; a count wins over a dot) in the nav, on
+- **Nav marks** (`count` / `dot` on a nav item, a sub-item, a `MobileTabItem`): an item with something new or waiting
+  shows a **dot**, without a number; otherwise nothing. A **count** only when the app's owner asks for a number, never
+  because a number looks useful (C-123). The mark goes away once it is seen or done. Semi draws it (brand fill, "99+", nothing at 0; a count wins over a dot) in the nav, on
   the icon's corner in the rail and the tab bar, and in the phone drawer, and puts it in the item's accessible name
   ("Đơn hàng 3", "Hộp thư Có mới"); never a number or a dot of your own in `right`. What is not on screen is a dot,
   never a sum: on a parent whose sub-items are closed or cannot show, on a collapsed group's heading, on the tab bar's
@@ -452,10 +451,19 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   (the first ones without it). `mobileTabIds` alone still keeps the tab bar (C-034) but warns in development. With a tab
   bar the shell draws no `mainAction`, `tools` or `pinned` group on phones: the page where that job starts carries it as
   its title-row action.
+- **A tap on the active tab** (C-123, nothing to write): on a screen over the tab's first one it goes back there
+  (another route of the tab: its `href`; a record in a `DetailOverlay`, "Giao diện": closed; a two-column
+  page's item screen: the list), and on the first screen it scrolls the page to the top (smooth; at once under reduced
+  motion). The query of the first screen (filters) stays, and `onSelect` runs as on any tap.
 - **Which phone navigation (the app chooses; the default stays the drawer):** the tab bar (`mobileNav="tabs"`) when the
   product owner says phones are a main way of use (e.g. "half the time on our phones"); when they say nothing, by the
   number of nav items: 5 or fewer, tabs; more than 5, the drawer. An explicit request from the owner wins.
-- **On a phone the title is the top of the screen.** Below `md` nothing renders above a page's or a screen's title: no
+- **The phone's status bar is the screen's ground** (C-123), in both themes, nothing to write: Safari takes it from the
+  body or from what is fixed at the top (iOS 26 ignores `theme-color`), so below `md` Semi paints the body with the ground
+  of the screen on show (the panel under the tab bar, else `app`) and a `DetailOverlay` with its own. Do not set a
+  `theme-color` meta of another colour.
+- **On a phone the title is the top of a main screen** (no back button; a screen with one: "A phone's headers" below).
+  Below `md` nothing renders above a page's or a screen's title: no
   action row, banner, breadcrumb, eyebrow, tabs or tool bar. What would be there joins the title row or goes under it,
   and `AppShell` and `Page` do it for their own parts: the home screen's header actions, `header.banner`, a `PageActions`
   with no slot of the page's, a `MinimalHeader` written before the title and `WorkspaceHeader`'s `tabs` all end up under
@@ -463,6 +471,28 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `toolbar`, the body), and every screen has a Semi title (`Page title`, `PageTitle`, a `TextTabs` heading,
   `SubpageToolbar title`, `WorkspaceHeader`). Not this rule: a site's header and hero, the header bar of an app without a
   tab bar (menu button), and a bar that appears once the title has scrolled away.
+- **A phone's headers (below `md`).** One shape wherever there is a way back, drawn by Semi from the same props as
+  desktop; nothing from `md` changes. **A stuck header is one row:** the way back at the left, at most one line of title
+  and one line under it, and the actions at the right: the **main action at the top right**, every other one in **one ⋯
+  left of it**. A third button there is the app's choice, not the default; more than fit wrap, never clipped.
+  Main pages (no back button) keep the title on top (the rule above).
+  - **A record or thread** (`DetailOverlay`, `ReaderHeader`): the header holds `‹` / Back, ⋯ and the main action; the
+    title (large, the sender or customer under it with the time; in a chat the customer's name is the title) starts the
+    body. Once it has scrolled away the header shows both, one line each, cut with … (`barTitle` for a `DetailOverlay`
+    title with a `Badge`). `DetailOverlay`'s ‹ › through the results are a floating pill at the bottom, above the safe
+    area, and the content scrolls clear of it. `actions` is one main button then one ⋯ `Menu` (either order on a
+    `DetailOverlay`, main last in `ReaderHeader`'s `action` + `moreActions`); what is in `side` or `children` stays
+    there: a status change the person makes often goes in `actions`.
+  - **A page with a back button** under the tab bar (a detail route): `‹` and `PageTitle`'s `actions` on top (⋯ first,
+    main last), the title large right under them; once it has scrolled away the thin bar holds `‹`, the title on one line
+    and the same actions (moved, not copied). `SubNav` item screens (`‹` + the item's name on one row) and
+    `SubpageToolbar title` rows are unchanged.
+  - **A create / edit screen or a form `Modal`** (`FormActions`): the header stays stuck as it is (no title that fades in
+    while scrolling): `‹` / `×` at the left, the title, then ⋯ and Submit at the top right. No Cancel (`‹` / `×` does
+    that: give `Modal onClose` what `onCancel` does; a `cancelLabel` of your own moves to ⋯), no footer and no bottom
+    bar. Rare actions are `moreActions` and `destructive`, in the ⋯. A route counts when it is `create` with `onCancel`
+    or has a back button, and its title is `PageTitle` / `Page title` (not two-column). A form in a `Drawer`, a footer of
+    your own `Button`s, a form on a settings screen and one inside a box that scrolls or clips keep their row.
 - **The main header action floats on phones (`header.floatAction`).** A header action that is the app's main one and is
   always in the header on desktop (the AI assistant; "Soạn thư" in a mail app) is written once, as
   `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside
@@ -502,7 +532,8 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     Settings `SubNav`'s list, else a row under the account. `AppShell` draws it: nothing to build, and no theme or language
     row of your own in Settings. From `md`, and with the drawer, both stay in the avatar menu.
   - **Title bar:** only where there is a way back (a deeper screen, a two-column page's item screen): once its title has
-    scrolled away a 44px bar over the card shows `‹` and the title on one line. On a screen with no way back the title
+    scrolled away a bar over the card shows `‹`, the title on one line and, on a deeper page, its actions (44px, 56px
+    with actions; not on a form screen, whose title row stays). On a screen with no way back the title
     scrolls away with the content and nothing takes its place (a `largeTitle`, opted into, still collapses into the bar).
     **Never on a page with a sticky row** (§4d, "A phone's stuck row"). On a two-column page's item screen the bar's `‹`
     goes to the list and its title is the item's name.
@@ -604,7 +635,7 @@ On a phone under `AppShell`'s tab bar the header is hidden and a thin bar over t
 **Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people read long. **Not in a phone app with the tab bar unless the product's owner asks**: phone titles keep their normal size, on every tab and on the `SubNav` list screen. Below 640px (`semi-large:`, with or without a text size) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 600, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
 - **What wins** in the header when it is short: the actions and the account, then the app's own `left`, then the banner / `middle`, then the title. The title only takes what its left slot has over and truncates there; no other box changes (a `left` that itself grows, `flex-1`, shares its slot with the title). The current crumb is left out while the title is on screen; the chevron before it goes with it. Phones show no parent crumbs, so the copy has the left slot. With no crumbs the title has the whole slot.
 - **Where:** `AppShell`, or a frame of your own with a sticky `RouteHeader` over the document scroller, both inside `LargeTitleScope`. `Page fixed` ignores it (its title never scrolls). With several large titles on screen the newest has the header, and one hidden with its pane or tab gives it back; with two `RouteHeader`s in one scope both show the title and the last mounted one, also when it is hidden, decides when (give each frame its own scope); one in a dialog never drives the header behind it. Not for `AppHeader`, `MinimalHeader`, `SubpageToolbar title` (sticky, it never leaves) and big `TextTabs`.
-- **`DetailOverlay largeTitle`** (`barTitle`; opt-in): on the same condition (below 640px) the header stays one 56px row and the title (`text-tab-xl` / 400, an `h2`) sits with the subtitle on top of the main column; both wrap, no toggle (a long word breaks; one nowrap piece wider than the column, a long `Badge`, can still scroll the content sideways). Memoise a node title: with or without the option a new node scrolls the content to its top. Once no more than 8px of it is left under the header, the header shows it as above. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither. Under a 400px window "n / N" is for screen readers only: at 390 the header's title has 202 to 226px, with "1 / 3" it had 159 to 184 and with "1231 / 12345" 102 to 132. The content scrolls the title away; content with a scroller of its own leaves it at rest.
+- **`DetailOverlay largeTitle`** has no effect since a phone's record has its large title by itself ("A phone's headers" above); from `md` the header is as it was. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither.
 - **Server HTML:** the header learns of the title after it hydrates, so on a hard load the current crumb fades out then (no layout shift), and a restored scroll position gets its copy then.
 
 Grids expand across wide screens (`sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-group`); touch screens stop at 4
@@ -727,15 +758,15 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   `bg-item-checked`, the open record's row (`DataTable activeRowId`, `Card selected`, `Item selected`) uses
   `bg-item-selected`. `Card selectable` and `Item` share the same non-nested, keyboard-accessible selection model.
 - **A record on a phone is a screen, the same way everywhere** (`DetailOverlay` and the `ListReaderLayout` reader):
-  full width, no card in a card, one way out at the top left (`‹`), its own actions reachable above the bottom tab bar,
-  which stays and works; no page title row or page buttons over it. A form or dialog that creates something is not a
+  full width, no card in a card, one way out at the top left (`‹`), its own actions at the top right of that row; no
+  page title row or page buttons over it. A form or dialog that creates something is not a
   record: `Modal` / `Drawer` as ever.
 - **Opening a record:** a record opens in a `DetailOverlay` over the list, not on its own page. Its id lives in the URL
   (`useDetailParam()` → `?open=<id>`; Back closes it, ‹ › replace it, §4a **History**); the list stays mounted, so close / Esc / Back land
-  at the same scroll. Below `md` it is a full screen: close is `‹`, ‹ › through the results point up and down, and it covers `AppShell`'s tab bar too. The header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188; `largeTitle` on touch: always one row, the title on top of the content, §4 "Large title") (over a
+  at the same scroll. Below `md` it is a full screen with the header of "A phone's headers" (§4): close is `‹`, ‹ › through the results point up and down in a floating pill at the bottom, and it covers `AppShell`'s tab bar too. From `md` the header has close, the title, "n / N" and ‹ › through the **current** results (one 56px row; in a dialog narrower than the title's 60% plus the controls, copy link, "n / N" and ‹ › wrap to a row under the title, which then may take 3 lines, #188) (over a
   `DataTable`: `sortRows(searchRows(rows, columns, search), columns, sort)`, never a copied comparator). The record's
   actions go in `actions` (one `SplitButton` or main button, icon buttons, a ⋯ `Menu`): from 1024px they top the side
-  column, below it they are a bar pinned at the bottom, so the main one never ends up below the record. Facts go in
+  column, below it they are a bar pinned at the bottom (below `md`: in the header, at the top right), so the main one never ends up below the record. Facts go in
   `side`. A palette item or a
   notification opens a record of the current route with `openDetail(id)`. Cards and media tiles in a grid get
   `CardActions`.
@@ -793,7 +824,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 - **Under a sticky `RouteHeader` in the document scroller (1.5.0+, #246).** The bar sticks at the top of the scroller, so there it goes under the header: the frame sets the header's height in its style attribute. The header is 56px, 60 from `lg`, so the value is a variable of the frame's own: `style={{ "--semi-bar-top": "var(--bar)" }} className="[--bar:3.5rem] lg:[--bar:3.75rem]"` (`--semi-bar-top` itself in an inline style, not a class; on the frame, not on `<html>`, or the bars of other scrollers move too). Then every `StickyContextBar` inside sticks under it, except in a `Page fixed`. Unset: at the top, as before. `AppShell` needs none: its header is outside the scroller.
 - **Actions when pinned (`BarActions`).** Pass `<BarActions actions={…} menu={…} />` in `SearchPill`'s `actions` prop (outside the pill, at its right; the pill and the actions are one row). While pinned and not searching (`[data-stuck]:not([data-searching])`) the title row's actions appear there: **one action is its own round button, more than one are all in one round `•••` menu button** (filled dots; the `primary` first, then the others in order, then `menu`; the menu is a bottom sheet on phones). The buttons are 44px, as high as the pill (#355: they no longer fill the pill and overflow its border); the lone button is `inverse` for the `primary` (or `primary` only if the title row itself uses the brand button), `surface` otherwise, and icon-only: the label is its accessible name and tooltip, kept visible only with `showLabel`, where the icon alone is unclear, could be mistaken for another or several buttons look alike. Hidden while unpinned or while the search field has focus (150ms fade, opacity-only under reduced motion, out of flow and out of the accessibility tree: the pill takes the whole row, `"/"` never shifts). BarActions left in `trailing` (inside the pill, before 1.13.0) still renders there, but its 44px buttons overflow the pill's border (#355) and it logs a development warning: move it to `actions`. A `showLabel` button is at most 24rem wide: a longer label is cut with an ellipsis, the tooltip and the accessible name have it all.
 - **Phone config button (`SearchPill config`).** Below 640px the filter row is replaced by ONE round button at the right end of the pill (`config={{ onClick, badge, open }}`; a 36px round button inside the pill, sliders icon, `aria-haspopup="dialog"`, its touch area an invisible 44px): filters and sort in one panel (`FilterSheet`, a bottom sheet, which `config={{ filters, onChange, onClear, sort, views, resultCount }}` owns, or a panel of the page's own; no search field in the panel: the pill is the search). The badge is the number of filter groups with a selection, plus 1 when the sort is not the default (0 hides it); its accessible name says the count. The page keeps `FilterChipRow` (`max-sm:hidden`) for 640px and up. Views and selection change nothing: views are the sheet's first row, and the selection bar lies over the search while rows are ticked. Exception: with `FilterChipRow inline` (§4d) the row stays on phones, with its selection, and `config` holds only the sort.
-- **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379; Apple's sheets, owner feedback).** On a phone the config button opens `FilterSheet`: one bottom sheet (`Drawer side="bottom" grouped`, detents medium and large) in iOS's inset grouped look: the surface is `bg-canvas`, rows sit in rounded `bg-panel` groups (`rounded-card`) with space between groups, and a row's separator is inset to where its text starts (never edge to edge). The head has "Đặt lại" at the leading side (clears the filters, disabled while none is set; views stay), the title centred and "Xong" (primary) at the trailing side; there is no X and no footer. The first group holds the page's views and the sort, the next the filters (a filter row shows the current value + a chevron, a switch is a toggle in its row); the number of results is a footnote under the last group ("12 kết quả", `role="status"`). **Icons:** every row of a group carries one or none does (a switch row too): one row without an icon drops them all. A row **pushes** that group's options inside the same sheet (no second sheet on top): the head becomes a round back button, the group's name and "Xong" (which closes the whole sheet); focus moves onto the options and back to the row on return. Options are check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default) in the same rounded groups (one group per `group` heading); a `multi` page ends with a "Bỏ chọn" row. A `single` pick returns to the list; a `multi` pick stays. Back (the back swipe, Escape, the back button) returns to the list; the next Back closes the sheet. `OptionSheet` on its own (a form's `CustomSelect` sheet, a sort-only sheet) has the same look and head: "Bỏ chọn" at the leading side (disabled while nothing is chosen; none with `clearable={false}`), "Xong" at the trailing side; a `single` pick closes it. Only above 5 options the options get a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); options with a search open (or raise the sheet) at large, except a list of more than 12 options (it always has a search): that one stays at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at the height the sheet has. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. The sheet owns one history entry (`Drawer history`) and a pushed page one more: the back swipe returns to the list, then closes the sheet, and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet has `history` on too, so on a phone Back closes it; a sheet whose open state is in the URL (`useDetailParam`) must not use it. A sheet must not be opened at a route that is left while it is open without being closed: its entry is then stepped over by Back. Form selects follow: below 640px every `CustomSelect` is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
+- **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379; Apple's sheets, owner feedback).** On a phone the config button opens `FilterSheet`: one bottom sheet (`Drawer side="bottom" grouped`, detents medium and large) in iOS's inset grouped look: the surface is `bg-canvas`, rows sit in rounded `bg-panel` groups (`rounded-card`) with space between groups, and a row's separator is inset to where its text starts (never edge to edge). The head has "Đặt lại" at the leading side (clears the filters, disabled while none is set; views stay), the title centred and "Xong" (primary) at the trailing side; there is no X and no footer. The first group holds the page's views and the sort, the next the filters (a filter row shows the current value + a chevron, a switch is a toggle in its row); the number of results is a footnote under the last group ("12 kết quả", `role="status"`). **Icons:** every row of a group carries one or none does (a switch row too): one row without an icon drops them all. A row **pushes** that group's options inside the same sheet (no second sheet on top): the head becomes a round back button, the group's name and "Xong" (which closes the whole sheet); focus moves onto the options and back to the row on return. Options are check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default) in the same rounded groups (one group per `group` heading); a `multi` page ends with a "Bỏ chọn" row. A `single` pick returns to the list; a `multi` pick stays. Back (the back swipe, Escape, the back button) returns to the list; the next Back closes the sheet. `OptionSheet` on its own (a form's `CustomSelect` sheet, a sort-only sheet) has the same look and head: "Bỏ chọn" at the leading side (disabled while nothing is chosen; none with `clearable={false}`), "Xong" at the trailing side; a `single` pick closes it. Only above 5 options the options get a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); options with a search open (or raise the sheet) at large, except a list of more than 12 options (it always has a search): that one stays at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at the height the sheet has. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. The sheet owns one history entry (`Drawer history`) and a pushed page one more: the back swipe returns to the list, then closes the sheet, and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet has `history` on too, so on a phone Back closes it; a sheet whose open state is in the URL (`useDetailParam`) must not use it. A sheet must not be opened at a route that is left while it is open without being closed: its entry is then stepped over by Back. A toolbar or filter `CustomSelect` follows: below 640px it is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. A form field's `CustomSelect` (`variant="field"` or inside a `Field`) is the anchored list at every width (§9b; `sheet` forces the sheet). All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
 - **URL state (`useFilterParams`, `filterParams`, `urlState`).** `useFilterParams(specs, { prefix, legacy, sort })` supports `legacy` (rewritten once after hydration via `replaceState`, zero extra history entries), `patch(values, mode)` (change several filters in one history entry), and URL-backed `?sort=key.dir` (`sort`, `setSort`, `sortDef` shared by `FilterChipRow`, `PhoneFilterBar`, `FilterPanel` and `DataTable`, plus pure helpers `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`). Outside the hook, use `replaceFilters` and `writeSearch`. `DataTable` reports its searched + sorted rows via `onResultsChange` (alongside pure `sortRows` / `searchRows`) so a `DetailOverlay`'s ‹ › walks the table's exact order. In `FilterPanel`, `single` radio groups have an accessible name directly on `role="radiogroup"` and write with `"replace"` so arrowing adds no history entries; a `single` `FilterChip` with no options is disabled.
 
 ## 4f. Workspace pages
@@ -1033,6 +1064,8 @@ opens as a bottom sheet (`sheet={false}` keeps the dropdown). Lint rules for G7�
 Forms behave the same everywhere and nobody loses typed work (owner decision C-021, F2 / D13 / P11). Additive: apps adopt
 it form by form; the four lint rules below are warnings until 1.0.
 
+- **On a phone** a form screen or form `Modal` has these in its header (§4 "A phone's headers"): `moreActions` for the
+  rare ones. The rest of this list describes the row from `md`, and on a phone where there is no such header.
 - **`FormActions`** is the action row: `Huỷ` (ghost) then `Lưu` (edit) or `Tạo` (`create`, a new record) as the primary,
   right-aligned, with any destructive action (`destructive`) alone on the left. Its weight follows what it destroys:
   discarding what is being typed or anything with an undo (a mail draft's "Bỏ thư", removing an attachment) is a quiet
@@ -1060,9 +1093,17 @@ it form by form; the four lint rules below are warnings until 1.0.
   a hint row under the text ("Gõ @ để nhắc người liên quan · Gõ / để chèn mẫu") and a suggestion list positioned with the Popover
   engine (portaled at `z-popover`, flips above near the bottom, never clipped by a pane or modal; `HintToken.insert` overrides
   what is inserted, `showValue` controls the right-hand key column, long values truncate; keyCode 229 / composing keys are left
-  to the input method). For a reply box, pass `autoGrow` / `resizable` on `Textarea` or `HintTextarea` (grows from 3 rows up to
-  50% of its container, then scrolls; from `md` a top `role="separator"` resizes by drag or ArrowUp / ArrowDown ±24px up to
-  80%, double-click resets to auto; phones auto-grow only).
+  to the input method). A reply to a person with its own send button is `ChatComposer` (§14b), not a `Textarea` or
+  `HintTextarea` beside a button. A long writing field inside a form takes `autoGrow` / `resizable` on `Textarea` or
+  `HintTextarea` (grows from 3 rows up to 50% of its container, then scrolls; from `md` a top `role="separator"` resizes by
+  drag or ArrowUp / ArrowDown ±24px up to 80%, double-click resets to auto; phones auto-grow only).
+- **Pickers in a form (phones, below `md`).** A field's picker (`CustomSelect` as `variant="field"` or inside a `Field`,
+  `CustomCombobox`, `MultiCombobox`) is the **anchored list under its field, never a bottom sheet and never over the
+  field**: it keeps to what the on-screen keyboard leaves visible (`visualViewport`), scrolls the field up when there is
+  too little room under it, and only when nothing can scroll stands above it. Sheets are for filters and toolbar selects
+  (§4e). The chosen value shows its mark: give each option an `icon` (a channel's or bank's `<Logo>`; `CustomSelect
+  iconsInList` shows the marks in the list too). A chosen option carries a check, not only a fill: the lists have it, and
+  `OptionCards` adds one below `md`. Write none of this: it is built in (`npx semi example select`).
 - **Layout and validation.** Labels sit above fields, required fields get `*` (`Field required`), the error shows under the
   field (`Field error`). Group related fields with a `text-overline text-muted` section label (never on a single field's
   `<label>`). Use `MultiCombobox` for searchable multi-select with removable chips (supports `group`), `<MultiCombobox single>` for a strict searchable single pick from a long list (values only from the list, never free text; `clearable`, `emptyOption`), `<MultiCombobox freeEntry>` for typed values that need not be in a list (a mail's To / Cc, tags: Enter, comma or leaving the field adds, a paste of several adds each, `validate` marks invalid chips, `options` only suggest), `OptionCards` for
@@ -1176,7 +1217,8 @@ field while it loads: a `w-3 h-3` spinner + "Đang tải …" in `text-ui text-m
 (`max-sm:h-dvh max-sm:rounded-none max-sm:border-0`, edge-to-edge), a centred `rounded-panel` dialog from `sm` up.
 The panel caps itself at `92dvh` and scrolls; pass only a width (`max-w-md`…) and, for a fixed header / footer,
 `flex flex-col` with a `flex-1 overflow-y-auto` body. `MODAL_HEAD` / `MODAL_TITLE` / `MODAL_FOOT`: header = `IconTile`
-+ title + close `MODAL_CLOSE`; footer buttons right-aligned, stretched on a phone. Buttons are `MODAL_BTN_*`.
++ title + close `MODAL_CLOSE` (below `md` the close is at the left, where Back is, first in the tab order, and a
+`FormActions` footer becomes the header's ⋯ and Submit); footer buttons right-aligned, stretched on a phone. Buttons are `MODAL_BTN_*`.
 **Titles wrap, never cut** (#222): `MODAL_TITLE` breaks long words and wraps; `Modal` and `Drawer` clamp it to 3 lines
 with the expand chevron of `DetailOverlay` (it works on touch, where `title=` never shows), and the close button stays
 at the top of a wrapped title. **Scroll edge effect** (C-022): the body of `Modal` and `Drawer` and the message of
@@ -1188,7 +1230,9 @@ click (`pointer-events-none`, `aria-hidden`). Your own scroller on
 `SCROLL_EDGE.top` / `.bottom` span per edge in a `relative` wrapper (doc `scroll-edge`). It is one form of the only gradient Semi allows (§0): never copy its value (`semi-lint` `gradient` stays an error for the forms 1.3 blocked; Tailwind 4's `bg-linear-*` / `bg-radial` / `bg-conic` and `conic-gradient` are the warning `gradient-form`; only Semi's own lines pass both). **Other vertical scroll areas** (page card, nav, drawers, popovers, menus, option
 lists, `ScrollArea`, panels) fade at the bottom edge while there is more (an overlay, the scroller's own `::after`: a sticky box of no net height
 painted in the surface the scroller sits on, so it works on any surface, in a fixed popover or sheet as in a page, adds no node to
-the parent and never masks the content; gone at the end). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`; `Drawer grouped` (the inset grouped phone sheets) paints its surface and fades `bg-canvas`. `headStart` / `headEnd` put actions at both sides of a `Drawer` head (iOS: "Đặt lại" or a back button, "Xong") with the title centred between them, and no X. `confirmDialog` stays inside the
+the parent and never masks the content; gone at the end). It ends at what is over the content at the bottom (a pinned
+footer, the phone's tab bar), found again on every scroll, and below `md` it reaches the scroller's edges past its side
+padding. An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`; `Drawer grouped` (the inset grouped phone sheets) paints its surface and fades `bg-canvas`. `headStart` / `headEnd` put actions at both sides of a `Drawer` head (iOS: "Đặt lại" or a back button, "Xong") with the title centred between them, and no X. `confirmDialog` stays inside the
 screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
@@ -1336,6 +1380,18 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   (label + three dots, before the first token), `ChatError` (status tint, optional retry). Empty conversation:
   `ChatIntro` + `ChatSuggestions` of `ChatSuggestion` rows (`href` = external link). `CHAT_ROW` / `CHAT_CHIP` for
   custom rows and chips.
+- **The composer is every reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
+  `busy`): for the AI chat and for a reply to a person (mail thread, ticket, inbox), so an app never builds the box
+  itself. `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
+  send back in; `triggers` (`HintTrigger`, as `HintTextarea`) give "/" snippets and "@" mentions, the list above the box
+  (say the trigger in `placeholder`); `sticky` makes it the reply box at the bottom of a reader, record or page, clear of
+  the tab bar and the home indicator. `AIChat` takes `emptyAction` and `triggers` too.
+- **The keyboard on a phone (below `md`).** iOS and Android lay the keyboard over the page and Safari pans the whole
+  screen to show a covered field. So while a composer's field is focused, the screen that holds it (the AppShell, a
+  record, the full-screen chat, a `Modal`, which does so for any field in it) is as tall as what stays visible
+  (`visualViewport`): **only the composer rises, the header stays, the content scrolls**, and the tab bar is under the
+  keyboard. A page that scrolls the document lifts a `sticky` composer instead. Built in (`src/keyboardScreen.ts`,
+  `[data-semi-kb-screen]`): write no `visualViewport` code, `interactive-widget` or `position: fixed` of your own.
 - **Agent parts (`Agent.tsx`, `Terminal.tsx`):** what an agent does, in the order it happened, inside the same
   `ChatList`. `Reasoning` (open while it streams, folds to "Đã suy luận trong N giây"), `ToolCall` (name in words +
   status badge: pending / running / done / error / awaiting; opens to the input and output as JSON), `TaskList` (the
@@ -1375,6 +1431,12 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 [`LOGOS.md`](LOGOS.md)). Find the id (`npx semi logos search`, MCP `semi_logo`), then `npx semi logos add <id…>`. Keep the
 name in text beside it; never draw, recolour or hotlink a logo, and a company outside the set is shown as text.
 
+**A thing with a known mark shows the mark** (a sales channel, a payment method, a bank, an e-wallet; C-123): in a row, a
+cell, a card's sub line or a dashboard panel, never its name as text and never several names joined in a line. The name
+stays accessible: `<Logo name="shopee" size="xs" title="Shopee" />` (`xs` sits in a line of text), or `title` left out
+where the name is written beside it (a picker option, a filter, the record's own row). No mark in the set: a semantic
+`Icon` with `title` where one says it (a website: `globe`), else the name.
+
 ## 16. Shared building blocks (`@semi/ui`)
 
 | Import | Exports |
@@ -1401,10 +1463,10 @@ name in text beside it; never draw, recolour or hotlink a logo, and a company ou
 | `TaskHost.tsx` | `startTask()`, `TaskHost`, `TaskOptions`, `TaskHandle` (blocking task overlay, §13b) |
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
-| `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem` (§14b) |
+| `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
-| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap) |
+| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
@@ -1490,9 +1552,16 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Code to read or copy | `CodeBlock` (`title`, `language` for syntax colours, copy button) |
 | A code a phone scans (VietQR, link) | `QRCode` (`value`, `label`, `errorCorrection`, `caption`, `copyValue`, `print` for receipts). Modules are always black on white with a 4-module quiet zone, in both themes: a documented exception, never recolour |
 | Long-form text (articles, Markdown) | `Prose` |
+| A file someone attached, to open or save | `Attachment` (`name`, `size`, `href`, `downloadHref` for another origin, `type`, `onOpen`, `onDownload`) in an `ItemGroup`; picking and uploading is `FileDrop` |
 | List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup`. `aria-label` gives a row one clear name; a locked row is `aria-disabled` with `disabledReason` (stays reachable, does nothing, no hover, #241) |
 
 The full inventory with props is generated into `components.json` (`npm run build:manifest`).
+
+**Attachments** (`Attachment`, in an `ItemGroup`; C-123): a file that came with a mail, a message or a record is a row
+with its **name underlined** as a link and its **size under it**. Pressing the name (or the row) downloads the file and,
+for an image or a PDF, opens it in a new tab; the download button only downloads. A web page cannot open a saved file, so
+other types (SVG too, which would run its own scripts) only download. A file on another origin needs `downloadHref`, a
+URL answered with `Content-Disposition: attachment`: a browser ignores `download` there. Never hand-build this row.
 
 ## 17b. `data-semi`: component names in the DOM (#194)
 
@@ -1758,7 +1827,7 @@ has it) also fails when the baseline, a
 - `AppShell` in a page or in a component a page imports (`app-shell-in-page`); a shell gated behind a page skeleton (`shell-gate`); sidebar routing through `onSelect` + `router.push` instead of item `href` (`shell-nav-href`); `BootLoader` in a page, a `loading.tsx` or shell content (`boot-loader-place`).
 - "Đang tải…" text or a page spinner instead of a skeleton (`loading-text`). A step label of a progress bar (`Progress label`, a call with a `fraction` / `value`), text in a `role="status"` / `role="progressbar"` element and a `TaskHost` label are fine.
 - A Home button in an app header; subtitles under page titles.
-- Coloured nav icons; a count on a nav item when the number changes nothing (a dot, or nothing), or a count or dot drawn
+- Coloured nav icons; a count on a nav item the app's owner did not ask for (a dot), or a count or dot drawn
   by hand (`count` / `dot`, "Nav marks"); the brand fill anywhere the brand colour rule (§0) does not list; chips or tags with different background colours.
 - Narrow `max-w-5xl` page containers that waste horizontal space (a page never narrows itself; only a form column or a section inside it may, §4a) (`narrow-container`; a dialog or drawer with `MODAL_PANEL`, `Modal`, `Drawer` or `role="dialog"` keeps its max width).
 - Copies of `@semi/ui/styles` class strings (app chrome) instead of the constants; `window.open` / bare external links.

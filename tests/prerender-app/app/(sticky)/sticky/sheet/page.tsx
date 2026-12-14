@@ -45,6 +45,7 @@ export default function SheetPage() {
       <output data-testid="form-value">{form}</output>
       <output data-testid="url-state">{f.params.toString()}</output>
       <CustomSelect aria-label="Quốc gia nhận" variant="field" value={form} onChange={setForm} options={COUNTRIES.map((c, i) => ({ value: `c${i}`, label: c }))} />
+      <CustomSelect aria-label="Lọc quốc gia" value={form} onChange={setForm} options={COUNTRIES.map((c, i) => ({ value: `c${i}`, label: c }))} />
       {/* a sheet whose app writes filters with push (the default of useFilterParams().onChange) */}
       <OptionSheet open={pushOpen} onClose={() => setPushOpen(false)} title="Đẩy" options={status.options ?? []} selected={status.selected} onChange={(s) => f.onChange("status", s)} />
       <OptionSheet open={growOpen} onClose={() => setGrowOpen(false)} title="Tải dần" options={Array.from({ length: grown }, (_, i) => ({ value: `m${i}`, label: `Mục ${i + 1}` }))} selected={[]} onChange={() => {}} />

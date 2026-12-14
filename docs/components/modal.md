@@ -251,7 +251,7 @@ export default function ModalLongContent() {
 | `onClose` * | `() => void` |  |  |
 | `title` * | `React.ReactNode` |  |  |
 | `description` | `React.ReactNode` |  | Optional one-line description under the title (announced with the dialog). |
-| `footer` | `React.ReactNode` |  | Action buttons rendered inside MODAL_FOOT (use MODAL_BTN_PRIMARY / MODAL_BTN_SUBTLE / MODAL_BTN_DANGER or <Button size="modal">). |
+| `footer` | `React.ReactNode` |  | Action buttons rendered inside MODAL_FOOT (use MODAL_BTN_PRIMARY / MODAL_BTN_SUBTLE / MODAL_BTN_DANGER or <Button size="modal">). A form's footer is `<FormActions placement="modal" …>`: below md its Submit then sits at the header's right, Cancel goes (× does it) and the footer with it. |
 | `maxWidth` | `string` | `"max-w-lg"` | Width class on >= sm screens (e.g. "max-w-md", "max-w-lg", "max-w-2xl"). |
 | `closeOnBackdrop` | `boolean` | `true` | Close when the backdrop is clicked (turn off for forms that would lose input). |
 | `autoFocusFirstField` | `boolean` | `true` | Focus the first text-like field when opening on devices with a physical keyboard (`(hover: hover) and (pointer: fine)`). Touch phones keep the keyboard closed. |
@@ -265,6 +265,7 @@ export default function ModalLongContent() {
 - role="dialog" (or "alertdialog") + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.
 - Autofocuses the first field on devices with a physical keyboard ((hover: hover) and (pointer: fine)) unless autoFocusFirstField={false}; touch phones keep the on-screen keyboard closed.
 - Layers inside it (CustomSelect, Popover, Menu, DatePicker, Tooltip) handle Escape first: Escape closes the open layer, a second Escape closes the Modal. Tab in a portaled layer stays with that layer; focus that leaves the Modal comes back.
+- On a phone (below md) the close button is at the left, where Back is, first in the tab order; a `FormActions` footer becomes the header's ⋯ and Submit.
 - A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.
 - An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.
 - role="alertdialog": the description and the body are read with the title (aria-describedby); no close button when there is a footer (closeButton overrides). Focus starts on the first button, or on the one marked data-autofocus: put the safe one first.

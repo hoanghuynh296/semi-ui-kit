@@ -10,7 +10,7 @@ import type { BankLogoName, BrandLogoName, TechLogoName } from "./names";
 export type { BankLogoName, BrandLogoName, TechLogoName };
 export type LogoName = BankLogoName | BrandLogoName | TechLogoName;
 export type LogoKind = "bank" | "brand" | "tech";
-export type LogoSize = "sm" | "md" | "lg" | "xl";
+export type LogoSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 /** Every logo id by kind, for pickers and lists. Names, colours and spellings: `@semi/ui/logos.json`. */
 export const LOGO_NAMES = {
@@ -44,9 +44,9 @@ export function logoSrc(name: LogoName, { dark = false }: { dark?: boolean } = {
   return `${base}/${dark && DARK.has(name) ? file.replace(".svg", "-dark.svg") : file}`;
 }
 
-const BOX: Record<LogoSize, string> = { sm: "h-6 w-6", md: "h-8 w-8", lg: "h-10 w-10", xl: "h-12 w-12" };
+const BOX: Record<LogoSize, string> = { xs: "h-5 w-5", sm: "h-6 w-6", md: "h-8 w-8", lg: "h-10 w-10", xl: "h-12 w-12" };
 // Bank logos are wordmarks: a wider plate, the same for every bank so a list lines up.
-const PLATE: Record<LogoSize, string> = { sm: "h-6 w-15", md: "h-8 w-20", lg: "h-10 w-25", xl: "h-12 w-30" };
+const PLATE: Record<LogoSize, string> = { xs: "h-5 w-12.5", sm: "h-6 w-15", md: "h-8 w-20", lg: "h-10 w-25", xl: "h-12 w-30" };
 
 function Img({ src, className, onFail }: { src: string; className: string; onFail: () => void }) {
   const ref = useRef<HTMLImageElement>(null);
@@ -66,7 +66,7 @@ export function Logo({
 }: {
   /** The logo's id (`vcb`, `momo`, `react`): find it with `npx semi logos search <words>`. */
   name: LogoName;
-  /** Height 24 / 32 / 40 / 48px. A bank wordmark is 2.5 times as wide, the others are square. */
+  /** Height 20 / 24 / 32 / 40 / 48px; `xs` sits in a line of text (a sub line, a cell). A bank wordmark is 2.5 times as wide, the others are square. */
   size?: LogoSize;
   /** The accessible name. Pass it when no text beside the logo names the owner; else the logo is decorative. */
   title?: string;

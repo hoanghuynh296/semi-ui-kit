@@ -409,7 +409,8 @@ test("a list that a reader replaces in the shell gives the bar back, from collap
     await p.getByRole("button", { name: "Đơn 2052" }).evaluate((e: HTMLElement) => e.click());
     await expect(list).toBeHidden();
     await state(p, null);
-    await expect(p.locator("[data-bar-title]")).toHaveCount(0);
+    // the reader's own header has a copy of its title (113u): not the shell's
+    await expect(p.locator("[data-bar-title]:not([data-reader-header] *)")).toHaveCount(0);
     await expect(crumb).toHaveText("Đơn 2052");
     await expect(crumb).toHaveCSS("opacity", "1");
     await p.getByRole("button", { name: /Về danh sách|Back to/i }).click();

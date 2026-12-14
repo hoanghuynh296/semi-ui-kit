@@ -101,7 +101,9 @@ test("a title that scrolls away: the thin bar shows the item's name, with the wa
   await expect(bar).toBeHidden();
   await page.locator("#main").evaluate((el) => (el.scrollTop = 600));
   await expect(bar.locator("[data-bar-title]")).toHaveText("Bảo mật");
-  await expect(backs(page)).toHaveCount(1);
+  // one way back on screen: the bar's, the title row's has scrolled away with its title
+  await expect(bar.getByRole("button", { name: "Về danh sách: Bảo mật" })).toBeInViewport();
+  await expect(col(page).locator("[data-page-subnav-back] button")).not.toBeInViewport();
   await bar.getByRole("button", { name: "Về danh sách: Bảo mật" }).focus();
   await page.keyboard.press("Enter");
   await expect(h1(page)).toHaveText("Cài đặt");

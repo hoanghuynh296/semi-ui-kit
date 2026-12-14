@@ -675,6 +675,24 @@
       "doc": "docs/components/aspect-ratio.md"
     },
     {
+      "name": "Attachment",
+      "kind": "component",
+      "module": "src/Attachment.tsx",
+      "client": true,
+      "summary": "One attachment row, in an `ItemGroup`. Pressing the name (or the row) downloads the file and, for an image or a PDF, opens it in a new tab (a web page cannot open a saved file); the button only downloads.",
+      "props": [
+        "name",
+        "size",
+        "href",
+        "downloadHref",
+        "type",
+        "onOpen",
+        "onDownload",
+        "className"
+      ],
+      "doc": "docs/components/attachment.md"
+    },
+    {
       "name": "Badge",
       "kind": "component",
       "module": "src/Badge.tsx",
@@ -997,7 +1015,7 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The question field with send / stop, and an optional `toolbar` under it (model picker, attachments). Controlled: the caller keeps the text (so it can fill it, e.g. from a suggestion). Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app started itself: that would pop up the keyboard on a tablet).",
+      "summary": "One box with the field and, inside it, send / stop: the composer of every chat and reply (a customer's message, a ticket, a comment thread), not only of an AI chat; never a `Textarea` beside a button. Controlled: the caller keeps the text (so it can fill it, e.g. from a suggestion). `emptyAction` takes send's place while the field is empty; `triggers` add \"/\" snippets or \"@\" mentions; `toolbar` is a row under the field (model picker, attachments). A reply box under a thread is `sticky`, the last child of the scrolling view. On a phone with the keyboard up the screen that holds the composer (modal, chat, record, AppShell) fits what stays visible: only the composer rises. Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app started itself: that would pop up the keyboard on a tablet).",
       "props": [
         "value",
         "onChange",
@@ -1010,7 +1028,10 @@
         "maxLength",
         "rows",
         "inputRef",
-        "toolbar"
+        "toolbar",
+        "emptyAction",
+        "triggers",
+        "sticky"
       ],
       "doc": "docs/components/chat-messages.md"
     },
@@ -1117,6 +1138,8 @@
         "empty",
         "listEnd",
         "toolbar",
+        "emptyAction",
+        "triggers",
         "actions",
         "renderUser",
         "renderAnswer",
@@ -1482,7 +1505,6 @@
         "onNext",
         "onCopyLink",
         "label",
-        "largeTitle",
         "barTitle",
         "children",
         "actions",
@@ -1863,7 +1885,7 @@
       "kind": "component",
       "module": "src/FormActions.tsx",
       "client": true,
-      "summary": "Cancel (ghost) then Save / Create (primary), right-aligned, `destructive` on the left. Page forms stick to the bottom of the screen, above the on-screen keyboard and the home indicator; in a Modal pass `placement=\"modal\"` as the footer.",
+      "summary": "Cancel (ghost) then Save / Create (primary), right-aligned, `destructive` on the left. Page forms stick to the bottom of the screen, above the on-screen keyboard and the home indicator; in a Modal pass `placement=\"modal\"` as the footer. On a phone (below md) the same props give the header's form: in a Modal, and on a form screen (`create` with `onCancel`, or a screen with a back button; the page's title is Semi's `PageTitle` / `Page title`, not two-column), Submit sits at the top right level with the title, which stays stuck on one line; Cancel is left out, since ‹ / × does that (give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `destructive` and `moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves; one inside a box of its own that scrolls or clips (a panel) stays where it is.",
       "props": [
         "onCancel",
         "cancelLabel",
@@ -1873,6 +1895,7 @@
         "loading",
         "disabled",
         "destructive",
+        "moreActions",
         "placement",
         "className"
       ],
@@ -1901,7 +1924,7 @@
       "kind": "component",
       "module": "src/HintTextarea.tsx",
       "client": true,
-      "summary": "A text area that says what it can do (#94 L15, #148, docs/DESIGN_SYSTEM.md §9b): a hint row under the text (\"Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu\") and a suggestion list portaled with the Popover engine (flips above when there is no room below, never clipped by a pane or modal).",
+      "summary": "A text area that says what it can do (#94 L15, #148, docs/DESIGN_SYSTEM.md §9b): a hint row under the text (\"Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu\") and a suggestion list (src/hintSuggestions.tsx, shared with ChatComposer).",
       "props": [
         "value",
         "onChange",
@@ -2077,7 +2100,7 @@
       "kind": "component",
       "module": "src/ListReader.tsx",
       "client": true,
-      "summary": "Sticky one-row header of a reader pane (general pattern for mail, tickets, chat; owner decision 2026-11-23): - Left: Back button while the reader replaces the list (wired automatically from `ListReaderLayout`'s `onClose`; below `lg` with your own `onBack`) + wrapping `title` (at least 70% of the row; clamped to 3 lines, the full text in the native tooltip when it is a string) and optional muted `meta` line underneath. - Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top-aligned (`items-start`), both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title, they move to their own row under the title, on the right (#188). - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath.",
+      "summary": "Sticky one-row header of a reader pane (general pattern for mail, tickets, chat; owner decision 2026-11-23): - Left: Back button while the reader replaces the list (wired automatically from `ListReaderLayout`'s `onClose`; below `lg` with your own `onBack`) + wrapping `title` (at least 70% of the row; clamped to 3 lines, the full text in the native tooltip when it is a string) and optional muted `meta` line underneath. - Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top-aligned (`items-start`), both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title, they move to their own row under the title, on the right (#188). - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath. - On a phone (below md) the sticky header is one row, Back, then `•••` and the main action at the top right; `title` and `meta` are under it, the title large, and scroll with the body. Once they have scrolled away the header shows them between Back and the actions, one line each. For a conversation with a customer pass their name as `title`: it is the large title at the top of the thread.",
       "props": [
         "title",
         "meta",
@@ -2181,7 +2204,7 @@
       "kind": "component",
       "module": "src/MobileTabBar.tsx",
       "client": true,
-      "summary": "Phones (< md): native-style bottom tab bar with up to 6 primary navigation items.",
+      "summary": "The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, \"Giao diện\"), and on the first screen scrolls the page to the top; `onSelect` still runs.",
       "props": [
         "tabs",
         "active",
@@ -2296,7 +2319,7 @@
       "kind": "component",
       "module": "src/OptionCards.tsx",
       "client": true,
-      "summary": "Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus; the group is one tab stop.",
+      "summary": "Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus; the group is one tab stop. Below md the chosen card also carries a check.",
       "props": [
         "value",
         "onChange",
@@ -2509,7 +2532,7 @@
       "kind": "component",
       "module": "src/PageTitle.tsx",
       "client": true,
-      "summary": "The page's heading (`h1`). By default (`variant=\"work\"`) it is 18 / 400 in the UI sans on the same row as `actions` (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a `PageActions` slot and a `MinimalHeader` written above it move under it. A long title of plain text takes up to two lines; a longer one is clamped, with a toggle beside it that shows it in full. Pass `variant=\"reading\"` on a one-column reading page for the 44 / 500 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.",
+      "summary": "The page's heading (`h1`). By default (`variant=\"work\"`) it is 18 / 400 in the UI sans on the same row as `actions` (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a `PageActions` slot and a `MinimalHeader` written above it move under it. On a phone's screen with a back button (deeper than a nav item) ‹ and `actions` are on top and the title is large under them; once it has scrolled away the header holds ‹, one line of the title and the actions. A long title of plain text takes up to two lines; a longer one is clamped, with a toggle beside it that shows it in full. Pass `variant=\"reading\"` on a one-column reading page for the 44 / 500 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.",
       "props": [
         "title",
         "actions",

@@ -168,6 +168,7 @@ const drawing = (section: Locator, noSizeClasses = false) =>
       }
       if (!(node instanceof Element)) return; // a comment of React
       const e = node as HTMLElement;
+      if (e.hasAttribute("data-form-header")) return; // an empty slot for a form's actions on a phone (113u): not drawn
       const s = getComputedStyle(e);
       const layout = [s.display, s.whiteSpace, s.overflow, s.textOverflow, s.webkitLineClamp, s.paddingTop, s.marginTop].join(" ");
       // class names in any order; data-semi, ids and the mark of a touch row (#250: its gap is in `place`) are not drawn
@@ -328,7 +329,8 @@ for (const [kind, opener] of [
   ["detail", "Mở chi tiết"],
 ] as const)
   test(`${kind}: a long title has the toggle, expands by keyboard, a short one has none, a new one closes it (#242)`, async ({ browser }) => {
-    const page = await browser.newPage(PHONE);
+    // a phone's record has its title large and whole, no toggle (113u): the overlay's is from md
+    const page = await browser.newPage(kind === "detail" ? { ...PHONE, viewport: { width: 820, height: 1180 } } : PHONE);
     await page.goto(`${URL}/overlays`);
     const dialog = page.getByRole("dialog");
     await expect(async () => {

@@ -31,7 +31,7 @@ const isIconName = (v: unknown): v is IconName => typeof v === "string" && v in 
 /**
  * Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected
  * fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus;
- * the group is one tab stop.
+ * the group is one tab stop. Below md the chosen card also carries a check.
  */
 export function OptionCards<T extends string = string>({
   value,
@@ -134,6 +134,10 @@ export function OptionCards<T extends string = string>({
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className={cn("text-ui font-medium truncate semi-marks", selected ? "text-strong" : "text-body")}>{o.label}</span>
               {o.description && <span className="text-ui text-muted">{o.description}</span>}
+            </span>
+            {/* a phone: the chosen card says so with a check too, not only its fill; every card keeps its room */}
+            <span aria-hidden data-option-check="" className="md:hidden shrink-0 w-4 h-5 flex items-center justify-center">
+              {selected && <Icon name="check" size="sm" />}
             </span>
           </button>
         );

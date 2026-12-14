@@ -76,7 +76,7 @@ type Cover = "screen" | "layer" | "over" | null;
 const SCREENS = [
   "[data-shell-column][data-shell-record]:not(:has([data-list-reader]))",
   "[data-shell-column]:has([data-form-screen]):not(:has([data-page-subnav]))",
-  '[data-shell-column][data-shell-deeper]:has([data-form-actions="page"]):not(:has([data-page-subnav]))',
+  '[data-shell-column][data-shell-deeper]:has([data-form-actions="page"], [data-form-actions="header"]):not(:has([data-page-subnav]))',
   "body:not(:has([data-app-shell])) [data-form-screen]",
 ];
 const LAYERS = [

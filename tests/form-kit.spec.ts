@@ -31,16 +31,17 @@ test("FormActions: Huỷ (subtle) then Tạo (primary), right-aligned; the destr
   expect(Math.abs(save!.x + save!.width - (rb!.x + rb!.width))).toBeLessThanOrEqual(2); // right edge
 });
 
-test("FormActions in a Modal: the footer, the same order, 44px buttons on a phone", async ({ browser }) => {
+test("FormActions in a Modal on a phone: Lưu in the header, 44px, no Huỷ and no footer (113u)", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   await page.goto(PAGE);
   await page.locator('[data-example="form-actions/modal"]').getByRole("button", { name: "Đổi tên máy in" }).click();
   const dialog = page.getByRole("dialog", { name: "Đổi tên máy in" });
-  await expect(dialog.locator('[data-form-actions="modal"]')).toBeVisible();
-  expect((await dialog.locator("[data-form-actions] button").allInnerTexts()).map((s) => s.trim())).toEqual(["Huỷ", "Lưu"]);
-  for (const name of ["Huỷ", "Lưu"]) expect((await dialog.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeCloseTo(44, 0);
-  expect(await dialog.locator('[data-form-actions="modal"]').evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
-  await dialog.getByRole("button", { name: "Huỷ" }).click();
+  const save = dialog.locator("[data-modal-head]").getByRole("button", { name: "Lưu", exact: true });
+  await expect(save).toBeVisible();
+  expect((await save.boundingBox())!.height).toBeCloseTo(44, 0);
+  await expect(dialog.getByRole("button", { name: "Huỷ" })).toHaveCount(0);
+  await expect(dialog.locator("[data-modal-foot]")).toBeHidden();
+  await dialog.getByRole("button", { name: "Đóng" }).click();
   await expect(dialog).toHaveCount(0);
   await page.close();
 });
@@ -63,6 +64,8 @@ async function phoneWithTallForm(browser: import("@playwright/test").Browser, ke
     return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
   }, FORM);
   await page.evaluate((form) => {
+    // the docs page's own title is not this form's screen: the row stays with the form (a screen's goes to the header, 113u)
+    document.querySelectorAll("[data-page-title-row]").forEach((el) => el.removeAttribute("data-page-title-row"));
     const f = document.querySelector(form) as HTMLElement;
     for (let el: HTMLElement | null = f; el && el !== document.body; el = el.parentElement) el.style.overflow = "visible";
     const spacer = document.createElement("div");

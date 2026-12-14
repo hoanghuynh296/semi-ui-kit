@@ -136,7 +136,9 @@ export default function PageTitleReading() {
 The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
 (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's
 header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a
-`PageActions` slot and a `MinimalHeader` written above it move under it. A long title of plain text takes up to two lines; a longer one is
+`PageActions` slot and a `MinimalHeader` written above it move under it. On a phone's screen with a back button (deeper
+than a nav item) ‹ and `actions` are on top and the title is large under them; once it has scrolled away the header
+holds ‹, one line of the title and the actions. A long title of plain text takes up to two lines; a longer one is
 clamped, with a toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.
 
@@ -167,6 +169,7 @@ frame that composes its own column (a sticky `RouteHeader` over the document scr
 
 ## Notes
 
+- On a phone, a screen with a back button has ‹ and `actions` on top and the title large under them; once scrolled away the bar holds ‹, the title on one line and the same actions. A form screen (FormActions) keeps one stuck row instead: ‹, title, ⋯, Submit. Main pages keep the title on top. Nothing to write; put the main action last in `actions`, ⋯ before it.
 - No subtitle under the title. Title-row actions are one `inverse` button (or `primary` when it is the page's commit action) with icon and text, optionally a RefreshButton before it; more actions go in a ⋯ Menu. Filters never go on the title row: they belong in the StickyContextBar or SubpageToolbar under it.
 - A long work title wraps to two lines (1.5.0); a longer one is clamped, with the toggle of Modal and Drawer titles beside it (rendered after mount, only while the title is cut). No prop turns it off: never truncate a page title yourself. The two lines are for plain text: a string, a number, fragments of them, and b / strong / em / i / mark / span / time without a class or style. Any other title (a component such as a Badge, an element with a className or style, a block, a picture, br) is cut on one line (two on touch under a text size), without a toggle: pass a long title as a string or plain text. A reading title shows every line.
 - Actions stay on the same row as the title and wrap only when out of width.

@@ -19,6 +19,7 @@ import { Menu, type MenuItem } from "./Overlay";
 import { useRecordCrumb } from "./RouteHeader";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useSemiLocale } from "./locale";
+import { BarLines, usePhone, useScrolledPast, useShownText } from "./phoneHeader";
 import { PaneToggle, usePaneHide, visibleToggle } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { CARD } from "../styles/surfaces";
@@ -51,6 +52,10 @@ export interface ReaderMainAction {
  *   both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title,
  *   they move to their own row under the title, on the right (#188).
  * - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath.
+ * - On a phone (below md) the sticky header is one row, Back, then `•••` and the main action at the top right; `title`
+ *   and `meta` are under it, the title large, and scroll with the body. Once they have scrolled away the header shows them
+ *   between Back and the actions, one line each. For a conversation with a customer pass their name as `title`: it is
+ *   the large title at the top of the thread.
  */
 export function ReaderHeader({
   title,
@@ -63,9 +68,13 @@ export function ReaderHeader({
   headingLevel = 2,
   className,
 }: {
-  /** Subject or record title on the left; wraps, at most 3 lines (a string also shows in full as the native tooltip; a cut title gets a toggle that shows it whole, #196). */
+  /**
+   * Subject or record title (a thread: the customer's name) on the left; wraps, at most 3 lines (a string also shows in
+   * full as the native tooltip; a cut title gets a toggle that shows it whole, #196). Below md: large and whole, under
+   * the header's row.
+   */
   title: React.ReactNode;
-  /** Optional quiet meta line directly under the title (sender, timestamp, ticket id). */
+  /** Optional quiet meta line directly under the title (sender and time, channel, ticket id). */
   meta?: React.ReactNode;
   /** The one main action on the right (e.g. Trả lời / Reply), or a custom button element at `size="md"`. */
   action?: ReaderMainAction | React.ReactNode;
@@ -92,6 +101,15 @@ export function ReaderHeader({
   // a title cut at 3 lines gets a toggle that shows it in full (touch screens never show the native tooltip, #196)
   // keyed on the open item (or a string title), so a re-render with a JSX title does not collapse it
   const clamp = useClampToggle<HTMLHeadingElement>(ctx.openKey ?? (typeof title === "string" ? title : null));
+  // below md: the actions' row is the sticky header, the title is large under it and copied into it once scrolled away
+  const phone = usePhone();
+  const barRef = useRef<HTMLElement>(null);
+  const largeRef = useRef<HTMLHeadingElement>(null);
+  const metaRef = useRef<HTMLDivElement>(null);
+  const past = useScrolledPast(barRef, largeRef, phone);
+  const headText = useShownText(largeRef);
+  const metaText = useShownText(metaRef);
+
   const isMainAction = (a: unknown): a is ReaderMainAction =>
     Boolean(a) && typeof a === "object" && !React.isValidElement(a) && typeof (a as ReaderMainAction).label === "string";
 
@@ -106,44 +124,7 @@ export function ReaderHeader({
       className={cn(backHidden, "-ml-1.5")}
     />
   );
-  return (
-    <header data-semi="ReaderHeader"
-      data-reader-header=""
-      className={cn(
-        "sticky top-0 z-sticky shrink-0 bg-app border-b border-divider px-4 sm:px-5 py-3 flex flex-wrap items-start gap-x-3 gap-y-2 min-w-0",
-        className,
-      )}
-    >
-      {/* one slot for both: a slot of its own would change the ids (useId) of every header without a toggle. A fragment
-          either way, Back first in it: the button stays mounted when the toggle comes or goes. */}
-      {ctx.paneToggle ? (
-        <>
-          {back}
-          {ctx.paneToggle}
-        </>
-      ) : (
-        <>{back}</>
-      )}
-      {/* flex-wrap + a minimum of 70% of the row for the heading itself plus 28px for its expand toggle (#196): the
-          title keeps most of the row and the actions wrap under it when they do not fit */}
-      <div data-reader-title="" className="min-w-[calc(70%+1.75rem)] flex-1 pt-1">
-        <div className="flex items-end gap-1 min-w-0">
-          {/* tabIndex -1: ListReaderLayout moves focus here when the reader replaces the focused list row */}
-          <H
-            tabIndex={-1}
-            className={cn("flex-1 min-w-0 text-lead font-semibold text-strong break-words outline-none", !clamp.expanded && "line-clamp-3 semi-marks")}
-            ref={clamp.ref}
-            id={titleId}
-            data-reader-focus=""
-            title={typeof title === "string" ? title : undefined}
-          >
-            {title}
-          </H>
-          {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} />}
-        </div>
-        {meta && <div className="text-chrome text-muted mt-0.5">{meta}</div>}
-      </div>
-      {(moreActions?.length || action) && (
+  const actions = (moreActions?.length || action) ? (
         <div data-reader-actions="" className={cn("shrink-0 ml-auto flex items-center gap-2", TOUCH_ROW)}>
           {moreActions && moreActions.length > 0 && (
             <Menu
@@ -171,7 +152,70 @@ export function ReaderHeader({
               : action
             : null}
         </div>
+  ) : null;
+
+  // one slot for both: a slot of its own would change the ids (useId) of every header without a toggle. A fragment
+  // either way, Back first in it: the button stays mounted when the toggle comes or goes.
+  const leading = ctx.paneToggle ? (
+    <>
+      {back}
+      {ctx.paneToggle}
+    </>
+  ) : (
+    <>{back}</>
+  );
+
+  if (phone)
+    return (
+      <>
+        <header
+          ref={barRef}
+          data-semi="ReaderHeader"
+          data-reader-header=""
+          className={cn("sticky top-0 z-sticky shrink-0 bg-app border-b px-3 min-h-14 py-1 flex flex-wrap items-center gap-2 min-w-0", past ? "border-divider" : "border-transparent", className)}
+        >
+          {leading}
+          <BarLines title={headText} sub={metaText} on={past} className="flex-1 basis-0" />
+          {actions}
+        </header>
+        <div data-reader-title="" className="shrink-0 px-4 pt-1 wrap-anywhere">
+          <H ref={largeRef} id={titleId} tabIndex={-1} data-reader-focus="" className="text-tab-xl font-normal text-strong outline-none">
+            {title}
+          </H>
+          {meta && <div ref={metaRef} className="mt-1 text-ui text-muted">{meta}</div>}
+        </div>
+      </>
+    );
+
+  return (
+    <header data-semi="ReaderHeader"
+      data-reader-header=""
+      className={cn(
+        "sticky top-0 z-sticky shrink-0 bg-app border-b border-divider px-4 sm:px-5 py-3 flex flex-wrap items-start gap-x-3 gap-y-2 min-w-0",
+        className,
       )}
+    >
+      {leading}
+      {/* flex-wrap + a minimum of 70% of the row for the heading itself plus 28px for its expand toggle (#196): the
+          title keeps most of the row and the actions wrap under it when they do not fit */}
+      <div data-reader-title="" className="min-w-[calc(70%+1.75rem)] flex-1 pt-1">
+        <div className="flex items-end gap-1 min-w-0">
+          {/* tabIndex -1: ListReaderLayout moves focus here when the reader replaces the focused list row */}
+          <H
+            tabIndex={-1}
+            className={cn("flex-1 min-w-0 text-lead font-semibold text-strong break-words outline-none", !clamp.expanded && "line-clamp-3 semi-marks")}
+            ref={clamp.ref}
+            id={titleId}
+            data-reader-focus=""
+            title={typeof title === "string" ? title : undefined}
+          >
+            {title}
+          </H>
+          {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} />}
+        </div>
+        {meta && <div className="text-chrome text-muted mt-0.5">{meta}</div>}
+      </div>
+      {actions}
     </header>
   );
 }

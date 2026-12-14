@@ -7,10 +7,11 @@
 // without put it at the same place.
 // One-column reading pages can opt into `variant="reading"` (display face 44 / 500, text-title-xl).
 import React, { useContext } from "react";
+import { FormHeaderSlot } from "./formHeader";
 import { useLargeTitle } from "./largeTitle";
 import { NavLabelContext } from "./navLabel";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
-import { BelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellTitle } from "./shellPhone";
+import { BelowTitle, MovesBelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellDeeper, useShellTitle } from "./shellPhone";
 import { PAGE_HEADING_GIVES_WAY, SubHeading, SubTitleContext, useNavFit } from "./subTitle";
 import { WorkTitle } from "./workTitle";
 import { cn, TOUCH_ROW } from "../styles/utils";
@@ -19,7 +20,9 @@ import { cn, TOUCH_ROW } from "../styles/utils";
  * The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
  * (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's
  * header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a
- * `PageActions` slot and a `MinimalHeader` written above it move under it. A long title of plain text takes up to two lines; a longer one is
+ * `PageActions` slot and a `MinimalHeader` written above it move under it. On a phone's screen with a back button (deeper
+ * than a nav item) ‹ and `actions` are on top and the title is large under them; once it has scrolled away the header
+ * holds ‹, one line of the title and the actions. A long title of plain text takes up to two lines; a longer one is
  * clamped, with a toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
  * display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.
  */
@@ -70,6 +73,8 @@ export function PageTitle({
   const home = useShellActions();
   // a two-column Page's item screen on a phone: ‹ + the item's name take this heading's place (subTitle.tsx)
   const sub = useContext(SubTitleContext);
+  // a page with a back button (styles/base-global.css)
+  const deeper = useShellDeeper() && variant === "work" && !sub ? (largeTitle ? "hero" : "large") : undefined;
   const navRow = useNavFit(Boolean(sub));
   const item = sub && <SubHeading label={sub.label} back={sub.back} largeTitle={largeTitle} />;
   const heading = (layout?: string) =>
@@ -80,28 +85,34 @@ export function PageTitle({
     );
   if (!actions) {
     return (
-      <div data-semi="PageTitle" data-page-title-row="" className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-2", className)}>
+      <div data-semi="PageTitle" data-page-title-row="" data-title-deeper={deeper} className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-2", className)}>
         {null}
+        <FormHeaderSlot place="lead" />
         {shell && <ShellBack line={variant === "work"} />}
         {heading(sub ? cn(shell && "min-w-0 max-md:flex-1", PAGE_HEADING_GIVES_WAY) : shell ? cn("min-w-0", home ? "max-md:flex-auto" : "max-md:flex-1") : undefined)}
         {/* after the page's heading: the first h1 of the document stays the page's */}
         {item}
         {shell && <ShellActionsSlot />}
+        <FormHeaderSlot place="actions" />
         <BelowTitle />
       </div>
     );
   }
   return (
-    <div ref={navRow} data-semi="PageTitle" data-page-title-row="" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
+    <div ref={navRow} data-semi="PageTitle" data-page-title-row="" data-title-deeper={deeper} className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
       {null}
+      <FormHeaderSlot place="lead" />
       {shell && <ShellBack />}
       {/* large: a title that does not fit beside the actions takes the row, they go under it */}
       {heading(cn("min-w-0 flex-1", home ? "max-md:flex-auto md:semi-touch:min-w-40" : "semi-touch:min-w-40", largeTitle && variant === "work" && "semi-large:basis-auto", sub && PAGE_HEADING_GIVES_WAY))}
       {item}
       <div data-page-actions="" className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", sub && "max-md:ml-auto", home && "max-md:ml-auto max-md:max-w-full", TOUCH_ROW)}>
         {shell && <ShellActionsSlot />}
-        <NavLabelContext.Provider value={sub !== null}>{actions}</NavLabelContext.Provider>
+        <MovesBelowTitle part="record-actions">
+          <NavLabelContext.Provider value={sub !== null}>{actions}</NavLabelContext.Provider>
+        </MovesBelowTitle>
       </div>
+      <FormHeaderSlot place="actions" />
       <BelowTitle />
     </div>
   );
