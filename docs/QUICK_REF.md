@@ -38,9 +38,10 @@ drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, w
 
 *Theme:* `<html suppressHydrationWarning>` + `<ThemeScript />` in `<head>` (no flash) + `<ThemeProvider defaultTheme="dark">` (same options); people choose the theme in one place, the account avatar menu of the route header (`header.account`); only an app with no avatar menu puts `<ThemeSwitcher />` (Sáng · Tối · Hệ thống) in its settings page. `useThemeUtility()` (an AppShell `tools` item) only when the app has neither an avatar menu nor a settings page; `<ThemeSwitcher variant="menu" />` and `<ThemeToggle />` are for screens outside an app (a docs or marketing header); in code `const { theme, resolvedTheme, mounted, setTheme } = useTheme()`. `data-theme="system"` follows the OS.
 
-**Logos:** a bank, merchant or tech product is `<Logo name>` from `@semi/ui/logos` (id from `semi logos search`, files from `semi logos add`, `docs/LOGOS.md`); never drawn or hotlinked.
+**Logos:** a bank, merchant or tech product is `<Logo name>` from `@semi/ui/logos` (id from `semi logos search`, files from `semi logos add`, `docs/LOGOS.md`); never drawn or hotlinked. A thing with a known mark (sales channel, payment method, bank) shows the mark, not its name as text: `<Logo size="xs" title="Shopee">` (name accessible).
+**Phones:** the status bar is the screen's ground and a tap on the active tab goes back to its first screen, then to the top (both drawn by Semi). A file someone attached is `<Attachment name size href>` in an `ItemGroup` (name underlined = open and download, button = download).
 
-**Colour:** neutral everywhere; the brand fill (Semi default `#00AE42`; a product gets its own from its brand kit, never in its own CSS) only on the main button and attention marks (`bg-primary`). Status tokens carry meaning only: success = online/done · warning = busy/paused · danger = error/destructive · info = news/cost. Category tints on tags, tiles and dots: `<Badge tone>`, `TONAL_SURFACE`, `text-tone-<hue>` (§3). Nav menu: grey 16px icons; a nav item's `count` only when how many changes what the person does next, else `dot` for something new (both drawn by Semi: nav, rail, tab bar, drawer), active = `bg-item-selected text-strong`.
+**Colour:** neutral everywhere; the brand fill (Semi default `#00AE42`; a product gets its own from its brand kit, never in its own CSS) only on the main button and attention marks (`bg-primary`). Status tokens carry meaning only: success = online/done · warning = busy/paused · danger = error/destructive · info = news/cost. Category tints on tags, tiles and dots: `<Badge tone>`, `TONAL_SURFACE`, `text-tone-<hue>` (§3). Nav menu: grey 16px icons; a nav item with something new takes `dot`, a number (`count`) only when the owner asks (both drawn by Semi: nav, rail, tab bar, drawer), active = `bg-item-selected text-strong`.
 Chips (`Chip`, `chipClass(active)`): `rounded-full h-control px-3.5`, no border; off = `bg-subtle-button`, on = `bg-raised` (or the tone's tint) + a leading check (`CHIP_CHECK`); 44px on a phone. Tags (`TAG`, `<Badge>`) have no border; `<Badge tone="overlay">` only on images / video. Colour only on a
 leading dot or icon (`TONE_DOT`, `chipIconClass(tone)`). Card tiles keep their area tint. No gradients but the edge fade that signals more content, no glow
 blobs, no `shadow-[0_0_…]` (status dots and power buttons too). Active card = `CARD_ACTIVE` (`border-outline-line`).
@@ -140,12 +141,13 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (190)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (191)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
 - `AppShell`: `AppShell`
 - `AspectRatio`: `AspectRatio`
+- `Attachment`: `Attachment`
 - `Badge`: `Badge`
 - `Breadcrumb`: `Breadcrumb`
 - `Button`: `Spinner`, `Button`

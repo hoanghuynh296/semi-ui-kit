@@ -52,6 +52,8 @@ export const vi = {
   account: "Tài khoản",
   signOut: "Đăng xuất",
   moreTools: "Thêm",
+  /** The download button of an `Attachment`. */
+  downloadFile: (name: string) => `Tải ${name}`,
   back: "Quay lại",
   seeAll: "Xem tất cả",
   allOf: (label: string) => `Tất cả ${label.toLocaleLowerCase("vi")}`,
@@ -290,6 +292,7 @@ export const en: SemiStrings = {
   account: "Account",
   signOut: "Sign out",
   moreTools: "More",
+  downloadFile: (name: string) => `Download ${name}`,
   back: "Back",
   seeAll: "See all",
   allOf: (label: string) => `All ${label.toLocaleLowerCase("en")}`,

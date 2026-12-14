@@ -8,6 +8,7 @@
 // the title and subtitle are large on top of the body and show in the header once scrolled away, and ‹ › are a
 // floating pill at the bottom.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, createContext, useContext } from "react";
+import { pushTabScreen } from "./tabRetap";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog, useScrollLock } from "./a11y";
@@ -191,6 +192,13 @@ export function DetailOverlay({
   const tabBar = useTabBarUnder(shown && keepTabBar);
   useDialog(ref, shown, onClose, { modal: !tabBar });
   useScrollLock(shown && Boolean(tabBar));
+  // over the bar it is a screen of the tab: a tap on the active tab leaves it, like its ‹ back
+  const back = useRef(onClose);
+  useLayoutEffect(() => {
+    back.current = onClose;
+  });
+  const overBar = Boolean(tabBar);
+  useEffect(() => (overBar ? pushTabScreen(() => back.current()) : undefined), [overBar]);
   // what was on body when it opened: later nodes may be its own widgets, so they are not behind it
   const before = useRef<WeakSet<Element> | null>(null);
   if (shown) before.current ??= new WeakSet(document.body.children);
@@ -297,7 +305,7 @@ export function DetailOverlay({
   );
   const phoneActions = phone && actions ? phoneOrder(actions) : null;
   return createPortal(
-    <div data-semi="DetailOverlay" data-control-size="regular" data-keeps-tab-bar={tabBar ? "" : undefined} className={cn("fixed inset-0 z-modal flex items-stretch justify-center md:p-4 lg:p-6", tabBar && "max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]")}>
+    <div data-semi="DetailOverlay" data-control-size="regular" data-keeps-tab-bar={tabBar ? "" : undefined} className={cn("fixed inset-0 z-modal flex items-stretch justify-center max-md:bg-panel-3 md:p-4 lg:p-6", tabBar && "max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]")}>
       <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         ref={ref}

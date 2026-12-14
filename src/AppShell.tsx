@@ -69,12 +69,12 @@ export interface ShellNavItem {
   href?: string;
   external?: boolean;
   /**
-   * Attention count, only when how many changes what the person does next (else `dot`). A brand-filled badge in the
-   * nav, the rail, the phone tab bar and the phone drawer, "99+" above 99, nothing at 0; part of the item's accessible
-   * name. A sub-item's count shows as a dot on its parent while the sub-items are not on screen (never a sum).
+   * A number on the item, only when the app's owner asks for numbers: the attention mark is `dot`. A brand-filled badge
+   * in the nav, the rail, the phone tab bar and the phone drawer, "99+" above 99, nothing at 0; part of the item's
+   * accessible name. A sub-item's count shows as a dot on its parent while the sub-items are not on screen (never a sum).
    */
   count?: number;
-  /** Something is new here, with no number: a dot in the same places as `count`, which wins over it. */
+  /** Something is new or waits here: a dot in the same places as `count`, which wins over it. The default mark. */
   dot?: boolean;
   /** Small trailing control in the expanded nav (a button). Hidden in the rail. Never a hand-drawn count: `count` / `dot`. */
   right?: React.ReactNode;
@@ -377,16 +377,23 @@ export function navScript(storageKey: string) {
 const SHELL_SCREEN_SCRIPT = `document.documentElement.setAttribute("data-shell-screen","")`;
 let shellsMounted = 0;
 /** Marks <html> while a shell is on screen (the document does not scroll then, base-global.css). The inline script
- *  does it before first paint; this covers client navigation and takes the mark off with the last shell. */
-function ShellScreen() {
+ *  does it before first paint; this covers client navigation and takes the mark off with the last shell. `ground`: the
+ *  surface under a phone's status bar (base-global.css). */
+function ShellScreen({ ground }: { ground: "app" | "panel" }) {
   React.useLayoutEffect(() => {
     shellsMounted++;
     document.documentElement.setAttribute("data-shell-screen", "");
     return () => {
-      if (--shellsMounted === 0) document.documentElement.removeAttribute("data-shell-screen");
+      if (--shellsMounted === 0) {
+        document.documentElement.removeAttribute("data-shell-screen");
+        document.documentElement.removeAttribute("data-shell-ground");
+      }
     };
   }, []);
-  return <InlineScript code={SHELL_SCREEN_SCRIPT} />;
+  React.useLayoutEffect(() => {
+    document.documentElement.setAttribute("data-shell-ground", ground);
+  }, [ground]);
+  return <InlineScript code={`${SHELL_SCREEN_SCRIPT};document.documentElement.setAttribute("data-shell-ground","${ground}")`} />;
 }
 
 /** The nav width rules: the rail from md, expanded from `railBelow` unless the user chose the rail, from lg if they chose expanded. */
@@ -1009,7 +1016,7 @@ export function AppShell({
     <AppShellContext.Provider value={{ submenuVisible, rail, shortcuts: shortcutMap }}>
       <RecordCrumbContext.Provider value={recordValue}>
         <LargeTitleScope>
-        <ShellScreen />
+        <ShellScreen ground={phone ? "panel" : "app"} />
         <PageActionsProvider>
           <InlineScript code={navScript(storageKey)} />
           <style dangerouslySetInnerHTML={{ __html: navWidthCss(railBelow, railWidth) }} />

@@ -288,6 +288,21 @@ html[data-shell-screen] body {
   height: 100dvh;
 }
 
+/* The status bar is the colour of the screen's ground, both themes. Safari takes it from the body (no theme-color needed;
+   iOS 26 ignores that meta) or from what is fixed at the top of the screen, so on a phone the body is the ground of the
+   screen on show: AppShell marks <html data-shell-ground> (`panel` under the tab bar, else `app`); a record over the page
+   (DetailOverlay) paints its own. Unlayered, over an app's `bg-canvas` body; the shell fills the screen, so nothing else changes. */
+@media (width < 48rem) {
+  html[data-shell-screen],
+  html[data-shell-screen] body {
+    background-color: var(--semi-app);
+  }
+  html[data-shell-screen][data-shell-ground="panel"],
+  html[data-shell-screen][data-shell-ground="panel"] body {
+    background-color: var(--semi-panel);
+  }
+}
+
 /* Page layout inside AppShell (#149): a Page component as the content card's child owns padding, max-width and
    fixed-height scrolling without requiring layout-level pathname checks. Also matches through PageEnter
    (display: contents, [data-motion-enter]).
@@ -732,8 +747,9 @@ html[data-shell-screen] body {
    no net height at the end of its content, painted --semi-fade-h tall over the bottom of the view in the surface it sits
    on (--semi-fade-bg). An overlay, so it neither moves with the content nor adds a node to the parent; inside the
    scroller it takes the scroller's z-index, stacking and radius (a fixed popover or sheet works as a page region).
-   --semi-fade-gap takes back the flex / grid row gap before the box, --semi-fade-inset ends it above a pinned footer, --semi-fade-x /
-   --semi-fade-w leave a reader panel beside a list its own fade. Under reduced motion nothing changes: it is no motion. */
+   --semi-fade-gap takes back the flex / grid row gap before the box, --semi-fade-inset ends it above a pinned footer or the
+   tab bar, --semi-fade-x / --semi-fade-w / --semi-fade-end reach the edges past a phone's side padding and leave a reader
+   panel beside a list its own fade. Under reduced motion nothing changes: it is no motion. */
 [data-scroll-fade]::after {
   content: "";
   display: block;
@@ -747,7 +763,7 @@ html[data-shell-screen] body {
   height: var(--semi-fade-h, 0px);
   margin-block: calc(-1 * (var(--semi-fade-h, 0px) + var(--semi-fade-gap, 0px))) 0;
   margin-inline-start: var(--semi-fade-x, 0px);
-  margin-inline-end: 0;
+  margin-inline-end: var(--semi-fade-end, 0px);
   justify-self: start;
   background: linear-gradient(to bottom, transparent, var(--semi-fade-bg, var(--semi-panel)));
   pointer-events: none;

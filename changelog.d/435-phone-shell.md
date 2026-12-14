@@ -1,0 +1,6 @@
+- **Phones: the bottom fade reaches the edges and stays put.** It ends at the tab bar or a pinned footer, measured on every scroll (a change near the end of a form left it floating or gone), and below `md` it covers the scroller's side padding. Nothing to do.
+- **Phones: the status bar has the screen's ground colour** (iOS Safari), both themes: below `md` the body is painted with it. An app that sets a `theme-color` meta of another colour should remove it.
+- **Phones: a tap on the active tab** goes back to that tab's first screen, and there scrolls the page to the top.
+- **`Attachment`**: a file row (underlined name, size under it). The name downloads and, for an image or PDF, opens a tab; the button downloads. Replace hand-built attachment rows with it.
+- **Menu badges are dots by default**: use `dot` on nav items and tabs; keep `count` only where the app's owner asked for a number.
+- **A thing with a known mark shows the mark** (sales channel, payment method, bank), not its name as text: `<Logo>`, with the new `size="xs"` in a line of text (run `npx semi logos add <id…>`).

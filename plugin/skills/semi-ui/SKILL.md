@@ -57,8 +57,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `children` (closed until the parent is chosen, optional grey icon, no colour; when
   `useAppShell().submenuVisible` is false, add a page picker). A detail page names its record with
   `useRecordCrumb(label)`; never draw a breadcrumb of your own at the top. A nav item or sub-item that asks for
-  attention: `count` only when how many changes what the person does next, else `dot` (something new), else nothing;
-  never your own number or dot in `right`.
+  attention takes a mark of Semi's; never your own number or dot in `right`.
+- **A file someone attached** (a mail, a message, a record): `Attachment` in an `ItemGroup`, never a row of your own.
 - **A company's logo** (a bank, a merchant, an e-wallet, a tech product): look it up first (`semi_logo`, or
   `npx semi logos search <words>`), use `<Logo name>` from `@semi/ui/logos`, then `npx semi logos add <id…>` (`--banks`
   when the bank comes from data) and commit `public/logos`. Not in the set: the name as text or `Avatar`
