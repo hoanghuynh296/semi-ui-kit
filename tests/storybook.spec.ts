@@ -3100,7 +3100,7 @@ test("nav marks: a count and a dot in the nav, the rail and the phone drawer, pa
   const [item, dot] = [(await inbox.boundingBox())!, (await inbox.locator("[data-nav-mark=dot]").boundingBox())!];
   expect(dot.x + dot.width / 2).toBeGreaterThan(item.x + item.width / 2);
   expect(dot.y).toBeLessThan(item.y + item.height / 2);
-  await expect(nav.getByRole("button", { name: "Đơn trễ hạn 2" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Đơn trễ hạn Có mới" })).toBeVisible();
   await page.close();
 
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -3109,7 +3109,7 @@ test("nav marks: a count and a dot in the nav, the rail and the phone drawer, pa
   const drawer = phone.getByRole("dialog", { name: "Sales Hub" });
   await expect(drawer.getByRole("button", { name: "Hộp thư Có mới" })).toBeVisible();
   await expect(drawer.getByRole("button", { name: "Đơn hàng Có mới" })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Đơn trễ hạn 2" })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Đơn trễ hạn Có mới" })).toBeVisible();
   await drawer.getByRole("button", { name: "Đơn hàng Có mới" }).click();
   // the level is the dialog now, named by the item
   await expect(phone.getByRole("dialog", { name: "Đơn hàng" }).getByRole("button", { name: "Đang xử lý 5" })).toBeVisible();

@@ -7,6 +7,7 @@
 // stay as deep-link targets. On a phone it is a screen: edge to edge, ‹ to leave, and above the bottom tab bar, which
 // stays usable.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, createContext, useContext } from "react";
+import { pushTabScreen } from "./tabRetap";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog, useScrollLock } from "./a11y";
@@ -186,6 +187,13 @@ export function DetailOverlay({
   const tabBar = useTabBarUnder(shown && keepTabBar);
   useDialog(ref, shown, onClose, { modal: !tabBar });
   useScrollLock(shown && Boolean(tabBar));
+  // over the bar it is a screen of the tab: a tap on the active tab leaves it, like its ‹ back
+  const back = useRef(onClose);
+  useLayoutEffect(() => {
+    back.current = onClose;
+  });
+  const overBar = Boolean(tabBar);
+  useEffect(() => (overBar ? pushTabScreen(() => back.current()) : undefined), [overBar]);
   // what was on body when it opened: later nodes may be its own widgets, so they are not behind it
   const before = useRef<WeakSet<Element> | null>(null);
   if (shown) before.current ??= new WeakSet(document.body.children);
