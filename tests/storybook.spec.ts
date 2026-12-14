@@ -3125,7 +3125,9 @@ test("a two-column page on a phone: the SubNav is the list screen under the titl
   };
   const doc = await title("/components/breadcrumb/");
   const two = await title("/demo/list-reader/");
-  expect({ x: two.x, y: two.y }).toEqual({ x: doc.x, y: doc.y });
+  // a large title, as on iOS: at the same side margin, its box a few pixels off the 22px one
+  expect(two.x).toBe(doc.x);
+  expect(Math.abs(two.y - doc.y)).toBeLessThanOrEqual(12);
   const nav = page.locator("[data-page-subnav]");
   await expect(nav).toBeVisible();
   expect((await nav.boundingBox())!.y).toBeGreaterThanOrEqual(two.bottom);

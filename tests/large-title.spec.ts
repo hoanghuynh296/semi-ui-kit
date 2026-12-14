@@ -92,7 +92,7 @@ for (const [name, viewport] of Object.entries(LARGE))
       test(`${name}, ${frame}, ${size ?? "no text size"}: rest, half, bar, back`, async ({ page: p }) => {
         test.setTimeout(120_000);
         await p.setViewportSize(viewport);
-        for (const mode of ["short", "long", "node", "record-banner", "left-long", "sticky", "actions-long"]) {
+        for (const mode of ["short", "long", "node", "record-banner", "left-long", "actions-long"]) {
           await go(p, `${frame}-${mode}`, { size, theme: mode === "long" ? "dark" : "light" });
           await state(p, "rest");
           const rest = await boxes(p);
@@ -580,13 +580,29 @@ test("a title in a Drawer does not drive the bar behind it", async ({ page: p })
   await state(p, "rest");
 });
 
+// a page with a sticky row keeps no title above it on a phone (C-111): a frame's own bar stays without the copy,
+// AppShell's header scrolls away with the page
+for (const frame of ["doc", "shell"])
+  test(`${frame}: with a sticky row, no title in the bar once the heading has gone`, async ({ page: p }) => {
+    await p.setViewportSize(SIZES.phone);
+    await go(p, `${frame}-sticky`);
+    await scrollTo(p, 900);
+    await expect(copy(p)).toBeHidden();
+    if (frame === "doc") await expect(header(p)).toBeVisible();
+    else await expect(header(p)).toBeHidden();
+    await expect.poll(() => p.locator("[data-sticky-bar]").evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(0);
+    await scrollTo(p, 0);
+    await expect(header(p)).toBeVisible();
+  });
+
 test("the sticky bar: --semi-bar-top under a sticky header in the document, without it as before, not in a fixed Page", async ({ page: p }) => {
   const bar = p.locator("[data-sticky-bar]");
   for (const viewport of [SIZES.phone, SIZES.tablet, SIZES.wide]) {
     await p.setViewportSize(viewport);
     await go(p, "doc-sticky-top");
     await scrollTo(p, 900);
-    await state(p, isLarge(viewport) ? "bar" : null);
+    if (isLarge(viewport)) await expect(copy(p)).toBeHidden(); // no title above a phone's stuck row
+    else await state(p, null);
     expect(await bar.evaluate((e) => e.getBoundingClientRect().top)).toBe(viewport.width >= 1024 ? 60 : 56);
     expect((await header(p).boundingBox())!.height).toBe(viewport.width >= 1024 ? 60 : 56);
     await go(p, "doc-sticky");
@@ -599,7 +615,8 @@ test("the sticky bar: --semi-bar-top under a sticky header in the document, with
     await go(p, "shell-sticky");
     await expect(bar).toHaveCSS("top", "0px");
     await scrollTo(p, 900);
-    await state(p, isLarge(viewport) ? "bar" : null);
+    if (isLarge(viewport)) await expect(header(p)).toBeHidden(); // the header scrolled away with the page
+    else await state(p, null);
     await expect(bar).toBeInViewport();
   }
 });

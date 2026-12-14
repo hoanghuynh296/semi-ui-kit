@@ -105,16 +105,17 @@ test("a deeper page: the parent crumb is the way back, and the title collapses i
   await expect(page.locator("[data-shell-back]")).toHaveCount(0);
 });
 
-test("sticky tabs stick under the thin bar, a toolbar title collapses too", async ({ browser }) => {
+test("sticky tabs stick at the top with no thin bar; a SubpageToolbar scrolls away", async ({ browser }) => {
   const page = await phone(browser);
   await ready(page, `${APP}/data/report`);
   await scrollDown(page);
-  await expect(bar(page)).toBeVisible();
-  await expect.poll(async () => Math.round((await page.locator("[data-sticky-tabs]").boundingBox())!.y)).toBe(44);
+  await expect.poll(async () => Math.round((await page.locator("[data-sticky-tabs]").boundingBox())!.y)).toBe(0);
+  await expect(page.locator("[data-sticky-tabs]")).toHaveAttribute("data-stuck", "");
+  await expect(bar(page)).toBeHidden();
   await ready(page, `${APP}/data/toolbar`);
   await scrollDown(page);
   await expect(bar(page).locator("[data-bar-title]")).toHaveText("Sản phẩm");
-  await expect.poll(async () => Math.round((await page.locator("[data-semi=SubpageToolbar]").boundingBox())!.y)).toBe(44);
+  await expect.poll(async () => (await page.locator("[data-semi=SubpageToolbar]").boundingBox())!.y).toBeLessThan(0);
 });
 
 test("a page with no title of Semi's: the actions come at its top", async ({ browser }) => {

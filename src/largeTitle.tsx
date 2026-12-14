@@ -31,6 +31,15 @@ export class LargeTitleStore {
   /** The large titles on screen, oldest first: the newest has the bar, and when it goes the one before has it again. */
   private titles = new Map<object, NonNullable<LargeTitleState>>();
   private subs = new Set<() => void>();
+  /** The drawn sticky rows (search, tabs) under this bar: with one, a phone's bar has no title (stickyRow.tsx). */
+  private rows = new Set<object>();
+  hasRow = () => this.rows.size > 0;
+  setRow(owner: object, on: boolean) {
+    if (this.rows.has(owner) === on) return;
+    if (on) this.rows.add(owner);
+    else this.rows.delete(owner);
+    this.subs.forEach((fn) => fn());
+  }
   subscribe = (fn: () => void) => {
     this.subs.add(fn);
     return () => void this.subs.delete(fn);
@@ -60,6 +69,13 @@ export const LargeTitleContext = createContext<LargeTitleStore | null>(null);
 
 const noSub = () => () => {};
 const none = () => null;
+const no = () => false;
+
+/** Whether a sticky row is on screen under the bar. */
+export function useHasStickyRow() {
+  const store = useContext(LargeTitleContext);
+  return useSyncExternalStore(store?.subscribe ?? noSub, store?.hasRow ?? no, no);
+}
 
 /** Whether `semi-large:` holds, for what differs in the DOM (DetailOverlay, which has no server HTML: false there). */
 export function useLargeTitleOn(enabled: boolean) {

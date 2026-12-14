@@ -18,6 +18,9 @@ export interface SubTitle {
 
 export const SubTitleContext = createContext<SubTitle | null>(null);
 
+/** The title row heads a phone's list of screens (two-column Page): its heading is a large title, as on iOS. */
+export const SubListContext = createContext(false);
+
 /**
  * For the item screen's title row: marks it `data-nav-compact` when the labelled actions do not leave the item's name
  * its one line (or its own room in the row), so their labels give way only then (navLabel.ts). Measured with the labels

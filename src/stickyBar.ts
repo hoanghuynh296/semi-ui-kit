@@ -9,7 +9,7 @@
 // - pins on search focus (250ms cubic ease-out, instant under reduced motion, cancelled by wheel or touch);
 // - keeps the stuck state across new results (filter, sort, search): while stuck the content is at least pin + view
 //   tall, so fewer results never clamp the range under the pin, and the results start right under the bar.
-import { useEffect, type RefObject } from "react";
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { resultsSearch, subscribeUrl } from "./urlState";
 
 /** Smooth focus-pin duration (ms); instant under `prefers-reduced-motion: reduce`. */
@@ -21,12 +21,28 @@ const HOLD_QUIET_MS = 120;
 
 /** Scroll position of the top edge sticky children stick to: the scroller's border + padding (position: sticky
  * keeps `top` inside the padding box edge, so a padded scroller sticks its bar `padding-top` below the border). */
-function stickEdge(scroller: HTMLElement): number {
+export function stickEdge(scroller: HTMLElement): number {
   return scroller.getBoundingClientRect().top + scroller.clientTop + (parseFloat(getComputedStyle(scroller).paddingTop) || 0);
 }
 
+/** A phone's list + reader on a fixed page scrolls as one (styles/base-global.css): below the smallest split. */
+const FLOW = "(width < 41.5rem)";
+export const flows = () => window.matchMedia?.(FLOW).matches ?? false;
+function subscribeFlow(onChange: () => void) {
+  const query = window.matchMedia?.(FLOW); // not in jsdom
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+/** The shell's card when it is the one scroller of such a page, also while an open record keeps it from scrolling. */
+function flowCard(bar: HTMLElement): HTMLElement | null {
+  if (!flows() || !bar.closest("[data-page-fixed]")?.querySelector("[data-list-reader]")) return null;
+  return bar.closest<HTMLElement>("[data-shell-card]");
+}
+
 /** Nearest scrollable ancestor of `bar` (defaults to `main#main` when inside AppShell). */
-function findScroller(bar: HTMLElement): HTMLElement | null {
+export function findScroller(bar: HTMLElement): HTMLElement | null {
+  const card = flowCard(bar);
+  if (card) return card;
   let el = bar.parentElement;
   while (el && el !== document.body && el !== document.documentElement) {
     if (el.id === "main" || el.hasAttribute("data-shell-card")) {
@@ -101,12 +117,23 @@ function smoothTo(el: HTMLElement, to: number, onDone?: () => void): () => void 
  * `--sticky-pin`, `--sticky-view`, `data-sticky-host`) to a `StickyContextBar` element. Cleans up everything on unmount.
  */
 export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enabled = true) {
+  // the scroller changes with the phone layout, and on a fixed page whose list + reader comes after its data
+  const flow = useSyncExternalStore(subscribeFlow, flows, () => false);
+  const [found, setFound] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     const bar = barRef.current;
     if (!bar) return;
     const scroller = findScroller(bar);
-    if (!scroller) return;
+    if (!scroller) {
+      const page = flow ? bar.closest("[data-page-fixed]") : null;
+      if (!page || typeof MutationObserver === "undefined") return;
+      const later = new MutationObserver(() => {
+        if (findScroller(bar)) setFound((n) => n + 1);
+      });
+      later.observe(page, { childList: true, subtree: true });
+      return () => later.disconnect();
+    }
 
     scroller.setAttribute("data-sticky-host", "");
 
@@ -180,6 +207,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     // the fill depends on layout only (not on scrollTop): measured once per layout change, not on every scroll tick
     let fillCache: string | null = null;
     const measure = () => {
+      if (!bar.getClientRects().length) return; // an open record in place of the list: the pin stays as it was
       fillCache = null;
       setVar("--sticky-view", `${scroller.clientHeight}px`);
       // what the page keeps below a ListReader (its padding): a reader panel sticking beside the list is no taller than the
@@ -412,5 +440,5 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       bar.removeAttribute("data-searching");
       filled?.style.removeProperty("min-height");
     };
-  }, [barRef, enabled]);
+  }, [barRef, enabled, flow, found]);
 }

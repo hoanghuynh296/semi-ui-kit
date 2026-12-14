@@ -17,12 +17,12 @@ import { LetterAvatar } from "./Feedback";
 import { Icon } from "./Icon";
 import { Menu } from "./Overlay";
 import type { ShellAccount } from "./RouteHeader";
-import { BarTitle, LargeTitleContext, useLargeTitleBar } from "./largeTitle";
+import { BarTitle, LargeTitleContext, useHasStickyRow, useLargeTitleBar } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import type { Theme } from "./ThemeScript";
 import { APPEARANCE_PARAM, APPEARANCE_STEP, currentSearch, isStep, patchSearch, popEntry, subscribeUrl } from "./urlState";
-import { CARD } from "../styles/surfaces";
+import { BADGE_SURFACE, CARD } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
 /** Below md: the range of the tab bar (`md:hidden`). */
@@ -105,6 +105,8 @@ export interface ShellPhone {
 
 /** Set by AppShell for its pages, only with the tab bar and a header. */
 export const ShellPhoneContext = createContext<ShellPhone | null>(null);
+/** The account card of Settings without the tab bar (the header keeps its avatar menu): on a `SubNav`'s list screen only. */
+export const DrawerAccountContext = createContext<React.ReactNode>(null);
 /** Set by AppShell around its own route header only: that one hides on phones and lends its nodes. */
 export const ShellHeaderContext = createContext<ShellPhoneStore | null>(null);
 
@@ -154,10 +156,14 @@ export function ShellActionsSlot({ fallback = false, line = false }: { fallback?
   return <div ref={ref} data-shell-actions="" data-shell-mark={fallback ? undefined : ""} className={cn("md:hidden ml-auto flex shrink-0 items-center justify-end gap-1 empty:hidden", line && "basis-full")} />;
 }
 
-/** The account row on top of the Settings list. `page`: in a `<Page>`, under its title; `fallback`: any other page. */
-export function ShellAccountRow({ where }: { where: "page" | "fallback" }) {
+/** The account row on top of the Settings list. `page`: in a `<Page>`, under its title; `fallback`: any other page.
+ * `list`: a two-column page with a `SubNav`, whose list screen has the card also without the tab bar. */
+export function ShellAccountRow({ where, list = false }: { where: "page" | "fallback"; list?: boolean }) {
   const account = useContext(ShellPhoneContext)?.account;
-  if (!account) return null;
+  const drawer = useContext(DrawerAccountContext);
+  if (!account) {
+    return list && drawer ? <div data-shell-account={where} className="hidden max-md:in-data-[sub-screen=list]:flex shrink-0 min-w-0 mb-4 flex-col">{drawer}</div> : null;
+  }
   return (
     <div data-shell-account={where} className="md:hidden shrink-0 min-w-0 mb-4 flex flex-col gap-2">
       {account(where === "fallback")}
@@ -183,20 +189,31 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
       onClick={openAppearance}
       className={cn(
         "w-full min-w-0 flex items-center text-left font-medium hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
-        card ? "min-h-12 px-4 gap-3 rounded-card bg-card-field text-ui text-strong" : "h-control semi-touch:min-h-(--semi-touch-target) px-4 gap-2 rounded-control text-control text-muted hover:text-strong",
+        card ? "min-h-12 px-4 gap-3 rounded-card bg-card shadow-card text-ui text-strong" : "h-control semi-touch:min-h-(--semi-touch-target) px-4 gap-2 rounded-control text-control text-muted hover:text-strong",
         FOCUS_RING,
         className,
       )}
     >
-      {card ? <span className="w-8 shrink-0 flex justify-center text-muted"><Icon name="palette" size="md" /></span> : <Icon name="palette" size="md-control" className="shrink-0" />}
+      {card ? (
+        <span className="w-8 shrink-0 flex justify-center text-muted"><Icon name="palette" size="md" /></span>
+      ) : (
+        <>
+          <span data-subnav-icon="" className="contents">
+            <Icon name="palette" size="md-control" className="shrink-0" />
+          </span>
+          <span aria-hidden data-subnav-tile="" className={cn("hidden size-7.5 shrink-0 items-center justify-center rounded-control", BADGE_SURFACE.indigo)}>
+            <Icon name="palette" size="md" className="icon-unset-4.5" />
+          </span>
+        </>
+      )}
       <span className="flex-1 min-w-0 truncate semi-marks">{t.appearance}</span>
       <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
     </button>
   );
 }
 
-const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
-function subscribePhone(onChange: () => void) {
+export const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
+export function subscribePhone(onChange: () => void) {
   const query = window.matchMedia?.(PHONE);
   query?.addEventListener("change", onChange);
   return () => query?.removeEventListener("change", onChange);
@@ -269,12 +286,13 @@ export function AccountRow({ settingsHref, ...props }: ShellAccount & { settings
   const label = detail ? `${menu.label}, ${detail}` : menu.label;
   // The avatar lies over the button, not in it: its initial would be visible text that the name lacks (axe
   // label-content-name-mismatch, aria-hidden or not). An empty box of its size keeps the place.
-  const box = "w-full min-w-0 min-h-16 px-4 py-3 flex items-center gap-3 rounded-card bg-card-field text-left";
+  // data-account-box: on a list screen it is as white as the groups under it (base-global.css)
+  const box = "w-full min-w-0 min-h-21 px-4 py-2.5 flex items-center gap-3 rounded-card bg-card shadow-card text-left";
   const who = (
     <>
-      <span aria-hidden className="w-8 shrink-0" />
+      <span aria-hidden className="w-16 shrink-0" />
       <span className="flex-1 min-w-0">
-        <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
+        <span className="block truncate semi-marks text-lead font-semibold text-strong">{name}</span>
         {/* the space keeps the two lines two words in what a tool reads as the row's text */}
         {detail && <>{" "}<span className="block truncate semi-marks text-chrome text-muted">{detail}</span></>}
       </span>
@@ -287,7 +305,7 @@ export function AccountRow({ settingsHref, ...props }: ShellAccount & { settings
           {...menu}
           align="left"
           trigger={
-            <button type="button" aria-label={label} className={cn(box, "hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}>
+            <button type="button" data-account-box="" aria-label={label} className={cn(box, "hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}>
               {who}
               {/* a menu, not a row that opens a screen */}
               <Icon name="chevronDown" size="sm" className="icon-unset-4 shrink-0 text-muted" />
@@ -296,10 +314,10 @@ export function AccountRow({ settingsHref, ...props }: ShellAccount & { settings
         />
       ) : (
         // nothing of the account to choose (the theme has its own item): only who is signed in
-        <div data-semi="AccountMenu" className={box}>{who}</div>
+        <div data-semi="AccountMenu" data-account-box="" className={box}>{who}</div>
       )}
       <span aria-hidden className="absolute left-4 inset-y-0 flex items-center pointer-events-none">
-        <LetterAvatar name={name} src={avatarSrc} size="md" />
+        <LetterAvatar name={name} src={avatarSrc} size="xl" />
       </span>
     </div>
   );
@@ -309,7 +327,7 @@ export function AccountRow({ settingsHref, ...props }: ShellAccount & { settings
 export function ShellAccountSlot({ fallback }: { fallback: boolean }) {
   const store = useContext(ShellPhoneContext)?.store;
   const ref = useCallback((el: HTMLDivElement | null) => store?.slot(["account"], fallback)(el), [store, fallback]);
-  return <div ref={ref} className="min-h-16 px-4 flex items-center rounded-card bg-card-field" />;
+  return <div ref={ref} data-account-box="" className="min-h-16 px-4 flex items-center rounded-card bg-card shadow-card" />;
 }
 
 /** What a page with no title row of its own gets at its top (hidden by CSS where a title row has it). */
@@ -334,7 +352,8 @@ const noItem = () => null;
 
 /**
  * The thin bar a title collapses into (over the top of the content card, so nothing moves when it comes): the way back and
- * one line of the title, once the heading has scrolled away. Sticky bars and tabs under it stick below it.
+ * one line of the title, once the heading has scrolled away. Never on a page with a sticky row (search, tabs): that row
+ * is what stays at the top, with the way back at its start (stickyRow.tsx).
  */
 export function ShellBar() {
   const shell = useContext(ShellPhoneContext);
@@ -343,7 +362,8 @@ export function ShellBar() {
   const bar = useRef<HTMLDivElement | null>(null);
   const t = useSemiLocale();
   const item = useSyncExternalStore(shell?.store.subscribeItem ?? noSub, shell?.store.getItem ?? noItem, noItem);
-  const shown = Boolean(large?.collapsed);
+  const row = useHasStickyRow();
+  const shown = Boolean(large?.collapsed) && !row;
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
       bar.current = el;

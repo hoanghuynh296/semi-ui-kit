@@ -717,11 +717,11 @@ test.describe("coarse pointer", () => {
   };
 
   for (const mode of ["", "one", "label"]) {
-    test(`the filters button and ${mode === "" ? "the ••• menu" : mode === "one" ? "a lone action" : "a labelled action"} are 44px targets (#402)`, async ({ page }) => {
+    test(`the filters button is a 44px target (#402) and a phone's stuck bar has no action beside it${mode && ` (${mode})`}`, async ({ page }) => {
       await page.goto(`/demo/sticky-list/${mode && `?bar=${mode}`}`);
       await stick(page);
       await takes44(page.locator("[data-sticky-bar] [data-pill-config]"));
-      await takes44(page.locator("[data-sticky-bar] [data-bar-actions] button"));
+      await expect(page.locator("[data-sticky-bar] [data-bar-actions] button")).toBeHidden();
     });
   }
 });

@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { TabChangeMeta } from "./useTabParam";
 import { cn } from "../styles/utils";
-import { STICKY_TABS } from "../styles/surfaces";
+import { StickyStrip } from "./stickyRow";
 
 export type TabActivation = "automatic" | "manual";
 export type TabBeforeChange<T extends string = string> = (key: T) => boolean | Promise<boolean>;
@@ -129,7 +129,7 @@ export type StickyTabsProp = {
 
 /** Wraps `node` in the sticky strip when `on`. */
 export function stickyTabs(on: boolean | undefined, node: React.ReactNode) {
-  return on ? <div data-sticky-tabs="" className={STICKY_TABS}>{node}</div> : node;
+  return on ? <StickyStrip>{node}</StickyStrip> : node;
 }
 
 export function TabEdgeCue({

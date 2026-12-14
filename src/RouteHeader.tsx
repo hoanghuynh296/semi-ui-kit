@@ -8,9 +8,10 @@ import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { LetterAvatar } from "./Feedback";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
-import { BarTitle, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
+import { BarTitle, useHasStickyRow, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { ShellHeaderContext } from "./shellPhone";
+import { useHeaderLeaves } from "./stickyRow";
 import { useAccountMenu } from "./accountMenu";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
@@ -225,6 +226,17 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   const [animate, setAnimate] = useState(false);
   const [leaving, setLeaving] = useState<{ key: string; crumbs: RouteCrumb[]; large: LargeTitleState } | null>(null);
   const { large, barRef } = useLargeTitleBar();
+  // a phone's page with a sticky row (search, tabs) keeps no copy of its title here: that row is what stays at the top
+  const row = useHasStickyRow();
+  const headerRef = useRef<HTMLElement | null>(null);
+  const setHeader = useCallback(
+    (el: HTMLElement | null) => {
+      headerRef.current = el;
+      barRef?.(el);
+    },
+    [barRef],
+  );
+  useHeaderLeaves(headerRef, row);
   // AppShell's header with the tab bar (C-105): hidden below md, its right group's nodes move into the page there
   const shell = useContext(ShellHeaderContext);
   const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.node("actions")(el), [shell]);
@@ -248,7 +260,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   }, [leaving]);
 
   return (
-    <header ref={barRef} data-semi="RouteHeader" data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell && "max-md:hidden", className)}>
+    <header ref={setHeader} data-semi="RouteHeader" data-route-header="" data-sticky-row={row ? "" : undefined} data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell && "max-md:hidden", className)}>
       {onMenu && (
         <button
           type="button"

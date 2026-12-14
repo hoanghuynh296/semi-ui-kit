@@ -193,6 +193,7 @@ export default function RefreshButtonBasic() {
 
 ## Notes
 
+- Below `md` this toolbar scrolls away with the page (a stuck bar on a phone shows no title and no action buttons): a page whose search must stay uses `StickyContextBar`.
 - Two layouts, both valid: PageTitle + SubpageToolbar (title on its own row), or SubpageToolbar with title (one row). Pick one per page, never both.
 - With title, plain text (the rule of PageTitle) becomes the page h1 in PageTitle type; a TextTabs works too, as it is. A long text wraps to two lines, then the toggle shows it in full (expanded, it scrolls past 40% of the screen, since the row is sticky). Narrow screens wrap the filters and actions below the title.
 - Search on Enter (a server-searched list): onSearchSubmit, onSearchClear, searchActive and searchDisabled are SearchInput's onSubmit, onClear, active and disabled.

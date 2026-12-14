@@ -24,6 +24,7 @@ import type { PaneHideOptions } from "./paneHideOptions";
 import { CARD } from "../styles/surfaces";
 import { cn, TOUCH_ROW } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
+import { flows } from "./stickyBar";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).
@@ -211,6 +212,8 @@ const SPLIT = {
  * its own: edge to edge down to the tab bar, without the card.
  * Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would
  * open a phone straight on the reader; side by side the reader shows `empty`.
+ * On a phone (below 664px) a fixed page with this layout scrolls as one, under `AppShell`: the title scrolls away, a
+ * `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar. Nothing to write for it.
  * Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
  * side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
  * The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven
@@ -272,6 +275,29 @@ export function ListReaderLayout({
   /** The person has been in the list: an opening comes from there (Safari does not focus a clicked button). */
   const listTouched = useRef(false);
   const pane = usePaneHide("list", hideList, listRef);
+  // A phone's fixed page scrolls as one, in the shell's card (styles/base-global.css): a record starts at its top, and the
+  // list comes back where it was. Before the focus effect below, so the row it focuses is already in view.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
+  const scrolledFor = useRef(open);
+  const flowCard = () => (flows() && rootRef.current?.closest("[data-page-fixed]") ? rootRef.current.closest<HTMLElement>("[data-shell-card]") : null);
+  useEffect(() => {
+    const root = rootRef.current;
+    const card = root?.closest<HTMLElement>("[data-shell-card]");
+    if (!root || !card) return;
+    const keep = () => {
+      if (!root.hasAttribute("data-reader-open") && flowCard()) listScroll.current = card.scrollTop;
+    };
+    keep();
+    card.addEventListener("scroll", keep, { passive: true });
+    return () => card.removeEventListener("scroll", keep);
+  }, []);
+  useLayoutEffect(() => {
+    if (scrolledFor.current === open) return;
+    scrolledFor.current = open;
+    const card = flowCard();
+    if (card) card.scrollTop = open ? 0 : listScroll.current;
+  }, [open]);
   useEffect(() => { scrollFade(listRef.current); scrollFade(readerRef.current); });
   // nothing open: the list always shows (an empty reader alone would be a dead end)
   const listHidden = pane.hidden && open;
@@ -333,7 +359,7 @@ export function ListReaderLayout({
   return (
     <ReaderContext.Provider value={{ onClose, backHidden: split.back, openKey, paneToggle }}>
       {/* the container: its width (not the viewport) decides side by side or one pane */}
-      <div data-semi="ListReaderLayout" data-list-reader="" data-panels="" data-list-width={listWidth} data-reader-open={open ? "" : undefined} className={cn("@container/reader-layout flex-1 min-h-0 min-w-0 flex flex-col", className)}>
+      <div ref={rootRef} data-semi="ListReaderLayout" data-list-reader="" data-panels="" data-list-width={listWidth} data-reader-open={open ? "" : undefined} className={cn("@container/reader-layout flex-1 min-h-0 min-w-0 flex flex-col", className)}>
         <div className={cn("flex-1 min-h-0 min-w-0 grid grid-cols-1 gap-group", split.grid, gridClassName)}>
           <section
             ref={pane.ref}
