@@ -19,7 +19,8 @@ import { Icon, type IconName } from "./Icon";
 import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
-import { ShellAccountRow } from "./shellPhone";
+import { ShellAccountRow, ShellPhoneContext } from "./shellPhone";
+import { SubHeading, SubTitleContext } from "./subTitle";
 import { InlineScript } from "./inlineScript";
 import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
@@ -598,8 +599,8 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
  * - `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
  * - `layout="two-column"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both
  *   columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
- *   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (the content
- *   and a back row naming the item), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
+ *   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
+ *   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
  *   `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav`
  *   stacks above the content instead.
  *
@@ -659,7 +660,8 @@ export function Page({
   enter?: boolean | string;
   /**
    * Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's
-   * list screen and a tap opens the item's screen with a back row (C-102): `?sub=<id>` for an item without `href`, the
+   * list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` at
+   * its end (a labelled action with an icon shows the icon alone there). In the URL: `?sub=<id>` for an item without `href`, the
    * item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId`
    * in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow
    * it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId`
@@ -749,12 +751,28 @@ export function Page({
       ? React.cloneElement(headTabs, { actions: tabsEnd })
       : tabs;
 
+  // a phone's item screen (two-column): its title row is ‹ + the item's name, not the page title (subTitle.tsx)
+  const activeItem = screens.subNav?.props.sections.flatMap((s) => s.items).find((i) => i.id === screens.subNav?.props.activeId);
+  const sub = activeItem ? { label: activeItem.label, back: screens.back, actions: Boolean(rowActions) } : null;
+  // the title row draws it; a page without one (or with big tabs as its title) gets a row of its own
+  const subInTitle = Boolean(hasTitle || titleEnd);
+  // under AppShell's tab bar the thin bar of a scrolled title keeps the way back
+  const shellStore = useContext(ShellPhoneContext)?.store;
+  const barBack = screens.screen === "item" ? activeItem?.label : undefined;
+  useEffect(() => {
+    if (barBack !== undefined) return shellStore?.setItem({ label: barBack, back: screens.back });
+  }, [shellStore, barBack, screens.back]);
+
   const sheet = screens.subNav ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
   const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 
   const headerNode = hasHeader ? (
     <header data-page-header="" className={cn("shrink-0 flex flex-col gap-7 min-w-0", hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8")}>
-      {(hasTitle || titleEnd) && <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />}
+      {subInTitle && (
+        <SubTitleContext.Provider value={sub}>
+          <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
+        </SubTitleContext.Provider>
+      )}
       {headTabs && tabsInHeader}
       {sheet}
       {!headTabs && tabsInHeader}
@@ -811,7 +829,6 @@ export function Page({
           ),
         })
       : subNav;
-    const activeItem = screens.subNav?.props.sections.flatMap((s) => s.items).find((i) => i.id === screens.subNav?.props.activeId);
     return wrap(
       // the shell container every page sits in, the header above both columns: the title is where every page's is
       <SubScreenContext.Provider value={screens.screen}>
@@ -837,23 +854,7 @@ export function Page({
           {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
           {headerNode}
           <ShellAccountRow where="page" />
-          {/* a phone's item screen: the way back to the list, naming the item it is on */}
-          {activeItem && (
-            <div data-page-subnav-back="" className="hidden max-md:in-data-[sub-screen=item]:flex shrink-0 min-w-0 mb-4">
-              <button
-                type="button"
-                onClick={screens.back}
-                className={cn(
-                  "-ml-2 h-control semi-touch:min-h-(--semi-touch-target) max-w-full min-w-0 px-2 rounded-control text-strong text-control font-medium flex items-center gap-1.5 hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
-                  FOCUS_RING,
-                )}
-              >
-                <Icon name="back" size="md-control" className="shrink-0 text-muted" />
-                <span className="sr-only">{t.backToList}: </span>
-                <span className="truncate semi-marks">{activeItem.label}</span>
-              </button>
-            </div>
-          )}
+          {sub && !subInTitle && <SubHeading {...sub} largeTitle={large.largeTitle} className="shrink-0 mb-4" />}
           {liftedTabs}
           {toolbar}
           <div data-page-columns="" className={cn("flex-1 min-w-0 flex flex-col md:flex-row gap-4", fixed && "min-h-0")}>

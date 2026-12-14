@@ -19,6 +19,7 @@ const FOLDERS = [
   { id: "zalo", label: "Zalo" },
   { id: "facebook", label: "Facebook" },
   { id: "profile", label: "Hồ sơ" },
+  { id: "ship", label: "Giao hàng và thanh toán" },
 ];
 
 function History() {
@@ -43,8 +44,8 @@ function History() {
       subNav={<SubNav label="Nguồn thư" sections={[{ items: FOLDERS }]} activeId={folder} onSelect={select} />}
       actions={
         // as a compose does: the list follows the message, which opens
-        <Button variant="inverse" onClick={() => { if (folder !== "all") setFolder("facebook"); detail.open("new"); }}>
-          Soạn
+        <Button variant="inverse" icon="plus" onClick={() => { if (folder !== "all") setFolder("facebook"); detail.open("new"); }}>
+          Tin nhắn mới
         </Button>
       }
     >

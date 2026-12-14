@@ -364,6 +364,12 @@ html[data-shell-screen] body {
   [data-page-column][data-sub-screen="item"] > [data-shell-account] {
     display: none;
   }
+  /* One title row (subTitle.tsx): its ‹ goes to the list, so not the shell's to the parent too; an open record has the
+     only way back (its reader's), the row keeps just the page's actions */
+  [data-page-column][data-sub-screen="item"] > [data-page-header] [data-shell-back],
+  [data-page-column][data-sub-screen="item"]:has([data-reader-open]) [data-page-subnav-back] {
+    display: none;
+  }
 }
 
 /* A record open in place of its list (ListReaderLayout narrower than its split, ListReader.tsx SPLIT): the page's header,

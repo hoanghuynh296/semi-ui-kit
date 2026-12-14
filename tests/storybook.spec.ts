@@ -2750,7 +2750,7 @@ for (const size of ["legacy"] as const)
       await expect(two.locator("[data-page-subnav]")).toBeVisible();
       await expect(two.locator("[data-page-main]")).toBeHidden();
       await expect(two.locator("[data-page-subnav-trigger]")).toBeHidden();
-      const [titleBox, navBox] = [(await two.locator("h1").boundingBox())!, (await two.locator("[data-page-subnav]").boundingBox())!];
+      const [titleBox, navBox] = [(await two.locator("h1").filter({ visible: true }).boundingBox())!, (await two.locator("[data-page-subnav]").boundingBox())!];
       expect(navBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
       await page.close();
       continue;

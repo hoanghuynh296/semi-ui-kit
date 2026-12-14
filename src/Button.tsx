@@ -2,13 +2,14 @@
 
 // Button and Spinner: the component form of BTN_* / MODAL_BTN_* (docs/DESIGN_SYSTEM.md §9).
 // Icon-only buttons must carry an aria-label (the type requires it); loading keeps the width and blocks clicks.
-import React from "react";
+import React, { useContext } from "react";
 import Link from "next/link";
 import { ExternalLink } from "./ExternalLink";
 import { Icon, type IconName } from "./Icon";
 import { buttonClass, type ButtonSizeName, type ButtonVariantName } from "../styles/buttons";
 import { CountBadge } from "./CountBadge";
 import { showsText } from "./buttonText";
+import { NAV_BUTTON, NAV_LABEL, NavLabelContext } from "./navLabel";
 import { cn } from "../styles/utils";
 
 /** Indeterminate activity mark for a button or field running its own action (§13b: no page spinners). */
@@ -120,11 +121,13 @@ export function Button({
     size === "xs" || size === "pill" ? "icon-sm icon-unset-3" : size === "sm" ? "icon-md-control icon-unset-3.5" : cn(iconOnly ? "icon-lg" : "icon-md", size === "modal" || size === "lg" ? "icon-unset-4" : "icon-unset-3.5");
   // the count follows text the button draws; over an icon, and where a label may be hidden, it stays on the corner
   const inline = !iconOnly && showsText(children);
-  const look = buttonClass(variant, size, { iconOnly, round: shape === "round", fullWidth, className });
+  // in a phone item screen's title row a labelled button with an icon shows the icon (navLabel.ts)
+  const symbol = useContext(NavLabelContext) && Boolean(icon) && !iconOnly;
+  const look = buttonClass(variant, size, { iconOnly, round: shape === "round", fullWidth, className: symbol ? cn(className, NAV_BUTTON) : className });
   const content = (
     <>
       {loading ? <Spinner className={iconCls} /> : icon && <Icon name={icon} className={iconCls} />}
-      {!iconOnly && children}
+      {!iconOnly && (symbol ? <span className={NAV_LABEL}>{children}</span> : children)}
       {badge ? (inline ? <CountBadge count={badge} tone={SOLID.includes(variant) ? "neutral" : undefined} className="shrink-0" aria-hidden /> : <CountBadge count={badge} corner aria-hidden />) : null}
       {/* No aria-label to carry the count: screen readers get it from here (the drawn badge is aria-hidden). */}
       {badge && badge > 0 && !rest["aria-label"] && !rest["aria-labelledby"] ? <span className="sr-only">{` (${badge > 99 ? "99+" : badge})`}</span> : null}

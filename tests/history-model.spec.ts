@@ -52,7 +52,7 @@ test("wide: close after the app switched the list stays on that list; a delete f
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   await press(page, "Zalo");
-  await col(page).getByRole("button", { name: "Soạn" }).click();
+  await col(page).getByRole("button", { name: "Tin nhắn mới" }).click();
   await expect(reading(page)).toHaveText("Đang đọc new");
   await settled(page, "?sub=facebook&open=new");
   await col(page).getByRole("button", { name: "Đóng thư" }).click();
@@ -71,7 +71,7 @@ test("wide: close after the app switched the list stays on that list; a delete f
 test("phone: a record opened from the list goes back to the list", async ({ browser }) => {
   const page = await phone(browser);
   await open(page);
-  await col(page).getByRole("button", { name: "Soạn" }).click();
+  await col(page).getByRole("button", { name: "Tin nhắn mới" }).click();
   await expect(reading(page)).toHaveText("Đang đọc new");
   await page.goBack();
   await settled(page, "");
