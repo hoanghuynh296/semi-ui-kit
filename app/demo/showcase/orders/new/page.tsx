@@ -131,7 +131,7 @@ export default function NewOrderPage() {
           </Field>
           <div className="grid gap-stack sm:grid-cols-2">
             <Field label="Kênh">
-              <CustomSelect variant="field" value={channel} onChange={(v) => setChannel(v as Channel)} options={Object.entries(CHANNEL).map(([value, label]) => ({ value, label }))} />
+              <CustomSelect variant="field" placeholder="Kênh" value={channel} onChange={(v) => setChannel(v as Channel)} options={Object.entries(CHANNEL).map(([value, label]) => ({ value, label }))} />
             </Field>
             <Field label="Phí giao (₫)" kind="money">
               <Input value={values.shipping} onChange={(e) => set("shipping", e.target.value)} />

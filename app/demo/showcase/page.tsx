@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { BarChart, Button, Card, EmptyState, ErrorState, Icon, Item, ItemGroup, KpiCard, Page, SkeletonCard, SkeletonRows, Sparkline, buttonClass, cn } from "@semi/ui";
+import { BarChart, Button, Card, EmptyState, ErrorState, Item, ItemGroup, KpiCard, Page, SkeletonCard, SkeletonRows, Sparkline } from "@semi/ui";
 import { BASE, CHANNEL, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, stamp, summary, total, waits } from "./_lib/data";
 import { useDemoState, useStore } from "./_lib/store";
 
@@ -33,10 +32,9 @@ export default function TodayPage() {
   const data = [...PAST_REVENUE, revenue].map((v, i) => ({ day: DAYS[i], revenue: v }));
 
   const actions = (
-    <Link href={`${BASE}orders/new/`} className={cn(buttonClass("inverse"), "md:hidden")}>
-      <Icon name="plus" size="md-control" />
+    <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus" className="md:hidden">
       Tạo đơn
-    </Link>
+    </Button>
   );
 
   if (demo === "loading")

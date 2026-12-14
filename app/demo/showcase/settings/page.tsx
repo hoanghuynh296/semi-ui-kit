@@ -5,7 +5,6 @@ import {
   Avatar,
   Badge,
   Button,
-  Card,
   CustomSelect,
   Field,
   FormActions,
@@ -15,11 +14,9 @@ import {
   Menu,
   Modal,
   Page,
-  PageSection,
   SubNav,
   Switch,
   Textarea,
-  ThemeSwitcher,
   confirmDialog,
   toast,
   useFormValidation,
@@ -27,8 +24,9 @@ import {
   useUnsavedGuard,
   type SubNavSection,
 } from "@semi/ui";
+import { Logo, type LogoName } from "@semi/ui/logos";
 
-type Key = "shop" | "sales" | "team" | "profile" | "alerts" | "look";
+type Key = "shop" | "sales" | "team" | "profile" | "alerts";
 
 const SECTIONS: SubNavSection[] = [
   {
@@ -44,12 +42,23 @@ const SECTIONS: SubNavSection[] = [
     items: [
       { id: "profile", label: "Hồ sơ", icon: "user" },
       { id: "alerts", label: "Thông báo", icon: "bell" },
-      { id: "look", label: "Giao diện", icon: "palette" },
     ],
   },
 ];
-const KEYS = ["shop", "sales", "team", "profile", "alerts", "look"] as const;
-const TITLE: Record<Key, string> = { shop: "Thông tin cửa hàng", sales: "Giao hàng và thanh toán", team: "Nhân viên", profile: "Hồ sơ của tôi", alerts: "Thông báo", look: "Giao diện" };
+const KEYS = ["shop", "sales", "team", "profile", "alerts"] as const;
+const TITLE: Record<Key, string> = { shop: "Thông tin cửa hàng", sales: "Giao hàng và thanh toán", team: "Nhân viên", profile: "Hồ sơ của tôi", alerts: "Thông báo" };
+/** Banks the shop can be paid into: shown with their logo, so the right one is found at a glance. */
+const BANKS: { id: LogoName; name: string }[] = [
+  { id: "mbb", name: "MB Bank" },
+  { id: "vcb", name: "Vietcombank" },
+  { id: "tcb", name: "Techcombank" },
+  { id: "bidv", name: "BIDV" },
+  { id: "ctg", name: "VietinBank" },
+  { id: "acb", name: "ACB" },
+  { id: "vpb", name: "VPBank" },
+  { id: "tpb", name: "TPBank" },
+  { id: "agribank", name: "Agribank" },
+];
 
 /** A form that knows what is saved: Huỷ goes back to it, Lưu keeps it, leaving with changes asks. */
 function useSaved<T extends Record<string, string>>(initial: T) {
@@ -72,7 +81,7 @@ export default function SettingsPage() {
   const [section, setSection] = useTabParam<Key>("shop", { param: "section", values: KEYS });
   const shop = useSaved({ name: "Gốm Mộc", phone: "0917 225 880", email: "chao@gommoc.example.com", address: "Xóm 3, Bát Tràng, Gia Lâm, Hà Nội" });
   const profile = useSaved({ name: "Nguyễn Hoài An", email: "an@gommoc.example.com", signature: "Hoài An, Gốm Mộc" });
-  const sales = useSaved({ fee: "30.000", free: "800.000", bank: "MB Bank", account: "0680 1122 8899" });
+  const sales = useSaved({ fee: "30.000", free: "800.000", bank: "mbb", account: "0680 1122 8899" });
   const [on, setOn] = useState({ cod: true, bank: true, wallet: true, pickup: false, newOrder: true, mail: true, stock: true, report: false });
   const [members, setMembers] = useState([
     { email: "an@gommoc.example.com", name: "Nguyễn Hoài An", role: "owner" },
@@ -176,7 +185,14 @@ export default function SettingsPage() {
                   <Input value={sales.values.free} onChange={(e) => sales.set("free", e.target.value)} />
                 </Field>
                 <Field label="Ngân hàng">
-                  <Input value={sales.values.bank} onChange={(e) => sales.set("bank", e.target.value)} />
+                  <CustomSelect
+                    variant="field"
+                    placeholder="Ngân hàng"
+                    iconsInList
+                    value={sales.values.bank}
+                    onChange={(v) => sales.set("bank", v)}
+                    options={BANKS.map((b) => ({ value: b.id, label: b.name, icon: <Logo name={b.id} size="sm" /> }))}
+                  />
                 </Field>
                 <Field label="Số tài khoản nhận tiền">
                   <Input inputMode="numeric" value={sales.values.account} onChange={(e) => sales.set("account", e.target.value)} />
@@ -207,6 +223,7 @@ export default function SettingsPage() {
                     <>
                       <CustomSelect
                         aria-label={`Vai trò của ${m.name}`}
+                        placeholder="Vai trò"
                         value={m.role}
                         onChange={(role) => {
                           setMembers((ms) => ms.map((x) => (x.email === m.email ? { ...x, role } : x)));
@@ -255,14 +272,6 @@ export default function SettingsPage() {
             {flip("stock", "Hàng sắp hết")}
             {flip("report", "Tổng kết ngày", "Gửi qua email lúc 20:00")}
           </ItemGroup>
-        )}
-
-        {section === "look" && (
-          <PageSection title="Sáng hoặc tối">
-            <Card className="flex justify-start">
-              <ThemeSwitcher />
-            </Card>
-          </PageSection>
         )}
       </div>
 

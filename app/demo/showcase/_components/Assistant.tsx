@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   AIChat,
   ActionConfirmation,
@@ -36,7 +36,6 @@ const ASK = {
 export function Assistant({ open, onClose }: { open: boolean; onClose: () => void }) {
   const store = useStore();
   const path = usePathname() ?? BASE;
-  const router = useRouter();
   const [messages, setMessages] = useState<Answer[]>([]);
   const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -168,14 +167,11 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
           )}
           {m.link && (
             <Button
+              href={m.link.href}
               icon="arrowRight"
               className="self-start"
-              onClick={() => {
-                const href = m.link!.href;
-                // phones: the chat covers the screen, so close it to show what was opened
-                if (window.matchMedia("(max-width: 639px)").matches) onClose();
-                router.push(href);
-              }}
+              // phones: the chat covers the screen, so close it to show what was opened
+              onClick={() => window.matchMedia("(max-width: 639px)").matches && onClose()}
             >
               {m.link.label}
             </Button>

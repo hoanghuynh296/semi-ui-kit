@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Avatar,
   Button,
+  Card,
   EmptyState,
   ErrorState,
   FilterChipRow,
@@ -51,7 +51,6 @@ const SNIPPETS: HintToken[] = [
 
 export default function MailPage() {
   const { threads, orders, drafts, setDraft, markRead, archive, reply } = useStore();
-  const router = useRouter();
   const [demo, leaveDemo] = useDemoState();
   const detail = useDetailParam();
   const f = useFilterParams(SPECS);
@@ -106,7 +105,7 @@ export default function MailPage() {
       fixed
       title="Thư khách"
       toolbar={
-        <StickyContextBar label="Tìm và lọc thư" className={open ? "max-md:hidden" : undefined}>
+        <StickyContextBar label="Tìm và lọc thư">
           <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm thư" placeholder="Tìm khách, tiêu đề…" focusKey="/" />
           <FilterChipRow inline filters={f.filters} onChange={f.onChange} onClear={f.onClear} />
         </StickyContextBar>
@@ -162,7 +161,13 @@ export default function MailPage() {
                 <ReaderHeader
                   title={open.subject}
                   meta={`${open.name} · ${open.email}`}
-                  action={order ? { label: `Đơn ${order.id}`, icon: "bag", onClick: () => router.push(`${BASE}orders/?open=${order.id}`) } : undefined}
+                  action={
+                    order && (
+                      <Button href={`${BASE}orders/?open=${order.id}`} variant="inverse" icon="bag">
+                        Đơn {order.id}
+                      </Button>
+                    )
+                  }
                   moreActions={[
                     { label: "Lưu trữ", icon: "folder", hidden: open.archived, onSelect: () => (archive(open.id), detail.close()) },
                     { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => void remove(open) },
@@ -179,37 +184,38 @@ export default function MailPage() {
                       <p className="pb-1 text-chrome text-muted">
                         {m.from === "shop" ? "Gốm Mộc" : open.name} · {m.time}
                       </p>
-                      {/* the reader is a card: a message inside takes the next step, or it would not be seen */}
-                      <p className="rounded-card bg-card-field p-card text-ui text-body whitespace-pre-wrap">{m.text}</p>
+                      <Card>
+                        <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
+                      </Card>
                     </article>
                   ))}
-                  <form
-                    className="flex flex-col gap-stack"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      send();
-                    }}
-                  >
-                    <HintTextarea
-                      key={open.id}
-                      label={`Trả lời ${open.name}`}
-                      placeholder="Viết trả lời…"
-                      className="max-sm:text-input"
-                      autoGrow
-                      value={draft}
-                      onChange={(v) => setDraft(open.id, v)}
-                      triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
-                    />
-                    <div className="flex items-center justify-end gap-2">
-                      <Button type="button" icon="sparkles" onClick={suggest} disabled={draft.length > 0}>
-                        Soạn giúp
-                      </Button>
-                      <Button type="submit" variant="primary" icon="send" disabled={!draft.trim()}>
-                        Gửi
-                      </Button>
-                    </div>
-                  </form>
                 </div>
+                <form
+                  className="sticky bottom-0 mt-auto flex shrink-0 flex-col gap-stack border-t border-divider bg-app p-card"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    send();
+                  }}
+                >
+                  <HintTextarea
+                    key={open.id}
+                    label={`Trả lời ${open.name}`}
+                    placeholder="Viết trả lời…"
+                    className="max-sm:text-input"
+                    autoGrow
+                    value={draft}
+                    onChange={(v) => setDraft(open.id, v)}
+                    triggers={[{ char: "/", hint: "để chèn câu mẫu", items: SNIPPETS }]}
+                  />
+                  <div className="flex items-center justify-end gap-2">
+                    <Button type="button" icon="sparkles" onClick={suggest} disabled={draft.length > 0}>
+                      Soạn giúp
+                    </Button>
+                    <Button type="submit" variant="primary" icon="send" disabled={!draft.trim()}>
+                      Gửi
+                    </Button>
+                  </div>
+                </form>
               </>
             )
           }

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Badge, Button, DescriptionItem, DescriptionList, ExternalLink, Item, ItemGroup, Menu, TOUCH_ROW, toast } from "@semi/ui";
 import { BASE, CHANNEL, NEXT, PAYMENT, STATUS, money, product, stamp, subtotal, total, type Order } from "../_lib/data";
 import { useStore } from "../_lib/store";
@@ -12,7 +11,6 @@ export function OrderBadge({ status }: { status: Order["status"] }) {
 /** The record's actions: the next step of the order, then the rest in ⋯. */
 export function OrderActions({ order }: { order: Order }) {
   const { move, cancel, threads } = useStore();
-  const router = useRouter();
   const next = NEXT[order.status];
   const thread = threads.find((t) => t.orderId === order.id);
   const open = order.status === "new" || order.status === "packing";
@@ -25,11 +23,11 @@ export function OrderActions({ order }: { order: Order }) {
         </Button>
       )}
       <div className={`flex items-center gap-2 ${TOUCH_ROW}`}>
-        <Button iconOnly icon="printer" aria-label="In phiếu giao hàng" onClick={() => toast.success("Đã gửi phiếu tới máy in")} />
-        {thread && <Button iconOnly icon="mail" aria-label="Xem thư của khách" onClick={() => router.push(`${BASE}mail/?open=${thread.id}`)} />}
+        {thread && <Button iconOnly icon="mail" aria-label="Xem thư của khách" href={`${BASE}mail/?open=${thread.id}`} />}
         <Menu
           label={`Thao tác khác với ${order.id}`}
           items={[
+            { label: "In phiếu giao hàng", icon: "printer", onSelect: () => toast.success("Đã gửi phiếu tới máy in") },
             {
               label: "Sao chép địa chỉ",
               icon: "copy",
@@ -46,27 +44,31 @@ export function OrderActions({ order }: { order: Order }) {
   );
 }
 
+/** Facts beside the record: the overlay's side column, already a card. */
+export function OrderFacts({ order }: { order: Order }) {
+  return (
+    <DescriptionList label="Khách và giao hàng" card={false} labelWidth="sm">
+      <DescriptionItem term="Trạng thái">
+        <OrderBadge status={order.status} />
+      </DescriptionItem>
+      <DescriptionItem term="Điện thoại">
+        <ExternalLink href={`tel:${order.customer.phone.replace(/\s/g, "")}`}>{order.customer.phone}</ExternalLink>
+      </DescriptionItem>
+      <DescriptionItem term="Địa chỉ">{order.customer.address}</DescriptionItem>
+      <DescriptionItem term="Kênh">
+        {CHANNEL[order.channel]} · {stamp(order.date, order.time)}
+      </DescriptionItem>
+      <DescriptionItem term="Thanh toán">
+        {PAYMENT[order.payment]} · {order.paid ? "đã thu" : "chưa thu"}
+      </DescriptionItem>
+      {order.note && <DescriptionItem term="Ghi chú">{order.note}</DescriptionItem>}
+    </DescriptionList>
+  );
+}
+
 export function OrderDetail({ order }: { order: Order }) {
   return (
     <div className="flex flex-col gap-section">
-      <DescriptionList label="Khách và giao hàng">
-        <DescriptionItem term="Trạng thái">
-          <OrderBadge status={order.status} />
-        </DescriptionItem>
-        <DescriptionItem term="Khách">{order.customer.name}</DescriptionItem>
-        <DescriptionItem term="Điện thoại">
-          <ExternalLink href={`tel:${order.customer.phone.replace(/\s/g, "")}`}>{order.customer.phone}</ExternalLink>
-        </DescriptionItem>
-        <DescriptionItem term="Địa chỉ">{order.customer.address}</DescriptionItem>
-        <DescriptionItem term="Kênh">
-          {CHANNEL[order.channel]} · {stamp(order.date, order.time)}
-        </DescriptionItem>
-        <DescriptionItem term="Thanh toán">
-          {PAYMENT[order.payment]} · {order.paid ? "đã thu" : "chưa thu"}
-        </DescriptionItem>
-        {order.note && <DescriptionItem term="Ghi chú">{order.note}</DescriptionItem>}
-      </DescriptionList>
-
       <ItemGroup label="Sản phẩm" showLabel>
         {order.lines.map((l) => {
           const p = product(l.productId);
@@ -74,7 +76,7 @@ export function OrderDetail({ order }: { order: Order }) {
         })}
       </ItemGroup>
 
-      <DescriptionList label="Tổng tiền">
+      <DescriptionList label="Tổng tiền" labelWidth="sm">
         <DescriptionItem term="Tiền hàng" numeric>
           {money(subtotal(order))}
         </DescriptionItem>

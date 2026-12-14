@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   Button,
@@ -9,7 +8,6 @@ import {
   EmptyState,
   ErrorState,
   FilterChipRow,
-  Icon,
   Item,
   ItemGroup,
   Page,
@@ -19,7 +17,6 @@ import {
   SegmentedControl,
   SkeletonTable,
   StickyContextBar,
-  buttonClass,
   cn,
   normalizeSearch,
   sortRows,
@@ -32,7 +29,7 @@ import {
   type ListSelection,
 } from "@semi/ui";
 import { FOCUS_RING } from "@semi/ui/styles";
-import { OrderActions, OrderBadge, OrderDetail } from "../_components/OrderDetail";
+import { OrderActions, OrderBadge, OrderDetail, OrderFacts } from "../_components/OrderDetail";
 import { BASE, CHANNEL, NEXT, STATUS, TODAY, dayLabel, money, stamp, summary, total, type Order, type Status } from "../_lib/data";
 import { useDemoState, useStore } from "../_lib/store";
 
@@ -185,9 +182,9 @@ export default function OrdersPage() {
       icon="bag"
       title="Chưa có đơn nào"
       action={
-        <Link href={`${BASE}orders/new/`} className={buttonClass("inverse")}>
+        <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus">
           Tạo đơn đầu tiên
-        </Link>
+        </Button>
       }
     />
   ) : (
@@ -202,10 +199,9 @@ export default function OrdersPage() {
         demo === "empty" ? undefined : (
           <>
             <RefreshButton onRefresh={() => new Promise((r) => setTimeout(r, 600))} />
-            <Link href={`${BASE}orders/new/`} className={cn(buttonClass("inverse"), "md:hidden")}>
-              <Icon name="plus" size="md-control" />
+            <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus" className="md:hidden">
               Tạo đơn
-            </Link>
+            </Button>
           </>
         )
       }
@@ -292,12 +288,14 @@ export default function OrdersPage() {
       <DetailOverlay
         open={openOrder !== null}
         onClose={detail.close}
-        title={openOrder ? `${openOrder.id} · ${openOrder.customer.name}` : ""}
+        title={openOrder ? `Đơn ${openOrder.id}` : ""}
+        subtitle={openOrder?.customer.name}
         index={openIndex >= 0 ? openIndex : undefined}
         total={openIndex >= 0 ? rows.length : undefined}
         onPrev={openIndex > 0 ? () => detail.show(rows[openIndex - 1].id) : undefined}
         onNext={openIndex >= 0 && openIndex < rows.length - 1 ? () => detail.show(rows[openIndex + 1].id) : undefined}
-        side={openOrder && <OrderActions order={openOrder} />}
+        actions={openOrder && <OrderActions order={openOrder} />}
+        side={openOrder && <OrderFacts order={openOrder} />}
       >
         {openOrder && <OrderDetail order={openOrder} />}
       </DetailOverlay>
