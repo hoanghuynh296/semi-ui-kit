@@ -126,7 +126,7 @@ export default function ItemLocked() {
 | `badge` | `React.ReactNode` |  | One small mark right after the title's last word (`<NewTag />` for "Mới", `<CountBadge>` for a count): inline, so a wrapping title takes the row's full width and the mark follows its last line. Pass it here, never inside `title`. |
 | `description` | `React.ReactNode` |  | The second line. A status here is a `<Badge size="sm">`, which keeps its filled icon, never bare text. |
 | `meta` | `React.ReactNode` |  | Right-aligned detail: one short thing, a value, a time or a Badge. Not two: on a phone a row with an amount and a status keeps the amount here and says the status in `description`, or it grows to three lines. |
-| `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). |
+| `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). Where the text would get too narrow beside them they move to a line of their own under it, at the end. |
 | `href` | `string` |  | Make the whole row a link (next/link). |
 | `onClick` | `() => void` |  | Make the whole row a button. |
 | `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). |

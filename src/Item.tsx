@@ -47,7 +47,10 @@ export function Item({
    * status keeps the amount here and says the status in `description`, or it grows to three lines.
    */
   meta?: React.ReactNode;
-  /** Buttons or a Menu at the end (stay clickable on a linked row). */
+  /**
+   * Buttons or a Menu at the end (stay clickable on a linked row). Where the text would get too narrow beside them they
+   * move to a line of their own under it, at the end.
+   */
   actions?: React.ReactNode;
   /** Make the whole row a link (next/link). */
   href?: string;
@@ -122,7 +125,7 @@ export function Item({
       {rowActs && !locked && !actions && <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />}
     </>
   );
-  const rowCls = "flex items-center gap-3 min-w-0 flex-1 text-left";
+  const rowCls = "flex items-center gap-3 min-w-0 flex-1 basis-[min(var(--semi-item-main),calc(100%-2.5rem))] text-left";
   const checkboxName = selectLabel ?? (typeof title === "string" ? t.selectItem(title) : t.selectRow);
   const hover = rowActs && !locked;
   const bgCls = selected
@@ -145,7 +148,14 @@ export function Item({
       {...(selectable && onCheckedChange
         ? press({ onLongPress: () => onCheckedChange(true), onTap: (row) => inSelection(row) && (onCheckedChange(!checked), true), ignore: "[data-item-check],[data-item-actions]" })
         : undefined)}
-      className={cn("relative flex items-center gap-3 px-4 py-3 transition-hover", selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]", bgCls, className)}
+      // the actions move under the text rather than squeeze it (an email broken mid-word): the main part keeps at least
+      // 9rem beside one control, 13rem beside two or more (the row's width less a checkbox, when that is less)
+      className={cn(
+        "relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-hover [--semi-item-main:9rem] [&:has(>[data-item-actions]>:nth-child(2))]:[--semi-item-main:13rem]",
+        selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]",
+        bgCls,
+        className,
+      )}
     >
       {selectable && (
         <div
@@ -172,7 +182,7 @@ export function Item({
       ) : (
         <div className={rowCls}>{main}</div>
       )}
-      {actions && <div data-item-actions="" className={cn("relative z-10 flex shrink-0 items-center gap-2", TOUCH_ROW)}>{actions}</div>}
+      {actions && <div data-item-actions="" className={cn("relative z-10 ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2", TOUCH_ROW)}>{actions}</div>}
     </div>
   );
 }

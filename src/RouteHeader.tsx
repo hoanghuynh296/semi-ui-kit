@@ -22,6 +22,16 @@ export interface RouteCrumb {
 }
 
 /** Who is signed in, for the account avatar menu. */
+/** One choice of the app's own on how it looks or reads (language, density…), beside the theme. */
+export interface AccountPreference {
+  /** The group's name: "Ngôn ngữ". */
+  label: string;
+  /** The chosen option. */
+  value: string;
+  options: { value: string; label: string; icon?: IconName }[];
+  onChange: (value: string) => void;
+}
+
 export interface ShellAccount {
   /** The person's name: the avatar shows its first letter, the menu header shows it whole. */
   name: string;
@@ -41,8 +51,16 @@ export interface ShellAccount {
    * choices and no theme read, so the menu also works without a ThemeProvider: an app that pins one theme, or owns its
    * theme (a cookie the server reads, next-themes) and puts its own radio items (`radio`, `checked`) in `items`.
    * `true` without a ThemeProvider shows no choices and warns in development.
+   *
+   * On a phone with the tab bar the theme and `preferences` are not in the account row: they are "Giao diện" (locale
+   * `appearance`), an item of its own on the Settings screen, with its own screen.
    */
   theme?: boolean;
+  /**
+   * The app's own choices on how it looks or reads (language…): radio groups after the theme in the menu; on a phone with
+   * the tab bar, on the "Giao diện" screen of Settings.
+   */
+  preferences?: AccountPreference[];
 }
 
 // ─── Record crumb ───────────────────────────────────────────────────────────────────────────────────────────────

@@ -2096,7 +2096,7 @@
       "kind": "component",
       "module": "src/ListReader.tsx",
       "client": true,
-      "summary": "List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`. When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail, a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s Back button), so the reader never drops below 360px (#188). As a direct child of a `Page` body it then also takes the page's header (title, search, filters) off the screen, until Back. Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would open a phone straight on the reader; side by side the reader shows `empty`. Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and, side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll. The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven animation from where it sits to the bottom of the view).",
+      "summary": "List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`. When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail, a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s Back button), so the reader never drops below 360px (#188). As a direct child of a `Page` body it then also takes the page's header (title, actions, search, filters) off the screen, until Back. On a phone the record is then a screen of its own: edge to edge down to the tab bar, without the card. Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would open a phone straight on the reader; side by side the reader shows `empty`. Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and, side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll. The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven animation from where it sits to the bottom of the view).",
       "props": [
         "list",
         "reader",
@@ -2435,7 +2435,7 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav` stacks above the content instead. On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen. On a phone the title row stays when it holds `actions`, so the page's main action (compose) stays one tap away. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
+      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav` stacks above the content instead. On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the screen, edge to edge on a phone. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
       "props": [
         "layout",
         "fixed",
@@ -4418,6 +4418,13 @@
       "summary": "A two-column Page's item (`?sub=`)."
     },
     {
+      "name": "APPEARANCE_PARAM",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "A phone's \"Giao diện\" screen of Settings, under the tab bar (shellPhone.tsx). Not a view param: the page under it stays."
+    },
+    {
       "name": "LIST_STEP",
       "kind": "constant",
       "module": "src/urlState.ts",
@@ -4430,6 +4437,13 @@
       "module": "src/urlState.ts",
       "client": true,
       "summary": "A record pushed over its list (openDetail): closing it goes back."
+    },
+    {
+      "name": "APPEARANCE_STEP",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The \"Giao diện\" screen pushed over Settings."
     },
     {
       "name": "UNDER_GUARD",

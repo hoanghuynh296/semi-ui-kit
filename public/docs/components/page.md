@@ -104,7 +104,18 @@ export default function PageTwoColumnExample() {
       label: "Nhóm thư",
       actions: [{ label: "Tạo nhóm thư", icon: "plus", onClick: () => toast({ title: "Tạo nhóm thư mới" }) }],
       items: [
-        { id: "suppliers", label: "Nhà cung cấp", icon: "tag", meta: 4 },
+        {
+          id: "suppliers",
+          label: "Nhà cung cấp",
+          icon: "tag",
+          meta: 4,
+          // this item's own action: in the title row while it is shown, never on a phone's list screen
+          actions: (
+            <Button icon="plus" onClick={() => toast({ title: "Thêm nhà cung cấp" })}>
+              Thêm nhà cung cấp
+            </Button>
+          ),
+        },
         { id: "quotes", label: "Báo giá", icon: "fileText", meta: 7 },
       ],
     },
@@ -159,8 +170,8 @@ on every page. A page never narrows itself; only a form column or a section insi
   stacks above the content instead.
 
 On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
-list, everything above the body (title, sub-nav trigger, intro, toolbar) is hidden: the record has the screen. On a
-phone the title row stays when it holds `actions`, so the page's main action (compose) stays one tap away.
+list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the
+screen, edge to edge on a phone.
 
 Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
@@ -171,13 +182,13 @@ Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px 
 | `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
 | `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
 | `enter` | `string \| boolean` | `false` | Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box. |
-| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` at its end (a labelled action with an icon shows the icon alone there). In the URL: `?sub=<id>` for an item without `href`, the item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId` in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId` again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record (`useDetailParam`): the app writes nothing for that. `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). |
+| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` and the item's own (`SubNavItem.actions`) at its end (a labelled action with an icon keeps its label while the name still fits its line, else shows the icon alone). In the URL: `?sub=<id>` for an item without `href`, the item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId` in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId` again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record (`useDetailParam`): the app writes nothing for that. `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). |
 | `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. On a phone's screens or as a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
 | `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. |
 | `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
 | `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
 | `barTitle` | `string` |  | The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). |
-| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). |
+| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`). |
 | `tabs` | `React.ReactNode` |  | Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`. |
 | `intro` | `React.ReactNode` |  | Optional lead intro under the title or tabs (28px below). |
 | `toolbar` | `React.ReactNode` |  | Optional sticky toolbar / filter row (`StickyContextBar`, `SubpageToolbar`); content sits 16px below it. |
@@ -259,7 +270,7 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 
 ## Notes
 
-- Phones (below md, C-102): a <SubNav> is the page's main screen, its items as rows with ›; a tap opens the item's screen, titled ‹ + the item's name in one row in place of the page title, with the page's actions at its end (a labelled action with an icon shows the icon alone). In the URL: `?sub=<id>` for an item without `href` (Back returns to the list; a deep link selects it), an `href` item's own route, `?sub=` (empty) for the list at an item's own URL; a URL with `?open=` / `?tab=` is the item's screen. Set before paint, so no wrong screen on load. Title the page after the area, not the active item. The Page alone writes `?sub=`: keep `activeId` in useState and set it in onSelect (no useTabParam for it). The list screen has no selection; `useSubScreen()` inside the Page says which screen shows.
+- Phones (below md, C-102): a <SubNav> is the page's main screen, its items as rows with ›; a tap opens the item's screen, titled ‹ + the item's name in one row in place of the page title, with the page's actions and the item's own (SubNavItem.actions: never on the list screen, no useSubScreen() for it) at its end (a labelled action keeps its label while the name fits its line, else shows its icon). In the URL: `?sub=<id>` for an item without `href` (Back returns to the list; a deep link selects it), an `href` item's own route, `?sub=` (empty) for the list at an item's own URL; a URL with `?open=` / `?tab=` is the item's screen. Set before paint, so no wrong screen on load. Title the page after the area, not the active item. The Page alone writes `?sub=`: keep `activeId` in useState and set it in onSelect (no useTabParam for it). The list screen has no selection; `useSubScreen()` inside the Page says which screen shows.
 - Inside AppShell every route view is a Page: do not mix PageTitle / SubpageToolbar with plain divs (no Page, no card padding rules; /semi-check warns, check `page-wrapper`). With Next 16 cacheComponents / React Activity the previous route stays mounted with display: none; a hidden Page beside the visible view no longer changes the shell padding (1.10.1, #343), but keep one Page per route view.
 - Inside AppShell, a direct-child Page automatically overrides the default 1440px container and switches two-column / fixed modes in CSS without remounting AppShell (also works when wrapped in PageEnter).
 - Wrap AppShell children in PageEnter (or pass enter on Page) to run motion-enter + motion-stagger on top blocks and the first ~10 rows / cards once per route. PageEnter renders display: contents so fixed-height chains and inner scrollers keep working; filter, search, sort and ?tab= changes never replay it.

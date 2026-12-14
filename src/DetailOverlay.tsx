@@ -4,11 +4,13 @@
 // through the current result set with "n / N", close / Esc / Back returns to the list at the same scroll position
 // (the list never unmounts). `actions` (SplitButton + an icon row + ⋯) top the side column from 1024px and are a bar
 // pinned at the bottom below it, so the main one is always on screen; `side` holds the facts. Existing detail routes
-// stay as deep-link targets.
+// stay as deep-link targets. On a phone it is a screen: edge to edge, ‹ to leave, and above the bottom tab bar, which
+// stays usable.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
-import { useDialog } from "./a11y";
+import { useDialog, useScrollLock } from "./a11y";
+import { inertBehind } from "./inertBehind";
 import { BarTitle, LargeTitleStore, useLargeTitle, useLargeTitleBar, useLargeTitleOn } from "./largeTitle";
 import { currentSearch, isStep, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams } from "./urlState";
 import { useSemiLocale } from "./locale";
@@ -78,6 +80,21 @@ function subscribeWide(onChange: () => void) {
 }
 const useWide = () => useSyncExternalStore(subscribeWide, () => !!window.matchMedia?.(WIDE).matches, () => false);
 
+/** AppShell's bottom tab bar while it shows (below md): a record stops above it and it stays usable. */
+const PHONE = "(width < 48rem)";
+function useTabBarUnder(shown: boolean) {
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!shown) return setBar(null);
+    const query = window.matchMedia?.(PHONE); // not in a test DOM
+    const read = () => setBar(query?.matches ? document.querySelector<HTMLElement>("[data-tab-bar]") : null);
+    read();
+    query?.addEventListener("change", read);
+    return () => query?.removeEventListener("change", read);
+  }, [shown]);
+  return bar;
+}
+
 /** The round icon button of the header (close, copy link, ‹ ›). */
 const NAV =
   "w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
@@ -108,7 +125,11 @@ export function DetailOverlay({
 }: {
   /** Drive it from the URL: `open={openId !== null}` with useDetailParam. */
   open: boolean;
-  /** Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. */
+  /**
+   * Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a
+   * full screen, the button is ‹ and ‹ › point up and down; under AppShell's tab bar it stops above the bar, which stays
+   * usable (the dialog is not modal there, the rest of the page is inert).
+   */
   onClose: () => void;
   /** The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). */
   title: React.ReactNode;
@@ -158,7 +179,24 @@ export function DetailOverlay({
   // a cut title (one line, or 3 in a narrow dialog) gets a toggle that shows it in full (no tooltip on touch, #196);
   // collapsed again for another item or a new opening
   const clamp = useClampToggle<HTMLHeadingElement>(`${shown}:${index ?? ""}:${typeof title === "string" ? title : ""}`);
-  useDialog(ref, shown, onClose);
+  // over a tab bar it is not modal: the bar is a way out, so no trap, and everything else is inert instead
+  const tabBar = useTabBarUnder(shown);
+  useDialog(ref, shown, onClose, { modal: !tabBar });
+  useScrollLock(shown && Boolean(tabBar));
+  // what was on body when it opened: later nodes may be its own widgets, so they are not behind it
+  const before = useRef<WeakSet<Element> | null>(null);
+  if (shown) before.current ??= new WeakSet(document.body.children);
+  else before.current = null;
+  const release = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!tabBar || !root) return;
+    const free = inertBehind(root, before.current ?? new WeakSet(document.body.children), [tabBar]);
+    release.current = free;
+    return free;
+  }, [tabBar]);
+  // before the trap's own cleanup gives focus back: an inert opener cannot take it
+  useLayoutEffect(() => () => release.current?.(), [tabBar, shown]);
   const wide = useWide();
   // the overlay's own bar: not the scope of the page behind, and not one for a title inside `children`
   const [store] = useState(() => new LargeTitleStore());
@@ -224,21 +262,25 @@ export function DetailOverlay({
   if (!shown) return null;
   const counted = index !== undefined && total !== undefined && total > 0;
   return createPortal(
-    <div data-semi="DetailOverlay" data-control-size="regular" className="fixed inset-0 z-modal flex items-stretch justify-center sm:p-4 lg:p-6">
+    <div data-semi="DetailOverlay" data-control-size="regular" className={cn("fixed inset-0 z-modal flex items-stretch justify-center md:p-4 lg:p-6", tabBar && "max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]")}>
       <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         ref={ref}
         role="dialog"
-        aria-modal="true"
+        aria-modal={tabBar ? undefined : true}
+        // a click on its text keeps the focus inside, for Esc
+        tabIndex={-1}
         aria-labelledby={label ? undefined : titleId}
         aria-label={label}
-        className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 sm:rounded-panel shadow-overlay overflow-hidden"
+        className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 md:rounded-panel max-md:pt-[env(safe-area-inset-top)] shadow-overlay overflow-hidden"
       >
         {/* One row (56px) while the title keeps 60% of it; in a narrow dialog the counter and ‹ › wrap to a row under
             the title, which then may take up to 3 lines (#188). A large title (#246): one row, the copy has what is left */}
         <div ref={store.setBar} data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0">
-          <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={NAV}>
-            <Icon name="close" size="sm" className="icon-unset-4" />
+          {/* a phone's screen is left by ‹, as every record screen there; a dialog is closed by × */}
+          <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={cn(NAV, "max-md:bg-transparent max-md:hover:bg-item-hover max-md:-ml-1")}>
+            <Icon name="close" size="sm" className="icon-unset-4 max-md:hidden" />
+            <Icon name="back" size="lg" className="md:hidden" />
           </button>
           {large ? (
             <DetailBarTitle store={store} />
@@ -280,10 +322,10 @@ export function DetailOverlay({
             {(onPrev || onNext || counted) && (
               <>
                 <button ref={prevBtn} type="button" onClick={onPrev} disabled={!onPrev} aria-label={t.prevItem} title={`${t.prevItem} (←)`} aria-keyshortcuts="ArrowLeft" className={cn(NAV, "semi-touch-hit")}>
-                  <Icon name="back" size="sm" className="icon-unset-4" />
+                  <Icon name="back" size="sm" className="icon-unset-4 max-md:rotate-90" />
                 </button>
                 <button ref={nextBtn} type="button" onClick={onNext} disabled={!onNext} aria-label={t.nextItem} title={`${t.nextItem} (→)`} aria-keyshortcuts="ArrowRight" className={cn(NAV, "semi-touch-hit")}>
-                  <Icon name="chevron" size="sm" className="icon-unset-4" />
+                  <Icon name="chevron" size="sm" className="icon-unset-4 max-md:rotate-90" />
                 </button>
               </>
             )}
@@ -318,7 +360,8 @@ export function DetailOverlay({
             role="group"
             aria-label={t.actions}
             data-detail-actions=""
-            className="shrink-0 flex flex-wrap items-center gap-2 border-t border-divider px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] *:first:flex-1"
+            // the tab bar under it holds the safe area
+            className={cn("shrink-0 flex flex-wrap items-center gap-2 border-t border-divider px-4 sm:px-6 pt-3 *:first:flex-1", tabBar ? "pb-3" : "pb-[max(0.75rem,env(safe-area-inset-bottom))]")}
           >
             {actions}
           </div>

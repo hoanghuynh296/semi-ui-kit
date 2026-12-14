@@ -23,15 +23,19 @@ export const viewParams = new Set(["open", "tab"]);
 export const recordParams = new Set(["open"]);
 /** A two-column Page's item (`?sub=`). */
 export const SUB_PARAM = "sub";
+/** A phone's "Giao diện" screen of Settings, under the tab bar (shellPhone.tsx). Not a view param: the page under it stays. */
+export const APPEARANCE_PARAM = "appearance";
 
 // Marks in `history.state`, on the entries the kit pushed. A replace keeps them.
 /** An item's screen pushed over a phone's list (Page): Back only shows the list, which keeps the content mounted. */
 export const LIST_STEP = "__semiListStep";
 /** A record pushed over its list (openDetail): closing it goes back. */
 export const RECORD_STEP = "__semiRecordStep";
+/** The "Giao diện" screen pushed over Settings. */
+export const APPEARANCE_STEP = "__semiAppearanceStep";
 /** The entry a dirty form's guard entry sits on, when it is a list step (useUnsavedGuard). */
 export const UNDER_GUARD = "__semiUnderGuard";
-const MARKS = [LIST_STEP, RECORD_STEP, UNDER_GUARD, GUARD_STATE_KEY];
+const MARKS = [LIST_STEP, RECORD_STEP, APPEARANCE_STEP, UNDER_GUARD, GUARD_STATE_KEY];
 
 const historyState = () => (typeof window === "undefined" ? null : (window.history.state as Record<string, unknown> | null));
 
@@ -107,6 +111,7 @@ export function entryId() {
 export function resultsSearch(search = currentSearch()) {
   const params = new URLSearchParams(search);
   for (const key of viewParams) params.delete(key);
+  params.delete(APPEARANCE_PARAM);
   params.sort();
   return params.toString();
 }

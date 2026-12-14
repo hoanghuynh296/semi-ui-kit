@@ -10,7 +10,7 @@ import { useSemiLocale } from "./locale";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 
 /** What both forms of the account menu share. */
-export function useAccountMenu({ name, items = [], onSignOut, theme = true, detail }: ShellAccount) {
+export function useAccountMenu({ name, items = [], onSignOut, theme = true, detail, preferences = [] }: ShellAccount) {
   const t = useSemiLocale();
   // no hook depends on `theme`: the context is read either way (null without a provider), the choices only when asked
   const ctx = useOptionalTheme();
@@ -20,10 +20,14 @@ export function useAccountMenu({ name, items = [], onSignOut, theme = true, deta
     if (missing && typeof process !== "undefined" && process.env.NODE_ENV !== "production")
       console.warn("@semi/ui AccountMenu: theme is on but there is no <ThemeProvider>, so the menu shows no theme choices. Wrap the app in ThemeProvider, or pass theme: false (and your own radio items in items).");
   }, [missing]);
-  const all: MenuItem[] = [
+  const looks: MenuItem[] = [
     ...(choices ? choices.items.map((it) => ({ ...it, group: choices.label })) : []),
-    ...items.map((it, i) => (i === 0 && choices ? { ...it, separator: true } : it)),
-    ...(onSignOut ? [{ label: t.signOut, icon: "logout" as IconName, onSelect: onSignOut, separator: !!choices || items.length > 0 }] : []),
+    ...preferences.flatMap((p) => p.options.map((o) => ({ label: o.label, icon: o.icon, radio: true, checked: p.value === o.value, onSelect: () => p.onChange(o.value), group: p.label }))),
+  ];
+  const all: MenuItem[] = [
+    ...looks,
+    ...items.map((it, i) => (i === 0 && looks.length ? { ...it, separator: true } : it)),
+    ...(onSignOut ? [{ label: t.signOut, icon: "logout" as IconName, onSelect: onSignOut, separator: looks.length > 0 || items.length > 0 }] : []),
   ];
   return {
     label: `${t.account}: ${name}`,
