@@ -1,6 +1,6 @@
 "use client";
 
-// A conversation between people (mail to a customer, a ticket, an inbox chat): docs/DESIGN_SYSTEM.md §14b. The thread
+// A chat between people (a customer chat, a support chat, comments): docs/DESIGN_SYSTEM.md §14b. The thread
 // stays in the view's own scroller (a reader, a record), so the large title scrolls with it; `ChatComposer sticky` comes
 // after it. For short back-and-forth messages only: email and other long reading keep the mail recipe (§14b).
 import React, { useRef } from "react";
