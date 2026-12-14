@@ -17,6 +17,7 @@ function Record() {
         open={detail.openId !== null}
         onClose={detail.close}
         title={`Đơn ${detail.openId}`}
+        subtitle="Cửa hàng Minh An · 09:12"
         index={detail.openId === "DH-1" ? 0 : 1}
         total={2}
         onPrev={detail.openId === "DH-2" ? () => detail.show("DH-1") : undefined}

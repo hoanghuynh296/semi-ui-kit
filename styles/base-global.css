@@ -618,6 +618,9 @@ html[data-shell-screen] body {
     line-height: var(--text-tab-xl--line-height);
     font-weight: 400;
   }
+  [data-shell-bar]:has([data-bar-actions]:not(:empty)) {
+    height: calc(var(--semi-spacing) * 14);
+  }
   [data-shell-bar]:has([data-bar-actions]:not(:empty)) [data-bar-title] {
     justify-content: flex-start;
   }

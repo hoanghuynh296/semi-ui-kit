@@ -381,7 +381,6 @@ export function ShellFallback() {
   );
 }
 
-const BAR_HEIGHT = "2.75rem"; // h-11
 const noSub = () => () => {};
 const noItem = () => null;
 
@@ -412,8 +411,10 @@ export function ShellBar() {
   useEffect(() => {
     const card = bar.current?.parentElement?.querySelector<HTMLElement>(":scope > [data-shell-card]");
     if (!shown || !card || !window.matchMedia?.(PHONE).matches) return;
-    card.style.setProperty("--semi-bar-top", BAR_HEIGHT);
-    card.style.scrollPaddingTop = BAR_HEIGHT;
+    // its own height: taller while it holds a page's actions (base-global.css)
+    const height = `${bar.current!.offsetHeight}px`;
+    card.style.setProperty("--semi-bar-top", height);
+    card.style.scrollPaddingTop = height;
     return () => {
       card.style.removeProperty("--semi-bar-top");
       card.style.scrollPaddingTop = "";
