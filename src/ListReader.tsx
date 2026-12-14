@@ -101,7 +101,6 @@ export function ReaderHeader({
       size="md"
       iconOnly
       icon="back"
-      data-reader-back=""
       aria-label={backLabel ?? t.backToList}
       onClick={handleBack}
       className={cn(backHidden, "-ml-1.5")}

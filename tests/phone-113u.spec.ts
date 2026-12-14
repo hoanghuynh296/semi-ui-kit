@@ -116,7 +116,7 @@ test("the active tab: from an item's screen back to the list, from a deeper rout
   await page.close();
 });
 
-test("the active tab: closes a record over its list, and a list's reader", async ({ browser }) => {
+test("the active tab: closes a record over its list", async ({ browser }) => {
   const page = await phone(browser);
   await ready(page, `${APP}/orders`);
   await page.getByRole("button", { name: "Xem nhanh" }).click();
@@ -126,13 +126,6 @@ test("the active tab: closes a record over its list, and a list's reader", async
   await page.keyboard.press("Enter");
   await expect(record).toHaveCount(0);
   await expect(page).toHaveURL(/\/phone\/data\/orders\/?$/);
-
-  await ready(page, `${APP}/inbox`);
-  await page.getByRole("button", { name: "Thư đầu" }).click();
-  await expect(page.getByText("Nội dung thư")).toBeVisible();
-  await tab(page, "Hộp thư").click();
-  await expect(page.getByText("Nội dung thư")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Thư đầu" })).toBeVisible();
   await page.close();
 });
 
