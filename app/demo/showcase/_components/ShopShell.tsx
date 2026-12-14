@@ -24,7 +24,9 @@ function Frame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { orders, threads } = useStore();
   const { unreadInbox, compose } = useMailbox();
-  const [assistant, setAssistant] = useState(false);
+  const [assistant, setAssistant] = useState({ open: false, minimized: false });
+  // every way in also brings a minimised chat back
+  const openAssistant = () => setAssistant({ open: true, minimized: false });
 
   const waitingOrders = orders.filter((o) => o.status === "new").length;
   const unanswered = threads.filter(waits).length;
@@ -48,7 +50,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     () => [
       { id: "new-order", label: "Tạo đơn", group: "Tạo nhanh", icon: "plus", onSelect: () => router.push(`${BASE}orders/new/`) },
       { id: "compose", label: "Soạn email", group: "Tạo nhanh", icon: "mail", onSelect: () => compose() },
-      { id: "ask", label: "Hỏi trợ lý", group: "Tạo nhanh", icon: "sparkles", onSelect: () => setAssistant(true) },
+      { id: "ask", label: "Hỏi trợ lý", group: "Tạo nhanh", icon: "sparkles", onSelect: openAssistant },
       { id: "go-today", label: "Hôm nay", group: "Trang", icon: "home", href: BASE, onSelect: () => router.push(BASE) },
       { id: "go-orders", label: "Đơn hàng", group: "Trang", icon: "bag", href: `${BASE}orders/`, onSelect: () => router.push(`${BASE}orders/`) },
       { id: "go-mail", label: "Thư khách", group: "Trang", icon: "comment", href: `${BASE}mail/`, onSelect: () => router.push(`${BASE}mail/`) },
@@ -79,15 +81,12 @@ function Frame({ children }: { children: React.ReactNode }) {
       mobileTabIds={["today", "orders", "mail", "email", "settings"]}
       mainAction={{ label: "Tạo đơn", icon: "plus", href: `${BASE}orders/new/` }}
       header={{
+        // needed on every screen: a header button from md, a float button on phones
+        floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true },
         actions: (
-          <>
-            <Tooltip content="Tìm (⌘K)">
-              <Button variant="ghost" iconOnly icon="search" aria-label="Tìm đơn hoặc chuyển trang" onClick={() => openCommandPalette()} />
-            </Tooltip>
-            <Tooltip content="Trợ lý">
-              <Button variant="ghost" iconOnly icon="sparkles" aria-label="Trợ lý" aria-pressed={assistant} onClick={() => setAssistant((v) => !v)} />
-            </Tooltip>
-          </>
+          <Tooltip content="Tìm (⌘K)">
+            <Button variant="ghost" iconOnly icon="search" aria-label="Tìm đơn hoặc chuyển trang" onClick={() => openCommandPalette()} />
+          </Tooltip>
         ),
         account: {
           name: "Nguyễn Hoài An",
@@ -99,7 +98,12 @@ function Frame({ children }: { children: React.ReactNode }) {
     >
       {children}
       <CommandPalette items={commands} placeholder="Tìm mã đơn, khách, số điện thoại…" />
-      <Assistant open={assistant} onClose={() => setAssistant(false)} />
+      <Assistant
+        open={assistant.open}
+        minimized={assistant.minimized}
+        onMinimizedChange={(minimized) => setAssistant((a) => ({ ...a, minimized }))}
+        onClose={() => setAssistant({ open: false, minimized: false })}
+      />
       <Composer />
     </AppShell>
   );

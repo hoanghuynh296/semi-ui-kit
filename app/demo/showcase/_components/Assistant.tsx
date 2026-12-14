@@ -33,7 +33,9 @@ const ASK = {
   draft: "Soạn trả lời cho khách đang chờ",
 };
 
-export function Assistant({ open, onClose }: { open: boolean; onClose: () => void }) {
+type Props = { open: boolean; minimized: boolean; onMinimizedChange: (minimized: boolean) => void; onClose: () => void };
+
+export function Assistant({ open, minimized, onMinimizedChange, onClose }: Props) {
   const store = useStore();
   const path = usePathname() ?? BASE;
   const [messages, setMessages] = useState<Answer[]>([]);
@@ -132,6 +134,8 @@ export function Assistant({ open, onClose }: { open: boolean; onClose: () => voi
     <AIChat<Answer>
       title="Trợ lý"
       shown={open}
+      minimized={minimized}
+      onMinimizedChange={onMinimizedChange}
       onClose={onClose}
       messages={messages}
       busy={busy}
