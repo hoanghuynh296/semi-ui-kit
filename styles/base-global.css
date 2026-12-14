@@ -174,6 +174,16 @@
   .semi-sheet[data-closing] { transform: none !important; opacity: 0 !important; transition: opacity var(--motion-disclosure-close); }
 }
 
+/* A page pushed inside a phone sheet (FilterSheet: a filter's options) comes in from the trailing side; going back,
+   the list comes in from the leading side. Reduced motion: a fade. */
+@keyframes semi-sheet-push { from { transform: translateX(2rem); opacity: 0; } }
+@keyframes semi-sheet-pop { from { transform: translateX(-2rem); opacity: 0; } }
+.semi-sheet-push { animation: semi-sheet-push var(--motion-disclosure) both; }
+.semi-sheet-pop { animation: semi-sheet-pop var(--motion-disclosure) both; }
+@media (prefers-reduced-motion: reduce) {
+  .semi-sheet-push, .semi-sheet-pop { animation-name: semi-fade-in; }
+}
+
 /* AppShell route header: the leaving breadcrumb fades out (motion-crumb-out, opacity only) while the new one enters. */
 @keyframes semi-crumb-out { to { opacity: 0; } }
 .semi-crumb-out { animation: semi-crumb-out var(--motion-crumb-out) both; }

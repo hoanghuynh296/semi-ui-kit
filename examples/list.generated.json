@@ -391,7 +391,7 @@
     "id": "option-sheet",
     "title": "Option sheet",
     "group": "Overlays",
-    "description": "A bottom sheet to choose among options, iOS style: check rows, a search field and suggestions only above 5 options, \"Bỏ chọn\" · \"Xong\" in the footer. One choice closes on a pick, several stay open. The sheet of every filter group on a phone (FilterSheet) and of every CustomSelect below 640px.",
+    "description": "A bottom sheet to choose among options, iOS style: \"Bỏ chọn\" · the title · \"Xong\" in the head, check rows in inset rounded groups, a search field and suggestions only above 5 options. One choice closes on a pick, several stay open. The sheet of every CustomSelect below 640px and of a sort-only config; FilterSheet shows the same list on a page pushed inside its own sheet.",
     "components": [
       "OptionSheet",
       "CheckRow",

@@ -3,10 +3,13 @@
 import React from "react";
 import { Icon, type IconName } from "./Icon";
 import { MatchText } from "./matchText";
+import { SHEET_ROW_PRESS, sheetRow } from "./sheetGroup";
 import { cn } from "../styles/utils";
 
 /**
- * One choice of a list in a sheet (iOS style): the label, its count and a check mark at the end while chosen. A radio
+ * One choice of a list in a sheet (iOS inset grouped style): a row of a rounded group, its separator inset to the text,
+ * the label, its count and a check mark at the end while chosen. Put the rows of one group in one `rounded-card bg-panel`
+ * box on a `bg-canvas` surface (`Drawer grouped`); give every row of a group an icon or none. A radio
  * (`mode="single"`, put in a `role="radiogroup"`) or a checkbox (`"multi"`, in a `role="group"`). `query` bolds the
  * matching part of the label. At least 44px high.
  */
@@ -55,11 +58,7 @@ export function CheckRow({
       title={title}
       onClick={onChange}
       data-semi="CheckRow"
-      className={cn(
-        "w-full min-h-11 semi-touch:min-h-(--semi-touch-target) px-5 py-2 flex items-center gap-3 text-left text-ui cursor-pointer outline-none transition-hover",
-        "hover:bg-item-hover active:bg-item-hover focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid disabled:opacity-40 disabled:cursor-not-allowed",
-        checked ? "text-strong font-medium" : "text-body",
-      )}
+      className={cn(sheetRow(Boolean(icon || leading)), SHEET_ROW_PRESS, checked ? "text-strong font-medium" : "text-body")}
     >
       {icon && <Icon name={icon} size="md" className="icon-unset-5 text-muted shrink-0" />}
       {leading}

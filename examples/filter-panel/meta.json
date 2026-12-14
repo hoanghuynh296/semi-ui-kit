@@ -33,7 +33,7 @@
     "The accordions of filters that are on start open (at most two).",
     "A page with a SearchPill has no PhoneFilterBar: the pill's `config` button holds filters, sort and views.",
     "The type menu (typeItems) lists the page's views: give its items radio: true and checked, so they are menuitemradio and the menu opens on the current one.",
-    "FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props: every group and the sort is a row (value + chevron) that opens an OptionSheet (check rows; a search and \"Gợi ý\" above 5 options; a single group closes on a pick). A group's kind (single or multi) decides it. It owns one history entry: the back swipe closes the top sheet and the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.",
+    "FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props, in iOS's inset grouped look: \"Đặt lại\" (disabled while no filter is set) · the title · \"Xong\" in the head, no footer; the views and the sort in one rounded group, the filters in the next (every row of a group has an icon or none does, a switch row too); the number of results is a footnote under the last group. A row pushes its options inside the same sheet (check rows; a search and \"Gợi ý\" above 5 options; a single pick returns to the list; a multi page ends with \"Bỏ chọn\"). A group's kind (single or multi) decides it. The sheet owns one history entry and a pushed page one more: the back swipe returns to the list, then closes the sheet; the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.",
     "FilterPanel `search` pins a node (the page's search field) under the heading; `history` makes the back swipe close it (1.13.0+)."
   ],
   "examples": [
@@ -48,7 +48,7 @@
     {
       "file": "sheet",
       "title": "Bottom sheet (FilterSheet)",
-      "description": "The phone config panel behind SearchPill config: one iOS row per filter group and the sort, each opening its own option sheet."
+      "description": "The phone config panel behind SearchPill config: one iOS sheet with inset rounded groups; a row pushes that group's options inside the same sheet."
     }
   ]
 }

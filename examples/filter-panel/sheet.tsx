@@ -10,7 +10,7 @@ const SPECS: Omit<FilterDef, "selected">[] = [
   { key: "big", label: "Từ 100 tấn/năm", kind: "switch" },
 ];
 
-/** Every group and the sort is a row (the value + a chevron) that opens its own bottom sheet: check rows, a search and "Gợi ý" above 5 options, "Bỏ chọn" · "Xong". */
+/** One iOS sheet: "Đặt lại" · title · "Xong" in the head, inset rounded groups; a row (the value + a chevron) pushes its options inside the same sheet (check rows, a search and "Gợi ý" above 5 options); the count is a footnote. */
 export default function FilterSheetExample() {
   const [sel, setSel] = useState<Record<string, string[]>>({ status: ["new"] });
   const [sort, setSort] = useState("recent");
