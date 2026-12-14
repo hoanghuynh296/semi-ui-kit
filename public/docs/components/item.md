@@ -137,6 +137,7 @@ export default function ItemLocked() {
 | `aria-label` | `string` |  | One clear name for the row's link / button, instead of its title, description and meta read in one go. |
 | `aria-disabled` | `boolean \| 'true' \| 'false'` | `false` | A locked row (with `href` or `onClick`): it stays in the tab order and is announced as unavailable, but does not act, has no hover and no chevron, and its title is muted. `selectable` and `actions` keep working. |
 | `disabledReason` | `React.ReactNode` |  | Why the row is locked; shows under the description (wraps) and is read with the row. Only with `aria-disabled`. |
+| `truncate` | `boolean` | `true in a `ListReaderLayout`'s list` | The title and the description are one line each, cut with an ellipsis: for rows of what people wrote (a subject, the last message). Without it they wrap, long unbroken strings too. |
 | `className` | `string` |  |  |
 
 ### ItemGroup

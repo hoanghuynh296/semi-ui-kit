@@ -154,7 +154,7 @@ export function DocsShell({
   footer?: ShellSlot;
   /** @deprecated Since 0.36: phones use AppShell's drawer; ignored. */
   mobileTabIds?: string[];
-  /** The nav's one main action (brand primary fill): AppShell `mainAction`. */
+  /** The nav's one main action: AppShell `mainAction`. */
   mainAction?: AppShellProps["mainAction"];
   primaryCta?: AppShellProps["primaryCta"];
   children: React.ReactNode;

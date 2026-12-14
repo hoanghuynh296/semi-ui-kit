@@ -64,17 +64,23 @@ export default function UiKit() {
           {["dark", "light"].map((t) => (
             <div key={t} data-theme={t} className="rounded-card border border-line bg-panel p-4 space-y-3">
               <div className="text-ui font-medium text-muted">{t === "dark" ? "Nền tối" : "Nền sáng"}</div>
-              <div className="flex flex-wrap items-center gap-2">
+              {/* a specimen of the button fills side by side: not two main actions of one view */}
+              <div data-density-skip className="flex flex-wrap items-center gap-2">
                 <Button variant="primary" icon="check">
                   Lưu
                 </Button>
+                {brand.buttons !== "brand" && (
+                  <Button variant="brand" icon="sparkles">
+                    Hành động đặc trưng
+                  </Button>
+                )}
                 <Button>Huỷ</Button>
               </div>
             </div>
           ))}
         </div>
         <p className="text-ui text-muted">
-          Cùng một màu ở cả hai theme. Màu thương hiệu chỉ cho nút chính, badge cần chú ý và gạch chân tab lớn; mặt nền, chữ, mục đang chọn và focus là màu trung tính của Semi.
+          Cùng một màu ở cả hai theme. {brand.buttons === "brand" ? "Nút chính dùng màu thương hiệu (\"buttons\": \"brand\"), cùng badge cần chú ý và gạch chân tab lớn" : "Nút chính là màu trung tính; màu thương hiệu cho một hành động đặc trưng (variant=\"brand\"), badge cần chú ý và gạch chân tab lớn"}; mặt nền, chữ, mục đang chọn và focus là màu trung tính của Semi.
         </p>
       </Section>
 

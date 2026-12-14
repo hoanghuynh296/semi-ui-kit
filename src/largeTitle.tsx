@@ -4,6 +4,8 @@
 // aria-hidden copy of its text that fades in (opacity only) once the h1 has gone under the bar. The two meet in a scope:
 // AppShell has one, a frame of its own wraps its bar and page in `LargeTitleScope`.
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 import { cn } from "../styles/utils";
 
 /** The condition of `semi-large:` (styles/base-global.css). */
@@ -21,7 +23,11 @@ export type LargeTitleState = {
   collapsed: boolean;
   /** The title is a large one on touch: the bar shows its copy once collapsed. Else the current crumb comes back. */
   bar: boolean;
+  /** The record's state, marked beside the copy too. */
+  state?: RecordState;
 } | null;
+
+const sameState = (a?: RecordState, b?: RecordState) => a?.label === b?.label && a?.tone === b?.tone && a?.icon === b?.icon;
 
 export class LargeTitleStore {
   bar: HTMLElement | null = null;
@@ -50,7 +56,7 @@ export class LargeTitleStore {
     else this.titles.delete(owner);
     const top = [...this.titles.values()].pop() ?? null;
     const now = this.state;
-    if (now === top || (now && top && now.text === top.text && now.heading === top.heading && now.collapsed === top.collapsed && now.bar === top.bar)) return;
+    if (now === top || (now && top && now.text === top.text && now.heading === top.heading && now.collapsed === top.collapsed && now.bar === top.bar && sameState(now.state, top.state))) return;
     this.state = top;
     this.subs.forEach((fn) => fn());
   }
@@ -104,15 +110,17 @@ const plain = (s: string) => s.replace(/\s+/g, " ").trim();
  * without it the heading's own text. Every title is watched on every width (the bar hides its crumb while it shows);
  * `bar`: it is also a large title, copied into the bar on touch. `own`: as above.
  */
-export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleStore, bar = true) {
+export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleStore, bar = true, state?: RecordState) {
   const scope = useContext(LargeTitleContext);
   const store = own ?? scope;
   const label = useRef(text);
+  const mark = useRef(state);
   const report = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     label.current = text;
+    mark.current = state;
     report.current?.();
-  }, [text]);
+  }, [text, state?.label, state?.tone, state?.icon]);
   useEffect(() => {
     if (enabled && bar && !store && process.env.NODE_ENV !== "production")
       console.warn("@semi/ui largeTitle: no bar to collapse into. Use it inside AppShell (with its route header), or wrap your RouteHeader and page in <LargeTitleScope>.");
@@ -134,7 +142,7 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
         const copy = plain(label.current ?? "") || heading;
         // not a heading that is not drawn, not one in a dialog of its own (the bar is behind it)
         const on = copy && drawn() && el.closest('[role="dialog"]') === (store.onScreen() ?? el).closest('[role="dialog"]');
-        store.put(owner, on ? { text: copy, heading, collapsed, bar: bar && mq.matches } : null);
+        store.put(owner, on ? { text: copy, heading, collapsed, bar: bar && mq.matches, state: mark.current } : null);
       };
       /** False when the observer was made anew: its first answer comes next. */
       const watch = () => {
@@ -203,6 +211,7 @@ export function BarTitle({ large, className }: { large: NonNullable<LargeTitleSt
     >
       {/* semi-marks gives the line room at its top only; the same room at its bottom keeps the box centred in the bar (#295) */}
       <span className="min-w-0 truncate semi-marks pb-(--semi-marks) -mb-(--semi-marks)">{large.text}</span>
+      {large.state && <StateMark state={large.state} size="sm" className="ml-1.5" />}
     </span>
   );
 }

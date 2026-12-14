@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam } from "@semi/ui";
+import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam, type RecordState } from "@semi/ui";
 
 const ORDERS = Array.from({ length: 12 }, (_, i) => ({
   id: `DH-${1040 + i}`,
@@ -14,6 +14,9 @@ const ORDERS = Array.from({ length: 12 }, (_, i) => ({
       : null,
 }));
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
+// the record's state: the header's mark and the body's Badge are the same one
+const PAID: RecordState = { tone: "emerald", label: "Đã trả" };
+const UNPAID: RecordState = { tone: "amber", label: "Chưa trả" };
 
 // Click a row: the order opens over the list with ?item= in the URL. ‹ › (or ← →) go through the list, Back or Esc
 // closes it and the list is where it was. Reload with ?item=DH-1045 to open it from a link.
@@ -21,6 +24,7 @@ export default function DetailOverlayList() {
   const { openId, open, show, close } = useDetailParam("item");
   const index = ORDERS.findIndex((o) => o.id === openId);
   const order = index >= 0 ? ORDERS[index] : null;
+  const state = order?.paid ? PAID : UNPAID;
   return (
     <>
       <ItemGroup label="Đơn hàng">
@@ -32,6 +36,7 @@ export default function DetailOverlayList() {
         open={order !== null}
         onClose={close}
         title={order ? `Đơn ${order.id}${order.note ? ` — ${order.note}` : ""}` : ""}
+        state={order ? state : undefined}
         subtitle={order?.customer}
         index={index}
         total={ORDERS.length}
@@ -75,8 +80,8 @@ export default function DetailOverlayList() {
               <div>
                 <dt className="text-ui text-muted">Thanh toán</dt>
                 <dd>
-                  <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
-                    {order.paid ? "Đã trả" : "Chưa trả"}
+                  <Badge tone={state.tone} size="sm">
+                    {state.label}
                   </Badge>
                 </dd>
               </div>

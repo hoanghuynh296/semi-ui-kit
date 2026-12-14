@@ -50,6 +50,8 @@ export interface FormActionsProps {
   submitLabel?: React.ReactNode;
   /** The form makes something new: the primary reads "Tạo" instead of "Lưu". */
   create?: boolean;
+  /** This form's primary is the product's signature action: the brand primary fill, also where main buttons are neutral. */
+  brand?: boolean;
   /**
    * Runs when the primary is pressed. Omit it inside a `<form>`: the button is then `type="submit"` and the form's
    * `onSubmit` handles it (Enter in a field works too). Pass it in a Modal footer, which sits outside the form.
@@ -90,7 +92,7 @@ export interface FormActionsProps {
  * `moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves; one inside a box of its
  * own that scrolls or clips (a panel) stays where it is.
  */
-export function FormActions({ onCancel, cancelLabel, submitLabel, create = false, onSubmit, loading = false, disabled = false, destructive, moreActions, placement = "page", className }: FormActionsProps) {
+export function FormActions({ onCancel, cancelLabel, submitLabel, create = false, brand = false, onSubmit, loading = false, disabled = false, destructive, moreActions, placement = "page", className }: FormActionsProps) {
   const t = useSemiLocale();
   const page = placement === "page";
   const kbd = useKeyboardInset(page);
@@ -108,7 +110,7 @@ export function FormActions({ onCancel, cancelLabel, submitLabel, create = false
             createPortal(
               <>
                 {menu}
-                <Button variant="primary" type={onSubmit ? "button" : "submit"} form={onSubmit ? undefined : header.formId} onClick={onSubmit} loading={loading} disabled={disabled}>
+                <Button variant={brand ? "brand" : "primary"} type={onSubmit ? "button" : "submit"} form={onSubmit ? undefined : header.formId} onClick={onSubmit} loading={loading} disabled={disabled}>
                   {submitLabel ?? (create ? t.create : t.save)}
                 </Button>
               </>,
@@ -141,7 +143,7 @@ export function FormActions({ onCancel, cancelLabel, submitLabel, create = false
         </Button>
       )}
       <Button
-        variant="primary"
+        variant={brand ? "brand" : "primary"}
         size="modal"
         type={onSubmit ? "button" : "submit"}
         onClick={onSubmit}

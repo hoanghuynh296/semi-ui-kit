@@ -1,8 +1,11 @@
 "use client";
 
-// Page-number pager: ‹ 1 … 4 [5] 6 … 12 ›. Current page = primary tint, others neutral (Dashboard style).
+// Page-number pager: ‹ 1 … 4 [5] 6 … 12 ›. Current page = primary tint, others neutral (Dashboard style). With `more`
+// (usePagedList), a phone (below md) has no numbers: the list loads on as its end is reached (LoadMore, C-130).
 import React, { useRef, useSyncExternalStore } from "react";
 import { useSemiLocale } from "./locale";
+import { LoadMore, type LoadMoreProps } from "./LoadMore";
+import { usePhone } from "./phoneHeader";
 import { Icon } from "./Icon";
 import { useRefocus } from "./useRefocus";
 
@@ -50,7 +53,8 @@ const BTN = "min-w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coar
 
 /**
  * Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a
- * stale `?page=` link): then it stays, with no current page, and Previous goes to the last page.
+ * stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. Phones (below md) have
+ * no numbered pager: spread `usePagedList`'s `pager` and the same element loads the next chunk as the end is reached.
  */
 export function Pagination({
   page,
@@ -58,6 +62,7 @@ export function Pagination({
   onChange,
   disabled = false,
   className = "",
+  more,
 }: {
   /** Current page, 1-based. It may be past `pages`: no button is current then, and Previous goes to the last page. */
   page: number;
@@ -70,8 +75,14 @@ export function Pagination({
    */
   disabled?: boolean;
   className?: string;
+  /**
+   * The same list loaded in chunks: below md this is drawn in place of the numbers (`LoadMore`); its error also shows
+   * above the numbers. Comes with `usePagedList`'s `pager`, whose rows are every loaded chunk on a phone.
+   */
+  more?: LoadMoreProps;
 }) {
   const t = useSemiLocale();
+  const chunked = usePhone() && more !== undefined;
   const phone = usePhoneTouch();
   const navRef = useRef<HTMLElement>(null);
   const prevRef = useRef<HTMLButtonElement>(null);
@@ -81,7 +92,9 @@ export function Pagination({
     // the button that had it, unless it is gone or disabled (Next on the last page)
     (held) => (held.isConnected && !held.matches(":disabled") ? held : (navRef.current?.querySelector<HTMLElement>("[aria-current]") ?? prevRef.current)),
   );
-  if (pages <= 1 && page <= 1) return null;
+  if (more && chunked) return <LoadMore {...more} />;
+  const failed = more?.error ? <LoadMore {...more} hasMore={false} total={undefined} shown={0} anchorRef={undefined} /> : null;
+  if (pages <= 1 && page <= 1) return failed;
   const last = Math.max(1, pages);
   const go = (p: number) => p >= 1 && p <= last && p !== page && onChange(p);
   const numbers = (items: (number | null)[]) =>
@@ -104,8 +117,9 @@ export function Pagination({
         </button>
       ),
     );
-  return (
-    <nav ref={navRef} data-semi="Pagination" aria-label={t.pagination} className={`flex items-center justify-center gap-1 pointer-coarse:max-sm:gap-0 semi-touch:gap-0 flex-wrap ${className}`}>
+  const nav = (
+    // with `more`, the server's HTML has no numbers on a phone either
+    <nav ref={navRef} data-semi="Pagination" aria-label={t.pagination} className={`flex items-center justify-center gap-1 pointer-coarse:max-sm:gap-0 semi-touch:gap-0 flex-wrap ${more ? "max-md:hidden " : ""}${className}`}>
       <button
         ref={prevRef}
         type="button"
@@ -127,5 +141,13 @@ export function Pagination({
         <Icon name="chevron" size="sm" className="icon-unset-4" />
       </button>
     </nav>
+  );
+  return failed ? (
+    <>
+      {failed}
+      {nav}
+    </>
+  ) : (
+    nav
   );
 }

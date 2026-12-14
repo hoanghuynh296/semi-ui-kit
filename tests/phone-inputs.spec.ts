@@ -119,7 +119,8 @@ for (const size of SIZES) {
         expect(h.y).toBeGreaterThanOrEqual(pan - 0.5);
         expect(h.y + h.height).toBeLessThan(c.y);
       }
-      // the content still scrolls, under the header and above the composer
+      // the content still scrolls, under the header and above the composer (a thread opens at its end)
+      await page.getByText("Tin 1:").evaluate((el) => el.scrollIntoView({ block: "center" }));
       const before = (await box(page.getByText("Tin 12:"))).y;
       await page.getByText("Tin 1:").evaluate((el) => {
         for (let p = el.parentElement; p; p = p.parentElement) {

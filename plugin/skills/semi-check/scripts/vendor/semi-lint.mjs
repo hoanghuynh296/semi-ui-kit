@@ -366,7 +366,7 @@ export const WARN = [
   // 1.0 design rules (#145, T3): warnings first; opt in a specific owner-approved case with `// semi-lint-allow <rule>: <reason>` or `skip` with a reason in semi-lint.json.
   [
     "one-brand-button",
-    "At most one filled brand button (variant=\"primary\" / \"secondary\") per standalone page or per modal (the nav's mainAction is not counted). Make ordinary actions neutral (subtle, surface, inverse, outline, ghost), or opt an owner-approved case in with `// semi-lint-allow one-brand-button: <reason>`.",
+    "At most one filled main button (variant=\"primary\" / \"brand\" / \"secondary\") per standalone page or per modal (the nav's mainAction is not counted). Make ordinary actions neutral (subtle, surface, inverse, outline, ghost), or opt an owner-approved case in with `// semi-lint-allow one-brand-button: <reason>`.",
   ],
   [
     "one-large-button",
@@ -374,7 +374,7 @@ export const WARN = [
   ],
   [
     "brand-colour-use",
-    "Brand colour (bg-primary / bg-secondary, text-primary, border-primary…) is allowed only in main buttons (primary / secondary), the nav mainAction, the active big-tab underline (decoration-primary) and attention CountBadge (NewTag is neutral grey). Use neutral tokens (text-strong, bg-item-selected, border-outline-line; focus is FOCUS_RING), or opt in with `// semi-lint-allow brand-colour-use: <reason>`.",
+    "Brand colour (bg-primary / bg-secondary, text-primary, border-primary…) is allowed only in opted-in buttons (variant brand / secondary; primary is bg-main-button), the nav mainAction, the active big-tab underline (decoration-primary) and attention CountBadge (NewTag is neutral grey). Use neutral tokens (text-strong, bg-item-selected, border-outline-line; focus is FOCUS_RING), or opt in with `// semi-lint-allow brand-colour-use: <reason>`.",
   ],
   [
     "removed-token",
@@ -1049,7 +1049,7 @@ export function removedTokenHits(src, code = src, { css = false } = {}) {
 
 const BRAND_UTIL = /^(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|decoration|divide|placeholder|caret|from|via|to|shadow|inset-shadow|accent)-(primary|primary-hover|on-primary|secondary|secondary-hover|on-secondary)(?:\/([\w.[\]%]+))?$/;
 const BRAND_ALLOWED_HOST = /^(?:Button|SplitButton|CountBadge|AppShell|button|a|Link)$/;
-const BRAND_ALLOWED_CONST = /\b(?:BTN_PRIMARY|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_SECONDARY|COUNT_BADGE|headerPrimary|mainAction)\b/;
+const BRAND_ALLOWED_CONST = /\b(?:BTN_PRIMARY|BTN_BRAND|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_BRAND|MODAL_BTN_SECONDARY|COUNT_BADGE|headerPrimary|mainAction)\b/;
 const MODAL_SCOPE_TAG = /^(?:Modal|Drawer|Sheet)$/;
 /** Page headers where a size="lg" Button is the one call to action (one-large-button, #189). */
 const PAGE_HEADER_TAG = /<(RouteHeader|AppHeader|WorkspaceHeader|MinimalHeader|ReaderHeader|PageHeader|header)\b/g;
@@ -1114,8 +1114,8 @@ export function v1Hits(src, code = src) {
     out.push(msg ? [rule, line, msg] : [rule, line]);
   };
 
-  // 1. one-brand-button: at most one filled brand button (variant="primary" / "secondary", BTN_PRIMARY / BTN_SECONDARY /
-  //    MODAL_BTN_PRIMARY / MODAL_BTN_SECONDARY) per standalone page or per modal; AppShell mainAction is excluded.
+  // 1. one-brand-button: at most one filled main button (variant="primary" / "brand" / "secondary", BTN_PRIMARY /
+  //    BTN_BRAND / BTN_SECONDARY and their MODAL_ forms) per standalone page or per modal; AppShell mainAction is excluded.
   const shellRanges = [...code.matchAll(/<AppShell\b/g)].map((m) => [m.index, tagEnd(code, m.index)]);
   const inShellProp = (idx) => shellRanges.some(([s, e]) => idx >= s && idx <= e);
   const brandButtons = [];
@@ -1123,9 +1123,9 @@ export function v1Hits(src, code = src) {
     if (inShellProp(m.index)) continue;
     const tag = tagFrom(code, m.index);
     const v = (attrValue(tag.text, "variant") ?? "").trim().replace(/^["']|["']$/g, "");
-    if (v === "primary" || v === "secondary") brandButtons.push({ index: m.index, end: tag.end });
+    if (v === "primary" || v === "brand" || v === "secondary") brandButtons.push({ index: m.index, end: tag.end });
   }
-  for (const m of code.matchAll(/\b(?:BTN_PRIMARY|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_SECONDARY)\b/g)) {
+  for (const m of code.matchAll(/\b(?:BTN_PRIMARY|BTN_BRAND|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_BRAND|MODAL_BTN_SECONDARY)\b/g)) {
     if (inShellProp(m.index)) continue;
     const host = enclosingTag(code, m.index);
     if (!host) continue; // only count when rendered on a JSX element (not imports or lookup tables)

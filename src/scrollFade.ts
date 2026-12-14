@@ -119,6 +119,10 @@ export function scrollFade(target: HTMLElement | null): void {
 
   function apply(full = true) {
     if (!el.isConnected) return destroy();
+    // a composer stuck over the end: with scroll padding there the browser sees the caret under it and scrolls the
+    // content a line on every key
+    const composing = el.querySelector('[data-composer="sticky"]') !== null;
+    if (composing) el.style.scrollPaddingBottom = "";
     const cs = getComputedStyle(el);
     const more = el.scrollHeight - el.clientHeight - el.scrollTop;
     if (more <= 1 || !/auto|scroll/.test(cs.overflowY)) return off();
@@ -133,7 +137,7 @@ export function scrollFade(target: HTMLElement | null): void {
     const own = getComputedStyle(el).scrollPaddingBottom;
     el.style.scrollPaddingBottom = `calc(var(--spacing) * ${FADE_STEPS})`;
     fade = parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
-    if (own !== "auto" || el.dataset.fadeInset !== undefined || el.hasAttribute("data-shell-card")) el.style.scrollPaddingBottom = "";
+    if (composing || own !== "auto" || el.dataset.fadeInset !== undefined || el.hasAttribute("data-shell-card")) el.style.scrollPaddingBottom = "";
 
     overlays ??= Array.from(el.querySelectorAll<HTMLElement>('[class*="sticky"],[class*="fixed"]'));
     pinned = overlays.flatMap((p) => {

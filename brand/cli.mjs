@@ -139,7 +139,9 @@ function guideMd(t) {
   out.push("## Cách dùng màu\n");
   out.push(`${g.color.rule}\n`);
   out.push(bullets([
-    "Nút chính: `Button variant=\"primary\"` (`bg-primary` + `text-on-primary`). Nút thường, mục đang chọn, link và focus là màu trung tính của Semi",
+    t.buttons === "brand"
+      ? "Nút chính: `Button variant=\"primary\"` (thương hiệu này tô nó bằng màu chính). Nút thường, mục đang chọn, link và focus là màu trung tính của Semi"
+      : "Nút chính: `Button variant=\"primary\"` (màu trung tính); hành động đặc trưng của sản phẩm: `Button variant=\"brand\"`. Nút thường, mục đang chọn, link và focus là màu trung tính của Semi",
     ...(g.color.secondaryRule ? [`Màu phụ chỉ cho ${g.color.secondaryRule}`] : []),
     "Thành công / lỗi / cảnh báo giữ màu trạng thái của Semi (`text-success-fg`, `bg-danger-bg` …), không dùng màu thương hiệu để báo trạng thái",
     "Nền, chữ, viền: token ngữ nghĩa (`bg-panel`, `text-muted`, `border-line`), không mã màu",
@@ -186,7 +188,7 @@ ${guideMd(t)}
 
 | Việc | Token | Giá trị (cả hai theme) |
 |---|---|---|
-| Nút chính | \`bg-primary\` + \`text-on-primary\`, hover \`bg-primary-hover\` (hoặc \`Button variant="primary"\`) | \`${t.primary.fill}\` / \`${t.primary.on}\` |
+| ${t.buttons === "brand" ? 'Nút chính (\`Button variant="primary"\`, "buttons": "brand")' : 'Hành động đặc trưng (\`Button variant="brand"\`); nút chính \`variant="primary"\` là màu trung tính'} | \`bg-primary\` + \`text-on-primary\`, hover \`bg-primary-hover\` | \`${t.primary.fill}\` / \`${t.primary.on}\` |
 ${t.secondary ? `| Nút chính thứ hai | \`bg-secondary\` + \`text-on-secondary\`, hover \`bg-secondary-hover\` | \`${t.secondary.fill}\` / \`${t.secondary.on}\` |\n` : ""}| Badge đếm cần chú ý, gạch chân tab lớn đang chọn (nhãn “Mới” là xám trung tính) | \`bg-primary\` + \`text-on-primary\` | \`${t.primary.fill}\` |
 
 Mặt nền, chữ, viền, mục đang chọn và focus là màu trung tính của Semi, giống nhau cho mọi thương hiệu (\`docs/TOKENS.md\`).
@@ -215,7 +217,9 @@ function agentsMd({ tokens: t }) {
   const core = [
     `This product belongs to the **${t.name}** brand: colours, fonts, logo and voice come only from \`${t.package}\`. Full guideline: \`node_modules/${t.package}/BRAND.md\` or \`semi_brand\`.`,
     "",
-    g.color.secondaryRule ? "- Colour: primary and a secondary (`bg-secondary`, only for a second main button)." : "- Colour: primary only; do not add a secondary.",
+    `${g.color.secondaryRule ? "- Colour: primary and a secondary (`bg-secondary`, only for a second main button)." : "- Colour: primary only; do not add a secondary."} ${
+      t.buttons === "brand" ? "Main buttons take the primary (`\"buttons\": \"brand\"`)." : "Main buttons are neutral; the primary is for one signature action (`variant=\"brand\"`)."
+    }`,
     `- Fonts: ${t.fonts.map((f) => f.family).join(" + ")}, loaded with \`next/font\` in the root layout (\`${t.fonts.map((f) => f.variable).join("`, `")}\`)${display ? "" : "; no display face"}.`,
     ...(g.logo
       ? [

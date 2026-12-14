@@ -1,30 +1,42 @@
 {
   "title": "Pagination",
   "group": "Navigation & layout",
-  "description": "Page numbers with previous / next for long tables. For card lists prefer auto-loading with “Xem thêm”.",
+  "description": "Page numbers with previous / next for a long list, from md. A phone has no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore).",
   "components": [
-    "Pagination"
+    "Pagination",
+    "LoadMore"
   ],
   "imports": [
-    "pageWindow"
+    "pageWindow",
+    "usePagedList",
+    "type PagedList",
+    "type PagedListOptions",
+    "type LoadMoreProps"
   ],
   "when": [
-    "Server-paged tables and reports."
+    "A long list of rows or cards, in memory or paged by the server: draw usePagedList's rows and spread its pager.",
+    "LoadMore itself: a list with no page numbers (a cursor, a feed)."
   ],
   "instead": [
     {
-      "need": "A feed or card grid",
-      "use": "auto-load near the end + a “Xem thêm” Button"
+      "need": "A table of rows",
+      "use": "DataTable pageSize (chunks on phones by itself)"
     }
   ],
   "a11y": [
     "A nav landmark; the current page has aria-current=\"page\"; arrows are labelled.",
-    "A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus; on unlock the button that had focus gets it back (the current page, else Previous, when that button is gone or disabled)."
+    "A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus; on unlock the button that had focus gets it back (the current page, else Previous, when that button is gone or disabled).",
+    "LoadMore: the count and the end mark are read as they change (role=status); a failed chunk is an alert with a retry button. Rows load as scrolling or tabbing reaches the end."
   ],
   "examples": [
     {
       "file": "basic",
       "title": "Basic"
+    },
+    {
+      "file": "phone",
+      "title": "A server list: pages from md, chunks on a phone",
+      "preview": "frame"
     },
     {
       "file": "past-end",
@@ -37,6 +49,9 @@
   ],
   "notes": [
     "Hidden when there is one page or none, unless page is past the last one (deleted rows, a stale ?page= link): then it stays as the way back. Render it on an empty page too, never behind your own pages > 1 check, and give it the real page count (while the count is not known yet, leave it out).",
-    "disabled while a page loads: a second click would race the first request."
+    "disabled while a page loads: a second click would race the first request.",
+    "usePagedList: `rows` (in memory) or `load(page, signal)` answering `{ rows, total }`. Put what the result depends on (query, filters, sort) in `resetKey`. `rows` is the page from md and every loaded chunk below it: never slice it, never hide rows with CSS. `loading` is the first load (draw a skeleton), `error` the last failed page (the pager offers the retry); `reload()` asks the server again after a record changed.",
+    "On a phone Back from a record (a route, a DetailOverlay, a reload of the entry) shows the same chunks at the same scroll position; a new visit starts at the first chunk. Give two lists on one page their own `id`. Keep the query and filters in the URL (useFilterParams), so the list that comes back is the one that was left.",
+    "Put the pager right after the rows, in the same container: the count (20 / 70) sticks to the bottom of the view while rows are left. A plain `<Pagination page pages onChange />` without `more` keeps its numbers on a phone: switch it to usePagedList."
   ]
 }

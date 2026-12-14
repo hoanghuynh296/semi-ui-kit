@@ -133,7 +133,8 @@ test("#417 Badge: a status tone fills its icon, a grey badge only a status mark"
   const twins = await import("../../src/iconFilled.ts");
   const utils = await import("../../styles/utils.ts");
   const icon = loadTsx("src/Icon.tsx", { "../styles/utils": utils, "./iconFilled": twins });
-  const { Badge } = loadTsx("src/Badge.tsx", { "../styles/utils": utils, "../styles/surfaces": { BADGE_ICON: {} }, "./Icon": icon, "./iconFilled": twins });
+  const deps = { "../styles/utils": utils, "../styles/surfaces": { BADGE_ICON: {} }, "./Icon": icon, "./iconFilled": twins };
+  const { Badge } = loadTsx("src/Badge.tsx", { ...deps, "./recordState": loadTsx("src/recordState.tsx", deps) });
   const fill = (props) => renderToStaticMarkup(createElement(Badge, props, "x")).match(/<svg[^>]* fill="(\w+)"/)[1];
   assert.equal(fill({ icon: "user" }), "none");
   assert.equal(fill({ icon: "box", tone: "gray" }), "none");

@@ -106,15 +106,15 @@ export default function ListReaderInboxExample() {
 
 ### A customer's thread with a reply box
 
-The customer's name as the title (large on a phone), messages as Cards; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
+The customer's name as the title (large on a phone), a MessageThread; ChatComposer sticky at the bottom of the reader, with / snippets and "Soạn giúp" while empty.
 
 ```tsx
 "use client";
 
 import { useState } from "react";
-import { Card, ChatComposer, EmptyState, Item, ListReaderLayout, ReaderHeader, toast, useDetailParam, type HintTrigger } from "@semi/ui";
+import { ChatComposer, EmptyState, Item, ListReaderLayout, MessageThread, ReaderHeader, ThreadMessage, useDetailParam, type HintTrigger } from "@semi/ui";
 
-type Message = { from: string; time: string; text: string };
+type Message = { own: boolean; time: string; text: string };
 const TICKETS = [
   { id: "t-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?", time: "08:10" },
   { id: "t-2", customer: "Đỗ Minh Khang", subject: "Đĩa lót bị sứt một chiếc", time: "Hôm qua" },
@@ -133,7 +133,7 @@ const SNIPPETS: HintTrigger[] = [
   },
 ];
 
-/** A customer's thread with its reply box: the messages are Cards (a card inside the reader takes the next fill step),
+/** A customer's thread with its reply box: `MessageThread` opens at the newest message and follows what is sent,
  *  `ChatComposer sticky` stays at the bottom of the reader while a long thread scrolls, send inside the box. While the
  *  box is empty "Soạn giúp" stands where send does. */
 export default function ListReaderReplyExample() {
@@ -142,14 +142,15 @@ export default function ListReaderReplyExample() {
   // one draft per ticket: switching threads never loses or moves what was typed
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sent, setSent] = useState<Record<string, Message[]>>({});
+  const [closed, setClosed] = useState<string[]>([]);
   const draft = active ? (drafts[active.id] ?? "") : "";
   const setDraft = (text: string) => active && setDrafts((d) => ({ ...d, [active.id]: text }));
   const messages: Message[] = active
-    ? [{ from: active.customer, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
+    ? [{ own: false, time: active.time, text: `Chào shop, mình hỏi về: ${active.subject.toLocaleLowerCase("vi")} Mình cần sớm, shop trả lời giúp nhé.` }, ...(sent[active.id] ?? [])]
     : [];
   const send = (text: string) => {
     if (!active) return;
-    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { from: "Bạn", time: "Vừa xong", text }] }));
+    setSent((s) => ({ ...s, [active.id]: [...(s[active.id] ?? []), { own: true, time: "Vừa xong", text }] }));
     setDraft("");
   };
 
@@ -164,7 +165,7 @@ export default function ListReaderReplyExample() {
         readerLabel="Nội dung phiếu"
         empty={<EmptyState icon="mail" title="Chọn một phiếu để đọc" />}
         list={TICKETS.map((t) => (
-          <Item key={t.id} title={t.customer} description={t.subject} meta={t.time} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
+          <Item key={t.id} title={t.customer} description={t.subject} meta={closed.includes(t.id) ? "Đã đóng" : t.time} selected={active?.id === t.id} onClick={() => detail.open(t.id)} />
         ))}
         reader={
           active && (
@@ -173,20 +174,16 @@ export default function ListReaderReplyExample() {
               <ReaderHeader
                 title={active.customer}
                 meta={active.subject}
-                moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => toast.success("Đã đóng phiếu") }]}
+                // no toast: the row says it is closed
+                moreActions={[{ label: "Đóng phiếu", icon: "check", onSelect: () => setClosed((c) => [...c, active.id]) }]}
               />
-              <div className="flex flex-col gap-group p-card">
+              <MessageThread label={active.customer}>
                 {messages.map((m, i) => (
-                  <article key={i} className={m.from === active.customer ? "mr-6" : "ml-6"}>
-                    <p className="pb-1 text-chrome text-muted">
-                      {m.from} · {m.time}
-                    </p>
-                    <Card>
-                      <p className="text-ui text-body whitespace-pre-wrap">{m.text}</p>
-                    </Card>
-                  </article>
+                  <ThreadMessage key={i} own={m.own} author={m.own ? undefined : active.customer} time={m.time}>
+                    {m.text}
+                  </ThreadMessage>
                 ))}
-              </div>
+              </MessageThread>
               {/* each thread keeps its draft: Back and switching threads lose nothing */}
               <ChatComposer
                 sticky
@@ -216,7 +213,7 @@ AppShell page="fixed": on a phone the thread is a screen and only the box rises 
 "use client";
 
 import { useState } from "react";
-import { AppShell, Card, ChatComposer, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, useDetailParam } from "@semi/ui";
+import { AppShell, ChatComposer, EmptyState, Item, ListReaderLayout, MessageThread, Page, ReaderHeader, ThreadMessage, useDetailParam } from "@semi/ui";
 
 const THREADS = [
   { id: "m-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?" },
@@ -257,13 +254,13 @@ export default function ListReaderReplyShell() {
             active && (
               <>
                 <ReaderHeader title={active.subject} meta={active.customer} />
-                <div className="flex flex-col gap-group p-card">
+                <MessageThread label={active.customer}>
                   {messages.map((text, i) => (
-                    <Card key={i}>
-                      <p className="text-ui text-body whitespace-pre-wrap">{text}</p>
-                    </Card>
+                    <ThreadMessage key={i} own={i >= 12}>
+                      {text}
+                    </ThreadMessage>
                   ))}
-                </div>
+                </MessageThread>
                 <ChatComposer
                   sticky
                   value={draft}
@@ -587,6 +584,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `title` * | `React.ReactNode` |  | Subject or record title (a thread: the customer's name) on the left; wraps, at most 3 lines (a string also shows in full as the native tooltip; a cut title gets a toggle that shows it whole, #196). Below md: large and whole, under the header's row. |
+| `state` | `RecordState` |  | The record's state (a ticket, an order): its icon beside the title, also in the header once scrolled past. Give the state row in the body (a `Badge`) the same tone, icon and word. |
 | `meta` | `React.ReactNode` |  | Optional quiet meta line directly under the title (sender and time, channel, ticket id). |
 | `action` | `ReaderMainAction \| React.ReactNode` |  | The one main action on the right (e.g. Trả lời / Reply), or a custom button element at `size="md"`. |
 | `moreActions` | `MenuItem[]` |  | Every other reader action (Chuyển tiếp, Lưu trữ, Đóng ticket, Xoá…) goes into this `•••` Menu. |
@@ -609,10 +607,13 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
+- A conversation in the reader is `MessageThread` + `ThreadMessage` (doc message-thread): it opens at the newest message.
+- The list's rows are one line each (`Item truncate`, on by default here): a long subject or message is cut with an ellipsis.
 - A reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. With a reply box the header has no "Trả lời" action: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
 - Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one.
+- A thread or record with a state (open ticket, shipped order) passes `ReaderHeader state`: its icon beside the title, also once scrolled away; the body keeps the state row.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/list-reader/ and the types in src/ -->

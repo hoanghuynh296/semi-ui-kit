@@ -84,6 +84,9 @@
       "control-line",
       "control-line-hover",
       "divider",
+      "main-button",
+      "main-button-hover",
+      "on-main-button",
       "primary",
       "primary-hover",
       "on-primary",
@@ -739,7 +742,7 @@
       "kind": "component",
       "module": "src/Button.tsx",
       "client": true,
-      "summary": "The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fill only for the one main action, `danger` for a destructive one.",
+      "summary": "The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, `primary` for the one main action (neutral unless opted into the brand), `danger` for a destructive one.",
       "props": [
         "ref",
         "variant",
@@ -911,9 +914,12 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The user's message, right-aligned. `failed`: its answer failed (shown dimmed, not sent again).",
+      "summary": "The user's message, right-aligned; long unbroken strings wrap. Its state is on it: `status=\"sending\"`, `\"failed\"` with `onRetry`, else `time`. `failed` is another thing: its answer failed (shown dimmed, not sent again).",
       "props": [
         "failed",
+        "status",
+        "time",
+        "onRetry",
         "children"
       ],
       "doc": "docs/components/chat-messages.md"
@@ -1000,7 +1006,7 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The scrolling message list (role=\"log\"). Follows new text only while the reader is at the bottom: scrolled up to read, it stays put and offers \"jump to latest\". Streamed tokens are not read out one by one; when `busy` ends the finished answer (`announcement`, else \"answer complete\") is announced once. `empty` (only the intro / suggestions showing) keeps it at the top so the intro is read from its start.",
+      "summary": "The scrolling message list (role=\"log\"). It opens at the newest message; after the user's own send it scrolls to that message wherever they were; anything else is followed only while they are at the bottom: scrolled up to read, it stays put and offers \"jump to latest\". Streamed tokens are not read out one by one; when `busy` ends the finished answer (`announcement`, else \"answer complete\") is announced once. `empty` (only the intro / suggestions showing) keeps it at the top so the intro is read from its start.",
       "props": [
         "busy",
         "announcement",
@@ -1413,7 +1419,7 @@
       "kind": "component",
       "module": "src/DataTable.tsx",
       "client": true,
-      "summary": "Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk actions bar), page with Pagination. Shows skeleton rows while `loading` and an EmptyState when nothing is left. When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table with priorities may shift once on first load at a narrow width. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (for DetailOverlay ‹ ›).",
+      "summary": "Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk actions bar), page with Pagination (below md: the next `pageSize` rows as the end is reached, `LoadMore`, and Back to the list shows what was loaded at the same place). Shows skeleton rows while `loading` and an EmptyState when nothing is left. When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table with priorities may shift once on first load at a narrow width. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (for DetailOverlay ‹ ›).",
       "props": [
         "controlSize",
         "rows",
@@ -1498,6 +1504,7 @@
         "open",
         "onClose",
         "title",
+        "state",
         "subtitle",
         "index",
         "total",
@@ -1891,6 +1898,7 @@
         "cancelLabel",
         "submitLabel",
         "create",
+        "brand",
         "onSubmit",
         "loading",
         "disabled",
@@ -2031,6 +2039,7 @@
         "aria-label",
         "aria-disabled",
         "disabledReason",
+        "truncate",
         "className"
       ],
       "doc": "docs/components/item.md"
@@ -2103,6 +2112,7 @@
       "summary": "Sticky one-row header of a reader pane (general pattern for mail, tickets, chat; owner decision 2026-11-23): - Left: Back button while the reader replaces the list (wired automatically from `ListReaderLayout`'s `onClose`; below `lg` with your own `onBack`) + wrapping `title` (at least 70% of the row; clamped to 3 lines, the full text in the native tooltip when it is a string) and optional muted `meta` line underneath. - Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top-aligned (`items-start`), both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title, they move to their own row under the title, on the right (#188). - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath. - On a phone (below md) the sticky header is one row, Back, then `•••` and the main action at the top right; `title` and `meta` are under it, the title large, and scroll with the body. Once they have scrolled away the header shows them between Back and the actions, one line each. For a conversation with a customer pass their name as `title`: it is the large title at the top of the thread.",
       "props": [
         "title",
+        "state",
         "meta",
         "action",
         "moreActions",
@@ -2136,6 +2146,24 @@
         "gridClassName"
       ],
       "doc": "docs/components/list-reader.md"
+    },
+    {
+      "name": "LoadMore",
+      "kind": "component",
+      "module": "src/LoadMore.tsx",
+      "client": true,
+      "summary": "Put it right after the rows of a list loaded in chunks, in the same container (its count sticks to the bottom of the view while rows are left). Never render every row and hide some: hand it only what is loaded. `Pagination` (with `usePagedList`'s `pager`) and `DataTable pageSize` already draw it on phones; use it yourself for a list with no page numbers (a cursor).",
+      "props": [
+        "shown",
+        "total",
+        "hasMore",
+        "onMore",
+        "loading",
+        "error",
+        "onRetry",
+        "anchorRef"
+      ],
+      "doc": "docs/components/pagination.md"
     },
     {
       "name": "Markdown",
@@ -2184,6 +2212,35 @@
         "onNavigate"
       ],
       "doc": "docs/components/mega-menu.md"
+    },
+    {
+      "name": "MessageThread",
+      "kind": "component",
+      "module": "src/MessageThread.tsx",
+      "client": true,
+      "summary": "The messages of a conversation between people (role=\"log\"), in the scroller around it. It opens at the newest message; after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are at the end, else \"jump to latest\" shows above the composer. In a `ListReaderLayout` another thread opens at its end by itself; elsewhere give it `key={conversationId}`.",
+      "props": [
+        "label",
+        "className",
+        "children"
+      ],
+      "doc": "docs/components/message-thread.md"
+    },
+    {
+      "name": "ThreadMessage",
+      "kind": "component",
+      "module": "src/MessageThread.tsx",
+      "client": true,
+      "summary": "One message of a person in a `MessageThread`: `own` (the user's) on the right, the other side on the left. Its state is on it: `status=\"sending\"`, `\"failed\"` with `onRetry`, else `time`. Text they typed wraps, long unbroken strings too.",
+      "props": [
+        "own",
+        "author",
+        "time",
+        "status",
+        "onRetry",
+        "children"
+      ],
+      "doc": "docs/components/message-thread.md"
     },
     {
       "name": "MinimalHeader",
@@ -2467,6 +2524,7 @@
         "subNav",
         "hideSubNav",
         "title",
+        "state",
         "titleVariant",
         "largeTitle",
         "barTitle",
@@ -2535,6 +2593,7 @@
       "summary": "The page's heading (`h1`). By default (`variant=\"work\"`) it is 18 / 400 in the UI sans on the same row as `actions` (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a `PageActions` slot and a `MinimalHeader` written above it move under it. On a phone's screen with a back button (deeper than a nav item) ‹ and `actions` are on top and the title is large under them; once it has scrolled away the header holds ‹, one line of the title and the actions. A long title of plain text takes up to two lines; a longer one is clamped, with a toggle beside it that shows it in full. Pass `variant=\"reading\"` on a one-column reading page for the 44 / 500 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.",
       "props": [
         "title",
+        "state",
         "actions",
         "variant",
         "largeTitle",
@@ -2548,13 +2607,14 @@
       "kind": "component",
       "module": "src/Pagination.tsx",
       "client": true,
-      "summary": "Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a stale `?page=` link): then it stays, with no current page, and Previous goes to the last page.",
+      "summary": "Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. Phones (below md) have no numbered pager: spread `usePagedList`'s `pager` and the same element loads the next chunk as the end is reached.",
       "props": [
         "page",
         "pages",
         "onChange",
         "disabled",
-        "className"
+        "className",
+        "more"
       ],
       "doc": "docs/components/pagination.md"
     },
@@ -3751,6 +3811,13 @@
       "summary": "Which edges of a vertically scrolling element have more content past them, for the scroll edge effect (`SCROLL_EDGE`): `top` once it is scrolled down, `bottom` until its end, both false when the content fits. `focusable` tells when to make the element keyboard focusable (`tabIndex={0}`); `scrolls` is the bare fact. Growth of any kind is seen (a child resizing, nodes added, text changed, `display: contents` wrappers). The element may mount after the hook (a dialog that opens) or be replaced (`key`): it is picked up on the next render and measured again."
     },
     {
+      "name": "usePagedList",
+      "kind": "hook",
+      "module": "src/usePagedList.ts",
+      "client": true,
+      "summary": "The rows of a long list and the props of its pager: a numbered pager from md; below md the next chunk loads when the end is reached (loading row, retry, total, end mark), and Back from a record shows the same chunks at the same scroll position. Draw `rows` and put `<Pagination {...pager} />` after them; never slice the rows yourself. ```tsx const list = usePagedList({ pageSize: 20, resetKey: [q, status], load: (page) => fetchOrders({ q, status, page }) }); ```"
+    },
+    {
       "name": "useTabParam",
       "kind": "hook",
       "module": "src/useTabParam.ts",
@@ -4483,6 +4550,13 @@
       "summary": "The entry a dirty form's guard entry sits on, when it is a list step (useUnsavedGuard)."
     },
     {
+      "name": "LIST_MEMORY",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "Not a step: what a chunked list remembers of its entry (listMemory.ts). A replace keeps it too."
+    },
+    {
       "name": "URL_EVENT",
       "kind": "constant",
       "module": "src/urlState.ts",
@@ -4613,7 +4687,14 @@
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the brand primary fill."
+      "summary": "The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the neutral inverse fill; the brand primary where the product opts in (bg-main-button)."
+    },
+    {
+      "name": "BTN_BRAND",
+      "kind": "constant",
+      "module": "styles/buttons.ts",
+      "client": false,
+      "summary": "The product's one signature action: the brand primary fill, whatever the main buttons are."
     },
     {
       "name": "BTN_SECONDARY",
@@ -4697,7 +4778,14 @@
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "Commit action of a dialog (Lưu, In lại, Gửi lệnh): the brand primary."
+      "summary": "Commit action of a dialog (Lưu, In lại, Gửi lệnh): as BTN_PRIMARY."
+    },
+    {
+      "name": "MODAL_BTN_BRAND",
+      "kind": "constant",
+      "module": "styles/buttons.ts",
+      "client": false,
+      "summary": "The signature action at dialog size: the brand primary."
     },
     {
       "name": "MODAL_BTN_SECONDARY",

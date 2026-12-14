@@ -20,6 +20,8 @@ import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { cn } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 
 /** What useDetailParam returns: the open id and the ways to change it (all write the URL). */
 export interface DetailParamState {
@@ -110,13 +112,14 @@ const NAV =
 function DetailBarTitle({ store, subRef }: { store: LargeTitleStore; subRef: React.RefObject<HTMLDivElement | null> }) {
   const { large } = useLargeTitleBar(store);
   const sub = useShownText(subRef);
-  return large && <BarLines title={large.text} sub={sub} on={large.collapsed} className="flex-1 basis-0 px-1" />;
+  return large && <BarLines title={large.text} state={large.state} sub={sub} on={large.collapsed} className="flex-1 basis-0 px-1" />;
 }
 
 export function DetailOverlay({
   open,
   onClose,
   title,
+  state,
   subtitle,
   index,
   total,
@@ -142,6 +145,11 @@ export function DetailOverlay({
    * Below md it is whole and large on top of the body, and once scrolled past, one line in the header.
    */
   title: React.ReactNode;
+  /**
+   * The record's state: its icon beside the title, also in the header once scrolled past. Pass it for every record that
+   * has one, and give the state row in the body (a `Badge`) the same tone, icon and word.
+   */
+  state?: RecordState;
   /**
    * One line under the title: who and when (the buyer, the sender and the time), the region, the category. Below md it is
    * under the large title, and once scrolled past, one line under the header's copy.
@@ -218,7 +226,7 @@ export function DetailOverlay({
   const [store] = useState(() => new LargeTitleStore());
   // below md: the large title in the body, the actions in the header, ‹ › at the bottom
   const phone = usePhone();
-  const largeRef = useLargeTitle(phone, barTitle, store);
+  const largeRef = useLargeTitle(phone, barTitle, store, true, state);
   const subRef = useRef<HTMLDivElement>(null);
 
   // the list keeps its scroll: remember it on open, put it back if anything moved it while the overlay was up
@@ -335,7 +343,7 @@ export function DetailOverlay({
                   id={titleId}
                   title={typeof title === "string" ? title : undefined}
                   className={cn(
-                    "flex-1 min-w-0 text-ui font-medium text-strong",
+                    state ? "min-w-0 text-ui font-medium text-strong" : "flex-1 min-w-0 text-ui font-medium text-strong",
                     clamp.expanded
                       ? "whitespace-normal break-words"
                       : "truncate semi-marks @max-[36rem]/detail-header:whitespace-normal @max-[36rem]/detail-header:break-words @max-[36rem]/detail-header:line-clamp-3",
@@ -343,6 +351,7 @@ export function DetailOverlay({
                 >
                   {title}
                 </h2>
+                {state && <StateMark state={state} size="sm" className="self-start text-ui ml-0.5" />}
                 {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} />}
               </div>
               {subtitle && <div className="text-ui text-muted truncate semi-marks">{subtitle}</div>}
@@ -369,9 +378,12 @@ export function DetailOverlay({
           <div ref={scrollFade} data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
             {phone && (
               <div data-detail-large-title="" className="wrap-anywhere">
-                <h2 ref={largeRef} id={titleId} className="text-tab-xl font-normal text-strong">
-                  {title}
-                </h2>
+                <div className="flex items-start gap-2 min-w-0">
+                  <h2 ref={largeRef} id={titleId} className="min-w-0 text-tab-xl font-normal text-strong">
+                    {title}
+                  </h2>
+                  {state && <StateMark state={state} className="text-tab-xl" />}
+                </div>
                 {subtitle && <div ref={subRef} className="mt-1 text-ui text-muted">{subtitle}</div>}
               </div>
             )}

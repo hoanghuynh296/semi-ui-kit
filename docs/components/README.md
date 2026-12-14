@@ -78,7 +78,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Page actions](page-actions.md) | `PageActions`, `PageActionsProvider`, `PageActionsSlot` | A layout owns the header row but the page decides the actions (TextTabs + “+”). |
 | [Page layouts](page.md) | `Page`, `PageEnter`, `SubNav`, `useSubScreen`, `PageSection`, `PageGrid` | Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading), areas with sub-pages or mailbox folders (two-column). |
 | [Page title](page-title.md) | `PageTitle`, `LargeTitleScope` | The first line of a page (PageTitle), unless TextTabs is its heading. |
-| [Pagination](pagination.md) | `Pagination` | Server-paged tables and reports. |
+| [Pagination](pagination.md) | `Pagination`, `LoadMore` | A long list of rows or cards, in memory or paged by the server: draw usePagedList's rows and spread its pager. |
 | [Pill tabs](pill-tabs.md) | `PillTabs` | 5+ sections of one page, or sections with icons. |
 | [Resizable panels](resizable.md) | `ResizablePanels` | Tools where people tune the space between two or three areas. |
 | [Route header banner](route-header-banner.md) | `RouteHeaderBanner` | A short app-wide announcement people should notice for a while: a new feature, a planned maintenance window, a changed price list. |
@@ -144,6 +144,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Chat model picker](chat-model-picker.md) | `ChatModelPicker` | Let people pick the provider, model and thinking effort of an AI feature. |
 | [Context meter](context-meter.md) | `ContextMeter` | Next to the composer or model picker in long chats and agent sessions. |
 | [File tree](file-tree.md) | `FileTree` | Changes an agent made, a repo or export browser, attachments with folders. |
+| [Message thread](message-thread.md) | `MessageThread`, `ThreadMessage` | Mail or messages with a customer, a ticket's replies, an inbox chat: people writing to each other. |
 | [Reasoning](reasoning.md) | `Reasoning` | Models that expose thinking / reasoning text; show it before the AssistantMessage body. |
 | [Sources](sources.md) | `Sources`, `Citation` | Answers built from search or documents (RAG); every claim that came from a page. |
 | [Task list](task-list.md) | `TaskList` | Multi-step agent work (plans, migrations, onboarding jobs) people watch progress on. |

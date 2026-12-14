@@ -130,9 +130,16 @@ export const FOUNDATIONS = {
       "light": "contrast 4%"
     },
     {
+      "key": "color-main-button",
+      "cls": "bg-main-button",
+      "note": "Nút chính: trung tính; màu brand khi sản phẩm chọn",
+      "dark": "inverted",
+      "light": "inverted"
+    },
+    {
       "key": "color-primary",
       "cls": "bg-primary",
-      "note": "Màu brand: nút chính, badge đếm, gạch chân tab lớn đang chọn",
+      "note": "Màu brand: nút đặc trưng, badge đếm, gạch chân tab lớn đang chọn",
       "dark": "#00ae42",
       "light": "#00ae42"
     }

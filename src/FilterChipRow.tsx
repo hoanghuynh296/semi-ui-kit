@@ -48,8 +48,8 @@ export interface BulkAction {
   /** In a `StickyContextBar`, from lg, the button shows this alone. */
   icon?: IconName;
   onClick: (selectedIds: string[]) => void;
-  /** Button variant (default `"inverse"` inside a content card; never add a second brand primary). */
-  variant?: "inverse" | "primary" | "subtle" | "surface";
+  /** Button variant (default `"inverse"` inside a content card; never add a second main or brand button). */
+  variant?: "inverse" | "primary" | "brand" | "subtle" | "surface";
   disabled?: boolean;
 }
 

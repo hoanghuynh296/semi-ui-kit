@@ -5,6 +5,8 @@
 // the title and the sub line, one line each.
 import React, { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { isPhone, subscribePhone } from "./phoneQuery";
+import type { RecordState } from "./Badge";
+import { StateMark } from "./recordState";
 import { cn } from "../styles/utils";
 
 /** Below md. False on the server and during hydration. */
@@ -47,13 +49,22 @@ const LINE = "min-w-0 truncate semi-marks pb-(--semi-marks) -mb-(--semi-marks) m
 
 /** The header's copy of a large title and its sub line, one line each: out of the accessibility tree, and only its
  * opacity changes, so the header never moves. */
-export function BarLines({ title, sub, on, className }: { title: string; sub?: string; on: boolean; className?: string }) {
+export function BarLines({ title, sub, on, className, state }: { title: string; sub?: string; on: boolean; className?: string; state?: RecordState }) {
   const shown = on ? "opacity-100" : "opacity-0";
   return (
     <span aria-hidden data-bar-lines="" className={cn("flex flex-col justify-center min-w-0 pointer-events-none", className)}>
-      <span data-bar-title="" className={cn(LINE, "text-ui font-semibold text-strong", shown)}>
-        {title}
-      </span>
+      {state ? (
+        <span className={cn("flex items-center gap-1.5 min-w-0 text-ui motion-safe:[transition:opacity_var(--motion-hover)]", shown)}>
+          <span data-bar-title="" className={cn(LINE, "font-semibold text-strong")}>
+            {title}
+          </span>
+          <StateMark state={state} size="sm" />
+        </span>
+      ) : (
+        <span data-bar-title="" className={cn(LINE, "text-ui font-semibold text-strong", shown)}>
+          {title}
+        </span>
+      )}
       {sub && (
         <span data-bar-sub="" className={cn(LINE, "text-chrome text-muted", shown)}>
           {sub}

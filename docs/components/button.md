@@ -1,6 +1,6 @@
 # Button
 
-The action control, 1.0 variants: subtle (default) for ordinary actions, surface for toolbar actions, inverse for the main action of a card or a list title row, outline beside an inverse one, ghost for icon buttons, primary / secondary (the brand fills) only for the one main button of a page, a dialog or the nav, danger (solid red) for destructive actions, danger-subtle (the danger tint) for a destructive action that is not the main one. Spinner shows work in progress inside the control that runs it.
+The action control, 1.0 variants: subtle (default) for ordinary actions, surface for toolbar actions, inverse for the main action of a card or a list title row, outline beside an inverse one, ghost for icon buttons, primary for the one main button of a page, a dialog or the nav (neutral; the brand fill only when the product opts in: data-buttons="brand" or brand.json buttons), brand (one signature action) and secondary (the brand secondary) as opt-in brand fills, danger (solid red) for destructive actions, danger-subtle (the danger tint) for a destructive action that is not the main one. Spinner shows work in progress inside the control that runs it.
 
 ## When to use
 
@@ -30,13 +30,13 @@ import { Button, Spinner } from "@semi/ui";
 
 ### Variants
 
-subtle (default) for ordinary actions, surface for toolbar actions, inverse for a card's or a list title row's main action, outline beside it, ghost for quiet and icon actions, primary / secondary (brand) for the one main button of the page or dialog, danger (solid red, white text) for destructive, danger-subtle (tint, line, danger text) for a quieter destructive action. The second row is disabled: neutral for every variant.
+subtle (default) for ordinary actions, surface for toolbar actions, inverse for a card's or a list title row's main action, outline beside it, ghost for quiet and icon actions, primary for the one main button of the page or dialog (neutral unless opted into the brand), brand / secondary (opt-in brand fills), danger (solid red, white text) for destructive, danger-subtle (tint, line, danger text) for a quieter destructive action. The second row is disabled: neutral for every variant.
 
 ```tsx
 import { Button } from "@semi/ui";
 
-const VARIANTS = ["subtle", "surface", "inverse", "outline", "ghost", "primary", "secondary", "danger", "danger-subtle"] as const;
-const LABEL = { subtle: "Làm mới", surface: "Mời", inverse: "Thêm", outline: "Chia sẻ", ghost: "Xem thêm", primary: "Lưu", secondary: "Gửi", danger: "Xoá", "danger-subtle": "Gỡ khỏi nhóm" };
+const VARIANTS = ["subtle", "surface", "inverse", "outline", "ghost", "primary", "brand", "secondary", "danger", "danger-subtle"] as const;
+const LABEL = { subtle: "Làm mới", surface: "Mời", inverse: "Thêm", outline: "Chia sẻ", ghost: "Xem thêm", primary: "Lưu", brand: "In ngay", secondary: "Gửi", danger: "Xoá", "danger-subtle": "Gỡ khỏi nhóm" };
 
 export default function ButtonVariants() {
   return (
@@ -257,13 +257,13 @@ export default function ButtonFeedback() {
 
 ### Button
 
-The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fill only for the one main action, `danger` for a destructive one.
+The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, `primary` for the one main action (neutral unless opted into the brand), `danger` for a destructive one.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `rel` | `string` |  | With `href`. |
 | `ref` | `React.Ref<HTMLButtonElement>` |  |  |
-| `variant` | `ButtonVariant` | `"subtle"` | Look of the button. `subtle` ordinary action · `surface` toolbar action · `inverse` the main action of a card or a list title row · `outline` beside an inverse one · `ghost` icon buttons, the nav bottom row · `primary` / `secondary` the brand fill, only for the one main button of a page, a dialog (its commit) or the nav, or a case the app's owner asks for (`secondary` is the brand secondary; the primary when the brand has none) · `danger` a destructive action: solid red with white text · `danger-subtle` a destructive action that is not the main one: the danger tint and line with danger text. Disabled is neutral for every variant. |
+| `variant` | `ButtonVariant` | `"subtle"` | Look of the button. `subtle` ordinary action · `surface` toolbar action · `inverse` the main action of a card or a list title row · `outline` beside an inverse one · `ghost` icon buttons, the nav bottom row · `primary` the one main button of a page, a dialog (its commit) or the nav: the neutral inverse fill, or the brand primary when the whole product opts in (`data-buttons="brand"` on `<html>`, or `"buttons": "brand"` in `brand.json`) · `brand` the brand primary whatever the product's main buttons are: its one signature action · `secondary` the brand secondary (the primary when the brand has none), only when the app's owner asks · `danger` a destructive action: solid red with white text · `danger-subtle` a destructive action that is not the main one: the danger tint and line with danger text. Disabled is neutral for every variant. |
 | `size` | `'pill' \| 'xs' \| 'sm' \| 'md' \| 'lg' \| 'modal'` | `"md"` | md = h-control (34px, 14px text) · lg = 40px, 14px text: the one call to action of a page header (lint `one-large-button`) · sm = 28px, text-control (12px) (dense rows, toolbars) · xs = 24px, text-control (12px) (the inverse pill of a list title row) · pill = 24px, text-control (12px), fully rounded (a small pill CTA) · modal = 44px and 15px text on phones, h-control from sm (dialog footers, a full-width commit). On a touch phone every size is at least 44 × 44px. |
 | `badge` | `number` |  | Attention count (brand fill, "99+" cap): after the text of a button with text (neutral on a brand or danger fill); at the top-right corner of an icon button, and wherever the children are not plainly text (an `<Icon>`, a label in a component or hidden at some width): unread, waiting jobs. 0 hides it. The drawn badge is aria-hidden: with an `aria-label`, say the count in it ("Thông báo, 12 chưa đọc"); without one, Button adds the count as screen-reader text. |
 | `icon` | `IconName` |  | Leading icon from the Semi registry. |

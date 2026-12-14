@@ -3,7 +3,7 @@
     "id": "button",
     "title": "Button",
     "group": "Actions",
-    "description": "The action control, 1.0 variants: subtle (default) for ordinary actions, surface for toolbar actions, inverse for the main action of a card or a list title row, outline beside an inverse one, ghost for icon buttons, primary / secondary (the brand fills) only for the one main button of a page, a dialog or the nav, danger (solid red) for destructive actions, danger-subtle (the danger tint) for a destructive action that is not the main one. Spinner shows work in progress inside the control that runs it.",
+    "description": "The action control, 1.0 variants: subtle (default) for ordinary actions, surface for toolbar actions, inverse for the main action of a card or a list title row, outline beside an inverse one, ghost for icon buttons, primary for the one main button of a page, a dialog or the nav (neutral; the brand fill only when the product opts in: data-buttons=\"brand\" or brand.json buttons), brand (one signature action) and secondary (the brand secondary) as opt-in brand fills, danger (solid red) for destructive actions, danger-subtle (the danger tint) for a destructive action that is not the main one. Spinner shows work in progress inside the control that runs it.",
     "components": [
       "Button",
       "Spinner"
@@ -540,9 +540,10 @@
     "id": "pagination",
     "title": "Pagination",
     "group": "Navigation & layout",
-    "description": "Page numbers with previous / next for long tables. For card lists prefer auto-loading with “Xem thêm”.",
+    "description": "Page numbers with previous / next for a long list, from md. A phone has no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore).",
     "components": [
-      "Pagination"
+      "Pagination",
+      "LoadMore"
     ]
   },
   {
@@ -1037,6 +1038,16 @@
     "description": "Files and folders as a keyboard tree, with A / M / D marks for what an agent added, modified or deleted; select a file to open it.",
     "components": [
       "FileTree"
+    ]
+  },
+  {
+    "id": "message-thread",
+    "title": "Message thread",
+    "group": "AI",
+    "description": "A conversation between people: `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, always follows the user's own send, follows the other side only at the end (else \"jump to latest\"), and each message shows its own state: sending, failed with retry, time.",
+    "components": [
+      "MessageThread",
+      "ThreadMessage"
     ]
   },
   {

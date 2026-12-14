@@ -28,7 +28,8 @@ const TEXT = [
   ["color-item-selected", "bg-item-selected", "Mục nav đang chọn, dòng đang mở"],
   ["color-item-checked", "bg-item-checked", "Dòng / thẻ được tick khi chọn nhiều"],
   ["color-subtle-button", "bg-subtle-button", "Nền nút thường trong nội dung"],
-  ["color-primary", "bg-primary", "Màu brand: nút chính, badge đếm, gạch chân tab lớn đang chọn"],
+  ["color-main-button", "bg-main-button", "Nút chính: trung tính; màu brand khi sản phẩm chọn"],
+  ["color-primary", "bg-primary", "Màu brand: nút đặc trưng, badge đếm, gạch chân tab lớn đang chọn"],
 ];
 
 const CONTRAST = [

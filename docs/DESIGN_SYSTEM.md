@@ -25,24 +25,34 @@ A **restrained product UI, dark and light**: a neutral grey frame, panels and ca
 no shadows), meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around the content, quiet headings, ordinary actions in neutral
 buttons and the brand colour on very few things. Few words; icons where they help scanning.
 
-### Brand colour rule
+### Main buttons and the brand colour rule
 
-The brand primary (`bg-primary` + `text-on-primary`) and the optional brand secondary (`bg-secondary` +
-`text-on-secondary`) are used **only** for:
+**Main buttons are neutral** (C-128): `variant="primary"` is `bg-main-button` + `text-on-main-button`, the neutral inverse fill
+(near-white in dark, near-black in light), on every screen size. It is the one commit action of a page or modal (Gửi,
+Lưu, Đặt hàng) and the nav's one main action (`mainAction` of `AppShell`). **At most one filled main button per page
+and per modal**; a second one is a warning (`one-brand-button`, `primary-actions`), unless the app's owner asked for
+that case (say so in a comment).
 
-1. **The main button of a whole page or of a modal:** its commit action (Gửi, Lưu, Đặt hàng). **At most one
-   filled brand button per page and per modal**; a second one is a warning (`primary-actions`), unless the app's owner
-   asked for that case (say so in a comment).
-2. **The nav's one main action** (`mainAction` of `AppShell`).
-3. **The active underline of big text tabs** (`decoration-primary`).
-4. **Attention marks:** count badges and dots (on nav items: "Nav marks", §4). A "Mới" / "New" tag (`NewTag`) is
+**Brand colour on buttons is opt-in**, only when the product's owner asks:
+
+| Level | How |
+|---|---|
+| The whole product: every main button | brand kit: `"buttons": "brand"` in `brand.json`; app without a kit: `<html data-buttons="brand">` (also works on a wrapper) |
+| One signature action of the app (the thing the product is for) | `variant="brand"` on that `Button` / `SplitButton`; `brand` on `FormActions` and on the `mainAction` object |
+
+The brand primary (`bg-primary` + `text-on-primary`) is otherwise used **only** for:
+
+1. **The active underline of big text tabs** (`decoration-primary`).
+2. **Attention marks:** count badges and dots (on nav items: "Nav marks", §4). A "Mới" / "New" tag (`NewTag`) is
    neutral grey, not the brand fill (C-008 narrowed).
-5. **A case the app's owner asks for** (say so in a comment where it is used).
+3. **A case the app's owner asks for** (say so in a comment where it is used).
 
-Nothing else of the agent's own accord. Links, check marks, active tabs, selection, focus rings, toggles, icons and headings are
-neutral; charts use the fixed data hues `chart-1`…`8` (a single series is `chart-1`, blue), never the brand fill. Every ordinary action is a neutral button (subtle, surface, inverse, outline, ghost: §9). Status
-colours (success, warning, danger, info) are one fixed palette for every brand and carry meaning only (§3). Owner
-decisions C-006, C-008.
+The brand secondary (`variant="secondary"`, `bg-secondary`) is a second brand main button, also only when the owner
+asks. Nothing else of the agent's own accord. Links, check marks, active tabs, selection, focus rings, toggles, icons
+and headings are neutral; charts use the fixed data hues `chart-1`…`8` (a single series is `chart-1`, blue), never the
+brand fill. Every ordinary action is a neutral button (subtle, surface, inverse, outline, ghost: §9). Status colours
+(success, warning, danger, info) are one fixed palette for every brand and carry meaning only (§3). Owner decisions
+C-006, C-008, C-128.
 
 ### When to use which
 
@@ -55,7 +65,8 @@ decisions C-006, C-008.
 | The main action of a card, or of a list page's title row (Thêm, Xem) | `inverse` (the pill: small, fully round) |
 | A secondary action beside an inverse one (Chia sẻ) | `outline` |
 | An icon button (`h-control`), the nav bottom row, a quiet row action | `ghost` |
-| The one commit action of a page or modal; the nav's main action; a case the owner asked for | `primary` (or `secondary`, when the brand has one) |
+| The one commit action of a page or modal; the nav's main action | `primary` (neutral unless the product opts in) |
+| The app's one signature action, when its owner asks for the brand colour there | `brand` |
 | A destructive confirm in a dialog | `danger` |
 
 **Tabs and filters** (§4h, T5 #147):
@@ -103,7 +114,8 @@ other documents point here.
    belongs to what.
 7. **Nothing hides by accident.** Reflow and wrap before cutting; truncation is the last resort, and the full text is
    reachable without hover. Text meant to be read keeps a readable line width and loose leading; text a person may copy
-   is selectable.
+   is selectable. **Text people write never breaks the layout:** in a body a long unbroken string wraps (built in), in
+   a one-line place (a title or row of one line) it is cut with an ellipsis (`Item truncate`, on in a reader's list).
 8. **A fill never equals the surface under it.** A track, a chip, a stripe or a selected row must be visible on whatever
    it lands on.
 9. **Colour means something.** Neutral by default; the brand marks the one main thing (rule above); status colour marks a
@@ -180,6 +192,7 @@ and light. Full list with values: **`TOKENS.md`**.
 | Text tiers | `text-strong`, `text-body`, `text-muted`, `text-faint` | titles and values; card text; descriptions, inactive items, breadcrumb, placeholders; group labels, kbd hints, "Untitled" |
 | Lines | `border-field-line`, `border-field-line-focus`, `border-outline-line`, `border-line`, `border-divider`, `border-control-line` | input at rest / on focus (quiet fields), outline buttons and a selected card, frames, dividers, checkboxes and radios |
 | Neutral states | `bg-item-hover`, `bg-item-selected`, `bg-item-checked`, `bg-subtle-button`, `bg-inverted` + `text-on-inverted`, `outline-focus` / `border-focus` | hover; the open record or active item; checked rows in selection mode; ordinary buttons; checked controls and the inverse button; focus |
+| Main button | `bg-main-button` / `hover:bg-main-button-hover` + `text-on-main-button` | `variant="primary"`: neutral, the brand by opt-in (§0) |
 | Brand fills | `bg-primary` / `hover:bg-primary-hover` + `text-on-primary`; `bg-secondary` / `hover:bg-secondary-hover` + `text-on-secondary` | only what the brand colour rule (§0) allows |
 | Status (same for every brand) | `text-*-fg`, `bg-*-bg`, `border-*-border`, `bg-*-solid` + `text-on-solid`; `text-tone-*` | danger, success, warning, info; tile and tag tones |
 
@@ -273,13 +286,15 @@ export default function RootLayout({ children }) {
 
 A product's brand comes from its **brand kit** (`BRANDS.md`), never from its own CSS: the kit's `dist/brand.css`
 (imported after `@semi/ui/tokens.css`) sets only the primary fill (and an optional secondary), the text colour on each,
+the main buttons' fill when the kit says `"buttons": "brand"` (§0),
 and the fonts (`fonts.sans`, optional `fonts.display`). Surfaces, text, lines, focus and status are the same for every
 brand. With `"brand"` in `semi-lint.json` the app may not set any of them (`brand-override`). An app without a kit uses
 Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and reaches products with `/semi-sync`.
 
 ## 3. Colour meaning
 
-- **Brand:** the brand colour rule (§0). `BTN_PRIMARY` is `bg-primary hover:bg-primary-hover text-on-primary`.
+- **Brand:** the brand colour rule (§0). `BTN_PRIMARY` is `bg-main-button hover:bg-main-button-hover text-on-main-button` (neutral unless
+  opted in); `BTN_BRAND` is `bg-primary hover:bg-primary-hover text-on-primary`.
 - **Selection** is neutral (§2).
 - **Status** carries meaning only, never decoration or a brand mark: success (online, ready, done), warning (busy,
   paused, connecting), danger (error, destructive), info (neutral news, cost). `<Alert tone>`, `<Badge tone>`,
@@ -408,7 +423,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `theme: true` without a provider shows no choices and warns in development. `ThemeToggle`, `ThemeSwitcher` and
   `useThemeUtility` still need `ThemeProvider`.
 - **Nav order:** logo + collapse button (the logo expands the rail at `lg+`) · the **main action** (`mainAction`: an
-  ordinary primary button with the app's label and icon, a `Menu` when it has `items`, its icon with a Tooltip in the
+  ordinary primary button (neutral; `brand: true` = the signature action, §0) with the app's label and icon, a `Menu` when it has `items`, its icon with a Tooltip in the
   rail; or your own slot) · the groups (`sections`, `pinned`) separated by a 24px spacer with a 1px `bg-raised` line,
   labels `text-nav-label` (10 / 500, uppercase, normal tracking, `text-faint`) in an `h-control` row with optional 16px icon actions (`section.right`) · the
   **bottom row** pinned to the bottom (`tools`: `w-control h-control` ghost icon buttons 4px apart (44px on a touch phone) with a Tooltip and an optional
@@ -498,7 +513,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside
   `actions`. At most one: Semi cannot guess which. From `md` it is a ghost button with icon and label before `actions`;
   below `md` it is a round **float button** (56px, neutral `bg-inverted`, never the brand fill: the page keeps its one
-  brand button) at the bottom right, above the tab bar, page `FormActions` and `data-semi-bottom-bar` bars, inside the
+  main button) at the bottom right, above the tab bar, page `FormActions` and `data-semi-bottom-bar` bars, inside the
   safe areas, on every screen of the shell, with the tab bar or the drawer; it is not in the home title row. Every page
   scroll ends clear of it (`page="fixed"` panels are that much shorter) and toasts stand beside it.
   - **Hidden on every full screen:** a record (`DetailOverlay`, a list's open record, a route with `useRecordCrumb`), a
@@ -550,7 +565,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
 - **One button per job: `mainAction` wins from `md`.** The page where that job starts does not repeat it in its title
   row while the nav button is on screen. Below `md` (drawer or tab bar: the nav button is out of sight) the page carries
   it in the title row, hidden from `md` (`<Button className="md:hidden" …>`, with `href` when it goes to a page). Another
-  job of that page stays in the title row as `inverse`, never a second brand fill. A first-use `EmptyState` keeps its
+  job of that page stays in the title row as `inverse`, never a second main or brand button. A first-use `EmptyState` keeps its
   own button.
 
 Also:
@@ -642,7 +657,7 @@ Grids expand across wide screens (`sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 
 columns (`not-any-pointer-coarse:` for 5+). Card grids beside a sidebar size columns by `@container`
 (`@xl:grid-cols-…`), never by viewport breakpoints (`viewport-grid-cols`). No narrow `max-w-4xl/5xl/6xl` page
 containers (`narrow-container`). A filter sidebar beside long results scrolls on its own (two `overflow-y-auto
-overscroll-contain` columns). Long lists load the next page near the end ("Xem thêm" as fallback).
+overscroll-contain` columns). Long lists: numbered pages from `md`, chunks at the end on a phone (§4d).
 
 ## 4b. Stand-alone app header
 
@@ -651,7 +666,7 @@ the right. Props: `title`, `productName` (home bar), `logo` / `logoIcon`, `homeH
 
 - Title = the app's name only (the product's name is never put in front of a module's name).
 - On the right: icon buttons (`HEADER_ICON_BTN` + `HEADER_ICON_OFF|ON`), "Huỷ" when opened from another app, and ONE
-  main action (`headerPrimary(enabled)`, the brand fill), disabled until it can run; never a second filled brand button elsewhere on the
+  main action (`headerPrimary(enabled)`, the main button's fill), disabled until it can run; never a second filled main button elsewhere on the
   screen (a panel's own action is `BTN_SUBTLE`).
 - **There is no Home button.** Clicking the logo + title returns home in the same tab; pass `onHome` when leaving needs
   a confirmation. The bar is full width, `h-13`, `bg-app/95 backdrop-blur-xl border-b border-divider`, sticky.
@@ -674,7 +689,7 @@ padding that comes from three files.
 | At most three frames inside each other (page panel › card › tile) | `box-nesting` | white space, a divider or plain text instead of the fourth frame |
 | At most four text sizes in one box (title, body, label, caption; under `data-text-size`, `text-control` and `text-chrome` count as one) | `type-mix` | weight and colour (`font-medium`, `text-muted`) for the rest |
 | At most three colours in one box (brand and status; greys do not count) | `colour-noise` | neutral icons, a tone only where it means a state (§3) |
-| One filled brand button per view (page, dialog, form) | `primary-actions` | `Button` (`subtle`, `inverse` for a card's main action) or `ghost` for the rest |
+| One filled main button per view (page, dialog, form) | `primary-actions` | `Button` (`subtle`, `inverse` for a card's main action) or `ghost` for the rest |
 | Boxes side by side keep ≥ 2 units (8px) apart, or share an edge on purpose | `cramped-boxes` | `gap-group` between cards, `gap-stack` between tiles |
 | One line between two things | `double-line` | no `border-b` on the last row of a card (`TBody`, `ItemGroup` do it), no border next to a `divide-y` |
 | A button, switch or button-styled link inside a horizontal scroller sits in the visible part at rest (warning only, exit code unchanged; chip rows, tablists and carousels/rails whose first action is visible are left out; `semi density` checks 1280px plus 820px and 375px on touch, in dark and light) | `action-off-screen` | `DataTable` `priority` on secondary columns so actions fit, row actions in `DetailOverlay` or `•••`, or wrap the toolbar |
@@ -695,7 +710,7 @@ What no number catches stays a review by eye (§19): one main block per screen, 
 ## 4d. List pages
 
 A list page that people search and filter has, from the top: the **title row** (the title and the page's one main
-action: `inverse`, or the brand `primary` when it is the page's commit action; a ⋯ `Menu` for the rest), then the
+action: `inverse`, or `primary` when it is the page's commit action; a ⋯ `Menu` for the rest), then the
 **`StickyContextBar`**, then the list.
 
 - **The bar** holds one `SearchPill` (it feeds the list or `DataTable`; 250ms debounce, Escape clears, `focusKey="/"`),
@@ -737,8 +752,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   `useFilterParams({ sort })`): the row's menu, the phone sheet and `DataTable`'s sortable headers read and write it, so
   they cannot disagree; a header sort that is not a menu choice leaves the menu named "Sắp xếp", and on the default
   sort's own column (`defaultSort`) the header only reverses. **Every row is reachable** in every view of a list, on a
-  phone too: a pager (`DataTable pageSize`, `Pagination` under `Item` rows or cards) or a load-more, never a `slice` of
-  the first few. **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
+  phone too (`DataTable pageSize`, or `usePagedList` with `Pagination` under `Item` rows or cards), never a `slice` of
+  the first few; **a phone has no numbered pager** (below). **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
   or the time stays there and the status goes into the description as a `<Badge size="sm">` (it keeps its filled icon;
   never bare text), never a Badge beside an amount. A mark beside the name ("Mới", a count) is the `badge` prop, never
   part of `title`: it sits inline after the title's last word and wraps with it, the title keeping the full width. **A bulk action's
@@ -773,6 +788,17 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 - **Search on Enter** (a server-searched list): `SearchInput` (in a `SubpageToolbar`: `onSearchSubmit`, `onSearchClear`, `searchActive`, `searchDisabled`) gets the draft as `value`, plus `onSubmit` (Enter),
   `onClear` (the clear button, Escape) and `active` while a query is applied, so an empty box never folds away over a
   filter that is still on (#228).
+- **Long lists on a phone (below `md`, C-130):** no numbered pager: the list loads the next chunk when its end is
+  reached, never every row at once and then hidden. `LoadMore` draws it: a loading row, a failed chunk with a retry
+  (nothing loads by itself meanwhile), the count (`20 / 70`, stuck to the bottom of the view while rows are left) and an
+  end mark. Back from a record (a route, a `DetailOverlay`, a reload) shows the same chunks at the same scroll position;
+  a new visit starts at the first. From `md` the numbered pager stays. `DataTable pageSize` does it by itself; any other
+  list draws `usePagedList`'s `rows` (in memory, or a page at a time with `load`) and spreads its `pager` into
+  `Pagination`. A list with no page numbers (a cursor) uses `LoadMore` directly.
+- **A record's state is beside its title (C-129):** a record with a state passes `state` (`RecordState`: `tone`, `label`,
+  `icon?`) to `DetailOverlay`, `ReaderHeader`, `PageTitle` / `Page`: its filled icon sits beside the title, also in the
+  header once the title has scrolled away, named by the word, which is not shown. The state row in the body stays, with
+  the same tone, icon and word: it is where people learn the icon.
 - **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
   a stale `?page=` link): no current page, and Previous goes to the last one (#227). Render it under an empty page too.
   While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`; on unlock
@@ -1015,7 +1041,8 @@ neutral for every variant, at least 44 × 44px on a phone with a touch screen (`
 | `inverse` | `BTN_INVERSE` | `bg-inverted` + `text-on-inverted` | the main action of a card or a list title row (Thêm, Xem); `size="xs" shape="round"` is the pill |
 | `outline` | `BTN_OUTLINE` | transparent, 1px `outline-line` | beside an inverse one (Chia sẻ) |
 | `ghost` | `BTN_GHOST` | no fill, `item-hover` on hover | icon buttons, the nav bottom row, quiet row actions |
-| `primary` / `secondary` | `BTN_PRIMARY` / `BTN_SECONDARY` | the brand fills with their on-colours | only the one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav, or a case the app's owner asks for; `secondary` is the brand secondary (the primary when the brand has none) |
+| `primary` | `BTN_PRIMARY` | the neutral inverse fill (`bg-main-button`); the brand primary when the product opts in (§0) | only the one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav |
+| `brand` / `secondary` | `BTN_BRAND` / `BTN_SECONDARY` | the brand fills with their on-colours | opt-in per button: `brand` the app's signature action; `secondary` the brand secondary (the primary when the brand has none), a case the app's owner asks for |
 | `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | deleting a stored record for real (it asks first); the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`). Not for discarding a draft or anything with an undo: that is `subtle` (§9b) |
 | `danger-subtle` | `BTN_DANGER_SUBTLE` | the danger status fill (tint, line, danger text): the pre-#189 `danger` | a destructive action that is not the main one (remove from a group beside other actions) |
 
@@ -1023,7 +1050,7 @@ Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 50
 action of a page header; lint `one-large-button` warns on a second one in the same header), `sm` (`BTN_SM`, 28px, 12px
 `text-control`: dense rows, toolbars), `pill` (`BTN_PILL`, 24px, 12px / 500, fully rounded: a small pill CTA), `xs`
 (`BTN_XS`, 24px, 12px), `modal` (`MODAL_BTN_*`: 44px / 15px on phones, h-control from sm: dialog footers, a full-width commit; commit
-`primary`, cancel `subtle`, destructive `danger`). `badge` pins an attention `CountBadge` to an icon button's corner; in a button with text it sits after the text (neutral on `primary`, `secondary` and `danger`). Children that are not plainly text (an `<Icon>`, a label drawn by a component or hidden at some width) keep the corner.
+`primary`, cancel `subtle`, destructive `danger`). `badge` pins an attention `CountBadge` to an icon button's corner; in a button with text it sits after the text (neutral on `primary`, `brand`, `secondary` and `danger`). Children that are not plainly text (an `<Icon>`, a label drawn by a component or hidden at some width) keep the corner.
 Every variant's text reaches 4.5:1 on its fill and on its hover fill in both themes (the token build checks it). Icon-only: add `BTN_ICON` (it carries `BTN_HIT`, so a hand-built `${BTN_SUBTLE} ${BTN_ICON}` is 44px on a touch phone too), or `ICON_BTN` (`w-7 h-7 rounded-control`) inside cards. Big
 state toggles (power) are round: `w-20 h-20 sm:w-24 sm:h-24 rounded-full`, flat `bg-inverted text-on-inverted` when on (an "on" state is neutral, §0),
 `bg-field` when off. A running action shows a spinner inside its own button only.
@@ -1298,13 +1325,19 @@ links), never raw. AI conversations use the chat parts below (§14b), never an a
 One way to answer an action (owner decision C-021, D20 / F10, owner question 17). Additive: apps move over one call at a time;
 the lint rule `local-toast` is a warning until 1.0.
 
+**A toast shows only when the result is not visible in front of the user, or the action is dangerous or serious.** A row
+that appears, changes or goes, a switch that moves, a message that lands in its thread already answered the action: no
+toast. Serious includes what leaves the screen and cannot be recalled (an email sent from a compose window). A message
+in a chat never toasts: the message itself says sending, failed (with retry) or its time (§14b).
+
 | The action is… | Feedback | Never |
 |---|---|---|
-| Done, nothing to take back | `toast.success("Đã lưu")`, once | a modal, a second toast for the same thing |
+| Done, the result is on screen (a row added or changed, a message sent in its thread) | nothing: the change is the answer | a toast that says what the screen shows |
+| Done, the result is not in front of the user (saved where it cannot be seen, copied, exported, an email sent) | `toast.success("Đã gửi thư")`, once | a modal, a second toast for the same thing |
 | **Normal**, and it can be taken back (archive a note, remove from a list) | do it at once, then `toast.undo("Đã lưu trữ "A"", restore)`: "Hoàn tác" for 8 s | asking first |
 | **Dangerous** (principle 4: judged from the project) | `confirmDelete({ name })` or `confirmDialog` first, naming the object, with a button that says the verb; then run it with `toast.undo` | a bare "Bạn chắc chắn?", a red button that says "Đồng ý", no way back after the confirm |
-| Takes a moment (save, import) | `toast.promise(promise, { loading, success, error })` | a page spinner, a modal "Đang lưu" |
-| Failed | `toast.error("Không lưu được", { description })` (assertive) | an `alert()`; use `Alert` when it must stay on the page |
+| Takes a moment and the result will not be on screen (import, export) | `toast.promise(promise, { loading, success, error })`; on screen: the button's `loading`, then the change | a page spinner, a modal "Đang lưu" |
+| Failed, and what failed is not on screen | `toast.error("Không lưu được", { description })` (assertive) | an `alert()`; use `Alert` when it must stay on the page |
 | A problem inside a field | `Field error` (§9b) | a toast |
 
 **Make undo real.** Either the server can reverse it (a soft delete: commit first, `undo` restores) or the app holds the
@@ -1380,6 +1413,17 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   (label + three dots, before the first token), `ChatError` (status tint, optional retry). Empty conversation:
   `ChatIntro` + `ChatSuggestions` of `ChatSuggestion` rows (`href` = external link). `CHAT_ROW` / `CHAT_CHIP` for
   custom rows and chips.
+- **Conversations between people** (mail to a customer, a ticket's replies): `MessageThread` > `ThreadMessage`
+  (`own`, `author`, `time`, `status`, `onRetry`) with `ChatComposer sticky` after it, in the view's own scroller (the
+  reader, the record), so a large title scrolls with the thread.
+- **Where a conversation stands** (`MessageThread` and `ChatList` alike, built in): it **opens at its newest message**;
+  **after the user's own send it scrolls to that message**, wherever they were; someone else's (or a streaming answer)
+  is followed only while they are at the end, else a "jump to latest" button. Never write scroll code for it.
+- **State is on the message**, never a toast: `status="sending"`, `status="failed"` with `onRetry`, else `time`
+  (`UserMessage`, `ThreadMessage`, `ChatItem.status` / `time` in `AIChat`, whose `onRetry` gets the message). A sent
+  message needs no word at all.
+- **Typing never scrolls the content.** A scroller that holds a stuck composer keeps no scroll padding at its end, and
+  the growing field is measured without collapsing.
 - **The composer is every reply box.** `ChatComposer` is one box with the field and, inside it, send (stop while
   `busy`): for the AI chat and for a reply to a person (mail thread, ticket, inbox), so an app never builds the box
   itself. `emptyAction` (`ChatComposerAction`: "Soạn giúp") takes send's place while the field is empty and typing swaps
@@ -1390,7 +1434,9 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   screen to show a covered field. So while a composer's field is focused, the screen that holds it (the AppShell, a
   record, the full-screen chat, a `Modal`, which does so for any field in it) is as tall as what stays visible
   (`visualViewport`): **only the composer rises, the header stays, the content scrolls**, and the tab bar is under the
-  keyboard. A page that scrolls the document lifts a `sticky` composer instead. Built in (`src/keyboardScreen.ts`,
+  keyboard. A page that scrolls the document lifts a `sticky` composer instead. **Opening the keyboard never makes the
+  screen jump:** the header stays where it is and only the bottom rises, once (on an iPhone Safari's own pan on focus is
+  prevented). Built in (`src/keyboardScreen.ts`,
   `[data-semi-kb-screen]`): write no `visualViewport` code, `interactive-widget` or `position: fixed` of your own.
 - **Agent parts (`Agent.tsx`, `Terminal.tsx`):** what an agent does, in the order it happened, inside the same
   `ChatList`. `Reasoning` (open while it streams, folds to "Đã suy luận trong N giây"), `ToolCall` (name in words +
@@ -1404,8 +1450,7 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   disclosures and are never live regions: only the answer is announced. Example to copy: the *Agent workspace* block (`semi add agent-run`).
 - **Behaviour built in, do not re-implement:** Enter sends, Shift+Enter breaks the line, Enter while an input method
   composes (Telex / VNI) does not send; the field grows to 45% of the screen; focus returns to it after a typed
-  question is answered; the list follows new text only while the reader is at the bottom (else a "jump to latest"
-  button); streamed tokens are not read out one by one, the finished answer is announced once (`role="log"` + a polite
+  question is answered; streamed tokens are not read out one by one, the finished answer is announced once (`role="log"` + a polite
   status).
 
 ## 15. Icons & Semantic Registry
@@ -1464,9 +1509,10 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
+| `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a conversation between people in the scroller around it; opens at the newest message, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
-| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
+| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` (with `LoadMore` and `usePagedList`: chunks on phones) | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
@@ -1502,15 +1548,16 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 
 | Need | Use |
 |---|---|
-| Any action | `Button` (`variant` subtle (default) / surface / inverse / outline / ghost / primary / secondary (brand) / danger, `size` xs / sm / md / modal, `badge` (attention count: after the text of a button with text, else the corner), `icon`, `iconOnly` + `aria-label`, `shape="round"` for a round icon button, `loading`); `Spinner` only inside a button or field running its own action, never for a page) |
+| Any action | `Button` (`variant` subtle (default) / surface / inverse / outline / ghost / primary / brand and secondary (opt-in) / danger, `size` xs / sm / md / modal, `badge` (attention count: after the text of a button with text, else the corner), `icon`, `iconOnly` + `aria-label`, `shape="round"` for a round icon button, `loading`); `Spinner` only inside a button or field running its own action, never for a page) |
 | Where the user is in an ordered multi-step flow (checkout, onboarding, pairing, import; done / current / upcoming / skipped steps) | `StepIndicator` (§16; `Stepper` is a − value + control) |
 | Overflow actions of a row / card / page | `Menu` (icon-only "more" trigger or your own; `danger` items always last; `group`, `description`, `checked`, `loading`, `href`, `hidden`; a bottom sheet below `sm`) (§9 G2, G4, G5) |
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |
 | Open a record from a list and step through it | `DetailOverlay` + `useDetailParam` (§4) |
+| A conversation between people (mail, ticket, inbox chat) | `MessageThread` + `ThreadMessage`, `ChatComposer sticky` under it (§14b) |
 | A record's read-only attributes (label / value pairs) | `DescriptionList` + `DescriptionItem` (1.11.0+; `label` required, `labelWidth` `sm` / `md` / `lg` = 9 / 12 / 14rem, one per page; `card={false}` inside a panel that is already a card, e.g. `DetailOverlay`'s 360px column). Real `<dl>` / `<dt>` / `<dd>`; the term sits above the value until the list's own width is label + 16rem (a container query, not the viewport, so a side column stacks too); values wrap (`break-words`); an empty value (`null`, `undefined`, `false`, `""`; `0` is a value) shows an `aria-hidden` "—" and the `emptyValue` locale string for screen readers; `numeric` = `tabular-nums`. Not `Item` (an interactive row), `KpiCard` (one number), `Field` (editable). Put it in a block with a width, never a `w-fit` flex child (`@container` = inline-size containment). No `SkeletonDetail` pairing: its skeleton has the label above the value and would jump |
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
-| Feedback after an action | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
+| Feedback after an action whose result is not on screen (§14c) | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
 | A job the user must wait for | `startTask({ label, onCancel, timer })` + `<TaskHost />` in the layout |
 | Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": neutral grey, the strong text) |
 | Persistent message in a page | `Alert` (tone, title, action, `onDismiss`) |
@@ -1743,7 +1790,7 @@ answer. A "no" is fixed, or written down with its reason.
 | Consistency | `semi-lint` (no own primitives), `/semi-check` phase 4 | Does the same thing look and behave the same as on the other screens (button names that name the action, icons, where the main action sits)? Are there two pages that do the same job, or a hand-made step indicator instead of `StepIndicator` (§16), `Stepper` or `GuidedEmptyState` (§9b, §13)? |
 | Accessibility | `semi a11y` (§18), axe | Can the whole task be done with the keyboard alone, and does a screen reader announce what changed? |
 | Usability & conventions | — | Does it follow the platform: Escape closes, Enter submits, the back gesture and the browser's back work, a link opens in a new tab with ⌘-click? Does every destructive action offer undo (`toast.undo`), and does a dangerous one confirm first (§14c)? Does a form keep what was typed after an error? |
-| States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and a retry on a load error, keeping the data that loaded), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then a toast or the changed data)? |
+| States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and a retry on a load error, keeping the data that loaded), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then the changed data, or a toast where the result is not on screen)? |
 | Brand & feeling | `semi_brand` voice | Do the words sound like the brand's voice, in the user's language, with real sample data and human labels instead of raw codes (`ENUM_CODE`, slugs, status keys) shown as text (§19)? Does the screen feel like this product, not a template? |
 
 ## Anti-patterns (enforced by `semi-lint`)
@@ -1783,8 +1830,8 @@ catches and what it must not:
   constant is not checked). One hard rule: `card-hover-actions-touch` (`<CardActions>` without `label`: on touch the ⋯ is the only
   control). The fixtures are `lint/test/patterns.test.mjs`.
 - **The 1.0 design rules (#145, warnings, fixtures in `lint/test/v1-rules.test.mjs`):**
-  - **`one-brand-button`:** warns on a second filled brand button (`variant="primary"` / `"secondary"`, `BTN_PRIMARY`, `BTN_SECONDARY`, `MODAL_BTN_PRIMARY`, `MODAL_BTN_SECONDARY`) in the same standalone page or modal. `AppShell` `mainAction`, separate modals, neutral variants and mutually exclusive branches (`tab === "a" && (...)`, ternaries) are excluded. Fix by moving ordinary actions to neutral variants (`subtle`, `surface`, `inverse`, `outline`, `ghost`).
-  - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (main buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`; `NewTag` is neutral grey). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`; focus is `FOCUS_RING`).
+  - **`one-brand-button`:** warns on a second filled main button (`variant="primary"` / `"brand"` / `"secondary"`, `BTN_PRIMARY`, `BTN_BRAND`, `BTN_SECONDARY` and their `MODAL_` forms) in the same standalone page or modal. `AppShell` `mainAction`, separate modals, neutral variants and mutually exclusive branches (`tab === "a" && (...)`, ternaries) are excluded. Fix by moving ordinary actions to neutral variants (`subtle`, `surface`, `inverse`, `outline`, `ghost`).
+  - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (brand buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`; `NewTag` is neutral grey). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`; focus is `FOCUS_RING`).
   - **`text-size`** (#249): warns on a `data-text-size` / `"textSize"` that is not `dense`, `standard` or `legacy` (it renders as dense), on a computed `data-text-size` with an `undefined` / `null` branch (that branch is now dense, not the v1.4.0 sizes), on `legacy` on an element other than `<html>` (it does nothing there), and on a root layout (the first `<html>` of an `app/**/layout` file; not email or print templates) that does not say what `semi-lint.json` says (a value the code computes is not checked).
   - **`text-control-place`** (#249): warns on `text-control` on an element nobody presses (`label`, `p`, a heading, a cell …): content is `text-ui`, meta is `text-chrome`.
   - **`text-chrome-pressed`** (#249): unless the app set `"textSize": "legacy"` (nothing set is dense, 1.6.0+), warns on `text-chrome` in the `className` of an element people press (`button`, `a`, `summary`, a name that ends in `Button`, `Link` or `Tab`, `motion.button`, or a pressed `role`): chrome you press is `text-control`, a row or a sentence is `text-ui`. Under `legacy` the two are the same 12 / 18 and nothing is said. Not checked: a class constant, text inside the pressed element (a count, a hint), a pressed count or time (`tabular-nums`), a footnote link, a string that also names `text-control` (`text-chrome max-lg:text-control`), a `label`, an element pressed only through `onClick` (a row is content), a text size set only on a wrapper.
@@ -1810,7 +1857,7 @@ has it) also fails when the baseline, a
 - **Physical / literal colors (`no-literal-palette`):** Never use neutral / white / black colour classes on any prefix or variant (`bg-white`, `text-slate-900`, `border-b-gray-200`, `divide-zinc-100`, `ring-slate-300`, `from-white`, `dark:bg-slate-800`). Always use Semantic Tokens (`bg-panel`, `bg-field`, `text-strong`, `text-body`, `text-muted`, `border-line`, `divide-divider`).
 - **Fixed chromatic text (`no-fixed-tone-text`):** `text-emerald-400`, `text-rose-700 dark:text-rose-300`, `fill-amber-500` cannot pass contrast in both themes: use `text-strong`, `text-*-fg` or `text-tone-<hue>`.
 - **Brand scale as a state colour (`accent-state-token`):** `ring-primary-500/50`, `bg-primary-500/15`, `border-primary-500/30` are not themed and vanish for light brands on light surfaces (a yellow ring is ≈ 1.3:1 on white): use `FOCUS_RING` for focus, `border-focus`, `bg-item-selected` / `bg-item-checked`, `border-outline-line`. `/semi-check` rewrites them.
-- **Brand scale as a fill or border (`primary-fill`):** `bg-primary-500`, `hover:bg-primary-600`, `border-primary-500`. The `primary-50…900` scale is removed in 1.0. Main actions are `bg-primary hover:bg-primary-hover text-on-primary` (`BTN_PRIMARY`, §0), "on" marks `bg-inverted`, selected borders `border-outline-line`, focused ones `border-focus`; charts use `chart-1…8`. The `/semi-check` codemod rewrites `bg-primary-400…600` to `bg-primary` when the same class list has `text-white` / `text-on-primary`, and reports the rest.
+- **Brand scale as a fill or border (`primary-fill`):** `bg-primary-500`, `hover:bg-primary-600`, `border-primary-500`. The `primary-50…900` scale is removed in 1.0. Main actions are `BTN_PRIMARY` (§0), "on" marks `bg-inverted`, selected borders `border-outline-line`, focused ones `border-focus`; charts use `chart-1…8`. The `/semi-check` codemod rewrites `bg-primary-400…600` to `bg-primary` when the same class list has `text-white` / `text-on-primary`, and reports the rest.
 - **Solid pastel surfaces (`no-solid-pastel-surfaces`), arbitrary colours (`hex-colour-class`), literal colours in code (`literal-colour-value`), off-scale sizes (`arbitrary-text-size`).**
 - The colour / size rules read class tokens from every string literal (className, `cn()`, constants, template parts, `@apply`), not lines, so any spelling of a colour is caught.
 - **Illustrations and data colours** (a device drawing, a 3D scene palette, other companies' logos) are content, not UI chrome: name each file under `skip` in `semi-lint.json` with a reason, for `literal-colour-value`, `inline-svg-path` or `no-literal-palette` only: `"skip": { "literal-colour-value": { "lib/scenePalette.ts": "data colours: 3D scene" } }`. The `/semi-check` audit lists each one ("Minh hoạ / màu dữ liệu") and its codemod leaves them; never a whole folder, never the baseline.

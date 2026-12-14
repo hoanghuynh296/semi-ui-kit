@@ -628,7 +628,7 @@ html[data-shell-screen] body {
   [data-page-title-row][data-title-deeper] > .page-title-back {
     margin-block: 0;
   }
-  [data-page-title-row][data-title-deeper="large"] h1 {
+  [data-page-title-row][data-title-deeper="large"] :is(h1, [data-record-state]) {
     font-size: var(--text-tab-xl);
     line-height: var(--text-tab-xl--line-height);
     font-weight: 400;
@@ -1042,7 +1042,8 @@ html[data-shell-screen] body {
     height: var(--semi-float-inset);
   }
   /* a focused control scrolls clear of them too */
-  :root[style*="--semi-float-inset"] [data-shell-card] {
+  /* not over a composer stuck at the end: the caret would sit in the padding and every key scrolled the content */
+  :root[style*="--semi-float-inset"] [data-shell-card]:not(:has([data-composer="sticky"])) {
     scroll-padding-bottom: calc(var(--semi-float-inset) + var(--semi-bottom-bar, 0px));
   }
 }

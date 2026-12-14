@@ -45,7 +45,8 @@
     "A long work title wraps to two lines (1.5.0); a longer one is clamped, with the toggle of Modal and Drawer titles beside it (rendered after mount, only while the title is cut). No prop turns it off: never truncate a page title yourself. The two lines are for plain text: a string, a number, fragments of them, and b / strong / em / i / mark / span / time without a class or style. Any other title (a component such as a Badge, an element with a className or style, a block, a picture, br) is cut on one line (two on touch under a text size), without a toggle: pass a long title as a string or plain text. A reading title shows every line.",
     "Actions stay on the same row as the title and wrap only when out of width.",
     "A page whose SubpageToolbar carries the actions leaves `actions` out.",
-    "largeTitle (1.5.0+): under 1024px or with a coarse pointer (a narrow desktop window too) the title is text-hero 400, three lines at most, its actions under it when it does not fit beside them; elsewhere nothing changes. Give barTitle when the title holds a Badge. AppShell needs nothing else; a frame of your own puts its sticky RouteHeader and the page inside LargeTitleScope and, with a StickyContextBar, sets style={{ \"--semi-bar-top\": \"var(--bar)\" }} and className=\"[--bar:3.5rem] lg:[--bar:3.75rem]\" (the header is 56px, 60 from lg). Page fixed ignores it. One RouteHeader per scope: with two, both show the title and the last mounted one, also when it is hidden, decides when."
+    "largeTitle (1.5.0+): under 1024px or with a coarse pointer (a narrow desktop window too) the title is text-hero 400, three lines at most, its actions under it when it does not fit beside them; elsewhere nothing changes. Give barTitle when the title holds a Badge. AppShell needs nothing else; a frame of your own puts its sticky RouteHeader and the page inside LargeTitleScope and, with a StickyContextBar, sets style={{ \"--semi-bar-top\": \"var(--bar)\" }} and className=\"[--bar:3.5rem] lg:[--bar:3.75rem]\" (the header is 56px, 60 from lg). Page fixed ignores it. One RouteHeader per scope: with two, both show the title and the last mounted one, also when it is hidden, decides when.",
+    "A record's detail page passes `state` (PageTitle / Page): the state's icon beside the title and in the header once scrolled away, no word; the body keeps the state row (a Badge with the same tone and label)."
   ],
   "examples": [
     {
@@ -55,6 +56,10 @@
     {
       "file": "actions",
       "title": "With the page's action"
+    },
+    {
+      "file": "record",
+      "title": "A record's page: its state beside the title"
     },
     {
       "file": "long",

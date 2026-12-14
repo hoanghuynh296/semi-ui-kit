@@ -19,6 +19,7 @@ import { Icon, type IconName, type TileTone } from "./Icon";
 import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
+import type { RecordState } from "./Badge";
 import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";
 import { SubHeading, SubTitleContext } from "./subTitle";
 import { InlineScript } from "./inlineScript";
@@ -653,6 +654,7 @@ export function Page({
   subNav,
   hideSubNav,
   title,
+  state,
   titleVariant = "work",
   largeTitle = false,
   barTitle,
@@ -716,6 +718,8 @@ export function Page({
   hideSubNav?: boolean | PaneHideOptions;
   /** Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. */
   title?: React.ReactNode;
+  /** A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. */
+  state?: RecordState;
   /** On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. */
   titleVariant?: "work" | "reading";
   /**
@@ -824,7 +828,7 @@ export function Page({
     <header data-page-header="" className={cn("shrink-0 flex flex-col gap-7 min-w-0", hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8")}>
       {subInTitle && (
         <SubTitleContext.Provider value={sub}>
-          <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
+          <PageTitle title={title ?? ""} state={state} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
         </SubTitleContext.Provider>
       )}
       {headTabs && tabsInHeader}

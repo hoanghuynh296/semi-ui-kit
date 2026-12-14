@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AppShell, Card, ChatComposer, EmptyState, Item, ListReaderLayout, Page, ReaderHeader, useDetailParam } from "@semi/ui";
+import { AppShell, ChatComposer, EmptyState, Item, ListReaderLayout, MessageThread, Page, ReaderHeader, ThreadMessage, useDetailParam } from "@semi/ui";
 
 const THREADS = [
   { id: "m-1", customer: "Phạm Ngọc Mai", subject: "Ấm trà có giao kịp thứ Sáu không?" },
@@ -42,13 +42,13 @@ export default function ListReaderReplyShell() {
             active && (
               <>
                 <ReaderHeader title={active.subject} meta={active.customer} />
-                <div className="flex flex-col gap-group p-card">
+                <MessageThread label={active.customer}>
                   {messages.map((text, i) => (
-                    <Card key={i}>
-                      <p className="text-ui text-body whitespace-pre-wrap">{text}</p>
-                    </Card>
+                    <ThreadMessage key={i} own={i >= 12}>
+                      {text}
+                    </ThreadMessage>
                   ))}
-                </div>
+                </MessageThread>
                 <ChatComposer
                   sticky
                   value={draft}

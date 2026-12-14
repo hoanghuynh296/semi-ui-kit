@@ -20,11 +20,13 @@ import { type SemiName } from "./a11y";
 import { useBottomClearance } from "./bottomClearance";
 import { dialogStack } from "./dialogStack";
 import { ChatFloat, focusChatFloat } from "./floatDock";
+import { MESSAGE_SENT, useFollowEnd } from "./followEnd";
 import type { HintTrigger } from "./HintTextarea";
 import { useHintSuggestions } from "./hintSuggestions";
 import { useKeyboardScreen } from "./keyboardScreen";
 import { isPhone, subscribePhone } from "./phoneQuery";
 import { useSemiLocale } from "./locale";
+import { JumpToLatest, MessageState, type MessageStatus } from "./messageParts";
 import { MODAL_CLOSE, MODAL_HEAD, MODAL_TITLE } from "../styles/surfaces";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
@@ -79,16 +81,37 @@ export function ChatThinking({ label }: { label?: string }) {
   );
 }
 
-/** The user's message, right-aligned. `failed`: its answer failed (shown dimmed, not sent again). */
-export function UserMessage({ failed = false, children }: { failed?: boolean; children: React.ReactNode }) {
+/**
+ * The user's message, right-aligned; long unbroken strings wrap. Its state is on it: `status="sending"`, `"failed"` with
+ * `onRetry`, else `time`. `failed` is another thing: its answer failed (shown dimmed, not sent again).
+ */
+export function UserMessage({
+  failed = false,
+  status,
+  time,
+  onRetry,
+  children,
+}: {
+  failed?: boolean;
+  status?: MessageStatus;
+  /** When it was sent, under the message. */
+  time?: React.ReactNode;
+  /** Sends a message that did not go (`status="failed"`) again. */
+  onRetry?: () => void;
+  children: React.ReactNode;
+}) {
   return (
-    <div data-semi="UserMessage"
-      className={cn(
-        "self-end max-w-[85%] rounded-panel rounded-br-chip px-3 py-2 text-ui whitespace-pre-wrap break-words border",
-        failed ? "bg-field border-line text-muted" : "bg-item-selected border-outline-line text-strong",
-      )}
-    >
-      {children}
+    <div data-semi="UserMessage" data-message="" data-own="" className="self-end max-w-[85%] min-w-0 flex flex-col items-end gap-1">
+      <div
+        data-message-body=""
+        className={cn(
+          "max-w-full rounded-panel rounded-br-chip px-3 py-2 text-ui whitespace-pre-wrap wrap-anywhere border",
+          failed ? "bg-field border-line text-muted" : "bg-item-selected border-outline-line text-strong",
+        )}
+      >
+        {children}
+      </div>
+      <MessageState status={status} time={time} onRetry={onRetry} />
     </div>
   );
 }
@@ -105,10 +128,10 @@ export function AssistantMessage({
   children: React.ReactNode;
 } & SemiName) {
   return (
-    <div data-semi={semi} className="self-start w-full flex gap-2">
+    <div data-semi={semi} data-message="" className="self-start w-full flex gap-2">
       <ChatAvatar busy={busy} />
       <div className="min-w-0 flex-1 pt-0.5">
-        <div className="text-ui text-body leading-relaxed break-words">{children}</div>
+        <div className="text-ui text-body leading-relaxed wrap-anywhere">{children}</div>
         {actions && !busy && <div className="mt-1 -ml-1.5 flex items-center gap-2">{actions}</div>}
       </div>
     </div>
@@ -129,13 +152,13 @@ export function ChatError({
   const t = useSemiLocale();
   const s = STATUS_ICON[tone];
   return (
-    <div data-semi={semi} role={tone === "danger" ? "alert" : "status"} className="self-start flex gap-2 max-w-[96%]">
+    <div data-semi={semi} data-message="" role={tone === "danger" ? "alert" : "status"} className="self-start flex gap-2 max-w-[96%]">
       <span className={cn("w-6 h-6 rounded-control border flex items-center justify-center shrink-0", s.surface, s.fg)}>
         <Icon name="alert" filled size="sm" />
       </span>
       <div className="min-w-0 flex flex-col items-start gap-1.5">
         {/* body colour like Alert: tone text on its tint misses AA on canvas in light mode */}
-        <div className={cn("text-ui text-body rounded-card px-3 py-2 break-words border", s.surface)}>{children}</div>
+        <div className={cn("max-w-full text-ui text-body rounded-card px-3 py-2 wrap-anywhere border", s.surface)}>{children}</div>
         {onRetry && (
           <Button size="sm" variant="ghost" icon="refresh" onClick={onRetry}>
             {t.chatRetry}
@@ -234,14 +257,12 @@ export function ChatSuggestions({ label, children }: { label?: React.ReactNode; 
 
 // ─── List ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Within this many px of the end counts as "at the bottom". */
-const STICK_SLACK = 32;
-
 /**
- * The scrolling message list (role="log"). Follows new text only while the reader is at the bottom: scrolled up to
- * read, it stays put and offers "jump to latest". Streamed tokens are not read out one by one; when `busy` ends the
- * finished answer (`announcement`, else "answer complete") is announced once. `empty` (only the intro / suggestions
- * showing) keeps it at the top so the intro is read from its start.
+ * The scrolling message list (role="log"). It opens at the newest message; after the user's own send it scrolls to that
+ * message wherever they were; anything else is followed only while they are at the bottom: scrolled up to read, it stays
+ * put and offers "jump to latest". Streamed tokens are not read out one by one; when `busy` ends the finished answer
+ * (`announcement`, else "answer complete") is announced once. `empty` (only the intro / suggestions showing) keeps it
+ * at the top so the intro is read from its start.
  */
 export function ChatList({
   "data-semi": semi = "ChatList",
@@ -260,44 +281,11 @@ export function ChatList({
 } & SemiName) {
   const t = useSemiLocale();
   const ref = useRef<HTMLDivElement>(null);
-  const stick = useRef(true);
-  /** scrollTop the list last set itself while following the stream (0: none to compare with). */
-  const pinned = useRef(0);
-  const [away, setAway] = useState(false);
   const [said, setSaid] = useState("");
   const wasBusy = useRef(busy);
   const emptyRef = useRef(empty);
   emptyRef.current = empty;
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const follow = () => {
-      if (emptyRef.current) {
-        el.scrollTop = 0;
-        return;
-      }
-      // The reader scrolled up since the list last pinned itself, but the scroll event has not run yet (a stream tick
-      // came first): stop following instead of pulling them back down.
-      if (stick.current && pinned.current && el.scrollTop < Math.min(pinned.current, el.scrollHeight - el.clientHeight) - 2) {
-        stick.current = false;
-        setAway(true);
-      }
-      if (stick.current) {
-        el.scrollTop = el.scrollHeight;
-        pinned.current = el.scrollTop;
-      }
-    };
-    follow();
-    const mo = new MutationObserver(follow);
-    mo.observe(el, { childList: true, subtree: true, characterData: true });
-    const ro = new ResizeObserver(follow);
-    ro.observe(el);
-    return () => {
-      mo.disconnect();
-      ro.disconnect();
-    };
-  }, []);
+  const { away, onScroll, jump } = useFollowEnd(ref, { own: true, hold: emptyRef });
 
   useEffect(() => {
     if (wasBusy.current && !busy) setSaid(announcement?.trim() || t.chatAnswerDone);
@@ -305,43 +293,12 @@ export function ChatList({
     wasBusy.current = busy;
   }, [busy, announcement, t.chatAnswerDone]);
 
-  const onScroll = () => {
-    const el = ref.current;
-    if (!el) return;
-    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_SLACK;
-    stick.current = bottom;
-    if (bottom) pinned.current = el.scrollTop;
-    setAway(!bottom);
-  };
-
-  const jump = () => {
-    const el = ref.current;
-    if (!el) return;
-    stick.current = true;
-    pinned.current = 0; // the smooth scroll passes lower positions on its way down: not the reader scrolling up
-    setAway(false);
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  };
-
   return (
     <div data-semi={semi} className="relative flex-1 min-h-0 flex flex-col">
       <div ref={ref} role="log" aria-live="off" aria-label={label} aria-busy={busy || undefined} onScroll={onScroll} className={CHAT_LIST}>
         {children}
       </div>
-      {away && (
-        <button
-          type="button"
-          onClick={jump}
-          aria-label={t.chatJumpToLatest}
-          title={t.chatJumpToLatest}
-          className={cn(
-            "absolute bottom-3 left-1/2 -translate-x-1/2 w-control h-control semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition",
-            FOCUS_RING,
-          )}
-        >
-          <Icon name="chevronDown" size="sm" className="icon-unset-4" />
-        </button>
-      )}
+      {away && <JumpToLatest onClick={jump} className="bottom-3" />}
       <div className="sr-only" role="status" aria-live="polite">
         {said}
       </div>
@@ -357,8 +314,12 @@ function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: st
     const el = ref.current;
     if (!el) return;
     const fit = () => {
+      // measured with the row held: a field collapsed for a moment would let the messages' scroller clamp its position
+      const row = el.parentElement;
+      if (row) row.style.minHeight = `${row.offsetHeight}px`;
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight}px`;
+      if (row) row.style.minHeight = "";
     };
     fit();
     let width = el.clientWidth;
@@ -473,12 +434,13 @@ export function ChatComposer({
     if (!text || busy || disabled) return;
     sent.current = true;
     onSend(text);
+    formRef.current?.dispatchEvent(new CustomEvent(MESSAGE_SENT, { bubbles: true }));
   };
   const hint = placeholder ?? t.chatPlaceholder;
 
   return (
     <form data-semi="ChatComposer"
-      data-composer=""
+      data-composer={sticky ? "sticky" : ""}
       ref={formRef}
       className={cn(COMPOSER_BAR, sticky ? COMPOSER_STICKY : COMPOSER_PANEL)}
       style={lift ? { bottom: lift } : undefined}
@@ -1141,6 +1103,10 @@ export interface ChatItem {
   error?: string;
   /** User turn whose answer failed: shown dimmed. */
   failed?: boolean;
+  /** A user turn on its way, or not sent (then `onRetry` sends it again): shown on the message, never a toast. */
+  status?: MessageStatus;
+  /** When the user turn was sent, under it. */
+  time?: string;
 }
 
 /** An answer as most chats show it: the error (with retry), the Markdown text with copy, or "thinking" while empty. */
@@ -1203,7 +1169,7 @@ export function AIChat<M extends ChatItem>({
   busy: boolean;
   onSend: (text: string) => void;
   onStop?: () => void;
-  /** Retry for a failed answer (gets that message). */
+  /** Retry for a failed answer or a message that did not go (gets that message). */
   onRetry?: (m: M) => void;
   /** Clears the conversation; the button shows once there is a message. */
   onNewChat?: () => void;
@@ -1278,7 +1244,11 @@ export function AIChat<M extends ChatItem>({
         {messages.map((m, i) => (
           <React.Fragment key={m.id ?? i}>
             {m.role === "user"
-              ? (renderUser?.(m) ?? <UserMessage failed={m.failed}>{m.content}</UserMessage>)
+              ? (renderUser?.(m) ?? (
+                  <UserMessage failed={m.failed} status={m.status} time={m.time} onRetry={onRetry ? () => onRetry(m) : undefined}>
+                    {m.content}
+                  </UserMessage>
+                ))
               : (renderAnswer?.(m) ?? <ChatAnswer msg={m} onRetry={onRetry ? () => onRetry(m) : undefined} />)}
           </React.Fragment>
         ))}

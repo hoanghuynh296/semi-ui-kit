@@ -10,6 +10,7 @@ import type { SemiName } from "./a11y";
 import { Checkbox } from "./Choice";
 import { Icon, type IconName } from "./Icon";
 import { useSemiLocale } from "./locale";
+import { useOneLineRows } from "./readerContext";
 import { useLongPress } from "./useLongPress";
 import { CARD } from "../styles/surfaces";
 import { FOCUS_RING, cn, TOUCH_ROW } from "../styles/utils";
@@ -32,6 +33,7 @@ export function Item({
   "aria-label": ariaLabel,
   "aria-disabled": ariaDisabled = false,
   disabledReason,
+  truncate: truncateProp,
   className,
   "data-semi": semi = "Item",
 }: SemiName & {
@@ -81,6 +83,11 @@ export function Item({
   "aria-disabled"?: boolean | "true" | "false";
   /** Why the row is locked; shows under the description (wraps) and is read with the row. Only with `aria-disabled`. */
   disabledReason?: React.ReactNode;
+  /**
+   * The title and the description are one line each, cut with an ellipsis: for rows of what people wrote (a subject, the
+   * last message). Without it they wrap, long unbroken strings too. @default true in a `ListReaderLayout`'s list
+   */
+  truncate?: boolean;
   className?: string;
 }) {
   const selectable = selectableProp ?? onCheckedChange !== undefined;
@@ -88,6 +95,8 @@ export function Item({
   // the list a row belongs to: its ItemGroup (or a container marked data-item-list), else the rows' shared parent
   const inSelection = (row: HTMLElement) => Boolean((row.closest("[data-item-list]") ?? row.parentElement ?? row).querySelector("[data-item-check] input:checked"));
   const t = useSemiLocale();
+  const oneLineRows = useOneLineRows();
+  const oneLine = truncateProp ?? oneLineRows;
   const reasonId = useId();
   const rowActs = Boolean(href || onClick);
   const locked = rowActs && (ariaDisabled === true || ariaDisabled === "true");
@@ -106,16 +115,16 @@ export function Item({
       {/* 112px before `meta` drops under: a time or a short value stays beside the title in a narrow list column */}
       <span className="min-w-0 flex-1 basis-28">
         {/* the badge is inline after the title's last word and wraps with it; the title keeps the row's full width */}
-        <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>
-          {title}
+        <span className={cn("text-ui font-medium", oneLine ? "flex items-center min-w-0" : "block break-words", locked ? "text-muted" : "text-strong")}>
+          {oneLine ? <span className="min-w-0 truncate semi-marks">{title}</span> : title}
           {badge && (
-            <span data-item-badge="" className="inline-flex align-middle ms-2 -my-1 font-normal">
+            <span data-item-badge="" className="inline-flex shrink-0 align-middle ms-2 -my-1 font-normal">
               {badge}
             </span>
           )}
         </span>
         {/* a Badge in the line takes the text's height, so a row with a status is as tall as one without */}
-        {description && <span className="block text-chrome text-muted break-words [&_[data-badge]]:h-auto [&_[data-badge]]:align-bottom">{description}</span>}
+        {description && <span className={cn("block text-chrome text-muted [&_[data-badge]]:h-auto [&_[data-badge]]:align-bottom", oneLine ? "truncate semi-marks" : "break-words")}>{description}</span>}
         {reason && (
           <span id={reasonId} className="block text-chrome text-muted">
             {reason}

@@ -59,6 +59,8 @@ test("one-brand-button: warns on a 2nd filled brand button in a page or modal; e
     [3],
   );
 
+  // FAIL: the signature (brand) button is a second filled one
+  assert.equal(warn(`<Page><Button variant="primary">Lưu</Button><Button variant="brand">In</Button></Page>`, "one-brand-button").length, 1);
   // PASS: 1 primary on page + 1 in Modal (separate scopes)
   assert.deepEqual(
     warn(`<Page>\n  <Button variant="primary">Lưu</Button>\n  <Modal open><Button variant="primary">Xác nhận</Button></Modal>\n</Page>`, "one-brand-button"),
