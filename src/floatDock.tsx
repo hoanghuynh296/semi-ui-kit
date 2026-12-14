@@ -187,7 +187,9 @@ function FloatButton({ id, label, icon, href, onPress, popup }: { id: string; la
       hidden.current = true;
       return;
     }
-    const back = pressed.current && hidden.current && document.activeElement === document.body;
+    // focus is nowhere: on the body, or left in the chat that is on its way out
+    const lost = document.activeElement === document.body || Boolean(document.activeElement?.closest("[inert]"));
+    const back = pressed.current && hidden.current && lost;
     if (focus !== id && !back) return;
     ref.current?.focus({ preventScroll: true });
     pressed.current = hidden.current = false;
