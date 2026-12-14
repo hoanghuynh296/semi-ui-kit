@@ -58,6 +58,12 @@
       "file": "two-column",
       "title": "Two-column layout (SubNav beside the content)",
       "preview": "frame"
+    },
+    {
+      "file": "settings-list",
+      "title": "Settings (a phone opens on an iOS-style list)",
+      "description": "SubNav groups with coloured icon tiles (tone), values (meta) and the account card from header.account. Full screen at /demo/settings-list/.",
+      "preview": "none"
     }
   ]
 }

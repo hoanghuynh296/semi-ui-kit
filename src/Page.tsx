@@ -15,18 +15,18 @@ import { usePathname } from "next/navigation";
 import { TextTabs } from "./TextTabs";
 import Link from "next/link";
 import { Drawer } from "./Drawer";
-import { Icon, type IconName } from "./Icon";
+import { Icon, type IconName, type TileTone } from "./Icon";
 import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
 import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";
-import { SubHeading, SubTitleContext } from "./subTitle";
+import { SubHeading, SubTitleContext, SubListContext } from "./subTitle";
 import { InlineScript } from "./inlineScript";
 import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
-import { SHELL_CONTAINER } from "../styles/surfaces";
+import { BADGE_SURFACE, SHELL_CONTAINER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 import { useCollapsingHeader } from "./collapsingHeader";
 import { StickyBackContext, StickyStrip } from "./stickyRow";
@@ -37,8 +37,15 @@ import { GUARD_STATE_KEY } from "./formGuard";
 export interface SubNavItem {
   id: string;
   label: string;
-  /** Optional 16px icon before the label. */
+  /** Optional 16px icon before the label. On a phone's list screen it is drawn on a coloured rounded tile (`tone`). */
   icon?: IconName;
+  /**
+   * The colour of the icon's tile on a phone's list screen (`Page layout="two-column"` below `md`, which looks like the
+   * list of iOS Settings): a solid system colour with its readable glyph, fixed in both themes and under any brand.
+   * Give neighbouring items different tones, as Settings does. Wide screens show the plain icon: nothing changes there.
+   * @default "gray"
+   */
+  tone?: TileTone;
   /**
    * A mark before the label in place of `icon`: a brand or source logo, e.g. `<Logo name="facebook" size="sm" />`
    * from `@semi/ui/logos` (24px) for a source inbox. Decorative: the label names the item. In a `SubNav` with a mark,
@@ -120,9 +127,9 @@ export function SubNav({
         if (!section.items.length && !section.label) return null;
         return (
           <React.Fragment key={section.label ?? idx}>
-            {idx > 0 && <div aria-hidden className="my-3 mx-1.5 h-px bg-raised shrink-0" />}
+            {idx > 0 && <div aria-hidden data-subnav-divider="" className="my-3 mx-1.5 h-px bg-raised shrink-0" />}
             {section.label && (
-              <div className="h-control px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0">
+              <div data-subnav-label="" className="h-control px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0">
                 <span className="text-nav-label truncate semi-marks">{section.label}</span>
                 {section.actions && (
                   <span className="semi-touch-actions flex items-center gap-1 shrink-0 text-muted">
@@ -156,14 +163,25 @@ export function SubNav({
                   ? "bg-item-selected text-strong max-md:in-data-[sub-screen=list]:bg-transparent max-md:in-data-[sub-screen=list]:text-muted"
                   : "text-muted hover:bg-item-hover active:bg-item-hover hover:text-strong";
                 const current = active && !listScreen;
+                // a phone's list screen draws the icon on a coloured tile (base-global.css shows one of the two)
+                const icon = item.icon && (
+                  <>
+                    <span data-subnav-icon="" className="contents">
+                      <Icon name={item.icon} size="md-control" className="shrink-0" />
+                    </span>
+                    <span aria-hidden data-subnav-tile="" className={cn("hidden size-7.5 shrink-0 items-center justify-center rounded-control", BADGE_SURFACE[item.tone ?? "gray"])}>
+                      <Icon name={item.icon} size="md" className="icon-unset-4.5 text-current" />
+                    </span>
+                  </>
+                );
                 const inner = (
                   <>
                     {marks ? (
                       <span data-subnav-leading="" className="w-6 shrink-0 flex items-center justify-center">
-                        {item.leading ?? (item.icon && <Icon name={item.icon} size="md-control" className="shrink-0" />)}
+                        {item.leading ?? icon}
                       </span>
                     ) : (
-                      item.icon && <Icon name={item.icon} size="md-control" className="shrink-0" />
+                      icon
                     )}
                     <span className="flex-1 min-w-0 truncate semi-marks text-left">{item.label}</span>
                     {item.meta !== undefined && <span className="shrink-0 text-chrome tabular-nums text-muted">{item.meta}</span>}
@@ -205,7 +223,7 @@ export function SubNav({
       {/* Settings on a phone with the tab bar: "Giao diện" is the list's last item (shellPhone.tsx), on that screen only */}
       {appearance && (
         <div data-subnav-appearance="" className="hidden max-md:in-data-[sub-screen=list]:block">
-          <div aria-hidden className="my-3 mx-1.5 h-px bg-raised" />
+          <div aria-hidden data-subnav-divider="" className="my-3 mx-1.5 h-px bg-raised" />
           <AppearanceRow />
         </div>
       )}
@@ -801,11 +819,14 @@ export function Page({
   const sheet = screens.subNav ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
   const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 
+  // the title over a phone's list of screens is a large one (PageTitle)
   const headerNode = hasHeader ? (
     <header data-page-header="" className={cn("shrink-0 flex flex-col gap-7 min-w-0", hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8")}>
       {subInTitle && (
         <SubTitleContext.Provider value={sub}>
-          <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
+          <SubListContext.Provider value={Boolean(screens.subNav)}>
+            <PageTitle title={title ?? ""} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
+          </SubListContext.Provider>
         </SubTitleContext.Provider>
       )}
       {headTabs && tabsInHeader}
@@ -890,7 +911,7 @@ export function Page({
           {!hasHeader && sheet}
           {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
           {headerNode}
-          <ShellAccountRow where="page" />
+          <ShellAccountRow where="page" list={Boolean(screens.subNav)} />
           {sub && !subInTitle && <SubHeading {...sub} largeTitle={large.largeTitle} className="shrink-0 mb-4" />}
           {liftedTabs}
           {toolbar}

@@ -238,8 +238,8 @@ export default function ListReaderInShell() {
     {
       label: "Thư mục",
       items: [
-        { id: "inbox", label: "Hộp thư đến", icon: "inbox", meta: THREADS.length },
-        { id: "sent", label: "Đã gửi", icon: "send" },
+        { id: "inbox", label: "Hộp thư đến", icon: "inbox", tone: "blue", meta: THREADS.length },
+        { id: "sent", label: "Đã gửi", icon: "send", tone: "green" },
         { id: "archive", label: "Lưu trữ", icon: "folder" },
       ],
     },
@@ -456,6 +456,8 @@ page's header (title, actions, search, filters) off the screen, until Back. On a
 its own: edge to edge down to the tab bar, without the card.
 Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would
 open a phone straight on the reader; side by side the reader shows `empty`.
+On a phone (below 664px) a fixed page with this layout scrolls as one, under `AppShell`: the title scrolls away, a
+`StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar. Nothing to write for it.
 Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
 side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
 The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven

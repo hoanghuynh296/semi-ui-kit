@@ -411,6 +411,83 @@ html[data-shell-screen] body {
     --semi-app: var(--semi-panel);
   }
 }
+/* A phone's list of screens (two-column Page with a SubNav) looks like the list of iOS Settings: a large title, the
+   account card, then one rounded group per SubNav section on the grouped ground (canvas, rows on panel), each row an
+   icon tile, label, value and chevron, separators from where the label starts, no row selected. Wide screens: the card. */
+@media (width < 48rem) {
+  :is([data-shell-column], [data-shell-card]):has([data-page-column][data-sub-screen="list"]:not([style*="display: none"])) {
+    --semi-app: var(--semi-canvas);
+    background-color: var(--semi-canvas);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav] {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: calc(var(--semi-spacing) * 5);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav] > :is([data-subnav-divider], [data-subnav-label]:empty) {
+    display: none;
+  }
+  [data-page-column][data-sub-screen="list"] [data-account-box] {
+    background-color: var(--semi-panel);
+    --semi-app: var(--semi-panel);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-header] {
+    margin-bottom: 0;
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-label] {
+    margin-bottom: calc(var(--semi-spacing) * -3.5);
+  }
+  [data-page-column][data-sub-screen="list"] :is([data-subnav] nav, [data-subnav-appearance]) {
+    gap: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: var(--semi-radius-card);
+    background-color: var(--semi-panel);
+    --semi-app: var(--semi-panel);
+  }
+  [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button) {
+    position: relative;
+    height: auto;
+    min-height: calc(var(--semi-spacing) * 13);
+    padding-block: calc(var(--semi-spacing) * 2);
+    gap: calc(var(--semi-spacing) * 3);
+    border-radius: 0;
+    color: var(--semi-text-strong);
+    font-size: var(--text-ui);
+  }
+  /* inside the group, which clips */
+  [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button):focus-visible {
+    outline-offset: -2px;
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav] nav > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: calc(var(--semi-spacing) * 4) 0;
+    height: 1px;
+    background-color: var(--semi-divider);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav] nav > * + *:has([data-subnav-tile], [data-subnav-leading])::before {
+    inset-inline-start: calc(var(--semi-spacing) * 14.5);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-tile] {
+    display: flex;
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-icon] {
+    display: none;
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-leading] {
+    width: calc(var(--semi-spacing) * 7.5);
+  }
+  /* the group's own margin is the only one */
+  [data-page-column][data-sub-screen="list"] [data-subnav-appearance] > [data-subnav-divider] {
+    display: none;
+  }
+}
+
 /* A phone's list + reader on a fixed page (under AppShell) scrolls as one, in the shell's card, as any list page does: the
    title scrolls away, a StickyContextBar sticks at the top and the rows run down to the tab bar. Below the smallest split
    (41.5rem), where list and reader are never side by side; from there the panels scroll on their own. An open record is

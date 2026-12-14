@@ -25,7 +25,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
-import { AccountRow, AppearanceScreen, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone } from "./shellPhone";
+import { AccountRow, AppearanceScreen, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
 import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
@@ -974,6 +974,11 @@ export function AppShell({
       appearance,
     };
   })();
+  // without the tab bar, a phone's Settings list still opens with the account card (the header keeps its avatar menu)
+  const drawerAccount =
+    !tabs && headerOn && isAccount(accountSlot) && !record && settingsItem && activeId === settingsItem.id ? (
+      <AccountRow {...accountSlot} settingsHref={settingsItem.href} />
+    ) : null;
   const middleSlot = headerConf.middle !== undefined && headerConf.middle !== null ? <SlotHost slot={headerConf.middle} state={slotState} /> : undefined;
 
   return (
@@ -1210,8 +1215,10 @@ export function AppShell({
                   {headerOn && headerConf.banner && <RouteHeaderBanner {...headerConf.banner} placement="inline" />}
                   <PageActionsSlot className="empty:hidden ml-auto mb-2 sticky top-0 z-sticky" />
                   <ShellPhoneContext.Provider value={phone}>
-                    <ShellFallback />
-                    {children}
+                    <DrawerAccountContext.Provider value={drawerAccount}>
+                      <ShellFallback />
+                      {children}
+                    </DrawerAccountContext.Provider>
                   </ShellPhoneContext.Provider>
                 </div>
               </main>
