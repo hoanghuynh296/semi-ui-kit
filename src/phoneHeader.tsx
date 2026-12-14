@@ -10,6 +10,28 @@ import { cn } from "../styles/utils";
 /** Below md. False on the server and during hydration. */
 export const usePhone = () => useSyncExternalStore(subscribePhone, isPhone, () => false);
 
+/** Whether a title has gone under the header above it, in whatever scrolls (both are in the DOM while `on`). */
+export function useScrolledPast(bar: RefObject<HTMLElement | null>, title: RefObject<HTMLElement | null>, on: boolean) {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const head = bar.current;
+    const el = title.current;
+    if (!on || !head || !el) return setPast(false);
+    // a few px early: the last strip of the title still shows
+    const read = () => setPast(el.getClientRects().length > 0 && el.getBoundingClientRect().bottom <= head.getBoundingClientRect().bottom + 8);
+    read();
+    document.addEventListener("scroll", read, { capture: true, passive: true });
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    sizes?.observe(el);
+    sizes?.observe(document.documentElement);
+    return () => {
+      document.removeEventListener("scroll", read, { capture: true });
+      sizes?.disconnect();
+    };
+  }, [bar, title, on]);
+  return past;
+}
+
 /** The text an element shows, read again after every render of the caller. */
 export function useShownText(ref: RefObject<HTMLElement | null>) {
   const [text, setText] = useState("");
