@@ -20,7 +20,6 @@ import {
   confirmDialog,
   toast,
   useFormValidation,
-  useSubScreen,
   useUnsavedGuard,
   type SubNavSection,
 } from "@semi/ui";
@@ -75,16 +74,6 @@ function useSaved<T extends Record<string, string>>(initial: T) {
   };
 }
 
-/** The staff screen's action. Not on the phone's list of sections, where the last section is still the chosen one. */
-function InviteButton({ onClick }: { onClick: () => void }) {
-  if (useSubScreen() === "list") return null;
-  return (
-    <Button variant="inverse" icon="plus" onClick={onClick}>
-      Mời người
-    </Button>
-  );
-}
-
 export default function SettingsPage() {
   // the URL (`?sub=`) is the page's: it calls `onSelect` for a shared link, a reload and Back
   const [section, setSection] = useState<Key>("shop");
@@ -136,13 +125,29 @@ export default function SettingsPage() {
 
   const inviteOk = invite !== null && /^\S+@\S+\.\S+$/.test(invite);
 
+  // inviting belongs to the staff section only
+  const sections = SECTIONS.map((group) => ({
+    ...group,
+    items: group.items.map((item) =>
+      item.id === "team"
+        ? {
+            ...item,
+            actions: (
+              <Button variant="inverse" icon="plus" onClick={() => setInvite("")}>
+                Mời người
+              </Button>
+            ),
+          }
+        : item,
+    ),
+  }));
+
   return (
     <Page
       layout="two-column"
       // the area, not the section: on a phone this title heads the list of sections
       title="Cài đặt"
-      actions={section === "team" ? <InviteButton onClick={() => setInvite("")} /> : undefined}
-      subNav={<SubNav label="Mục cài đặt" sections={SECTIONS} activeId={section} onSelect={(id) => setSection(id as Key)} />}
+      subNav={<SubNav label="Mục cài đặt" sections={sections} activeId={section} onSelect={(id) => setSection(id as Key)} />}
     >
       <div className="flex w-full max-w-2xl flex-col gap-section">
         {section === "shop" && (
