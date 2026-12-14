@@ -591,6 +591,38 @@ html[data-shell-screen] body {
   }
 }
 
+/* A phone, a page with a back button (deeper than a nav item): ‹ and the page's actions on top, the title large under
+   them. A main page keeps its title on top (C-116). */
+@media (width < 48rem) {
+  [data-page-title-row][data-title-deeper] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  [data-page-title-row][data-title-deeper] > :is(h1, [data-work-title]) {
+    order: 1;
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  [data-page-title-row][data-title-deeper] > [data-below-title] {
+    order: 2;
+  }
+  [data-page-title-row][data-title-deeper] > [data-page-actions] {
+    margin-left: auto;
+  }
+  [data-page-title-row][data-title-deeper] > .page-title-back {
+    margin-block: 0;
+  }
+  [data-page-title-row][data-title-deeper="large"] h1 {
+    font-size: var(--text-tab-xl);
+    line-height: var(--text-tab-xl--line-height);
+    font-weight: 400;
+  }
+  [data-shell-bar]:has([data-bar-actions]:not(:empty)) [data-bar-title] {
+    justify-content: flex-start;
+  }
+}
+
 /* A record detail on a phone is a full screen: it covers the tab bar too (DetailOverlay does so by itself). Two more kinds:
    a route that names its record (`useRecordCrumb`, AppShell marks `data-record`), and ListReaderLayout's open record where
    it is a screen. So is a create / edit route: page `FormActions` that are `create` with `onCancel`, or on a deeper screen. A SubNav item screen is no record and keeps the bar. The page's own bottom bars then keep the
