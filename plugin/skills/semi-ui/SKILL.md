@@ -89,8 +89,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   title, big tabs, editorial heads.
 - **Actions** (`DESIGN_SYSTEM.md` §9, G1–G12): other ways to start the main job go under it in a `SplitButton`
   ("Thêm khách hàng" | ▾ Nhập từ file); `ButtonGroup` only for toggles or steps of one control; a table row has one
-  inline action + ⋯, a card `CardActions` (always with `label`), a bulk bar one primary + ⋯; three or more icon-only
-  buttons in a row go into ⋯; a round icon button is `<Button iconOnly shape="round">`; a clickable card is
+  inline action + ⋯, a card `CardActions` (always with `label`), a bulk bar one primary + ⋯; at most two icon-only
+  buttons in a row beside ⋯ (⋯ does not count), a third goes into ⋯; a round icon button is `<Button iconOnly shape="round">`; a clickable card is
   `<Card onClick>`. A record of a list opens in a `DetailOverlay` with `useDetailParam` (`?open=`,
   `npx semi example detail-overlay`), not a new page, its actions in `actions` (one primary + ⋯; pinned at the bottom on a phone), facts in `side`. The ⌘K box is one
   `CommandPalette` in the root layout (pages add items with `useRegisterCommands`).

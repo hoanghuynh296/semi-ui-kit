@@ -175,7 +175,7 @@ export function DetailOverlay({
   /** The item itself. */
   children: React.ReactNode;
   /**
-   * The record's actions: one main `Button` or `SplitButton` first, then a row of icon buttons and a ⋯ `Menu`. From
+   * The record's actions: one main `Button` or `SplitButton` first, then at most two icon buttons and a ⋯ `Menu`. From
    * 1024px they top the side column; below it they are a bar pinned at the bottom of the dialog (the first one takes the
    * room left), so the main action is on screen whatever the record's length. Never also in `side` or `children`.
    */

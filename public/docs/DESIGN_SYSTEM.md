@@ -901,7 +901,7 @@ Related actions are one control, not a row of separate buttons (`Menu`, `SplitBu
 | G5 | Destructive items sit last in a menu, after a divider, with `danger` (`Menu` puts them there for you). |
 | G6 | An empty state repeats at most the toolbar's primary action, never a second way to create. |
 | G7 | One filled primary per view (toolbar or card); a `SplitButton` counts as one. |
-| G8 | Icon-only buttons have a `title` and an `aria-label`; three or more icon-only buttons in a row go into ⋯. |
+| G8 | Icon-only buttons have a `title` and an `aria-label`; at most two icon-only buttons in a row beside ⋯ (⋯ does not count): a third goes into ⋯. |
 | G9 | A bulk bar has one primary + ⋯, danger last. |
 | G10 | Refresh comes only from `SubpageToolbar` `onRefresh`, never an extra button. |
 | G11 | On a `SubpageToolbar`, more than two `filters` collapse into "Bộ lọc" with the active ones as chips (D6); a `FilterChipRow` scrolls instead (§4d). |
