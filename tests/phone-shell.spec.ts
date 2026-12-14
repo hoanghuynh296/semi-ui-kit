@@ -173,7 +173,9 @@ test("home with a page action: the header's actions take their own line above, t
 });
 
 test("settings: the account row is named with what it shows, and lists no Settings screen", async ({ browser }) => {
-  const page = await phone(browser);
+  // axe needs a page of a context of its own
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
   await ready(page, `${APP}/data/settings`);
   const row = page.getByRole("button", { name: "Tài khoản: Lan Anh, lan@semi.vn" });
   await expect(row).toBeVisible();
