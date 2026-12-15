@@ -379,8 +379,8 @@ export type PageLayout = "work" | "reading" | "two-column";
 
 // #196: a two-column page that holds a ListReaderLayout gives the list and the reader the room first. While the page's
 // content box is narrower than the SubNav (240px) + 16px gap + the layout's side-by-side width (664 / 728 / 776px for
-// listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger under the title opens it in a sheet. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
-// the server HTML is exact. Literal classes for Tailwind.
+// listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger opens it in a sheet. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
+// the server HTML is exact; the page's observer (useSubNavNoRoom) reads that result and draws the trigger in the route header, after the title (B6). Literal classes for Tailwind.
 // From md only: below md (phones) the SubNav is the page's list screen instead (SUB_SCREEN below).
 const SUBNAV_COLLAPSE = {
   hide: "md:@max-[57.5rem]/page:group-has-[[data-list-width=sm]]/page:hidden md:@max-[61.5rem]/page:group-has-[[data-list-width=md]]/page:hidden md:@max-[64.5rem]/page:group-has-[[data-list-width=lg]]/page:hidden",
