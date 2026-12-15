@@ -148,12 +148,14 @@ export default function ToastPromise() {
 ## Accessibility
 
 - A live region (polite, assertive for danger); toasts with an action stay until dismissed or wait longer.
-- The stack is a region named by the locale's notifications string with two sibling live regions (danger assertive, the rest polite), never nested. Auto-dismiss pauses on hover and on keyboard focus.
+- The stack is a region named by the locale's notifications string with two sibling live regions (danger assertive, the rest polite), never nested. Auto-dismiss pauses on hover, on keyboard focus and while a finger is on it (phone).
+- A phone's swipe up to dismiss is extra: the Bỏ qua (×) button and the action stay for keyboard and screen reader users.
 - A toast with an action or undo waits 8 s (and while hovered or focused); undo is a real button, so it is reachable by keyboard. A pending (promise) toast has no timer until it settles.
 - Alt+T (ToastHost hotkey, false turns it off; ignored while typing and in IME composition; Firefox's Alt menu is a caveat) moves keyboard focus to the newest toast's action; focus pauses its timer. ToastHost durationScale multiplies every auto-dismiss time (WCAG 2.2.1).
 
 ## Notes
 
+- On a phone (below sm) a toast is an iOS-style banner (round 113z, C-154): it slides down from the top edge under the safe area and leaves upward, a swipe up dismisses it (the timer pauses while a finger is on it), and its surface is a blurred translucent material (opaque where backdrop-filter is unsupported, under reduced transparency and more contrast). Desktop is unchanged and apps change nothing. Never write backdrop-blur yourself (semi-lint own-blur): this is the one blurred floating card.
 - <ToastHost /> goes once in the root layout (see Theme › Root layout); every toast() call anywhere shows there. No <Suspense> is needed around it: the route-change watcher inside ToastHost has its own boundary, so it is safe in a root layout that prerenders dynamic routes.
 - Feedback rule (§14c): normal action → toast.undo only; dangerous → confirm, then toast.undo (hold the real delete / send until `onCommit`); success is one toast, never a modal. The same text still showing is replaced, not stacked.
 - `toast(opts)` keeps working; `toast.success(title, opts | ms)` etc. are shorthands. Use `updateToast(id, patch)` to change a toast that is still showing.

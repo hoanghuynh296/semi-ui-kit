@@ -108,7 +108,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `Forbidden`, `PageSkeleton shape`; each route group gets `loading.tsx`, `error.tsx`, `not-found.tsx`
   (`npx semi example states`). A list, grid or table never swaps its rows for a `Spinner`.
 - **Feedback** (`DESIGN_SYSTEM.md` §14c): one toast API (`toast.success|error|warning|info`, `toast.undo(title, restore)`,
-  `toast.promise`), no toast library or local wrapper; confirm-or-just-undo is your judgment (§14c): `confirmDelete({ name })`
+  `toast.promise`), no toast library or local wrapper (a phone's toast is an iOS-style blurred banner that Semi draws: never
+  your own `backdrop-blur`, `own-blur`); confirm-or-just-undo is your judgment (§14c): `confirmDelete({ name })`
   names the object and is followed by `toast.undo`; cancelling something that stays on record is
   `confirmDialog` with the verb ("Huỷ đơn" / `cancelLabel: "Giữ đơn"`), never "Xoá"; a link that looks like a button is
   `<Button href>`; other dialogs are
