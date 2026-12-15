@@ -276,7 +276,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Loading: `Skeleton` / `SkeletonCard` / `SkeletonGrid` / `SkeletonRows` / `PageSkeleton` (`shape="cards|list|detail|workspace"`, quiet `motion-pulse` opacity pulse, stops under reduced motion; never a shimmer / moving sheen, neither for page loading nor on a register / sign-up page); no "Đang tải…" text or page spinners. Only exception: `BootLoader` (below).
   - States (§13, §13c): `EmptyState variant="first-use"` (one icon, one sentence, one primary action) or `"no-results"` (+ `onClearFilters` → "Xoá lọc"); hide the title-row primary while the empty state shows its own; `ErrorState onRetry`, `NotFound`, `Forbidden` (link home). Each route group ships `loading.tsx` (`<PageSkeleton shape inShell />`), `error.tsx` (`<ErrorState headingLevel={1} onRetry={reset} />`), `not-found.tsx` (`<NotFound />`), plus root `app/error.tsx` and `app/global-error.tsx`; `npx semi example states`.
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
-  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
+  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (X1: asks where the values are, on a phone and a desktop: another `SubNav` item, the phone's list, a tab, a link, Back; X2: only for a record edit or written text, never for search, filters, view options or a one-field quick input; + `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); a toast only when the result is not in front of the user, or the action is dangerous or serious (an email sent: `toast.undo` holding the send), never after a save or switch the screen shows, never for a chat message, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
   - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too). A chat between people (short messages): `MessageThread` + `ThreadMessage` (opens at the newest, never past its start; follows your own send, else "jump to latest"; `status` sending / failed + `onRetry`, else `time`), the composer after it. **Email and other long reading are not chats** (mail recipe): sender, recipients, time, attachments; "Trả lời" in the header; reply / new mail open the composer form; send holds behind `toast.undo`. Long unbroken text wraps; one-line rows cut it (`Item truncate`).
@@ -1063,7 +1063,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 | Open a record | pushes `?open=` | pushes `?open=`, also from the list (an action like compose); Back returns where it was opened |
 | `close()` of a record | goes back, and stays on the item shown even if the app changed `activeId` after opening | the same; a record opened from the list closes to the list |
 | A link to the page without `?sub=` (the app nav) | the default item (the first `activeId`) | the list |
-| `useUnsavedGuard`, dirty | another item and a link to the page do not ask; another route does | ‹ or Back to the list does not ask (the content stays mounted); Back out of the page or of a record does |
+| `useUnsavedGuard`, dirty | another item (a choice, the keyboard, a link) asks, and so does a link to the page with no `?sub=` that lands on another item; another route does | ‹ or Back to the list asks, so does Back out of the page or of a record (§9b X1: the same on both) |
 
   - **Back and overlays (C-131, C-132, C-136; no app code).** Whatever blocks the page closes on Back / the back swipe, and the page under it does not change: `Modal`, `Drawer` and bottom sheets (phone nav menu, `SubNav` drawer, option and filter sheets, a menu's sheet, the tab bar's "Menu" sheet), `FilterPanel`, the chat while it covers the screen (below `sm`, not minimised; the floating desktop window does not block), a confirm dialog (Back = cancel), the command palette, `DetailOverlay`, `FeatureIntro`, `TaskHost`, and an app's own dialog on `useDialog`.
     - Closing by hand leaves no step. Stacked layers close one at a time. A layer whose open state is in the URL (`?open=`, `useDetailParam`, `openDetail`) gets no second entry: Back takes the URL's.
@@ -1559,14 +1559,18 @@ it form by form; the four lint rules below are warnings until 1.0.
   above the on-screen keyboard (it follows `visualViewport`) and padded by the safe-area inset; buttons are `h-11` below
   `sm`. In a `Modal` pass `placement="modal"` and put it in `footer`; the primary is then `type="button"` with `onSubmit`
   (the footer sits outside the form). Inside a `<form>` leave `onSubmit` off: the primary submits, so Enter works.
-- **`useUnsavedGuard(dirty)`** warns when changes would be lost: not on a two-column page's own moves (another `?sub=` item, a phone's way back to the list, §4a **History**), so its values live in the page component. The browser's own prompt covers reload, tab close and the
+- **Unsaved values: where and when they ask (X1, X2; owner feedback, round 113x).**
+  - **X1, asked where they are.** Leaving the section or screen that holds unsaved values asks, the same on a phone and on a desktop: another sub-menu item (`SubNav`: a click, the keyboard, a link to it), a phone's ‹ / Back from the item to its list, a tab, a link, browser Back, reload. Each section guards its own values: a section's values never make another section ask, and nothing asks on the list or on an item with nothing typed.
+  - **X2, only for real work.** Ask only when losing the values costs real work: editing or creating a stored record, or text the person wrote (a message, a note, a description). Search, filters, view options and a one-field quick input (an invite-by-email box) are discarded silently: they never ask. The product says which is which by calling `useUnsavedGuard` for the first kind only; Semi's own search (`SearchPill`, `SearchInput`), `FilterPanel` / `FilterSheet`, `FilterChipRow` and `Pagination` never call it, so they never ask (lint `form-no-guard` skips a one-field form with no `FormActions`).
+- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. "Rời đi" does not reset the app's own state: a form inside the item unmounts with it, values kept above the `Page` stay and the guard asks again when the person is back on that item. The browser's own prompt covers reload, tab close and the
   address bar (`beforeunload`; its text cannot be changed). Inside the Next.js app router, which has no navigation event,
   a link click is caught in the capture phase, asked with `confirmDialog` (mount `<ConfirmHost />`: "Bạn có thay đổi chưa
   lưu…", `Rời đi` / `Ở lại`) and repeated on agreement, so `next/link`, `basePath` and prefetch are untouched; back /
   forward is asked through one history entry added while `dirty`, popped as soon as the form is clean (save, Huỷ, typed
   back), so no Back shows nothing; a `router.push` right after a save still lands. A form inside a dialog or sheet adds no
   entry: Back there is the dialog's × (§4a **Back and overlays**). A navigation the app starts in code is wrapped:
-  `confirmLeave(() => router.back())` (returned by the hook). Set `dirty` to false right after a successful save, before
+  `confirmLeave(() => router.back())` (returned by the hook), and a tab switch that would lose the values
+  (`onBeforeChange`) asks through `confirmLeave()`. Set `dirty` to false right after a successful save, before
   navigating on.
 - **`Field kind`** (`email`, `tel`, `number`, `money`, `url`, `search`, `password`) sets `type`, `inputMode`,
   `autoComplete` and `enterKeyHint` on its `Input` (table in `FIELD_KINDS`; `NumberInput` takes only `autoComplete` and
@@ -1596,7 +1600,7 @@ it form by form; the four lint rules below are warnings until 1.0.
   selectable radio-group cards (neutral `item-selected`, 8px grid gap). Validation runs on blur, then on every change (`useFormValidation`: `form.errors`, `onBlur={form.blur("x")}`,
   `form.validate()` on submit). With more than one error `FormErrorSummary` puts an `Alert` above `FormActions`; one error is
   shown only under its field. A problem inside a field is never a toast. Page forms are at most `max-w-2xl` (`FORM_PAGE`).
-- **Lint (warnings, they never fail):** `form-no-guard` (a page form without `useUnsavedGuard`), `action-order` (the primary
+- **Lint (warnings, they never fail):** `form-no-guard` (a page form that edits a record or holds written text, without `useUnsavedGuard`; a one-field quick input and a search box are exempt, X2), `action-order` (the primary
   before Huỷ), `toast-for-validation` (a toast about a missing or invalid field), `field-input-mode` (an email / phone / URL /
   password / money field without `kind`). `npx semi example form-actions`.
 
@@ -4289,10 +4293,10 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - Nav marks are a `dot`; `count` only if the user asks.
 - An everywhere header action (assistant): `AppShell header.floatAction`, not your own FAB.
 - Each has states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
-- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only an unseen result or a dangerous or serious one (sent email: undo), never a chat message (state is on it), never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
-- One way to start one job; one filled button per view; at most one secondary beside it, the rest in a ⋯ `Menu`, danger last.
+- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only unseen or dangerous results (sent mail: undo), never a chat message or modal. Losing record edits or typed text asks (`useUnsavedGuard`); search, filters, quick inputs never. Field errors sit under the field.
+- One way to start a job; one filled button per view; at most one secondary beside it, the rest in a ⋯ `Menu`, danger last.
 - In a dialog, never React's `autoFocus` (closing loses focus); `data-autofocus` opens the phone keyboard, only where typing is the point.
-- No generic AI screen: one main block (not four equal KPI cards), proof (a real number, quote, product shot) over icon feature cards.
+- No generic AI screen: one main block (not four KPI cards), proof (a real number, quote, product shot) over icon feature cards.
 
 ## Colour
 - **Buttons are neutral**, main ones too (`variant="primary"`, `mainAction`). Brand only if the owner asks: all main ones (kit `"buttons": "brand"`, else `<html data-buttons="brand">`) or one signature action (`variant="brand"`). `bg-primary` also on attention dots, badges. Selection, links, checks, tabs (not the big `TextTabs` underline), focus: neutral.
@@ -7066,7 +7070,7 @@ The same form behaviour everywhere: FormActions (Huỷ then Lưu / Tạo, sticky
 
 - Every form: the action row is FormActions, never a hand-ordered pair of buttons.
 - A create / edit screen or a form Modal on a phone: FormActions puts Submit at the header's top right by itself (save draft, discard: `moreActions` and `destructive`, in ⋯).
-- Any form the user can lose by leaving (a page, a long modal): useUnsavedGuard(dirty).
+- A form that edits or creates a stored record, or holds text the person wrote (a page, a long modal): useUnsavedGuard(dirty). It asks where the values are: another SubNav item, a phone's way back to the list, a link, Back, reload. Not for search, filters, view options or a one-field quick input (invite by email): those are discarded silently, so they get no guard.
 - Validation of a form with more than one required field: useFormValidation + Field error.
 
 ## Use something else when
@@ -7391,9 +7395,18 @@ own that scrolls or clips (a panel) stays where it is.
 
 ### useUnsavedGuard
 
+Warns before unsaved values are lost, where they are typed (rule X1): leaving the section that holds them asks, the same on
+a phone and a desktop: another `SubNav` item, a phone's way back to its list, a link, browser Back, reload. Each section
+guards its own values: while another item or the list shows, the guard is asleep.
+
+Use it only where losing the values costs real work (X2): a form that edits or creates a stored record, or text the person
+wrote. Search, filters, view options and a one-field quick input (invite by email) are not guarded: they are discarded
+silently, so leave the hook off them.
+
 `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a
 successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`,
-`leave`, `stay`).
+`leave`, `stay`). "Rời đi" does not reset the app's own state: a form inside the item unmounts with it; values kept above
+the `Page` stay, and the guard asks again when the person is back on that item.
 
 No props of its own.
 
@@ -7429,6 +7442,7 @@ under its field (the summary renders nothing), so a form never says the same thi
 - Guard: `dirty` must be false right after a successful save, before you navigate on. It covers reload and tab close (beforeunload), link clicks and back / forward; for a navigation your own code starts (router.push after a button, a Huỷ that goes back) wrap it: `confirmLeave(() => router.back())`. While dirty one history entry is added so back can be asked about, popped once the form is clean (save, Huỷ, typed back), so no Back shows nothing; an agreed leave drops it first (nothing asks twice). A form inside a Modal or sheet adds none: Back there is the dialog's ×, so give its onClose the same question.
 - Moves inside a two-column Page do not ask: another `?sub=` item, a phone's way back to the list. Keep the values in the page component, not in a section that unmounts on a switch.
 - Texts (Huỷ, Lưu, Tạo, "Bạn có thay đổi chưa lưu…", Rời đi, Ở lại, "Có n mục cần sửa") are Vietnamese by default and come from SemiLocaleProvider. Mount ConfirmHost once in the root layout (useUnsavedGuard asks through it).
+- Unsaved values are asked about where they are (X1) and only when they cost real work (X2). On a two-column page the guard belongs to the SubNav item the form turned dirty in: another item (mouse, keyboard, a link) and a phone's ‹ / Back to the list ask, the same as a link, Back out of the page or a reload; while another item or the list shows, the guard is asleep, so one section's values never make another ask. "Rời đi" leaves; it does not reset the app's own state (a form inside the item unmounts with it). Search, filters, view options and a one-field quick input are discarded silently: they get no `useUnsavedGuard`.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/form-actions/ and the types in src/ -->
 

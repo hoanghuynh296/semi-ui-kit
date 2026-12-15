@@ -3838,7 +3838,7 @@
       "kind": "hook",
       "module": "src/useUnsavedGuard.ts",
       "client": true,
-      "summary": "`dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`, `leave`, `stay`)."
+      "summary": "Warns before unsaved values are lost, where they are typed (rule X1): leaving the section that holds them asks, the same on a phone and a desktop: another `SubNav` item, a phone's way back to its list, a link, browser Back, reload. Each section guards its own values: while another item or the list shows, the guard is asleep. Use it only where losing the values costs real work (X2): a form that edits or creates a stored record, or text the person wrote. Search, filters, view options and a one-field quick input (invite by email) are not guarded: they are discarded silently, so leave the hook off them. `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`, `leave`, `stay`). \"Rời đi\" does not reset the app's own state: a form inside the item unmounts with it; values kept above the `Page` stay, and the guard asks again when the person is back on that item."
     }
   ],
   "functions": [

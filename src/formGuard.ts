@@ -20,9 +20,11 @@ export interface LinkInfo {
 /**
  * True when a click on a link is an in-app navigation to another page, the kind that unmounts a dirty form: a plain
  * left click, same origin, not a new tab / download / modifier click, and a different path or query (a hash on the
- * same page, or only another two-column `?sub=` item, stays). Anything else (new tab, other site, anchor jump) must not be intercepted.
+ * same page stays). Anything else (new tab, other site, anchor jump) must not be intercepted. `section` is the two-column
+ * item the guarded values belong to: a link to the same page that lands on another item leaves it too. A link with no
+ * `?sub=` lands on `landing` (the default item on a wide screen, "" for a phone's list).
  */
-export function leavesPage(click: ClickInfo, link: LinkInfo, currentHref: string): boolean {
+export function leavesPage(click: ClickInfo, link: LinkInfo, currentHref: string, section?: string, landing = ""): boolean {
   if (click.defaultPrevented || click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return false;
   if (link.download || (link.target && link.target !== "_self")) return false;
   let to: URL;
@@ -34,9 +36,11 @@ export function leavesPage(click: ClickInfo, link: LinkInfo, currentHref: string
     return false;
   }
   if (to.origin !== from.origin || !/^https?:$/.test(to.protocol)) return false;
-  // `?sub=` alone is another item of the same two-column Page: the page stays mounted, nothing is lost
+  const item = to.searchParams.get("sub");
   for (const url of [from, to]) url.searchParams.delete("sub");
-  return to.pathname !== from.pathname || to.searchParams.toString() !== from.searchParams.toString();
+  if (to.pathname !== from.pathname || to.searchParams.toString() !== from.searchParams.toString()) return true;
+  // the same page: only another item of its two-column layout leaves the section whose values are guarded
+  return Boolean(section) && (item ?? landing) !== section;
 }
 
 /**
