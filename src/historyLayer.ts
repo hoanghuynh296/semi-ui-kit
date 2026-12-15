@@ -35,8 +35,9 @@ export function bindHistory() {
 }
 bindHistory();
 
-// Which overlay shows what the URL says: the query as it was when the user last did something on the page. A record
-// named since then is what the overlay opening now shows. A Back / Forward makes what it changes new again.
+// Which overlay shows what the URL says: a record named since the user last did something on the page, or one our
+// readers have not been told of yet, is what the overlay opening now shows. A Back / Forward makes what it changes new
+// again (it may open the overlay before our popstate listener runs: then `seen` is still the query left behind).
 let atInput = "";
 let seen = "";
 const claimed = new Set<string>();
@@ -56,8 +57,8 @@ if (typeof window !== "undefined") {
 /** The overlay opening now shows a record the URL already holds: claim it (returns the release), else `null`. */
 function claimUrl() {
   const now = new URLSearchParams(window.location.search);
-  const before = new URLSearchParams(atInput);
-  const keys = [...recordParams, APPEARANCE_PARAM].filter((k) => now.has(k) && now.get(k) !== before.get(k) && !claimed.has(k));
+  const before = [new URLSearchParams(atInput), new URLSearchParams(seen)];
+  const keys = [...recordParams, APPEARANCE_PARAM].filter((k) => now.has(k) && before.some((b) => now.get(k) !== b.get(k)) && !claimed.has(k));
   if (!keys.length) return null;
   for (const k of keys) claimed.add(k);
   return () => keys.forEach((k) => claimed.delete(k));
