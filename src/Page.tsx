@@ -710,7 +710,7 @@ function subNavKey(subNav: React.ReactElement<React.ComponentProps<typeof SubNav
 
 /** The rail before paint: sets `data-subnav-rail` on the page column from the remembered choice (the server HTML; a client render does it in a layout effect). */
 const railScript = (key: string, collapsed: boolean) =>
-  `(function(p,k,d){var r=d;try{var v=localStorage.getItem("semi:pane:"+k);if(v==="hidden")r=true;else if(v==="shown")r=false}catch(e){}if(r)p.setAttribute("data-subnav-rail","")})(document.currentScript.parentNode,${JSON.stringify(key)},${collapsed})`;
+  `(function(p,k,d){var r=d;try{var v=localStorage.getItem("semi:pane:"+k);if(v==="hidden")r=true;else if(v==="shown")r=false}catch(e){}if(r)p.setAttribute("data-subnav-rail","");else p.removeAttribute("data-subnav-rail")})(document.currentScript.parentNode,${JSON.stringify(key)},${collapsed})`;
 
 /**
  * The page has no room for its SubNav card beside the content (B6): the card is `display: none` by its own container query
@@ -752,7 +752,7 @@ function useSubNavNoRoom(cardRef: React.RefObject<HTMLElement | null>, columnRef
  * The SubNav in a sheet, behind a select-like trigger naming the active item (#196). Where the page has no room for the card
  * its trigger is in the route header, after the title (`inHeader`, B6); a page outside AppShell's header keeps it above the content.
  */
-function SubNavSheet({ subNav, className: place, inHeader = false }: { subNav: React.ReactElement<React.ComponentProps<typeof SubNav>>; className?: string; inHeader?: boolean }) {
+function SubNavSheet({ subNav, className: place, inHeader = false, onGone }: { subNav: React.ReactElement<React.ComponentProps<typeof SubNav>>; className?: string; inHeader?: boolean; onGone?: () => void }) {
   const t = useSemiLocale();
   const [open, setOpen] = useState(false);
   const { sections, activeId, label, className } = subNav.props;
@@ -760,9 +760,19 @@ function SubNavSheet({ subNav, className: place, inHeader = false }: { subNav: R
   const appearanceOpen = useContext(AppearanceOpenContext);
   const active = sections.flatMap((s) => s.items).find((item) => item.id === activeId);
   const activeLabel = appearanceOpen ? t.appearance : active?.label;
+  // the card comes back (room again) and this trigger goes: a focus that was on it moves to the card's toggle
+  const box = useRef<HTMLDivElement>(null);
+  const gone = useRef(onGone);
+  gone.current = onGone;
+  useLayoutEffect(() => {
+    const el = box.current;
+    return () => {
+      if (el?.contains(document.activeElement) && gone.current) queueMicrotask(() => document.activeElement === document.body && gone.current?.());
+    };
+  }, []);
   return (
     // in the header the page's own observer decided there is no room: no query of the card's here
-    <div data-page-subnav-trigger="" className={cn("shrink-0 min-w-0", inHeader ? "flex" : cn("hidden", SUBNAV_COLLAPSE.show), place)}>
+    <div ref={box} data-page-subnav-trigger="" className={cn("shrink-0 min-w-0", inHeader ? "flex" : cn("hidden", SUBNAV_COLLAPSE.show), place)}>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -1029,7 +1039,7 @@ export function Page({
   const claimSubNav = titleBridge?.claimSubNav;
   useEffect(() => (inHeader && claimSubNav ? claimSubNav() : undefined), [inHeader, claimSubNav]);
   const sheet = screens.subNav && !titleUp ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
-  const headerSheet = screens.subNav && inHeader ? createPortal(<SubNavSheet key="subnav" subNav={screens.subNav} inHeader />, inHeader) : null;
+  const headerSheet = screens.subNav && inHeader ? createPortal(<SubNavSheet key="subnav" subNav={screens.subNav} inHeader onGone={pane.focusToggle} />, inHeader) : null;
   const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 
   const titleNode = subInTitle && (
@@ -1126,6 +1136,8 @@ export function Page({
           data-motion-off={enter === false ? "" : undefined}
           data-page-column=""
           data-page-fixed={fixed ? "" : undefined}
+          // the rail: the option's start state for a page with no script; a remembered choice replaces it before paint (railScript)
+          data-subnav-rail={pane.enabled && railOpts.defaultHidden ? "" : undefined}
           ref={columnRef}
           // data-sub-screen is set by its first child, an inline script, before React hydrates
           suppressHydrationWarning={isSubNav || undefined}
