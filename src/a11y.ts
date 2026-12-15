@@ -5,6 +5,7 @@
 import type React from "react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { dialogStack, isTopDialog, notifyDialogs } from "./dialogStack";
+import { useHistoryLayer } from "./historyLayer";
 import { refreshInert } from "./inertBehind";
 import { hasPhysicalKeyboard } from "./keyboard";
 
@@ -261,16 +262,25 @@ export function useFocusTrap(
   }, [active, modal]);
 }
 
-/** Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby. `modal: false`
- * (it may change while open) leaves the page usable: no trap and no lock, Escape only from inside, and closing gives
- * focus back only when it was inside. */
+/**
+ * Everything a modal-like surface needs: focus trap, scroll lock, Escape, Back, and an id for aria-labelledby.
+ * `modal: false` (it may change while open) leaves the page usable: no trap and no lock, Escape only from inside, and
+ * closing gives focus back only when it was inside.
+ *
+ * While it blocks the page it owns one history entry: the back swipe / Back button calls `onClose` instead of leaving the
+ * page; if the dialog stays open (no `onClose`, busy, it asks first) it keeps the entry. Closing by hand pops it, a link
+ * or `router.push` made while closing still lands, and a dialog whose open state is in the URL (`useDetailParam`) gets no
+ * second entry. `history`: `false` adds none (the caller handles Back itself); `true` adds one even while not modal.
+ */
 export function useDialog(
   ref: RefObject<HTMLElement | null>,
   open: boolean,
   onClose?: () => void,
-  options?: { autoFocusFirstField?: boolean; modal?: boolean },
+  options?: { autoFocusFirstField?: boolean; modal?: boolean; history?: boolean },
 ) {
   useFocusTrap(ref, open, onClose, options);
-  useScrollLock(open && options?.modal !== false);
+  const blocks = open && options?.modal !== false;
+  useScrollLock(blocks);
+  useHistoryLayer(options?.history === false ? false : options?.history ? open : blocks, () => onClose?.());
   return { titleId: useId() };
 }

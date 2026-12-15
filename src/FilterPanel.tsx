@@ -13,7 +13,6 @@ import { RadioGroup, Switch } from "./Choice";
 import { FilterOptions, isSelecting, type ListSelection } from "./FilterChipRow";
 import { composing, NoResults, PANEL_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
 import { useDialog } from "./a11y";
-import { useHistoryLayer } from "./historyLayer";
 import { useSemiLocale } from "./locale";
 import type { FilterDef } from "./filterParams";
 import type { SortDef } from "./SearchPill";
@@ -257,7 +256,7 @@ export function FilterPanel({
   resultCount,
   title,
   search,
-  history = false,
+  history,
   children,
 }: {
   open: boolean;
@@ -273,7 +272,7 @@ export function FilterPanel({
   title?: string;
   /** Pinned under the heading, above the filters (the page's search field; 1.13.0+). Its own Escape handling stays with it. */
   search?: React.ReactNode;
-  /** The panel owns one history entry while open: the back swipe closes it, filters changed meanwhile stay in the URL (Drawer `history`). @default false */
+  /** The back swipe / Back closes the panel and filters changed meanwhile stay in the URL (`useDialog`); `false`: no history entry. */
   history?: boolean;
   /** More settings under the filters (a ViewSwitch, a date range). */
   children?: React.ReactNode;
@@ -282,8 +281,7 @@ export function FilterPanel({
   const ref = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const { titleId } = useDialog(ref, open && mounted, onClose);
-  useHistoryLayer(history && open && mounted, onClose);
+  const { titleId } = useDialog(ref, open && mounted, onClose, { history });
   // the accordions of filters that are on start open (at most two), every time the panel opens
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   useEffect(() => {

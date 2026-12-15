@@ -3,9 +3,10 @@
 // Floating layers anchored to a trigger: Tooltip (hint on hover / focus), Menu (action list, WAI-ARIA menu button) and
 // ContextMenu (the same list opened at the pointer).
 // Both render in a portal with fixed positioning, so scrolling panels and modals never clip them.
-import React, { isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { MenuWrapContext } from "./menuWrap";
+import { useHistoryLayer } from "./historyLayer";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { Spinner } from "./Button";
@@ -178,6 +179,14 @@ function arrangeMenuItems(items: MenuItem[]): (MenuItem & { heading?: string })[
 const reachable = (it: MenuItem) => !it.disabled || typeof it.disabled === "string";
 const pickable = (it: MenuItem) => !it.disabled && !it.loading;
 
+// where a menu is a bottom sheet (Tailwind's max-sm)
+const SHEET_WIDTH = "(width < 40rem)";
+function subscribeSheetWidth(onChange: () => void) {
+  const query = window.matchMedia?.(SHEET_WIDTH); // not in a test DOM
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
 /** The floating list of a Menu / ContextMenu: ↑/↓ Home End move (skipping disabled items), Enter / Space pick,
  * a letter jumps to the next item starting with it, Escape closes, Tab closes and moves on. Rendered in a portal at
  * `pos`; below `sm` it is a bottom sheet over a backdrop (`sheet`). */
@@ -208,6 +217,9 @@ function MenuPanel({
 }) {
   const items = useMemo(() => arrangeMenuItems(raw), [raw]);
   const enabled = items.map((it, i) => (reachable(it) ? i : -1)).filter((i) => i >= 0);
+  // below sm the list is a sheet over a backdrop: Back closes it
+  const phone = useSyncExternalStore(subscribeSheetWidth, () => window.matchMedia?.(SHEET_WIDTH).matches ?? false, () => false);
+  useHistoryLayer(sheet && phone, () => onClose(false));
   const [active, setActive] = useState(() => {
     // a set of choices opens on the current one (APG menu radio pattern)
     const current = items.findIndex((it) => it.radio && it.checked && reachable(it));

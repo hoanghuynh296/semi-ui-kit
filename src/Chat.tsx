@@ -19,6 +19,7 @@ import { STATUS_ICON } from "./Toast";
 import { type SemiName } from "./a11y";
 import { useBottomClearance } from "./bottomClearance";
 import { dialogStack } from "./dialogStack";
+import { useHistoryLayer } from "./historyLayer";
 import { ChatFloat, focusChatFloat } from "./floatDock";
 import { MESSAGE_SENT, useFollowEnd } from "./followEnd";
 import type { HintTrigger } from "./HintTextarea";
@@ -670,6 +671,13 @@ function useKeyboardInset(active: boolean): number {
 }
 
 export const CHAT_PANEL_WIDTH = 380;
+// where an open chat takes the whole screen (Tailwind's max-sm)
+const COVERS = "(width < 40rem)";
+function subscribeCovers(onChange: () => void) {
+  const query = window.matchMedia?.(COVERS); // not in a test DOM
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
 /** Width of a minimised floating chat (from md; on phones it is a float button). */
 const MIN_BAR = 256;
 /** Between floating chats and the screen's edge (8px below `sm`). */
@@ -931,6 +939,9 @@ export function ChatPanel({
     if (panelRef.current?.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
     setLeaving(true);
   };
+  // while it covers the screen (below sm, not minimised) it blocks the page: Back closes it
+  const covers = useSyncExternalStore(subscribeCovers, () => window.matchMedia?.(COVERS).matches ?? false, () => false);
+  useHistoryLayer(covers && mounted && visible && !minimized && !leaving, close);
   useEffect(() => {
     if (!leaving) return;
     let live = true;

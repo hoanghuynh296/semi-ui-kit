@@ -10,7 +10,6 @@ import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useDialog } from "./a11y";
-import { useHistoryLayer } from "./historyLayer";
 import { isTopDialog, overModalDialog, subscribeDialogs } from "./dialogStack";
 import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
@@ -46,7 +45,7 @@ export function Drawer({
   onDetentChange,
   nonModalAtMedium = false,
   closeButton = true,
-  history = false,
+  history,
   onBodyScroll,
   headStart: headStartProp,
   headEnd: headEndProp,
@@ -87,9 +86,11 @@ export function Drawer({
   /** The X in the head. `false` for a sheet that has its own "Xong" (Escape, the scrim and a drag down still close it). @default true */
   closeButton?: boolean;
   /**
-   * The sheet owns one history entry while it is open: the back swipe / Back button closes it (calls `onClose`) instead of
-   * leaving the page; closing by hand pops the entry. Filters written to the URL meanwhile (`useFilterParams`) are kept.
-   * Stacked sheets close one at a time. Not for a sheet whose open state is already in the URL (`useDetailParam`). @default false
+   * The back swipe / Back button closes the sheet (calls `onClose`) instead of leaving the page: while it blocks the page
+   * it owns one history entry, and closing by hand pops it. Filters written to the URL meanwhile (`useFilterParams`) are
+   * kept, stacked sheets close one at a time, and a sheet whose open state is in the URL (`useDetailParam`) gets no second
+   * entry. `false`: no entry (the app handles Back itself). `true`: also while a `nonModalAtMedium` sheet is at medium.
+   * @default unset: an entry while the sheet is modal
    */
   history?: boolean;
   /** The body (the scrolling part between the head and the footer) scrolled: `OptionSheet` grows a long list to large by it. */
@@ -163,8 +164,7 @@ export function Drawer({
     hadFocus.current = false;
     if (!root.contains(document.activeElement) && isTopDialog(root)) root.querySelector<HTMLElement>("[data-sheet-grabber],button")?.focus({ preventScroll: true });
   }, [sheet]);
-  const { titleId } = useDialog(ref, active, onClose, { autoFocusFirstField, modal });
-  useHistoryLayer(history && active, onClose);
+  const { titleId } = useDialog(ref, active, onClose, { autoFocusFirstField, modal, history });
   const keyboard = useSheetKeyboard(ref, active && sheet);
   const drag = useSheetDrag({ panel: ref, open, active: active && sheet, detents: list, setDetent, onClose });
   // turned modal while open (grown, rotated), or its focused grabber went: focus comes in, unless a dialog on top has it;

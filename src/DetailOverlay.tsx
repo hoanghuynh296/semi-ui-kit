@@ -12,6 +12,7 @@ import { pushTabScreen } from "./tabRetap";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog, useScrollLock } from "./a11y";
+import { afterLayers } from "./historyLayer";
 import { inertBehind } from "./inertBehind";
 import { LargeTitleStore, useLargeTitle, useLargeTitleBar } from "./largeTitle";
 import { BarLines, phoneOrder, usePhone, useShownText } from "./phoneHeader";
@@ -63,16 +64,20 @@ export function useDetailParam(key = "open"): DetailParamState {
   const openId = useMemo(() => new URLSearchParams(search).get(key), [search, key]);
   const open = useCallback((id: string) => openDetail(id, key), [key]);
   const show = useCallback((id: string) => patchSearch({ [key]: id }, "replace"), [key]);
-  const close = useCallback(() => {
-    if (!isStep(RECORD_STEP)) return patchSearch({ [key]: null }, "replace");
-    const sub = new URLSearchParams(currentSearch()).get(SUB_PARAM);
-    popEntry(() => {
-      // the app switched the list after the record was pushed: closing stays on the list it shows. Not on a phone's
-      // screen of lists (no `sub` there), which a `?sub=` would leave
-      const now = new URLSearchParams(currentSearch()).get(SUB_PARAM);
-      if (sub && now !== sub && (now || !window.matchMedia?.("(width < 48rem)").matches)) patchSearch({ [SUB_PARAM]: sub }, "replace");
-    });
-  }, [key]);
+  const close = useCallback(
+    () =>
+      afterLayers(() => {
+        if (!isStep(RECORD_STEP)) return patchSearch({ [key]: null }, "replace");
+        const sub = new URLSearchParams(currentSearch()).get(SUB_PARAM);
+        popEntry(() => {
+          // the app switched the list after the record was pushed: closing stays on the list it shows. Not on a phone's
+          // screen of lists (no `sub` there), which a `?sub=` would leave
+          const now = new URLSearchParams(currentSearch()).get(SUB_PARAM);
+          if (sub && now !== sub && (now || !window.matchMedia?.("(width < 48rem)").matches)) patchSearch({ [SUB_PARAM]: sub }, "replace");
+        });
+      }),
+    [key],
+  );
   return { openId, open, show, close };
 }
 
@@ -198,7 +203,8 @@ export function DetailOverlay({
   // over a tab bar it is not modal: the bar is a way out, so no trap, and everything else is inert instead
   const keepTabBar = useContext(KeepTabBarContext);
   const tabBar = useTabBarUnder(shown && keepTabBar);
-  useDialog(ref, shown, onClose, { modal: !tabBar });
+  // it covers the page over the tab bar too: Back closes it there as well
+  useDialog(ref, shown, onClose, { modal: !tabBar, history: true });
   useScrollLock(shown && Boolean(tabBar));
   // over the bar it is a screen of the tab: a tap on the active tab leaves it, like its ‹ back
   const back = useRef(onClose);

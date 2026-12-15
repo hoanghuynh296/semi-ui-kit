@@ -1,31 +1,91 @@
 "use client";
 
-// Internal: a layer (a sheet) that owns one history entry while it is open, so the back swipe / Back button closes it
-// instead of leaving the page. Layers stack: Back closes the top one only. Filters written with `replace` go onto the
-// entry on top (the layer's); popping it shows the URL of the entry below, without them, so the query string that was
-// current just before the pop is written back (and again once Next has settled the URL). A filter written with `push`
-// meanwhile adds an entry above the layer's: Back undoes that first and Forward puts it back (the layer stays either
-// way), closing by hand pops them all. The work is in
-// historyLayerCore.ts (one queue for pushes and pops, so none overtakes a pop still on its way).
+// Internal: a layer is whatever blocks the page (a dialog, a sheet, a full-screen chat). It owns one history entry while
+// it is open, so the back swipe / Back button closes it and the page under it does not change (docs/DESIGN_SYSTEM.md
+// §4a "History"). `useDialog` gives every dialog its layer; a surface that is not a dialog calls `useHistoryLayer`.
+//
+// - Layers stack: Back closes the top one only. Closing by hand leaves no entry.
+// - An owner that does not close on Back (busy, or it asks first) keeps its entry.
+// - A link or a router call made while a layer closes lands, with no step to go back through.
+// - Filters written with `replace` go onto the entry on top (the layer's) and are kept when it is popped; a filter
+//   written with `push` adds an entry above the layer's: Back undoes that first, closing by hand pops them all.
+// - An overlay whose open state is already in the URL (`?open=`, useDetailParam) gets no second entry.
+// The work is in historyLayerCore.ts (one queue, so no push overtakes a traversal still on its way).
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { createHistoryLayers } from "./historyLayerCore";
-import { PUSH_EVENT, URL_EVENT, writeSearch } from "./urlState";
+import { APPEARANCE_PARAM, isPopping, PUSH_EVENT, recordParams, URL_EVENT, writeSearch } from "./urlState";
 
 let layers: ReturnType<typeof createHistoryLayers> | undefined;
-const get = () =>
+export const historyLayers = () =>
   (layers ??= createHistoryLayers({
     win: window,
     write: (s) => writeSearch(new URLSearchParams(s), "replace"),
     urlEvent: URL_EVENT,
     pushEvent: PUSH_EVENT,
+    notify: () => window.dispatchEvent(new Event(URL_EVENT)),
+    blocked: isPopping,
   }));
 
-/** While `open`, one history entry for the layer; a Back closes it (`onClose`). Closing by hand pops the entry. */
-export function useHistoryLayer(open: boolean, onClose: () => void) {
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+// Which overlay shows what the URL says: the query as it was when the user last did something on the page. A record
+// named since then is what the overlay opening now shows. A Back / Forward makes what it changes new again.
+let atInput = "";
+let seen = "";
+const claimed = new Set<string>();
+if (typeof window !== "undefined") {
+  seen = window.location.search;
+  const input = (e: Event) => {
+    if (e.isTrusted) atInput = seen = window.location.search;
+  };
+  for (const type of ["pointerdown", "keydown", "click"]) window.addEventListener(type, input, true);
+  window.addEventListener("popstate", () => {
+    atInput = seen;
+    seen = window.location.search;
+  });
+  window.addEventListener(URL_EVENT, () => void (seen = window.location.search));
+}
+
+/** The overlay opening now shows a record the URL already holds: claim it (returns the release), else `null`. */
+function claimUrl() {
+  const now = new URLSearchParams(window.location.search);
+  const before = new URLSearchParams(atInput);
+  const keys = [...recordParams, APPEARANCE_PARAM].filter((k) => now.has(k) && now.get(k) !== before.get(k) && !claimed.has(k));
+  if (!keys.length) return null;
+  for (const k of keys) claimed.add(k);
+  return () => keys.forEach((k) => claimed.delete(k));
+}
+
+/**
+ * While `open`, one history entry for the layer; a Back calls `onBack`, which should close it (or ask first). Closing by
+ * hand pops the entry.
+ */
+export function useHistoryLayer(open: boolean, onBack: () => void) {
+  const backRef = useRef(onBack);
+  backRef.current = onBack;
+  // a layer that stays open across a navigation gets an entry on the new page
+  const pathname = usePathname();
+  const inUrl = useRef(false);
   useEffect(() => {
     if (!open) return;
-    return get().open(() => closeRef.current());
+    const unclaim = claimUrl();
+    inUrl.current = unclaim !== null;
+    return () => {
+      inUrl.current = false;
+      unclaim?.();
+    };
   }, [open]);
+  useEffect(() => {
+    if (!open || inUrl.current) return;
+    return historyLayers().open(() => backRef.current());
+  }, [open, pathname]);
+}
+
+/**
+ * Run a history step of the kit (closing a record) once the entries of closing overlays are gone: called from a dialog
+ * that closes in the same handler, it would read the dialog's entry instead of its own.
+ */
+export function afterLayers(fn: () => void) {
+  const run = () => historyLayers().whenSettled(fn);
+  if ((window.history.state as Record<string, unknown> | null)?.__semiLayer === undefined) run();
+  else queueMicrotask(run);
 }

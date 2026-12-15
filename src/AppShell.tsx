@@ -30,6 +30,7 @@ import { subscribePhone } from "./phoneQuery";
 import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
+import { useHistoryLayer } from "./historyLayer";
 import { Button } from "./Button";
 import { MainFloat, type ShellFloatAction } from "./floatDock";
 import { sheetCovers } from "./sheetInset";
@@ -463,8 +464,11 @@ export function AppShell({
     const update = () => {
       const [md, lg, wide] = queries.map((q) => q.matches);
       setWidth(wide ? "wide" : lg ? "lg" : md ? "md" : "phone");
-      // the drawer belongs to phones: close it when the window grows past md
-      if (md) setDrawerOpen(false);
+      // the drawer and the More sheet belong to phones: close them when the window grows past md
+      if (md) {
+        setDrawerOpen(false);
+        setMoreOpen(false);
+      }
     };
     update();
     queries.forEach((q) => q.addEventListener("change", update));
@@ -1440,7 +1444,9 @@ function PhoneDrawer({
   // the row that opened the level: focus returns to it on the way back
   const [returnTo, setReturnTo] = useState<string | null>(null);
   const back = () => setLevel(null);
-  const { titleId } = useDialog(ref, true, () => (level ? back() : onClose()));
+  // Escape steps back a level; the browser's Back closes the whole menu (levels are not history: the header's ‹ moves)
+  const { titleId } = useDialog(ref, true, () => (level ? back() : onClose()), { history: false });
+  useHistoryLayer(true, onClose);
   // a non-modal sheet is open: the menu goes after it on body, above it and under any dialog opened from here
   const [over] = useState(sheetCovers);
   // Close the drawer when a link inside navSearch is clicked (even if activeId does not change, e.g. /icons/?q=…).

@@ -9,7 +9,6 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { Switch } from "./Choice";
 import { Drawer, type DrawerDetent } from "./Drawer";
-import { useHistoryLayer } from "./historyLayer";
 import { Icon } from "./Icon";
 import { OptionList, optionListSize, SHEET_SEARCH_ABOVE, type SheetOption } from "./optionList";
 import { activeFilterCount, type FilterDef } from "./filterParams";
@@ -78,8 +77,6 @@ export function FilterSheet({
     setDetail(null);
     setSlide("pop");
   };
-  // a pushed page owns one history entry above the sheet's: the back swipe returns to the list, the next one closes
-  useHistoryLayer(open && detail !== null, back);
 
   const label = title ?? t.filters;
   const groups = filters.filter((f) => f.kind !== "action");
@@ -205,7 +202,6 @@ export function FilterSheet({
       detents={["medium", "large"]}
       detent={detent}
       onDetentChange={setDetent}
-      history
       onBodyScroll={(top) => {
         if (size?.long && detent === "medium" && top > 8) setDetent("large");
       }}

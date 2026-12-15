@@ -120,7 +120,8 @@ export function resultsSearch(search = currentSearch()) {
 
 /** Fired after a write here, so every hook on the page (and a second one) re-reads the URL. */
 export const URL_EVENT = "semi:urlchange";
-/** Fired after a write with `pushState` (before `URL_EVENT`): an overlay that owns a history entry counts the entries above it. */
+/** Fired after a write with `pushState` (before `URL_EVENT`): an overlay that owns a history entry counts the entries
+ *  above it. With a `detail` (the step's mark) the entry is a navigation, not a filter. */
 export const PUSH_EVENT = "semi:urlpush";
 
 type NavigationLike = {
@@ -170,9 +171,14 @@ export function flushPending() {
  * Write the search part of the current URL (path and hash kept) and tell the readers. A push first flushes the
  * pending writes onto the current entry; pass a function of the current search to build on what they wrote.
  */
-export function writeSearch(next: URLSearchParams | ((current: string) => URLSearchParams), mode: "push" | "replace", mark?: string) {
+export function writeSearch(next: URLSearchParams | ((current: string) => URLSearchParams), mode: "push" | "replace", mark?: string, later = false) {
   if (waiting) {
     waiting.push(() => writeSearch(next, mode, mark));
+    return;
+  }
+  // a step pushed from a dialog that closes in the same handler (openDetail from a menu): after it has given up its entry
+  if (mode === "push" && mark && !later && historyState()?.__semiLayer !== undefined) {
+    queueMicrotask(() => writeSearch(next, mode, mark, true));
     return;
   }
   if (mode === "push") flushPending();
@@ -180,10 +186,11 @@ export function writeSearch(next: URLSearchParams | ((current: string) => URLSea
   const url = `${window.location.pathname}${toQueryString(params)}${window.location.hash}`;
   // no state of Next's own, as it documents: it adds its history state and syncs useSearchParams
   if (mode === "push") {
+    const from = navigationApi()?.currentEntry?.key;
     window.history.pushState(mark ? { [mark]: true } : null, "", url);
     const key = mark && navigationApi()?.currentEntry?.key;
-    if (mark && key) pushed.set(key, mark);
-    window.dispatchEvent(new Event(PUSH_EVENT));
+    if (mark && key && key !== from) pushed.set(key, mark); // not while the write is held (historyLayerCore.ts)
+    window.dispatchEvent(new CustomEvent(PUSH_EVENT, { detail: mark }));
   } else window.history.replaceState(keptMarks(), "", url);
   window.dispatchEvent(new Event(URL_EVENT));
 }
