@@ -449,3 +449,26 @@ test("Page change, setting on: <Page enter={false}> opts that page out even unde
   expect(await enterCount(page)).toBe(0);
   expect(await wordCount(page)).toBe(0);
 });
+
+test("The setting is also on a phone's 'Giao diện' screen, as a switch that turns the animation on (rule X5)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/phone/data/settings?appearance=1`);
+  const screen = page.getByRole("dialog", { name: "Giao diện" });
+  const sw = screen.getByRole("switch", { name: "Hiệu ứng chuyển trang" });
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  expect(await page.evaluate(() => localStorage.getItem("semi-page-motion"))).toBe("on");
+});
+
+test("Page change, setting on, phone: a SubNav item opens its screen, whose title (‹ + the item's name) changed, so its words rise (rule X5)", async ({ page }) => {
+  await turnOn(page);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`${BASE}/motion/sub`);
+  await expect(page.locator("[data-page-subnav]").getByRole("button", { name: "Đã gửi" })).toBeVisible();
+  expect(await wordCount(page)).toBe(0);
+  await page.locator("[data-page-subnav]").getByRole("button", { name: "Đã gửi" }).click();
+  await expect(page.getByText("sent thư 1", { exact: true })).toBeVisible();
+  expect(await wordCount(page)).toBeGreaterThan(0);
+  expect(await enterCount(page)).toBeGreaterThan(0);
+});
