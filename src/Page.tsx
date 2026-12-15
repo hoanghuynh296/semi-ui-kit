@@ -240,12 +240,15 @@ export function SubNav({
                     <span className="flex-1 min-w-0 truncate semi-marks text-left md:in-data-[subnav-rail]:sr-only">{item.label}</span>
                     {item.meta !== undefined && <span className="shrink-0 text-chrome tabular-nums text-muted md:in-data-[subnav-rail]:sr-only">{item.meta}</span>}
                     {/* the rail's mark of `meta`: a quiet count on the icon's corner, or a dot when it is not a number */}
-                    {rail && hasMeta(item.meta) &&
-                      (metaCount ? (
-                        <CountBadge count={metaCount} tone="neutral" corner data-subnav-mark="count" aria-hidden className="hidden md:in-data-[subnav-rail]:inline-flex" />
-                      ) : (
-                        <span aria-hidden data-subnav-mark="dot" className="hidden md:in-data-[subnav-rail]:block absolute top-1 right-1 size-2 rounded-full bg-current text-muted" />
-                      ))}
+                    {rail && hasMeta(item.meta) && (
+                      <span aria-hidden data-subnav-mark={metaCount ? "count" : "dot"} className="hidden md:in-data-[subnav-rail]:contents">
+                        {metaCount ? (
+                          <CountBadge count={metaCount} tone="neutral" corner />
+                        ) : (
+                          <span className="absolute top-1 right-1 size-2 rounded-full bg-current text-muted" />
+                        )}
+                      </span>
+                    )}
                     {/* a row that opens a screen: only on a phone's list screen (Page two-column) */}
                     <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted hidden max-md:in-data-[sub-screen=list]:block" />
                   </>
