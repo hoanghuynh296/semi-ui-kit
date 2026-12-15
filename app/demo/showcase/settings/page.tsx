@@ -58,27 +58,135 @@ const BANKS: { id: LogoName; name: string }[] = [
   { id: "agribank", name: "Agribank" },
 ];
 
-/** A form that knows what is saved: Huỷ goes back to it, Lưu keeps it, leaving with changes asks. */
-function useSaved<T extends Record<string, string>>(initial: T) {
-  const [saved, setSaved] = useState(initial);
-  const [values, setValues] = useState(initial);
+const SHOP = { name: "Gốm Mộc", phone: "0917 225 880", email: "chao@gommoc.example.com", address: "Xóm 3, Bát Tràng, Gia Lâm, Hà Nội" };
+const PROFILE = { name: "Nguyễn Hoài An", email: "an@gommoc.example.com", signature: "Hoài An, Gốm Mộc" };
+const SALES = { fee: "30.000", free: "800.000", bank: "mbb", account: "0680 1122 8899" };
+
+type Values = Record<string, string>;
+
+/**
+ * A form that knows what is saved: Huỷ goes back to it, Lưu keeps it. The typed values live in the form's own section, so
+ * "Rời đi" (another item, the list) drops them with the section; what is saved lives above, in the page.
+ */
+function useDraft<T extends Values>(saved: T, commit: (values: T) => void) {
+  const [values, setValues] = useState(saved);
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
+  // a stored record being edited: the guard belongs to this item and asks only here
+  useUnsavedGuard(dirty);
   return {
     values,
     dirty,
     set: (key: keyof T, value: string) => setValues((v) => ({ ...v, [key]: value })),
     reset: () => setValues(saved),
     // no toast: the values are on screen and Lưu goes off
-    save: () => setSaved(values),
+    save: () => commit(values),
   };
+}
+
+type Saved<T extends Values> = { saved: T; onSave: (values: T) => void };
+
+function ShopForm({ saved, onSave }: Saved<typeof SHOP>) {
+  const shop = useDraft(saved, onSave);
+  const form = useFormValidation(shop.values, {
+    name: (v) => (v.trim() ? undefined : "Nhập tên cửa hàng."),
+    email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? undefined : "Email chưa đúng, ví dụ ten@cuahang.vn."),
+  });
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (form.validate()) shop.save();
+      }}
+    >
+      <Field label="Tên cửa hàng" required error={form.errors.name}>
+        <Input value={shop.values.name} onChange={(e) => shop.set("name", e.target.value)} onBlur={form.blur("name")} />
+      </Field>
+      <div className="grid gap-stack sm:grid-cols-2">
+        <Field label="Số điện thoại" kind="tel">
+          <Input value={shop.values.phone} onChange={(e) => shop.set("phone", e.target.value)} />
+        </Field>
+        <Field label="Email nhận thư khách" kind="email" required error={form.errors.email}>
+          <Input value={shop.values.email} onChange={(e) => shop.set("email", e.target.value)} onBlur={form.blur("email")} />
+        </Field>
+      </div>
+      <Field label="Địa chỉ lấy hàng">
+        <Textarea rows={2} value={shop.values.address} onChange={(e) => shop.set("address", e.target.value)} />
+      </Field>
+      <FormErrorSummary errors={form.errors} />
+      <FormActions disabled={!shop.dirty} onCancel={shop.dirty ? shop.reset : undefined} />
+    </form>
+  );
+}
+
+function SalesForm({ saved, onSave }: Saved<typeof SALES>) {
+  const sales = useDraft(saved, onSave);
+  return (
+    <form
+      className="flex flex-col gap-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        sales.save();
+      }}
+    >
+      <div className="grid gap-stack sm:grid-cols-2">
+        <Field label="Phí giao (₫)" kind="money">
+          <Input value={sales.values.fee} onChange={(e) => sales.set("fee", e.target.value)} />
+        </Field>
+        <Field label="Miễn phí giao từ (₫)" kind="money">
+          <Input value={sales.values.free} onChange={(e) => sales.set("free", e.target.value)} />
+        </Field>
+        <Field label="Ngân hàng">
+          <CustomSelect
+            variant="field"
+            placeholder="Ngân hàng"
+            iconsInList
+            value={sales.values.bank}
+            onChange={(v) => sales.set("bank", v)}
+            options={BANKS.map((b) => ({ value: b.id, label: b.name, icon: <Logo name={b.id} size="sm" /> }))}
+          />
+        </Field>
+        <Field label="Số tài khoản nhận tiền" kind="number">
+          <Input value={sales.values.account} onChange={(e) => sales.set("account", e.target.value)} />
+        </Field>
+      </div>
+      <FormActions disabled={!sales.dirty} onCancel={sales.dirty ? sales.reset : undefined} />
+    </form>
+  );
+}
+
+function ProfileForm({ saved, onSave }: Saved<typeof PROFILE>) {
+  const profile = useDraft(saved, onSave);
+  return (
+    <form
+      className="flex flex-col gap-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        profile.save();
+      }}
+    >
+      <Field label="Họ tên">
+        <Input value={profile.values.name} onChange={(e) => profile.set("name", e.target.value)} />
+      </Field>
+      <Field label="Email đăng nhập" kind="email">
+        <Input value={profile.values.email} onChange={(e) => profile.set("email", e.target.value)} />
+      </Field>
+      <Field label="Chữ ký cuối thư">
+        <Textarea rows={2} value={profile.values.signature} onChange={(e) => profile.set("signature", e.target.value)} />
+      </Field>
+      <FormActions disabled={!profile.dirty} onCancel={profile.dirty ? profile.reset : undefined} />
+    </form>
+  );
 }
 
 export default function SettingsPage() {
   // the URL (`?sub=`) is the page's: it calls `onSelect` for a shared link, a reload and Back
   const [section, setSection] = useState<Key>("shop");
-  const shop = useSaved({ name: "Gốm Mộc", phone: "0917 225 880", email: "chao@gommoc.example.com", address: "Xóm 3, Bát Tràng, Gia Lâm, Hà Nội" });
-  const profile = useSaved({ name: "Nguyễn Hoài An", email: "an@gommoc.example.com", signature: "Hoài An, Gốm Mộc" });
-  const sales = useSaved({ fee: "30.000", free: "800.000", bank: "mbb", account: "0680 1122 8899" });
+  // what is saved lives here; the typed values live in each section's form
+  const [shop, setShop] = useState(SHOP);
+  const [profile, setProfile] = useState(PROFILE);
+  const [sales, setSales] = useState(SALES);
   const [on, setOn] = useState({ cod: true, bank: true, wallet: true, pickup: false, newOrder: true, mail: true, stock: true, report: false });
   const [members, setMembers] = useState([
     { email: "an@gommoc.example.com", name: "Nguyễn Hoài An", role: "owner" },
@@ -88,14 +196,6 @@ export default function SettingsPage() {
   // the typed address outlives the dialog: closing it (×, Back) keeps it for the next time
   const [invite, setInvite] = useState("");
   const [inviting, setInviting] = useState(false);
-
-  const dirty = shop.dirty || profile.dirty || sales.dirty;
-  useUnsavedGuard(dirty);
-
-  const form = useFormValidation(shop.values, {
-    name: (v) => (v.trim() ? undefined : "Nhập tên cửa hàng."),
-    email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? undefined : "Email chưa đúng, ví dụ ten@cuahang.vn."),
-  });
 
   const flip = (key: keyof typeof on, label: string, description?: string) => (
     <Item
@@ -165,66 +265,11 @@ export default function SettingsPage() {
       subNav={<SubNav label="Mục cài đặt" sections={sections} activeId={section} onSelect={(id) => setSection(id as Key)} />}
     >
       <div className="flex w-full max-w-2xl flex-col gap-section">
-        {section === "shop" && (
-          <form
-            noValidate
-            className="flex flex-col gap-stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (form.validate()) shop.save();
-            }}
-          >
-            <Field label="Tên cửa hàng" required error={form.errors.name}>
-              <Input value={shop.values.name} onChange={(e) => shop.set("name", e.target.value)} onBlur={form.blur("name")} />
-            </Field>
-            <div className="grid gap-stack sm:grid-cols-2">
-              <Field label="Số điện thoại" kind="tel">
-                <Input value={shop.values.phone} onChange={(e) => shop.set("phone", e.target.value)} />
-              </Field>
-              <Field label="Email nhận thư khách" kind="email" required error={form.errors.email}>
-                <Input value={shop.values.email} onChange={(e) => shop.set("email", e.target.value)} onBlur={form.blur("email")} />
-              </Field>
-            </div>
-            <Field label="Địa chỉ lấy hàng">
-              <Textarea rows={2} value={shop.values.address} onChange={(e) => shop.set("address", e.target.value)} />
-            </Field>
-            <FormErrorSummary errors={form.errors} />
-            <FormActions disabled={!shop.dirty} onCancel={shop.dirty ? shop.reset : undefined} />
-          </form>
-        )}
+        {section === "shop" && <ShopForm saved={shop} onSave={setShop} />}
 
         {section === "sales" && (
           <>
-            <form
-              className="flex flex-col gap-stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                sales.save();
-              }}
-            >
-              <div className="grid gap-stack sm:grid-cols-2">
-                <Field label="Phí giao (₫)" kind="money">
-                  <Input value={sales.values.fee} onChange={(e) => sales.set("fee", e.target.value)} />
-                </Field>
-                <Field label="Miễn phí giao từ (₫)" kind="money">
-                  <Input value={sales.values.free} onChange={(e) => sales.set("free", e.target.value)} />
-                </Field>
-                <Field label="Ngân hàng">
-                  <CustomSelect
-                    variant="field"
-                    placeholder="Ngân hàng"
-                    iconsInList
-                    value={sales.values.bank}
-                    onChange={(v) => sales.set("bank", v)}
-                    options={BANKS.map((b) => ({ value: b.id, label: b.name, icon: <Logo name={b.id} size="sm" /> }))}
-                  />
-                </Field>
-                <Field label="Số tài khoản nhận tiền" kind="number">
-                  <Input value={sales.values.account} onChange={(e) => sales.set("account", e.target.value)} />
-                </Field>
-              </div>
-              <FormActions disabled={!sales.dirty} onCancel={sales.dirty ? sales.reset : undefined} />
-            </form>
+            <SalesForm saved={sales} onSave={setSales} />
             <ItemGroup label="Khách được chọn" showLabel>
               {flip("cod", "Thu khi giao (COD)")}
               {flip("bank", "Chuyển khoản")}
@@ -266,26 +311,7 @@ export default function SettingsPage() {
           </ItemGroup>
         )}
 
-        {section === "profile" && (
-          <form
-            className="flex flex-col gap-stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              profile.save();
-            }}
-          >
-            <Field label="Họ tên">
-              <Input value={profile.values.name} onChange={(e) => profile.set("name", e.target.value)} />
-            </Field>
-            <Field label="Email đăng nhập" kind="email">
-              <Input value={profile.values.email} onChange={(e) => profile.set("email", e.target.value)} />
-            </Field>
-            <Field label="Chữ ký cuối thư">
-              <Textarea rows={2} value={profile.values.signature} onChange={(e) => profile.set("signature", e.target.value)} />
-            </Field>
-            <FormActions disabled={!profile.dirty} onCancel={profile.dirty ? profile.reset : undefined} />
-          </form>
-        )}
+        {section === "profile" && <ProfileForm saved={profile} onSave={setProfile} />}
 
         {section === "alerts" && (
           <ItemGroup label="Báo cho tôi khi">
