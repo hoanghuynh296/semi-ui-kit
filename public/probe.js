@@ -1,6 +1,5 @@
 // TEMPORARY probe (113y), never committed to the final branch.
 (function () {
-  var m = /[?&]kb=(\w+)/.exec(location.search); if (m) { localStorage.removeItem("nokb"); localStorage.removeItem("nopan"); if (m[1] === "nokb") localStorage.setItem("nokb", "1"); if (m[1] === "nopan") localStorage.setItem("nopan", "1"); }
   var vv = window.visualViewport, running = false, samples = [], t0 = 0, label = "", evs = [];
   var box = document.createElement("div");
   box.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:2147483647;font:9px/1.15 monospace;background:rgba(255,255,0,.92);color:#000;pointer-events:none;white-space:pre;padding:2px;max-height:45vh;overflow:hidden";
