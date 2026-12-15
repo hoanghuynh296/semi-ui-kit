@@ -1,13 +1,15 @@
 {
   "title": "AI chat",
   "group": "AI",
-  "description": "AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.",
+  "description": "AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). The app's own chat has two levels, a list of conversations and one of them (`useChatHistory`). UI only: the app keeps the conversations, streams the answer and calls the model.",
   "components": [
     "AIChat",
     "ChatPanel",
     "ChatView"
   ],
   "imports": [
+    "useChatHistory",
+    "type ChatConversation",
     "type ChatItem"
   ],
   "when": [
@@ -20,11 +22,14 @@
     }
   ],
   "a11y": [
-    "The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; The floating window is a non-modal dialog: no focus trap, the page stays usable, Escape inside it closes only the chat."
+    "The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; The floating window is a non-modal dialog: no focus trap, the page stays usable, Escape inside it closes only the chat.",
+    "The back button (named \"Các cuộc trò chuyện\") and every conversation are buttons; focus moves to the open conversation's row on the list, and back to the field (with a mouse) or the back button (touch) in a conversation."
   ],
   "notes": [
     "The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.",
-    "Minimised: a title bar from md, a round float button on phones. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example): one button on phones, on every screen.",
+    "The app's chat: `const chats = useChatHistory(`assistant:${user.id}`, store)` and `history={chats}`; `store` is \"local\" (this browser) or `{ load: () => conversations (each { id, at, messages }; may be a Promise), save: (conversation) => add it or replace the one with that id }`. No `messages`, `busy` or `onNewChat` then. In `onSend` call `chats.send(userMessage, pendingAnswer)` first, then stream into `chats.update(id, …)` with the id it returned.",
+    "Never persist which conversation is open, and never restore one after a reload: the hook keeps the place while the page lives.",
+    "A phone has × only; from md also minimise, to a title bar. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example).",
     "The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.",
     "The composer takes `emptyAction` (in send's place while the field is empty) and `triggers` (/ snippets). On a phone the full-screen chat fits what the keyboard leaves visible: its header stays, the list scrolls, the box rides the keyboard."
   ],
@@ -32,12 +37,12 @@
     {
       "file": "workspace",
       "title": "Assistant beside a workspace",
-      "description": "Type and press Enter: a fake assistant streams an answer; Stop, retry and new chat work."
+      "description": "Type and press Enter: a fake assistant streams an answer. ‹ goes to the list of conversations (new one, old ones); it survives a reload, and the chat opens on a new conversation."
     },
     {
       "file": "over-modal",
       "title": "Over a modal",
-      "description": "The floating window rises from the bottom, over the modal it was opened from; Escape closes only the chat."
+      "description": "The floating window rises from the bottom, over the modal it was opened from; Escape closes only the chat. A chat about one thing has no history."
     }
   ]
 }
