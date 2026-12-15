@@ -84,7 +84,7 @@ export function ghostOf(el: HTMLElement, insert = true): HTMLElement {
     height: `${el.offsetHeight}px`,
     margin: "0",
   });
-  if (insert) el.after(ghost);
+  if (insert) el.parentNode?.insertBefore(ghost, el.nextSibling);
   return ghost;
 }
 
@@ -133,7 +133,7 @@ export function useOverlayPush(shown: boolean) {
     const picture = copy.current;
     copy.current = null;
     if (!picture || !pushPlays()) return;
-    document.body.append(picture);
+    document.body.appendChild(picture);
     runPush("out", picture, screenUnder(), () => picture.remove());
   }, [shown]);
   return root;
@@ -159,7 +159,7 @@ export function useScreenSwap(open: boolean, screen: () => HTMLElement | null) {
     snap.current = null;
     const el = screen();
     if (!copy || was === open || !el) return;
-    el.after(copy);
+    el.parentNode?.insertBefore(copy, el.nextSibling);
     const clean = () => copy.remove();
     if (open) runPush("in", el, copy, clean);
     else runPush("out", copy, el, clean);
