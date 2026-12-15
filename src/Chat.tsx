@@ -8,7 +8,7 @@
 // UserMessage, AssistantMessage, ChatError, ChatThinking, ChatIntro, ChatSuggestion inside.
 // The app's own chat takes `history={useChatHistory(…)}` (chatHistory.ts) instead: a list of conversations, then one.
 import React, { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Icon, IconTile, type IconName } from "./Icon";
 import { Button } from "./Button";
@@ -869,6 +869,7 @@ export function ChatPanel({
   onMinimizedChange?: (minimized: boolean) => void;
   /** false while the panel animates out. */
   shown?: boolean;
+  /** Set your "open" to false. Its own ×, Escape and Back call it once the panel is out, or at the next press. */
   onClose: () => void;
   /** The app's chat: `useChatHistory()`. Adds the list of conversations and the back button to it. */
   history?: ChatHistory;
@@ -978,13 +979,20 @@ export function ChatPanel({
   useEffect(() => {
     if (!leaving) return;
     let live = true;
-    void Promise.allSettled((panelRef.current?.getAnimations() ?? []).map((a) => a.finished)).then(() => {
+    const done = () => {
       if (!live) return;
+      live = false;
       closed.current();
       setLeaving(false);
-    });
+    };
+    // until then the app thinks the chat is open, and its "open the chat" would change nothing: a press anywhere first
+    // tells it of the close (the panel takes none itself while leaving)
+    const press = () => flushSync(done);
+    window.addEventListener("click", press, true);
+    void Promise.allSettled((panelRef.current?.getAnimations() ?? []).map((a) => a.finished)).then(done);
     return () => {
       live = false;
+      window.removeEventListener("click", press, true);
     };
   }, [leaving]);
   // minimise and expand: the window grows out of its title bar and drops back into it, from the box it had before

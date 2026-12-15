@@ -258,6 +258,115 @@ test("two-column form, dirty: Back asks once; stay keeps the form, leave goes to
   await page.close();
 });
 
+// A reload, or a tab the browser restored, stands on the entry the overlay or the guard had pushed: it is left at once, so
+// the first Back shows the list (`twoSteps`), and Forward does not stop on it again.
+const marks = (page: Page) => page.evaluate(() => Object.keys(history.state ?? {}).filter((k) => ["__semiLayer", "__semiAbove", "__semiUnsavedGuard"].includes(k)));
+async function reload(page: Page) {
+  await page.reload();
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
+  await settle(page);
+}
+async function landed(page: Page, url: RegExp = OVER) {
+  await expect(page).toHaveURL(url);
+  await expect(page.locator("[role=dialog], [role=alertdialog], [role=menu]").filter({ visible: true })).toHaveCount(0);
+  expect(await marks(page)).toEqual([]);
+  expect(await page.evaluate(() => history.scrollRestoration)).toBe("auto");
+  await page.goForward();
+  await settle(page);
+  await expect(page).toHaveURL(url);
+  expect(await marks(page)).toEqual([]);
+}
+
+const leftOpen: [string, (page: Page) => Promise<void>][] = [
+  ["a chat", (page) => button(page, "Mở chat").click()],
+  ["a modal", (page) => button(page, "Mở hộp").click()],
+  ["a bottom sheet", (page) => button(page, "Mở sheet").click()],
+  ["a filter sheet", (page) => button(page, "Mở lọc").click()],
+  ["a menu sheet", (page) => button(page, "Thêm").click()],
+  ["a confirm", (page) => button(page, "Xoá mục").click()],
+  ["a confirm over a modal", async (page) => {
+    await button(page, "Mở hộp").click();
+    await page.getByRole("textbox", { name: "Nội dung" }).fill("Chào");
+    await dialog(page, "Hộp thư mới").getByRole("button", { name: "Đóng", exact: true }).click();
+    await expect(ask(page, "Bỏ nháp?")).toBeVisible();
+  }],
+];
+for (const [name, show] of leftOpen) {
+  test(`reload with ${name} open: one Back still shows a change, and the app's own state stays`, async ({ browser }) => {
+    const page = await open(browser);
+    await page.evaluate(() => history.replaceState({ ...history.state, appOwn: 1 }, ""));
+    await show(page);
+    await settle(page);
+    expect(await marks(page)).not.toEqual([]);
+    await reload(page);
+    await landed(page);
+    expect(await page.evaluate(() => (history.state as { appOwn?: number }).appOwn)).toBe(1);
+    await twoSteps(page);
+  });
+}
+
+test("reload with a record in the URL: it stays open, and Back closes it", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở bản ghi").click();
+  await reload(page);
+  await expect(dialog(page, "Bản ghi 7")).toBeVisible();
+  await back(page);
+  await expect(dialog(page, "Bản ghi 7")).toBeHidden();
+  await expect(page).toHaveURL(OVER);
+  await twoSteps(page);
+});
+
+test("reload with a dialog over a record: the record stays, one Back closes it", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở bản ghi").click();
+  await dialog(page, "Bản ghi 7").getByRole("button", { name: "Sửa", exact: true }).click();
+  await settle(page);
+  await reload(page);
+  await expect(dialog(page, "Bản ghi 7")).toBeVisible();
+  await expect(dialog(page, "Sửa bản ghi")).toHaveCount(0);
+  expect(await marks(page)).toEqual([]);
+  await back(page);
+  await expect(dialog(page, "Bản ghi 7")).toBeHidden();
+  await expect(page).toHaveURL(OVER);
+  await twoSteps(page);
+});
+
+test("reload with a dirty form: the guard's entry goes too", async ({ browser }) => {
+  const page = await open(browser, "Hồ sơ");
+  page.on("dialog", (d) => void d.accept()); // the browser's own "leave the page?"
+  await page.getByRole("textbox", { name: "Họ tên" }).fill("An");
+  await expect.poll(() => marks(page)).toContain("__semiUnsavedGuard");
+  await reload(page);
+  await landed(page, FORM);
+  await twoSteps(page);
+});
+
+test("reload after the app rewrote the overlay's entry (router.refresh, a filter): the query stays, no dead Back", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở hộp").click();
+  await settle(page);
+  await page.evaluate(() => history.replaceState(null, "", "?sub=over&q=1")); // drops the kit's mark
+  await expect.poll(() => marks(page)).toEqual(["__semiAbove"]); // noted again, at once
+  await reload(page);
+  await landed(page, /\/back\/?\?sub=over&q=1$/);
+  await twoSteps(page);
+});
+
+test("a tab restored on the overlay's entry (a new document there): no dead Back", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở hộp").click();
+  await settle(page);
+  // Playwright's Chromium has no back/forward cache: coming back loads the entry anew, as a restored tab does
+  await page.goto(`${APP}/report?full=1`);
+  await page.goBack();
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
+  await settle(page);
+  await expect(page).toHaveURL(OVER);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await marks(page)).toEqual([]);
+  await twoSteps(page);
+});
+
 const shellPage = async (browser: Browser, first: string, second: string) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.goto(`http://127.0.0.1:${PRERENDER_PORT}${first}`);

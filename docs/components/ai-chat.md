@@ -206,7 +206,7 @@ it: it shows on that route and its child routes, and closes (`onClose`) when the
 | `minimized` | `boolean` |  | Floating window only: minimised, to its title bar (controlled; leave out to let the panel keep it). |
 | `onMinimizedChange` | `(minimized: boolean) => void` |  |  |
 | `shown` | `boolean` | `true` | false while the panel animates out. |
-| `onClose` * | `() => void` |  |  |
+| `onClose` * | `() => void` |  | Set your "open" to false. Its own ×, Escape and Back call it once the panel is out, or at the next press. |
 | `history` | `ChatHistory<ChatItem>` |  | The app's chat: `useChatHistory()`. Adds the list of conversations and the back button to it. |
 | `onNewChat` | `() => void` |  | A chat without `history` only: shows the "new chat" button (pass it only once there is a conversation). |
 | `newChatDisabled` | `boolean` | `false` |  |

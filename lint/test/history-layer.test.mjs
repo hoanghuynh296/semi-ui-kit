@@ -8,9 +8,8 @@ const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 const decided = () => tick(90);
 
 // A browser history: `go` is async, `popstate` runs the capture listeners first and can be stopped there.
-function fake() {
-  const entries = [{ state: null, path: "/list", search: "" }];
-  let i = 0;
+function fake(entries = [{ state: null, path: "/list", search: "" }], start = 0) {
+  let i = start;
   const listeners = [];
   const emit = (type, detail) => {
     let stopped = false;
@@ -39,7 +38,9 @@ function fake() {
       back() { win.history.go(-1); },
     },
     addEventListener(type, f, capture = false) { listeners.push({ type, f, capture }); },
+    navigation: { addEventListener: (_type, f) => told.push(f) },
   };
+  const told = [];
   const write = (s) => { entries[i].search = s; emit("urlchange"); };
   // what the kit's writeSearch does
   const filter = (s, mode, mark) => {
@@ -51,10 +52,13 @@ function fake() {
   const navigate = (path) => win.history.pushState({ next: 1 }, "", path);
   // the router's popstate listener: what it hears of the kit's traversals
   const heard = [];
-  const layers = createHistoryLayers({ win, write, urlEvent: "urlchange", pushEvent: "urlpush" });
+  const layers = createHistoryLayers({ win, write, urlEvent: "urlchange", pushEvent: "urlpush", marks: ["__semiUnsavedGuard"] });
   const router = () => win.addEventListener("popstate", () => heard.push(entries[i].path + entries[i].search));
   const go = async (n) => { win.history.go(n); await tick(); };
-  return { entries, win, layers, filter, navigate, back: () => go(-1), forward: () => go(1), go, at: () => i, heard, router, path: () => entries[i].path };
+  // the same history, a new document: what a reload or a restored tab leaves
+  const reload = () => fake(entries, i);
+  const rewritten = () => told.forEach((f) => f({ navigationType: "replace" }));
+  return { entries, win, layers, filter, navigate, back: () => go(-1), forward: () => go(1), go, at: () => i, heard, router, reload, rewritten, path: () => entries[i].path };
 }
 
 /** A layer whose owner closes it on Back, as a dialog does. */
@@ -389,4 +393,139 @@ test("popping does not restore the page's scroll, and gives the setting back", a
   layer.release();
   await tick(20);
   assert.equal(h.win.history.scrollRestoration, "auto");
+});
+
+// ——— a reload, or a restored tab, on an entry a layer pushed (W2: every Back shows a change) ———
+
+test("reload with a layer open: its entry is left at once, the filters stay, Forward turns straight back", async () => {
+  const g = fake([{ state: null, path: "/before", search: "" }, { state: { app: 1 }, path: "/list", search: "" }], 1);
+  owned(g, "a", []);
+  g.filter("?f.a=1", "replace");
+  const r = g.reload();
+  r.router();
+  r.layers.bind();
+  await tick(20);
+  assert.equal(r.at(), 1);
+  assert.deepEqual(r.heard, [], "the router hears nothing of it");
+  assert.equal(r.win.location.search, "?f.a=1");
+  assert.deepEqual(r.win.history.state, { app: 1 }, "the app's own state is untouched");
+  assert.equal(r.win.history.scrollRestoration, "auto");
+  await r.forward();
+  await tick(20);
+  assert.equal(r.at(), 1, "not a stop");
+  await r.back();
+  assert.equal(r.path(), "/before", "one Back leaves the page");
+});
+
+test("reload with stacked layers and a form guard: all of their entries are left in one go", async () => {
+  const h = fake();
+  owned(h, "guard", [], { __semiUnsavedGuard: true });
+  owned(h, "sheet", []);
+  owned(h, "confirm", []);
+  h.filter("?f.a=1", "replace"); // drops the mark: the entry is noted instead
+  assert.equal(h.win.history.state.__semiLayer, undefined);
+  const r = h.reload();
+  r.layers.bind();
+  await tick(40);
+  assert.equal(r.at(), 0);
+  assert.equal(r.win.location.search, "?f.a=1");
+  assert.equal(r.win.history.state?.__semiUnsavedGuard, undefined);
+  assert.equal(r.win.history.scrollRestoration, "auto");
+});
+
+test("reload: a write made while the entry is left lands on the page's own one", async () => {
+  const h = fake();
+  owned(h, "guard", [], { __semiUnsavedGuard: true });
+  const r = h.reload();
+  r.layers.bind();
+  r.win.history.replaceState({ ...r.win.history.state, app: 2 }, "", "/list?tab=2"); // as a router does on hydration
+  await tick(20);
+  assert.equal(r.at(), 0);
+  assert.equal(r.win.location.search, "?tab=2");
+  assert.deepEqual(r.win.history.state, { app: 2 }, "without the gone layer's marks");
+});
+
+test("reload: a router that patches the history while writes are held does not loop or lose writes", async () => {
+  const h = fake();
+  owned(h, "a", []);
+  const r = h.reload();
+  r.layers.bind();
+  // Next's mount effect: its patch keeps the functions it found (ours, holding) and calls them from then on
+  const found = r.win.history.replaceState;
+  let calls = 0;
+  r.win.history.replaceState = (state, t, url) => {
+    assert.ok(++calls < 20, "the replay feeds itself");
+    found.call(r.win.history, state, t, url);
+  };
+  r.win.history.replaceState({ app: 1 }, "", "/list?tab=1");
+  await tick(20);
+  assert.equal(r.at(), 0);
+  assert.deepEqual(r.win.history.state, { app: 1 });
+  r.win.history.replaceState({ app: 2 }, "", "/list?tab=2"); // and the ones after
+  assert.equal(r.win.location.search, "?tab=2");
+});
+
+test("reload: a layer open from the start gets one entry, over the page's own", async () => {
+  const h = fake();
+  owned(h, "a", []);
+  const r = h.reload();
+  const closed = [];
+  owned(r, "b", closed);
+  await tick(30);
+  assert.equal(r.at(), 1);
+  assert.equal(r.entries.length, 2);
+  await r.back();
+  assert.deepEqual(closed, ["b"]);
+  assert.equal(r.at(), 0);
+});
+
+test("reload on a filter pushed over a layer: it is a step of its own and stays", async () => {
+  const h = fake();
+  owned(h, "a", []);
+  h.filter("?f.a=1", "push");
+  const r = h.reload();
+  r.layers.bind();
+  await tick(20);
+  assert.equal(r.at(), 2);
+  await r.back(); // the filter is undone, the layer's entry under it stepped over
+  await tick(20);
+  assert.equal(r.at(), 0);
+  assert.equal(r.win.location.search, "");
+});
+
+test("reload on a layer's entry whose URL the app moved elsewhere: Back from it shows a change, so it stays", async () => {
+  const h = fake();
+  owned(h, "a", []);
+  h.win.history.replaceState(h.win.history.state, "", "/other");
+  const r = h.reload();
+  r.layers.bind();
+  await tick(30);
+  assert.equal(r.at(), 1);
+  assert.equal(r.path(), "/other");
+  await r.back();
+  assert.equal(r.path(), "/list");
+  await r.forward();
+  await tick(20);
+  assert.equal(r.path(), "/other", "an ordinary entry by now");
+});
+
+test("reload with nothing under the entry: it is left as it is", async () => {
+  const r = fake([{ state: { __semiLayer: "old-1" }, path: "/list", search: "" }]);
+  r.layers.bind();
+  let ran = false;
+  r.layers.whenSettled(() => (ran = true));
+  assert.equal(ran, true, "nothing is held back");
+});
+
+test("an app's own rewrite of the layer's entry is noted again, so a reload still knows it", async () => {
+  const h = fake();
+  owned(h, "a", []);
+  h.win.history.replaceState({ next: 1 }, ""); // router.refresh()
+  h.rewritten();
+  await tick();
+  assert.equal(h.win.history.state.__semiAbove.depth, 0);
+  const r = h.reload();
+  r.layers.bind();
+  await tick(20);
+  assert.equal(r.at(), 0);
 });
