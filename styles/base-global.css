@@ -256,6 +256,11 @@
     transition: none;
   }
 }
+/* `enter={false}` on a Page / WorkspaceLayout inside a layout-level PageEnter: this page opts out (after the reduced-motion block, so it wins there too). */
+[data-motion-off] :is([data-page-header], [data-page-body] > *, [data-page-footer], [data-workspace-panes] > *),
+[data-motion-off] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(n) {
+  animation: none;
+}
 
 /* Visually hidden text (sr-only) is absolutely positioned: with no positioned ancestor its static position deep in a
    scrolling panel would stretch the document and let the whole page scroll past the shell. Pin it to the corner of

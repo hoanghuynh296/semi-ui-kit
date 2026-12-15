@@ -923,7 +923,7 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
   the iOS swipe), a filter, search, sort or `?tab=` change, or the same item chosen again. The window starts when the
   loading skeletons (`Skeleton`, `PageSkeleton`, `Loading`) are gone and lasts ~1s: slow data rises in once, rows that
   arrive later (a chunk loaded by scrolling, a refetch) never animate, so show a skeleton while a list loads. Opt out:
-  `<Page enter={false}>` for one page; an app that wants none (the product owner says so) puts
+  `<Page enter={false}>` (or `<WorkspaceLayout enter={false}>`) for one page, also inside a layout-level `PageEnter`; an app that wants none (the product owner says so) puts
   `<PageEnter disabled>` once around `{children}` in the layout. A `PageEnter` inside another does nothing.
 - **Skeleton pulse:** `Skeleton` and `PageSkeleton` pulse quietly with `motion-pulse` (2.5s ease-in-out, opacity
   1 → 0.6 → 1), replacing Tailwind's default pulse; content replaces skeletons in place with no jump.

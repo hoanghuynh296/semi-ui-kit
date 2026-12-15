@@ -42,7 +42,7 @@ export function WorkspaceLayout({
   panelLabel?: string;
   /** Name of the result region (default "Kết quả"). */
   resultLabel?: string;
-  /** The page enter animation (`PageEnter`): the panel, then the result and its first rows rise in once for every new page, and again when a tab of the header's `tabs` is chosen. `false` turns it off here (an app that wants none: `<PageEnter disabled>` once in the layout). @default true */
+  /** The page enter animation (`PageEnter`): the panel, then the result and its first rows rise in once for every new page, and again when a tab of the header's `tabs` is chosen. `false` turns it off here, also under a layout-level `PageEnter` (an app that wants none: `<PageEnter disabled>` once in the layout). @default true */
   enter?: boolean;
   /** Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. */
   className?: string;
@@ -52,6 +52,7 @@ export function WorkspaceLayout({
     <div
       data-semi="WorkspaceLayout"
       data-page-type="workspace"
+      data-motion-off={enter ? undefined : ""}
       className={cn(WORKSPACE_ROOM, "min-w-0 gap-group", className)}
     >
       <div className={cn(WORKSPACE_BOX, "gap-[inherit] [align-items:inherit]")}>

@@ -709,8 +709,8 @@ export function Page({
    * The page enter animation (`PageEnter`): the title, the blocks and the first ~10 rows / cards rise in (`motion-enter` +
    * `motion-stagger`) once for every new page: the first open, a nav link or tab bar tab, a SubNav item. Not on Back /
    * Forward, a filter, search, sort or `?tab=` change, and not for rows that arrive after the skeleton's window. On by
-   * default; `false` turns it off for this page (an app that wants none anywhere: `<PageEnter disabled>` once in the
-   * layout). A string is a custom route key (what makes a page new). Adds no layout box.
+   * default; `false` turns it off for this page, also under a layout-level `PageEnter` (an app that wants none anywhere:
+   * `<PageEnter disabled>` once in the layout). A string is a custom route key (what makes a page new). Adds no layout box.
    * @default true
    */
   enter?: boolean | string;
@@ -929,6 +929,7 @@ export function Page({
         <div
           data-semi="Page"
           data-page-layout="two-column"
+          data-motion-off={enter === false ? "" : undefined}
           data-page-column=""
           data-page-fixed={fixed ? "" : undefined}
           ref={columnRef}
@@ -984,6 +985,7 @@ export function Page({
     <div
       data-semi="Page"
       data-page-layout={layout}
+      data-motion-off={enter === false ? "" : undefined}
       data-page-fixed={fixed ? "" : undefined}
       ref={columnRef}
       className={cn("@container", SHELL_CONTAINER, fixed && "h-full min-h-0", className)}

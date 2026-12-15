@@ -374,3 +374,15 @@ test("Page enter on a 375x667 phone: a tab bar tab is a new page, Back is not, a
   await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
   expect(await enterCount(page)).toBe(0);
 });
+
+test("Page enter: <Page enter={false}> opts that page out even under a layout-level PageEnter; the same page without it plays (rule X5)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/motion/under`);
+  await expect(page.getByRole("heading", { level: 1, name: "Ngoài layout" })).toBeVisible();
+  expect(await enterCount(page)).toBeGreaterThan(0);
+
+  await page.goto(`${BASE}/motion/off`);
+  await expect(page.getByRole("heading", { level: 1, name: "Ngoài layout" })).toBeVisible();
+  await expect(page.getByText("Dòng 1")).toBeVisible();
+  expect(await enterCount(page)).toBe(0);
+});

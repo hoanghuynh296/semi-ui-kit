@@ -287,7 +287,7 @@ export default function WorkspaceReadOnly() {
 | `result` * | `React.ReactNode` |  | What the controls produce: a preview, a comparison, a list. Its headings start at h2 (the tool name is the h1). |
 | `panelLabel` | `string` |  | Name of the panel region (default "Bảng điều khiển"). |
 | `resultLabel` | `string` |  | Name of the result region (default "Kết quả"). |
-| `enter` | `boolean` | `true` | The page enter animation (`PageEnter`): the panel, then the result and its first rows rise in once for every new page, and again when a tab of the header's `tabs` is chosen. `false` turns it off here (an app that wants none: `<PageEnter disabled>` once in the layout). |
+| `enter` | `boolean` | `true` | The page enter animation (`PageEnter`): the panel, then the result and its first rows rise in once for every new page, and again when a tab of the header's `tabs` is chosen. `false` turns it off here, also under a layout-level `PageEnter` (an app that wants none: `<PageEnter disabled>` once in the layout). |
 | `className` | `string` |  | Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. |
 
 ### WorkspaceHeader
