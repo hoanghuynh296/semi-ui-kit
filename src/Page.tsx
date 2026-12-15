@@ -17,7 +17,7 @@ import Link from "next/link";
 import { Drawer } from "./Drawer";
 import { Icon, type IconName, type TileTone } from "./Icon";
 import { Tooltip } from "./Overlay";
-import { PageEnter } from "./PageEnter";
+import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
 import { PageTitle } from "./PageTitle";
 import type { RecordState } from "./Badge";
 import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";
@@ -666,7 +666,7 @@ export function Page({
   layout = "work",
   fixed = false,
   collapseHeader = false,
-  enter = false,
+  enter = true,
   subNav,
   hideSubNav,
   title,
@@ -706,8 +706,12 @@ export function Page({
    */
   collapseHeader?: boolean;
   /**
-   * Run `motion-enter` + `motion-stagger` on the page's top blocks and first ~10 rows / cards once per route
-   * (`PageEnter`). Pass `true` to key by pathname, or a string for a custom route key. Adds no layout box.
+   * The page enter animation (`PageEnter`): the title, the blocks and the first ~10 rows / cards rise in (`motion-enter` +
+   * `motion-stagger`) once for every new page: the first open, a nav link or tab bar tab, a SubNav item. Not on Back /
+   * Forward, a filter, search, sort or `?tab=` change, and not for rows that arrive after the skeleton's window. On by
+   * default; `false` turns it off for this page (an app that wants none anywhere: `<PageEnter disabled>` once in the
+   * layout). A string is a custom route key (what makes a page new). Adds no layout box.
+   * @default true
    */
   enter?: boolean | string;
   /**
@@ -776,6 +780,7 @@ export function Page({
   const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
   // by its props, not its type: a <SubNav> written in a server page arrives as a lazy reference with the same props
   const isSubNav = layout === "two-column" && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && Array.isArray(subNav.props.sections) && typeof subNav.props.activeId === "string";
+  const pathname = usePathname();
   const screens = useSubScreens(columnRef, isSubNav ? (subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>) : null);
   // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
   const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
@@ -889,8 +894,21 @@ export function Page({
     </>
   );
 
+  // a SubNav item or a phone screen that replaces the page's content is a new page (its own route is the pathname)
   const wrap = (node: React.ReactElement) =>
-    enter ? <PageEnter routeKey={typeof enter === "string" ? enter : undefined}>{node}</PageEnter> : node;
+    enter ? (
+      <PageEnterAuto routeKey={typeof enter === "string" ? enter : undefined} path={pathname ?? ""}>
+        {layout === "two-column" && (
+          <>
+            <PageEnterTurn id={screens.subNav ? String(screens.subNav.props.activeId ?? "") : null} />
+            <PageEnterTurn id={screens.screen} />
+          </>
+        )}
+        {node}
+      </PageEnterAuto>
+    ) : (
+      node
+    );
 
   if (layout === "two-column") {
     const subNavEnhanced = screens.subNav

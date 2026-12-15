@@ -1,93 +1,36 @@
 "use client";
 
-// Route-level page enter animation (#151, docs/TOKENS.md): runs `motion-enter` + `motion-stagger` on the page's top
-// blocks and the first ~10 rows / cards once per route. Never replays on filter, search, sort or `?tab=` changes, and
-// never animates rows that arrive later (slow data). Uses `display: contents` so it adds no layout box and never breaks
-// fixed-height chains or inner scrollers.
-import React, { useEffect, useState } from "react";
-import type { SemiName } from "./a11y";
+import React from "react";
 import { usePathname } from "next/navigation";
-
-/** Default window (ms) the enter class stays active after route mount (max stagger 11 × 35ms + 400ms enter = 785ms). */
-const DEFAULT_ENTER_WINDOW_MS = 1000;
-
-interface NavigationLike {
-  addEventListener(type: "navigate", listener: (e: { destination?: { url?: string } }) => void): void;
-  removeEventListener(type: "navigate", listener: (e: { destination?: { url?: string } }) => void): void;
-}
-
-function PageEnterInner({
-  "data-semi": semi,
-  disabled,
-  windowMs,
-  children,
-}: {
-  disabled: boolean;
-  windowMs: number;
-  children: React.ReactNode;
-} & SemiName) {
-  const [active, setActive] = useState(!disabled);
-
-  useEffect(() => {
-    if (disabled) {
-      setActive(false);
-      return;
-    }
-    const id = setTimeout(() => setActive(false), windowMs);
-    // If a same-pathname query change (?tab=, ?q=, ?f.*) lands during the initial enter window, stop the window
-    // immediately so newly rendered filtered rows or tab panels never replay the route entrance.
-    const nav = (typeof window !== "undefined" ? (window as unknown as { navigation?: NavigationLike }).navigation : undefined);
-    const onNavigate = (e: { destination?: { url?: string } }) => {
-      const url = e.destination?.url;
-      if (!url) return;
-      try {
-        const next = new URL(url);
-        if (next.pathname === window.location.pathname && next.search !== window.location.search) {
-          setActive(false);
-        }
-      } catch {
-        // ignore malformed URLs
-      }
-    };
-    nav?.addEventListener("navigate", onNavigate);
-    return () => {
-      clearTimeout(id);
-      nav?.removeEventListener("navigate", onNavigate);
-    };
-  }, [disabled, windowMs]);
-
-  return (
-    <div data-semi={semi} style={{ display: "contents" }} data-motion-enter={active ? "active" : "done"}>
-      {children}
-    </div>
-  );
-}
+import { PageEnterAuto } from "./pageEnterCore";
 
 /**
- * Runs `motion-enter` + `motion-stagger` (first ~10 rows / cards) once per route without adding a layout box
- * (`display: contents`). Wrap `{children}` inside `AppShell` (or pass `enter` on `<Page>`) so the shell stays still
- * and only page content rises in on route changes. Filter, search, sort and `?tab=` changes never replay it, and rows
- * arriving after `windowMs` do not animate. Under `prefers-reduced-motion: reduce`, entrance is opacity only.
+ * Runs `motion-enter` + `motion-stagger` (title, blocks, first ~10 rows / cards) once for every new page, without a
+ * layout box (`display: contents`). `Page` and `WorkspaceLayout` already wrap themselves, so a product writes nothing;
+ * put one in the layout around `{children}` only to turn it off for the whole app (`<PageEnter disabled>`, once). A
+ * `PageEnter` inside another does nothing: the outer one decides. New page = a first open, a route change (nav link,
+ * tab bar tab), a Workspace tab or a SubNav item; never Back / Forward, a filter, search, sort or `?tab=` change. The
+ * window closes about a second after the loading skeletons are gone, so rows that arrive later do not animate. Under
+ * `prefers-reduced-motion: reduce` the entrance is opacity only.
  */
 export function PageEnter({
   routeKey,
   disabled = false,
-  windowMs = DEFAULT_ENTER_WINDOW_MS,
+  windowMs = 1000,
   children,
 }: {
-  /** Key that triggers a new entrance when it changes. Defaults to `usePathname()` (ignores query string changes). */
+  /** What makes a page new when it changes. Defaults to `usePathname()` (ignores the query string). */
   routeKey?: string;
-  /** Disable the enter animation completely. */
+  /** No enter animation for everything inside (also for the `Page`s in it). @default false */
   disabled?: boolean;
-  /** Milliseconds after route mount before the enter window closes so late-arriving rows do not animate. @default 1000 */
+  /** Milliseconds the window stays open after the page has no loading skeleton. @default 1000 */
   windowMs?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const key = routeKey ?? pathname ?? "";
   return (
-    <PageEnterInner data-semi="PageEnter" key={key} disabled={disabled} windowMs={windowMs}>
+    <PageEnterAuto data-semi="PageEnter" routeKey={routeKey} path={pathname ?? ""} disabled={disabled} windowMs={windowMs}>
       {children}
-    </PageEnterInner>
+    </PageEnterAuto>
   );
 }

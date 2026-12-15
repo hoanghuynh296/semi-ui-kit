@@ -2578,7 +2578,7 @@
       "kind": "component",
       "module": "src/PageEnter.tsx",
       "client": true,
-      "summary": "Runs `motion-enter` + `motion-stagger` (first ~10 rows / cards) once per route without adding a layout box (`display: contents`). Wrap `{children}` inside `AppShell` (or pass `enter` on `<Page>`) so the shell stays still and only page content rises in on route changes. Filter, search, sort and `?tab=` changes never replay it, and rows arriving after `windowMs` do not animate. Under `prefers-reduced-motion: reduce`, entrance is opacity only.",
+      "summary": "Runs `motion-enter` + `motion-stagger` (title, blocks, first ~10 rows / cards) once for every new page, without a layout box (`display: contents`). `Page` and `WorkspaceLayout` already wrap themselves, so a product writes nothing; put one in the layout around `{children}` only to turn it off for the whole app (`<PageEnter disabled>`, once). A `PageEnter` inside another does nothing: the outer one decides. New page = a first open, a route change (nav link, tab bar tab), a Workspace tab or a SubNav item; never Back / Forward, a filter, search, sort or `?tab=` change. The window closes about a second after the loading skeletons are gone, so rows that arrive later do not animate. Under `prefers-reduced-motion: reduce` the entrance is opacity only.",
       "props": [
         "routeKey",
         "disabled",
@@ -3541,6 +3541,7 @@
         "result",
         "panelLabel",
         "resultLabel",
+        "enter",
         "className"
       ],
       "doc": "docs/components/workspace-layout.md"
