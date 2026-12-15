@@ -1,6 +1,7 @@
 // StickyContextBar: native sticky (round 114b, B2), pinned BarActions slot, and URL state (#150, #129, #124, #139).
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { pinReady, stickAt } from "./sticky";
 
 const PRERENDER_BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
 
@@ -12,17 +13,6 @@ async function trackpadWheel(page: Page, x: number, y: number, deltas: number[],
     if (gapMs > 0) await page.waitForTimeout(gapMs);
   }
 }
-
-/** The hook has run on the page's scroller. */
-const pinReady = (page: Page) => page.waitForFunction(() => document.getElementById("main")?.hasAttribute("data-sticky-host"));
-/** The scroll position at which the bar sticks: where it sits in the page, less the offset it sticks at. Read at the top. */
-const stickAt = (page: Page) =>
-  page.evaluate(() => {
-    const m = document.getElementById("main")!;
-    const bar = document.querySelector<HTMLElement>("[data-sticky-bar]")!;
-    const edge = m.getBoundingClientRect().top + m.clientTop + (parseFloat(getComputedStyle(m).paddingTop) || 0);
-    return Math.max(0, Math.round(bar.getBoundingClientRect().top - edge + m.scrollTop - (parseFloat(getComputedStyle(bar).top) || 0)));
-  });
 
 async function readMetrics(page: Page, innerSelector: string) {
   return page.evaluate((sel) => {

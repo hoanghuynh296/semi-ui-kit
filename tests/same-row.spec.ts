@@ -3,6 +3,7 @@
 // width is the same idle, filtered and selecting. Below 1024px they stack.
 import { PRERENDER_PORT } from "../playwright.config";
 import { expect, test, type Page } from "@playwright/test";
+import { pinReady, stickAt } from "./sticky";
 
 const BAR = "[data-sticky-bar]";
 const FIXTURE = `http://127.0.0.1:${PRERENDER_PORT}/exact-fit`;
@@ -320,12 +321,20 @@ for (const width of [1024, 1280, 1440]) {
   });
 }
 
+/** Scrolls the page past the bar's place, so the browser sticks it. */
+async function stick(page: Page) {
+  await pinReady(page);
+  const pin = await stickAt(page);
+  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 100);
+  await expect(page.locator(BAR)).toHaveAttribute("data-stuck", "");
+}
+
 test("the stuck bar keeps the one row: the search and the slot keep their place", async ({ page }) => {
   await open(page, "/demo/sticky-list/", 1280, 600);
   const before = await geometry(page);
+  await stick(page);
   await page.locator(`${BAR} input`).first().focus();
-  await expect(page.locator(BAR)).toHaveAttribute("data-stuck", "");
-  await page.waitForTimeout(500); // the 250ms pin settles
+  await page.waitForTimeout(300);
   const after = await geometry(page);
   for (const g of [before, after]) expectOneRow(g);
   expect(Math.abs(after.first.x - before.first.x)).toBeLessThan(2);
@@ -335,9 +344,7 @@ test("the stuck bar keeps the one row: the search and the slot keep their place"
 test("stuck without focus: the actions share the search's 16rem, the filters do not move", async ({ page }) => {
   await open(page, "/demo/sticky-list/", 1280, 600);
   const before = await geometry(page);
-  await page.locator(`${BAR} input`).first().focus();
-  await expect(page.locator(BAR)).toHaveAttribute("data-stuck", "");
-  await page.locator(`${BAR} input`).first().blur();
+  await stick(page);
   const actions = page.locator(BAR).getByRole("button", { name: /thao tác|actions/i });
   await expect(actions).toBeVisible();
   await page.waitForTimeout(500);
