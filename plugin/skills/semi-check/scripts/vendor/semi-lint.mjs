@@ -126,6 +126,20 @@ function isSemiRoot(cwd) {
     return false;
   }
 }
+/**
+ * A blur of your own (round 113z, C-154): `backdrop-blur-*` / `backdrop-filter`. Flat UI allows blur nowhere in an app; the
+ * one blurred material is the phone toast banner, which `ToastHost` draws (`.semi-toast` in styles/base-global.css), so an app
+ * never writes it. Semi's own package root is exempt (its toast, scrims and header blur are in its own files), see the
+ * `own-blur` skip in `scan`. A warning for now: scrims and sticky headers that apps wrote before the rule exist.
+ */
+const OWN_BLUR = /\bbackdrop-(?:blur|saturate|brightness|contrast|grayscale|filter)\b|\bbackdrop-filter\s*:|-webkit-backdrop-filter\s*:/;
+function blurHits(code) {
+  const out = [];
+  code.split("\n").forEach((raw, i) => {
+    if (raw.trim() && OWN_BLUR.test(raw)) out.push(["own-blur", i + 1]);
+  });
+  return out;
+}
 /** The newly covered gradient forms of v1.4 (Tailwind 4 gradient utilities, conic-gradient): a warning, 1.3 did not block them. */
 const GRADIENT_FORM = /\bbg-(?:linear|radial|conic)(?:-|\b)|\bconic-gradient/;
 function isSemiScrollEdge(name, rows, i, cwd) {
@@ -385,6 +399,10 @@ export const WARN = [
     "flat UI: no gradients. Tailwind's bg-linear-* / bg-radial / bg-conic and conic-gradient are new in the rule (v1.4): a warning for now, an error from the next major release. The one exception is an edge fade that says there is more content, and Semi draws it (ScrollArea, FilterChipRow, Tabs, SCROLL_EDGE + useScrollEdges), never a copy.",
   ],
   [
+    "own-blur",
+    "flat UI: no blur of your own (backdrop-blur-*, backdrop-filter). The one blurred surface is the phone toast banner, an explicit exception (round 113z, C-154): ToastHost draws it, apps never write it. A sticky header or a scrim uses the bg-* tokens (bg-app, bg-overlay) without blur.",
+  ],
+  [
     "heading-weight",
     "Headings (h1–h6 and title / section / display text utilities) use weight 400 or 500; a text-lead title (dialog, drawer, card) is font-semibold. Never font-bold, and never a weight of your own on TextTabs (Semi draws them at 700).",
   ],
@@ -418,7 +436,7 @@ const LOGO_HOTLINK = /logo\.clearbit\.com\/|api\.vietqr\.io\/img\/|(?:cdn\.jsdel
 export function warnHits(src, { css = false } = {}) {
   const rows = src.split(/\r?\n/);
   const code = rows.map((r) => (isComment(r) ? "" : r)).join("\n"); // same line numbers, comments blank
-  if (css) return removedTokenHits(src, code, { css: true });
+  if (css) return [...removedTokenHits(src, code, { css: true }), ...blurHits(code)];
   const out = [];
   // form-no-guard: a page form (not a modal's or a popover's) without useUnsavedGuard
   // X2: only a form that edits or creates a record (FormActions, several fields) or holds written text (Textarea); a one-field
@@ -454,6 +472,7 @@ export function warnHits(src, { css = false } = {}) {
   rows.forEach((raw, i) => {
     if (raw.trim() && !isComment(raw) && GRADIENT_FORM.test(raw)) out.push(["gradient-form", i + 1]);
   });
+  out.push(...blurHits(code));
   return [...out, ...pageNarrowHits(code), ...patternHits(code), ...v1Hits(src, code)];
 }
 
@@ -1394,7 +1413,7 @@ export function scan(paths, cfg, cwd) {
     }
     if (css) {
       for (const [id, line, detail] of warnHits(src, { css: true }))
-        if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
+        if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "own-blur" && isSemiRoot(cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
       continue;
     }
     if (!skipped("decorative-icon-tones", name)) {
@@ -1403,7 +1422,7 @@ export function scan(paths, cfg, cwd) {
     }
     for (const [id, line] of shellHits(p, src, cwd)) if (!skipped(id, name)) add(id, name, line);
     for (const [id, line, detail] of warnHits(src))
-      if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "control-size-mixed" && controlSizeOf(cfg) === "small") && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
+      if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "control-size-mixed" && controlSizeOf(cfg) === "small") && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd)) && !(id === "own-blur" && isSemiRoot(cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
     for (const [id, line, detail] of textSizeHits(src, cfg, name))
       if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
     for (const [id, line, text] of tagHardHits(src)) if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) hard.push({ file: name, line, rule: id, message: TAG_HARD.find(([h]) => h === id)[1], text });

@@ -52,7 +52,7 @@ interface ToastItem extends ToastOptions {
 }
 
 /** How long a phone banner takes to leave upward before it is removed (ms). */
-export const TOAST_EXIT_MS = 220;
+const TOAST_EXIT_MS = 220;
 /** Below sm the toast is a banner (the same 40rem as `semi-touch:`). */
 const PHONE = "(width < 40rem)";
 const phoneBanner = () => typeof window !== "undefined" && window.matchMedia(PHONE).matches;

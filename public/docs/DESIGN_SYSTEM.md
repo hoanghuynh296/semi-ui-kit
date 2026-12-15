@@ -132,7 +132,11 @@ Two more that follow from them:
 - **Flat, no glow, no gradients.** Depth comes from the neutral surface steps (§2); "on", active and selected are a
   neutral fill or a `border-outline-line` border. Skeletons pulse by opacity. **One exception: an edge fade that says
   there is more content** (a scroll area's bottom edge, a row's cut side, the edges of a `Modal`'s body), and Semi draws
-  it (§14); never a decoration, never a gradient or blur of your own (`semi-lint` `gradient`, `glow`).
+  it (§14); never a decoration, never a gradient or blur of your own (`semi-lint` `gradient`, `glow`, `own-blur`).
+  **A second exception, round 113z (C-154): the phone toast banner is a blurred, translucent material** (§14c), as iOS's
+  banner is (Apple's Human Interface Guidelines call for system materials; not seen on a device here). `ToastHost` draws it
+  (`.semi-toast` in `styles/base-global.css`) and it is the only blurred floating card; an app never writes `backdrop-blur-*` or
+  `backdrop-filter` (`semi-lint` `own-blur`, a warning; Semi's own modal scrim and sticky header blur stay).
 - **App-styled controls only.** No native `<select>`, `<input type="date">` or `type="number"` (their OS popups ignore
   the theme): `CustomSelect`, `DatePicker`, `NumberInput`; no `<input type="color">`: `ColorInput`. No scrollbars
   (`base.css` hides them; areas still scroll).
@@ -1404,9 +1408,25 @@ with a delay it can cancel. Where neither is possible the confirm stands alone, 
   `toast.success|error|warning|info(title, options | ms)`, `toast.undo(title, onUndo, options)`, `toast.promise(promise, { loading,
   success, error })` (messages may be functions of the value or the error; it returns the promise), `updateToast(id, patch)`,
   `dismissToast(id)`. `<ToastHost />` is mounted once in the root layout.
-- **Defaults:** 4 s, danger 6 s, a toast with an action or undo 8 s; hover and keyboard focus pause the timer; `pending` has no timer
+- **Defaults:** 4 s, danger 6 s, a toast with an action or undo 8 s; hover, keyboard focus and a finger on the toast pause the timer; `pending` has no timer
   until it settles. A plain toast with the same text, tone and description already on screen is **replaced, not stacked**, so success
   appears once; a toast with `undo`, `action` or `onCommit` is never merged (each carries its own callback). At most four show.
+- **On a phone (below `sm`, 40rem) a toast is an iOS-style banner (round 113z, C-154); desktop is unchanged** (the plain opaque
+  card at the bottom right). Nothing for an app to do: the same `toast()` calls and `<ToastHost />`.
+  - *Motion:* it slides down from the top edge (340 ms, under the safe area: it rests `max(0.75rem, safe-area-inset-top)` from the
+    top) and **leaves upward** (220 ms, `TOAST_EXIT_MS`) whichever way it closes (timer, ×, Hoàn tác, swipe, route change). While it
+    leaves it is `inert`, `aria-hidden` and ignores touches; its `onCommit` / undo run at the moment of closing, not after the exit.
+    A toast changed by `updateToast` (a promise that settles) is re-keyed and appears in place, with no second slide. Reduced motion:
+    no slide and no exit, it appears and goes at once.
+  - *Swipe up to dismiss:* a finger or pen (not a mouse) drags the card up with the finger, a pull down resists. Releasing after 40 px
+    up, or a flick (at least 0.45 px/ms over 10 px) dismisses it like ×; anything less springs back. A swipe that starts on Hoàn tác or
+    × does not press it. **The timer is paused while a finger is on the toast** and restarts, in full, when it lifts. A swipe is extra:
+    the × button (named "Bỏ qua"), the action button and Alt+T stay, and are what keyboard and screen reader users use.
+  - *Material:* the panel colour at 88% over a 20px backdrop blur (`saturate(1.8)`), the one blur Semi allows on a floating card (the
+    exception in §0; `docs/DECISIONS.md`). 88% keeps title, action and `text-muted` at 4.5:1 in both themes on the worst background
+    behind it (black behind the light card, white behind the dark one: a blur of a uniform backdrop does not change it;
+    `tests/toast-phone.spec.ts`). **Opaque panel colour, no blur,** where `backdrop-filter` is unsupported (`@supports`), under
+    `prefers-reduced-transparency: reduce` and under `prefers-contrast: more`.
 - **Time (WCAG 2.2.1):** `<ToastHost durationScale={2} />` multiplies every auto-dismiss time (`0` keeps toasts until dismissed).
   **Alt+T** moves keyboard focus to the newest toast's action (to Hoàn tác, or its close button); focus inside a toast pauses its timer.
   The shortcut is the `hotkey` prop (`"Ctrl+Alt+T"`, `false` turns it off); it is ignored in inputs, textareas, contenteditable and during
@@ -1983,6 +2003,7 @@ catches and what it must not:
   - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-label`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
   - **`page-narrowed`** (§4a): warns on a `max-w-*` on Semi's `<Page>` (its `className`, a selector onto its body, a `div` / `main` / `section` / `article` around it) or on `AppShell` `containerClassName`; `max-w-full` / `max-w-none`, a form column and a section inside the page are fine. Not seen: a box in a layout file above the page.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
+  - **`own-blur` (round 113z, C-154):** warns on `backdrop-blur-*`, `backdrop-saturate-*` and `backdrop-filter` in an app's markup or CSS: the flat rule (§0) has one blurred material, the phone toast banner that `ToastHost` draws. Semi's own package root is exempt. Use `bg-app` / `bg-overlay` without blur for a header or scrim.
   - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600; a `text-lead` title is 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, which Semi draws at 700). `text-overline` headings are exempt.
   - **Opt-in allowance (with a reason):** for what the app's user asked for instead of a rule (every rule, at any tier; also a false warning), add `// semi-lint-allow <rule-id>: <reason>` on the same or immediately preceding line, or name the file with a reason under `skip` in `semi-lint.json` (`"skip": { "one-brand-button": { "app/checkout/page.tsx": "owner: dual CTA" } }`). An allowance without a reason is ignored.
 - **Emoji as icons (`emoji-icon`):** a brand whose voice allows emoji in copy disables the rule in `semi-lint.json`.
