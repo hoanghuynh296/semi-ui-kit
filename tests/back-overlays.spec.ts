@@ -505,11 +505,12 @@ test("the tab bar's Menu sheet: Back closes it, and its link lands with one step
 });
 
 // Page enter x the guard (X1 x X5): answering "Ở lại" stays on the page, so nothing rises in again.
-const entering = (page: Page) => page.evaluate(() => document.querySelectorAll('[data-motion-enter="active"]').length + document.getAnimations().filter((a) => "animationName" in a && (a as CSSAnimation).animationName === "semi-enter").length);
+const entering = (page: Page) => page.evaluate(() => document.querySelectorAll('[data-motion-enter="active"]').length + document.getAnimations().filter((a) => "animationName" in a && (a as CSSAnimation).animationName === "semi-page-in").length);
 const enterDone = (page: Page) => page.waitForFunction(() => document.querySelectorAll('[data-motion-enter="active"]').length === 0, undefined, { timeout: 5000 });
 
 test("page enter and the guard: Ở lại plays nothing (a SubNav choice on a desktop, Back on a phone), Rời đi is a new page", async ({ browser }) => {
   const wide = await openWide(browser, "Hồ sơ");
+  await wide.evaluate(() => localStorage.setItem("semi-page-motion", "on")); // the page change animation is a setting, off until chosen
   await wide.getByRole("textbox", { name: "Họ tên" }).fill("An");
   await enterDone(wide);
   await nav(wide, "Lớp phủ").click();
@@ -525,6 +526,7 @@ test("page enter and the guard: Ở lại plays nothing (a SubNav choice on a de
   await wide.close();
 
   const page = await open(browser, "Hồ sơ");
+  await page.evaluate(() => localStorage.setItem("semi-page-motion", "on"));
   await page.getByRole("textbox", { name: "Họ tên" }).fill("An");
   await enterDone(page);
   await back(page);

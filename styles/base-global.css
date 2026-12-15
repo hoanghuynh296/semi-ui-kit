@@ -79,10 +79,6 @@
    with a small rise, a moment after the title words started. Headers, tab rows and sticky bars are not animated: they
    never blink. Rows that arrive after a skeleton rise on their own (data-row-in, set by pageEnterCore.tsx).
    No layout box (display: contents on [data-motion-enter]), so fixed-height chains and inner scrollers keep working. */
-@keyframes semi-enter {
-  from { opacity: 0; transform: translateY(var(--motion-enter-distance)); }
-  to { opacity: 1; transform: none; }
-}
 @keyframes semi-page-in {
   from { opacity: 0; transform: translateY(var(--motion-page-distance)); }
   to { opacity: 1; transform: none; }

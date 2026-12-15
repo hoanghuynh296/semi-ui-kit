@@ -31,6 +31,8 @@ export default function MotionShellLayout({ children }: { children: React.ReactN
             { id: "slow", label: "Slow", icon: "clock", href: "/motion/slow" },
             { id: "workspace", label: "Workspace", icon: "tag", href: "/motion/workspace" },
             { id: "sub", label: "Sub", icon: "folder", href: "/motion/sub" },
+            { id: "under", label: "Under", icon: "tag", href: "/motion/under" },
+            { id: "off", label: "Off", icon: "tag", href: "/motion/off" },
           ],
         },
       ]}

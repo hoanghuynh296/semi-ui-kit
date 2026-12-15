@@ -90,10 +90,14 @@ const INTENT_TARGET = 'a[href], button:not([aria-controls]), [role="tab"], [role
 const INTENT_KEYS = new Set(["Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
 /** How long after the click a page change still counts as its answer (a slow route). */
 const INTENT_MS = 2500;
+/** How long a question (a dialog) may take to answer before the answer stops being part of the choice. */
+const DIALOG_MS = 120_000;
 let intent: { at: number; hit?: number } | null = null;
 function noteIntent(target: Element | null, clears: boolean) {
-  const hit = target?.closest?.(INTENT_TARGET) && target.closest(INTENT_AREA);
-  if (hit) intent = { at: performance.now() };
+  const now = performance.now();
+  if (target?.closest?.(INTENT_TARGET) && target.closest(INTENT_AREA)) intent = { at: now };
+  // the answer to a question the choice raised (the unsaved-values guard: "Rời đi") is still the person's choice
+  else if (intent && now - intent.at < DIALOG_MS && target?.closest?.('[role="dialog"], [role="alertdialog"]')) intent = { at: now };
   else if (clears) intent = null;
 }
 /** Is there a tab / nav / SubNav choice to answer? Without using it up (a render may run twice). */
