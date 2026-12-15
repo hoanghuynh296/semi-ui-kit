@@ -489,23 +489,27 @@ export const FOUNDATIONS = {
     },
     {
       "name": "motion-page",
-      "value": "600ms cubic-bezier(0.16, 1, 0.3, 1)"
+      "value": "450ms cubic-bezier(0.16, 1, 0.3, 1)"
     },
     {
       "name": "motion-page-delay",
-      "value": "120ms"
+      "value": "80ms"
     },
     {
       "name": "motion-title",
-      "value": "800ms cubic-bezier(0.16, 1, 0.3, 1)"
+      "value": "500ms cubic-bezier(0.16, 1, 0.3, 1)"
     },
     {
       "name": "motion-title-stagger",
-      "value": "55ms"
+      "value": "35ms"
+    },
+    {
+      "name": "motion-title-travel",
+      "value": "60%"
     },
     {
       "name": "motion-stagger",
-      "value": "35ms"
+      "value": "30ms"
     },
     {
       "name": "motion-pulse",
@@ -534,6 +538,10 @@ export const FOUNDATIONS = {
     {
       "name": "motion-enter-distance",
       "value": "4px"
+    },
+    {
+      "name": "motion-page-distance",
+      "value": "6px"
     },
     {
       "name": "motion-tooltip-scale",

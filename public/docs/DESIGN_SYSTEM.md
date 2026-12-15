@@ -549,7 +549,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     `data-page-subnav-back`, the same as any item's), the tab bar kept, the content in the page's item pane, `?sub=appearance`
     for its URL (a deep link opens it; `‹` and Back return to the list; a tap on the active tab does too). A two-column
     `Page` does it (the row, the pane, the title); a Settings page without a `SubNav` gets the same screen from `AppShell`
-    in place of the page. The content is the theme and `account.preferences`, nothing else: **a choice of the app's goes
+    in place of the page. The content is the theme, `account.preferences` and the shell's own "Hiệu ứng chuyển trang" switch (page change animation, below), nothing else: **a choice of the app's goes
     in `preferences`**, never in markup beside it. `AppShell` draws it: nothing to build, and no theme or language row of
     your own in Settings. From `md`, and with the drawer, both stay in the avatar menu (`?sub=appearance` on a wide screen
     shows the active item).
@@ -922,7 +922,7 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
 - **Page change animation (rule X5, `PageEnter`): off by default, a setting of the person, gentle, tab / nav / SubNav only.** A product
   writes nothing. It is **off** until the person turns on **"Hiệu ứng chuyển trang"** (a switch kept in the browser like the
   theme, `semi-page-motion`), which the shell adds by itself while a `Page` or `WorkspaceLayout` is on screen: in the account menu
-  on a wide screen (a checkable item next to the theme) and on a phone's "Giao diện" screen (`AppearanceScreen`). Only a
+  on a wide screen (a checkable item next to the theme) and on a phone's "Giao diện" item screen (`AppearancePane`, `?sub=appearance`). Only a
   product owner who wants it on for everybody sets `<PageEnter defaultOn>` once around `{children}` in the layout (the person's
   own choice still wins); reduced motion (`prefers-reduced-motion: reduce`) forces it off whatever the setting says. No
   pre-paint script is needed: it never plays on a first load. When on, it plays **only for a switch the person made with a
