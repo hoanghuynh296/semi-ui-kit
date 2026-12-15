@@ -1124,7 +1124,7 @@ it form by form; the four lint rules below are warnings until 1.0.
 - **Unsaved values: where and when they ask (X1, X2; owner feedback, round 113x).**
   - **X1, asked where they are.** Leaving the section or screen that holds unsaved values asks, the same on a phone and on a desktop: another sub-menu item (`SubNav`: a click, the keyboard, a link to it), a phone's ‹ / Back from the item to its list, a tab, a link, browser Back, reload. Each section guards its own values: a section's values never make another section ask, and nothing asks on the list or on an item with nothing typed.
   - **X2, only for real work.** Ask only when losing the values costs real work: editing or creating a stored record, or text the person wrote (a message, a note, a description). Search, filters, view options and a one-field quick input (an invite-by-email box) are discarded silently: they never ask. The product says which is which by calling `useUnsavedGuard` for the first kind only; Semi's own search (`SearchPill`, `SearchInput`), `FilterPanel` / `FilterSheet`, `FilterChipRow` and `Pagination` never call it, so they never ask (lint `form-no-guard` skips a one-field form with no `FormActions`).
-- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. "Rời đi" does not reset the app's own state: a form inside the item unmounts with it, values kept above the `Page` stay and the guard asks again when the person is back on that item. The browser's own prompt covers reload, tab close and the
+- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. "Rời đi" does not reset the app's own state, so say where each value lives: the **saved** values (what is stored) above the `Page`, the **typed draft** inside the section (the section component's own state, started from the saved values; `dirty` is the draft compared with them, and a save writes the draft into the saved values). "Rời đi" unmounts the section, so the draft is dropped, the person finds the saved values when they come back, and a clean section never asks. A draft kept above the `Page` would survive "Rời đi" and make the guard ask again on return: do that only when the product means to keep drafts. **One `useUnsavedGuard` per section form, several in one page, is supported**: each guards only while its own section is on screen (a section's values never make another ask), one history entry serves them all, and one `SubNav` choice asks one question however many guarded forms the section holds. Example: `settings-page` → `sections` (a `SubNav` of sections, a guard in each form). The browser's own prompt covers reload, tab close and the
   address bar (`beforeunload`; its text cannot be changed). Inside the Next.js app router, which has no navigation event,
   a link click is caught in the capture phase, asked with `confirmDialog` (mount `<ConfirmHost />`: "Bạn có thay đổi chưa
   lưu…", `Rời đi` / `Ở lại`) and repeated on agreement, so `next/link`, `basePath` and prefetch are untouched; back /
@@ -1435,6 +1435,19 @@ settings are the app's); the parts draw them and report `onSend` / `onStop` / `o
   `remove` in the store the list has no menu. Mount `ToastHost` (the shell does) for the undo. Texts: locale
   `chatHistoryHeading`, `chatConversationActions`, `chatDeleted`, `chatTimeOfDay`, `chatYesterday`, `chatDayBefore`,
   `chatWeekday`, `chatDate` (vi and en).
+  **Hooks for a test or a query** (exact, read from the source; the names are the locale's, so a product that overrides the
+  table queries its own words, shown here in vi): the chat is `getByRole("dialog", { name: <its title> })`; the list is
+  `getByRole("list", { name: "Lịch sử" })` (named by its visible label, `chatHistoryHeading`; "History" in en); its rows are
+  `[data-chat-row="<conversation id>"]` (a button; `data-chat-current` and `aria-current="true"` on the open one; the time is
+  a `<time dateTime>` inside it, "Đang trả lời…" replaces it while an answer is on its way); the plain row is
+  `getByRole("button", { name: "Cuộc trò chuyện mới" })` (`[data-chat-new]`) and the way back from a conversation is
+  `getByRole("button", { name: "Các cuộc trò chuyện" })`. Each row's **⋯ button** (a sibling of the row button in the same
+  list item, not inside it) is named `Thao tác với cuộc trò chuyện "<first message>"` (`chatConversationActions`; the first
+  message is cut at 40 characters and ends in "…"; en: `Actions for the conversation "…"`), so
+  `getByRole("button", { name: /^Thao tác với cuộc trò chuyện "Giá hạt tiêu/ })` finds one row's. Its menu has one
+  `getByRole("menuitem", { name: "Xoá" })` (`delete`; en "Delete"). After it the toast reads "Đã xoá cuộc trò chuyện"
+  (`chatDeleted`) with `getByRole("button", { name: "Hoàn tác" })` (`undo`, `[data-toast-action]`). The row is gone from the
+  list and from the store at once, and back after "Hoàn tác". `tests/chat-history.spec.ts` uses all of these.
 
   ```tsx
   const chats = useChatHistory(`assistant:${user.id}`, {

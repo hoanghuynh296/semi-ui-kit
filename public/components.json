@@ -2480,7 +2480,7 @@
         "header",
         "className"
       ],
-      "doc": "docs/components/page.md"
+      "doc": "docs/components/settings-page.md"
     },
     {
       "name": "PageSection",
@@ -2538,7 +2538,7 @@
         "footer",
         "className"
       ],
-      "doc": "docs/components/page.md"
+      "doc": "docs/components/settings-page.md"
     },
     {
       "name": "PageActionsProvider",

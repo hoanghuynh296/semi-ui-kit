@@ -158,7 +158,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Agent workspace](agent-run.md) |  | Starting an agent chat or run log; shows how the AI parts sit together in a ChatList; the AI doc pages link here. |
 | [Dashboard](dashboard.md) |  | The home page of an admin or operations app: a few numbers, one trend, what needs attention. |
 | [List page](list-page.md) |  | Orders, customers, products, jobs: any page whose job is to find and act on records. |
-| [Settings page](settings-page.md) |  | Account, workspace or device settings. |
+| [Settings page](settings-page.md) | `Page`, `SubNav` | Account, workspace or device settings. |
 
 ## Setup
 
