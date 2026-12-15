@@ -395,13 +395,13 @@ test("Page change, setting on: a Workspace tab plays, the same tab again does no
   expect(await wordCount(page)).toBeGreaterThan(0);
   await settled(page);
 
-  // a SubNav item: "Hộp thư" does not change, so it stays still; the content pane animates
+  // a SubNav item: "Hộp thư" does not change, so it stays still (apart from the chosen item's own `semi-select` reaction); the content pane animates
   await page.locator("[data-page-subnav]").getByRole("button", { name: "Đã gửi" }).click();
   await expect(page.getByText("sent thư 1", { exact: true })).toBeVisible();
   expect(await enterCount(page)).toBeGreaterThan(0);
   expect(await wordCount(page)).toBe(0);
   const still = await page.evaluate(() => ({
-    header: Array.from(document.querySelectorAll("[data-page-header], [data-page-subnav]")).filter((el) => el.getAnimations({ subtree: true }).some((a) => "animationName" in a)).length,
+    header: Array.from(document.querySelectorAll("[data-page-header], [data-page-subnav]")).filter((el) => el.getAnimations({ subtree: true }).some((a) => "animationName" in a && (a as CSSAnimation).animationName !== "semi-select")).length,
     animated: Array.from(document.querySelectorAll("[data-page-body]")).filter((el) => el.getAnimations().some((a) => "animationName" in a)).length,
   }));
   expect(still.header).toBe(0);
@@ -435,8 +435,8 @@ test("Page change, setting on, 375x667 phone: a tab bar tab plays nothing (no ta
   expect(await enterCount(page)).toBe(0);
   expect(await wordCount(page)).toBe(0);
   await expect(page.locator('[data-semi="MobileTabBar"] [data-slide-mark]')).toHaveCount(0);
-  // the tab bar does not blink
-  expect(await page.evaluate(() => document.querySelector('[data-semi="MobileTabBar"]')!.getAnimations({ subtree: true }).filter((a) => "animationName" in a).length)).toBe(0);
+  // the tab bar does not blink (the chosen tab's own press reaction, `semi-select`, is not a tab-change motion: DESIGN_SYSTEM §4g)
+  expect(await page.evaluate(() => document.querySelector('[data-semi="MobileTabBar"]')!.getAnimations({ subtree: true }).filter((a) => "animationName" in a && (a as CSSAnimation).animationName !== "semi-select").length)).toBe(0);
   // layout is final from the first frame: same geometry while animating and after
   const during = await geometry();
   await settled(page);
@@ -478,16 +478,23 @@ test("The setting is also on a phone's 'Giao diện' screen, as a switch that tu
   expect(await page.evaluate(() => localStorage.getItem("semi-page-motion"))).toBe("on");
 });
 
-test("Page change, setting on, phone: a SubNav item opens its screen, whose title (‹ + the item's name) changed, so its words rise (rule X5)", async ({ page }) => {
+test("Page change, setting on, phone: a SubNav item opens its screen with iOS's push, not the rise of the words and the content (rule X5, Z5: never both)", async ({ page }) => {
   await turnOn(page);
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(`${BASE}/motion/sub`);
   await expect(page.locator("[data-page-subnav]").getByRole("button", { name: "Đã gửi" })).toBeVisible();
   expect(await wordCount(page)).toBe(0);
+  await page.evaluate(() => {
+    (window as unknown as { __pushed: boolean }).__pushed = false;
+    new MutationObserver(() => {
+      if (document.querySelector("[data-push]")) (window as unknown as { __pushed: boolean }).__pushed = true;
+    }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-push"] });
+  });
   await page.locator("[data-page-subnav]").getByRole("button", { name: "Đã gửi" }).click();
-  await expect(page.getByText("sent thư 1", { exact: true })).toBeVisible();
-  expect(await wordCount(page)).toBeGreaterThan(0);
-  expect(await enterCount(page)).toBeGreaterThan(0);
+  await expect(page.getByText("sent thư 1", { exact: true }).first()).toBeVisible();
+  expect(await wordCount(page)).toBe(0);
+  expect(await enterCount(page)).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { __pushed: boolean }).__pushed)).toBe(true);
 });
 
 // Round 113y, where the nav (Y1 mark), motion (X5 / C-147) and Giao diện (Y7) drafts meet.
