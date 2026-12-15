@@ -5,6 +5,11 @@ import { PRERENDER_PORT } from "../playwright.config";
 
 const BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
 
+/** How many page-enter animations run right now. */
+const enterCount = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => document.getAnimations().filter((a) => "animationName" in a && (a as CSSAnimation).animationName === "semi-enter").length);
+const settled = (page: import("@playwright/test").Page) => expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done", { timeout: 4000 });
+
 test("PageEnter & stagger on client navigation: top blocks + at most 10 items animate with token values; filter, ?tab=, and late rows do not; shell stays still (#151)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/motion/orders`);
@@ -134,8 +139,8 @@ test("PageEnter adds no layout box (display: contents), preserving fixed-height 
 
 test("Skeleton pulse, Tooltip entrance, and Accordion / Collapsible disclosure use T1 motion tokens (#151)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${BASE}/motion/orders`);
-  await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  await page.goto(`${BASE}/motion/slow`);
+  await expect(page.getByRole("heading", { level: 1, name: "Dữ liệu chậm" })).toBeVisible();
 
   // Skeleton uses motion-pulse: 2.5s ease-in-out infinite, opacity 1 -> 0.6 -> 1
   const pulse = await page.evaluate(() => {
@@ -153,6 +158,7 @@ test("Skeleton pulse, Tooltip entrance, and Accordion / Collapsible disclosure u
   expect(pulse!.opacities).toContain("0.6");
 
   // Tooltip uses motion-tooltip: 200ms cubic-bezier(0.16, 1, 0.3, 1)
+  await page.goto(`${BASE}/motion/orders`);
   await page.getByTestId("motion-tooltip-trigger").focus();
   await expect(page.getByRole("tooltip", { name: "Gợi ý thao tác" })).toBeVisible();
   const tooltipAnim = await page.evaluate(() => {
@@ -205,8 +211,8 @@ test("Skeleton pulse, Tooltip entrance, and Accordion / Collapsible disclosure u
 test("Under prefers-reduced-motion: reduce, no transform is animated and skeleton pulse stops (#151)", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${BASE}/motion/orders`);
-  await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  await page.goto(`${BASE}/motion/slow`);
+  await expect(page.getByRole("heading", { level: 1, name: "Dữ liệu chậm" })).toBeVisible();
 
   // Skeleton pulse stops
   const skeletonAnims = await page.evaluate(() => {
@@ -248,4 +254,119 @@ test("Under prefers-reduced-motion: reduce, no transform is animated and skeleto
   });
   expect(reducedTooltip.count).toBeGreaterThan(0);
   expect(reducedTooltip.hasTransform).toBe(false);
+});
+
+test("Page enter is on by default (no prop, no wrapper in the layout) and plays once for each new page; Back and Forward play nothing (rule X5)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/motion/orders`);
+  await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  // the first open of the app plays
+  await expect(page.locator("[data-motion-enter]")).toHaveCount(1);
+  expect(await enterCount(page)).toBeGreaterThan(0);
+  await settled(page);
+
+  // a sidebar link is a new page
+  await page.locator("aside").getByRole("link", { name: "Catalog" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
+  expect(await enterCount(page)).toBeGreaterThan(0);
+  await settled(page);
+  await page.locator("aside").getByRole("link", { name: "Orders" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  expect(await enterCount(page)).toBeGreaterThan(0);
+  await settled(page);
+
+  // Back and Forward: the page comes back as it was, nothing rises in
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
+  expect(await enterCount(page)).toBe(0);
+  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done");
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  expect(await enterCount(page)).toBe(0);
+  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done");
+
+  // and a link after a Back is a new page again
+  await page.goBack();
+  await page.locator("aside").getByRole("link", { name: "Fixed" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Cuộn nội bộ" })).toBeVisible();
+  expect(await enterCount(page)).toBeGreaterThan(0);
+});
+
+test("Page enter: the window starts when the skeleton is replaced by rows; rows that arrive later do not animate (rule X5)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/motion/slow`);
+  await expect(page.getByTestId("motion-skeleton")).toBeVisible();
+  // slower than the 1s window: the window waits for the rows
+  await page.waitForTimeout(1600);
+  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "active");
+
+  await page.getByRole("button", { name: "Tải dữ liệu" }).click();
+  await expect(page.locator("tbody > tr")).toHaveCount(15);
+  const rows = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("tbody > tr")).filter((el) => el.getAnimations().some((a) => "animationName" in a && (a as CSSAnimation).animationName === "semi-enter")).length,
+  );
+  expect(rows).toBe(10);
+  await settled(page);
+
+  // a row that arrives after the window (a chunk, a refetch): no animation
+  await page.getByRole("button", { name: "Thêm dòng muộn" }).click();
+  await expect(page.locator("tbody > tr")).toHaveCount(16);
+  expect(await enterCount(page)).toBe(0);
+});
+
+test("Page enter: a Workspace tab and a SubNav item are a new page; the same item again is not (rule X5)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/motion/workspace`);
+  await expect(page.getByRole("heading", { level: 1, name: "Công cụ" })).toBeVisible();
+  expect(await enterCount(page)).toBeGreaterThan(0);
+  await settled(page);
+  await page.getByRole("radio", { name: "Phần B" }).click();
+  await expect(page.getByText("b dòng 1")).toBeVisible();
+  expect(await enterCount(page)).toBeGreaterThan(0);
+  await settled(page);
+  await page.getByRole("radio", { name: "Phần B" }).click();
+  expect(await enterCount(page)).toBe(0);
+
+  await page.locator("aside").getByRole("link", { name: "Sub" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hộp thư" })).toBeVisible();
+  await settled(page);
+  await page.locator("[data-page-subnav]").getByRole("button", { name: "Đã gửi" }).click();
+  await expect(page.getByText("sent thư 1")).toBeVisible();
+  expect(await enterCount(page)).toBeGreaterThan(0);
+  await settled(page);
+
+  // Back out of the page, then Forward onto it: nothing plays
+  await page.goBack();
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1, name: "Hộp thư" })).toBeVisible();
+  expect(await enterCount(page)).toBe(0);
+});
+
+test("Page enter on a 375x667 phone: a tab bar tab is a new page, Back is not, and nothing shifts or scrolls (rule X5)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`${BASE}/motion/orders`);
+  await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  await settled(page);
+
+  const geometry = () =>
+    page.evaluate(() => {
+      const h = document.querySelector("h1")!;
+      const scroller = document.querySelector("[data-shell-card]") as HTMLElement | null;
+      return { top: Math.round(h.offsetTop), left: Math.round(h.offsetLeft), scrollWidth: document.documentElement.scrollWidth, scrolled: scroller?.scrollTop ?? 0, winY: window.scrollY };
+    });
+  await page.locator('[data-semi="MobileTabBar"]').getByRole("link", { name: "Catalog" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
+  expect(await enterCount(page)).toBeGreaterThan(0);
+  // layout is final from the first frame: same geometry while animating and after
+  const during = await geometry();
+  await settled(page);
+  const after = await geometry();
+  expect(after).toEqual(during);
+  expect(after.scrollWidth).toBeLessThanOrEqual(375);
+  expect(after.scrolled).toBe(0);
+  expect(after.winY).toBe(0);
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  expect(await enterCount(page)).toBe(0);
 });
