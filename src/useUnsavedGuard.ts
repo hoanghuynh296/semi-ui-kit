@@ -9,16 +9,19 @@
 //                                       layer of historyLayer.ts: popped when the form is clean again (save, Huỷ, typed
 //                                       back), so it is never a Back that shows nothing. A form inside an overlay adds
 //                                       none: Back there is the overlay's close (its ×), which keeps the draft or asks
-// Two moves are not leaving (the history model, urlState.ts): another `?sub=` item of a two-column Page, and Back from a
-// phone's item screen to its list. The page stays mounted, so they do not ask. A record's Back does.
+// Unsaved values are asked about where they are (rule X1): on a two-column Page the guard belongs to the item the values
+// were typed in (the one on screen when the form turned dirty). Another `?sub=` item (a choice in the SubNav, a link),
+// and Back from a phone's item screen to its list, leave that item and ask, the same on phone and desktop. While another
+// item or the list is on screen the guard is asleep: one section's values never make another ask (guardSection.ts).
 // A navigation the app starts in code (router.push after a button) is the app's: wrap it in `confirmLeave(() => …)`.
 // Once the user agreed to leave, the guard drops its history entry first and stops warning, so the navigation that
 // follows is the only one: Back is one press, and nothing asks twice. A `router.push` made while the form turns clean
 // lands too (historyLayerCore.ts holds it until the entry is popped).
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { confirmDialog } from "./confirmDialog";
 import { GUARD_STATE_KEY, leavesPage } from "./formGuard";
 import { historyLayers } from "./historyLayer";
+import { NO_SECTION, registerSectionGuard, sectionOnScreen, subscribeSection } from "./guardSection";
 import { useSemiLocale } from "./locale";
 import { isStep, LIST_STEP, UNDER_GUARD } from "./urlState";
 
@@ -40,7 +43,8 @@ const GRACE_MS = 1000;
 
 // One history entry for the page, however many guards are dirty (two forms on a settings page ask once).
 /** The attached (mounted and dirty) guards: what each does when Back takes the entry. */
-const guards = new Set<{ current: () => void }>();
+type Handle = { current: () => void; live: () => boolean };
+const guards = new Set<Handle>();
 /** Releases the entry while there is (or is about to be) one. */
 let entry: (() => void) | null = null;
 /** On the way back to a phone's list: nothing is added until it lands. */
@@ -51,7 +55,7 @@ let unwatch: (() => void) | null = null;
 
 /** Add the guard's entry. Not under an overlay (the form is in it): Back closes that, and the guard waits until it is gone. */
 function arm() {
-  if (entry || stepping || leaving || !guards.size || historyLayers().hasOverlay()) return;
+  if (entry || stepping || leaving || ![...guards].some((g) => g.live()) || historyLayers().hasOverlay()) return;
   let cancelled = false;
   entry = () => void (cancelled = true);
   historyLayers().whenSettled(() => {
@@ -69,13 +73,13 @@ function disarm() {
   release?.();
 }
 
-function attach(onBack: { current: () => void }) {
+function attach(onBack: Handle) {
   guards.add(onBack);
   unwatch ??= historyLayers().onChange(arm);
   arm();
 }
 
-function detach(onBack: { current: () => void }) {
+function detach(onBack: Handle) {
   guards.delete(onBack);
   if (guards.size) return;
   unwatch?.();
@@ -92,8 +96,17 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
   const t = useSemiLocale();
   const tRef = useRef(t);
   tRef.current = t;
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
+  // the section the values were typed in: what Page showed when the form turned dirty (NO_SECTION: not a two-column page)
+  const shown = useSyncExternalStore(subscribeSection, sectionOnScreen, () => NO_SECTION);
+  const home = useRef<string | null>(null);
+  if (!dirty) home.current = null;
+  else home.current ??= shown;
+  /** Dirty, and its values are on screen: only then it guards anything. */
+  const live = dirty && (home.current === NO_SECTION || home.current === shown);
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  const dirtyRef = useRef(live);
+  dirtyRef.current = live;
   const asking = useRef(false);
   /** The guard effect is attached (mounted and dirty). */
   const active = useRef(false);
@@ -112,29 +125,29 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
   /** The user's Back took the guard's entry: stay (it comes back by itself) or leave. */
   const onBack = () => {
     if (leaving) return;
-    if (under() && isStep(LIST_STEP)) {
-      // the next Back only shows the phone's list; the content stays mounted
-      stepping = true;
-      disarm();
-      const onList = () => {
-        window.removeEventListener("popstate", onList);
-        // on the list: guard it, a Back from there leaves the page
-        stepping = false;
-        arm();
-      };
-      window.addEventListener("popstate", onList);
-      history.back();
-      return;
-    }
     void ask().then((ok) => {
       if (!ok) return;
+      if (under() && isStep(LIST_STEP)) {
+        // agreed: the next Back only shows the phone's list; the content stays mounted, the guard asleep there
+        stepping = true;
+        disarm();
+        const onList = () => {
+          window.removeEventListener("popstate", onList);
+          stepping = false;
+          arm();
+        };
+        window.addEventListener("popstate", onList);
+        history.back();
+        return;
+      }
       leaving = true;
       disarm();
       historyLayers().whenSettled(() => history.back());
     });
   };
-  const onBackRef = useRef(onBack);
-  onBackRef.current = onBack;
+  const handle = useRef<Handle>({ current: () => {}, live: () => false }).current;
+  handle.current = onBack;
+  handle.live = () => liveRef.current;
 
   /** Agreed to leave: stop guarding, drop the history entry, then run the navigation. */
   const leaveThen = useCallback(async (go?: () => void) => {
@@ -154,7 +167,7 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     async (then?: () => void) => {
       if (!dirtyRef.current) {
         // after a save: the entry goes first, so Back is one press (unless another form on the page is still dirty)
-        if (!guards.size || (guards.size === 1 && guards.has(onBackRef))) disarm();
+        if (!guards.size || (guards.size === 1 && guards.has(handle))) disarm();
         await settled();
         then?.();
         return true;
@@ -167,9 +180,11 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
   );
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!live) return;
     active.current = true;
     leaving = false;
+    // a choice in the Page's SubNav that leaves this item asks through us
+    const unregister = registerSectionGuard({ ask, leave: () => leaveThen() });
 
     // reload, close the tab, type another address
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -184,7 +199,7 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     const onClick = (e: MouseEvent) => {
       if (repeating || leaving) return;
       const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[href]") : null;
-      if (!a || !leavesPage(e, { href: a.href, target: a.target, download: a.hasAttribute("download") }, location.href)) return;
+      if (!a || !leavesPage(e, { href: a.href, target: a.target, download: a.hasAttribute("download") }, location.href, home.current || undefined)) return;
       e.preventDefault();
       e.stopPropagation();
       void ask().then((ok) => {
@@ -202,16 +217,17 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     document.addEventListener("click", onClick, true);
 
     // back / forward: one extra entry on top of the page, so the first "back" lands on the page itself and can be asked about
-    attach(onBackRef);
+    attach(handle);
 
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
+      unregister();
       active.current = false;
       // saved, cancelled, typed back, or the form is gone: the entry goes too (kept when the page was left)
-      detach(onBackRef);
+      detach(handle);
     };
-  }, [dirty, ask, leaveThen]);
+  }, [live, ask, leaveThen]);
 
   return { confirmLeave };
 }

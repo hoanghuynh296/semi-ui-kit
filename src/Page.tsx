@@ -31,6 +31,7 @@ import { BADGE_SURFACE, SHELL_CONTAINER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 import { useCollapsingHeader } from "./collapsingHeader";
 import { StickyBackContext, StickyStrip } from "./stickyRow";
+import { LIST_SECTION, NO_SECTION, leaveSection, setSectionOnScreen } from "./guardSection";
 import { entryId, hasStep, isPopping, isStep, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
 
 /** One destination or filter item inside a `SubNavSection`. */
@@ -523,6 +524,11 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, href, activeId]);
 
+  // what is on screen, for the guards of the forms in it (guardSection.ts): the active item, or a phone's list
+  const key = !on ? NO_SECTION : screen === "list" ? LIST_SECTION : (activeId ?? NO_SECTION);
+  useEffect(() => setSectionOnScreen(key), [key]);
+  useEffect(() => () => setSectionOnScreen(NO_SECTION), []);
+
   const back = useCallback(() => {
     // the list's entry is under this one (a dirty form's guard entry pops like it: useUnsavedGuard goes on to the list)
     if (hasStep(LIST_STEP)) return popEntry();
@@ -561,8 +567,13 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
   };
   const choose = (id: string, handler: () => void) => {
     const record = recordOpen();
-    handler();
-    chosen(id, record);
+    const go = () => {
+      handler();
+      chosen(id, record);
+    };
+    // another item leaves the one on screen: a form with unsaved values in it asks first (§9b, X1)
+    if (id !== activeRef.current) leaveSection(go);
+    else go();
   };
 
   const wrapped = subNav
