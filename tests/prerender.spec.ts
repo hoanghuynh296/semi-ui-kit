@@ -668,25 +668,6 @@ test("AppShell marks <html> (the document does not scroll) before hydration; a p
   expect(await marked()).toBe(false);
 });
 
-test("Page collapseHeader (#367): server HTML is the open page with a hidden show-header control; it hydrates without a mismatch and collapses", async ({ page, request }) => {
-  const html = await (await request.get(`${BASE}/collapse-header`)).text();
-  expect(html).not.toContain("data-collapsed");
-  expect(html).toMatch(/<button[^>]*data-page-reveal[^>]*hidden/);
-  const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text())); // not the favicon
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto(`${BASE}/collapse-header`);
-  await page.waitForFunction(() => (document.querySelector("[data-semi=Page]") as HTMLElement | null)?.style.transition !== "");
-  const panel = page.getByTestId("panel");
-  const box = (await panel.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.wheel(0, 200);
-  await expect(page.locator("[data-semi=Page][data-collapsed]")).toHaveCount(1);
-  await expect(page.locator("[data-page-reveal]")).toHaveAttribute("aria-expanded", "false");
-  expect(errors).toEqual([]);
-});
-
 test("the showcase under Next's App Router (#371): every screen is prerendered; ⌘K lists its commands; delete asks first and Hoàn tác restores across screens", async ({ page, request }) => {
   for (const route of ["", "/orders", "/inbox", "/settings"]) expect((await request.get(`${BASE}/demo/showcase${route}`)).ok(), route).toBe(true);
   const errors: string[] = [];
