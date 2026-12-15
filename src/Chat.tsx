@@ -968,14 +968,21 @@ export function ChatPanel({
   const [leaving, setLeaving] = useState(false);
   const closed = useRef(onClose);
   closed.current = onClose;
-  const close = () => {
-    if (!screen) return onClose();
+  // closed by a Back the browser already animated (the back swipe slid the page): gone at once, with no slide of ours
+  const [quiet, setQuiet] = useState(false);
+  if (visible && quiet) setQuiet(false);
+  const close = (instant = false) => {
+    if (instant) setQuiet(true);
+    if (!screen || instant) {
+      if (screen && panelRef.current?.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
+      return onClose();
+    }
     if (panelRef.current?.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
     setLeaving(true);
   };
   // while it covers the screen (below sm, not minimised) it blocks the page: Back closes it
   const covers = useSyncExternalStore(subscribeCovers, () => window.matchMedia?.(COVERS).matches ?? false, () => false);
-  useHistoryLayer(covers && mounted && visible && !minimized && !leaving, close);
+  useHistoryLayer(covers && mounted && visible && !minimized && !leaving, (how) => close(how.instant));
   useEffect(() => {
     if (!leaving) return;
     let live = true;
@@ -1053,9 +1060,9 @@ export function ChatPanel({
         screen && !bar && "max-sm:inset-x-0 max-sm:top-0 max-sm:bottom-0 max-sm:pt-[env(safe-area-inset-top)] sm:right-[min(var(--semi-chat-right),calc(100vw-var(--semi-chat-w)-0.5rem))] sm:bottom-(--semi-chat-bottom) sm:w-(--semi-chat-w) sm:h-[min(36rem,calc(100dvh-var(--semi-chat-bottom)-4rem))] sm:border sm:rounded-panel",
         screen && bar && "right-(--semi-chat-right) bottom-(--semi-chat-bottom) w-(--semi-chat-bar) border rounded-panel",
         // the window comes up from the bottom edge; the docked panel from its side
-        visible && !leaving ? (screen ? "semi-chat-in" : "slide-panel-in") : cn(wasShown && (screen ? "semi-chat-out" : "slide-panel-out"), "pointer-events-none"),
+        visible && !leaving ? (screen ? "semi-chat-in" : "slide-panel-in") : cn(wasShown && !quiet && (screen ? "semi-chat-out" : "slide-panel-out"), "pointer-events-none"),
         // hidden once it is out (not only transparent): off assistive tech, find-in-page and tests; with or without motion
-        !visible && cn("invisible", wasShown && "[transition:visibility_0s_linear_300ms]"),
+        !visible && cn("invisible", wasShown && !quiet && "[transition:visibility_0s_linear_300ms]"),
         away && visible && "semi-chat-out pointer-events-none invisible [transition:visibility_0s_linear_300ms]",
       )}
     >
@@ -1116,7 +1123,7 @@ export function ChatPanel({
             <Icon name={bar ? "chevronUp" : "minus"} size="sm" className="icon-unset-4" />
           </button>
         )}
-        <button type="button" onClick={close} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
+        <button type="button" onClick={() => close()} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
           <Icon name="close" size="sm" className="icon-unset-4" />
         </button>
       </div>
@@ -1200,6 +1207,12 @@ export interface ChatItem {
   status?: MessageStatus;
   /** When the user turn was sent, under it. */
   time?: string;
+  /**
+   * When it was written (ms since 1970). `useChatHistory` sets it on what `send` adds and on an answer that stops being
+   * `pending`; a product that keeps its own history items stores it too. The list of conversations shows the `at` of the
+   * last message of each (a conversation none of whose messages has one shows the conversation's own `at`).
+   */
+  at?: number;
 }
 
 /** An answer as most chats show it: the error (with retry), the Markdown text with copy, or "thinking" while empty. */

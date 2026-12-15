@@ -9,6 +9,8 @@ const REPORT = /\/report\/?$/;
 const LIST = /\/back\/?$/;
 const OVER = /\/back\/?\?sub=over$/;
 const FORM = /\/back\/?\?sub=form$/;
+const QUICK = /\/back\/?\?sub=quick$/;
+const urlOf = (item: string) => (item === "Hồ sơ" ? FORM : item === "Mời" ? QUICK : OVER);
 
 const col = (page: Page) => page.locator("[data-page-column]").filter({ visible: true });
 const button = (page: Page, name: string) => col(page).getByRole("button", { name, exact: true });
@@ -22,7 +24,7 @@ async function open(browser: Browser, item = "Lớp phủ") {
   await page.goto(`${APP}/back`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
   await col(page).locator("[data-page-subnav]").getByRole("button", { name: item }).click();
-  await expect(page).toHaveURL(item === "Hồ sơ" ? FORM : OVER);
+  await expect(page).toHaveURL(urlOf(item));
   return page;
 }
 /** Wait out the kit's own traversal and the moment an owner has to close. */
@@ -239,22 +241,107 @@ test("two-column form: a save that navigates in the same handler lands, Back is 
   await twoSteps(page);
 });
 
-test("two-column form, dirty: Back asks once; stay keeps the form, leave goes to the list", async ({ browser }) => {
+// X1 (§9b): unsaved values are asked about where they are, the same on a phone and on a desktop.
+test("two-column form, dirty: the way back to the list asks; stay keeps the form, leave shows the list; Back out of the page asks too", async ({ browser }) => {
   const page = await open(browser, "Hồ sơ");
   const field = page.getByRole("textbox", { name: "Họ tên" });
   await field.fill("An");
-  // the item's screen to the list is not leaving (the history model): no question
-  await back(page);
-  await expect(page).toHaveURL(LIST);
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await back(page);
   await expect(ask(page, "Rời khỏi trang?")).toBeVisible();
   await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Ở lại" }).click();
   await settle(page);
-  await expect(page).toHaveURL(LIST);
+  await expect(page).toHaveURL(FORM);
+  await expect(field).toHaveValue("An");
   await back(page);
   await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Rời đi" }).click();
+  await settle(page);
+  await expect(page).toHaveURL(LIST);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  // on the list nothing is typed: the next Back leaves the page without a question
+  await back(page);
   await expect(page).toHaveURL(REPORT);
+  await page.close();
+});
+
+test("two-column form, dirty: the header's back button asks the same", async ({ browser }) => {
+  const page = await open(browser, "Hồ sơ");
+  await page.getByRole("textbox", { name: "Họ tên" }).fill("An");
+  await col(page).locator("[data-page-subnav-back] button").click();
+  await expect(ask(page, "Rời khỏi trang?")).toBeVisible();
+  await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Ở lại" }).click();
+  await settle(page);
+  await expect(page).toHaveURL(FORM);
+  await col(page).locator("[data-page-subnav-back] button").click();
+  await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Rời đi" }).click();
+  await settle(page);
+  await expect(page).toHaveURL(LIST);
+  await page.close();
+});
+
+/** The same page on a desktop: the SubNav sits beside the item, the first item shows. */
+async function openWide(browser: Browser, item: string) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.goto(`${APP}/back`);
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
+  await col(page).locator("[data-page-subnav]").getByRole("link", { name: item }).or(col(page).locator("[data-page-subnav]").getByRole("button", { name: item })).first().click();
+  await expect(page).toHaveURL(urlOf(item));
+  return page;
+}
+const nav = (page: Page, item: string) => col(page).locator("[data-page-subnav]").getByRole("button", { name: item });
+
+test("two-column form, dirty, desktop: another item asks, by mouse and by keyboard; its values never make a later item ask", async ({ browser }) => {
+  const page = await openWide(browser, "Hồ sơ");
+  const field = page.getByRole("textbox", { name: "Họ tên" });
+  await field.fill("An");
+  // the keyboard path: focus the item, Enter; Escape is Ở lại
+  await nav(page, "Lớp phủ").focus();
+  await page.keyboard.press("Enter");
+  await expect(ask(page, "Rời khỏi trang?")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await settle(page);
+  await expect(page).toHaveURL(FORM);
+  await expect(field).toHaveValue("An");
+  await nav(page, "Mời").click();
+  await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Rời đi" }).click();
+  await settle(page);
+  await expect(page).toHaveURL(QUICK);
+  // the form is gone with its values: the other items do not ask
+  await nav(page, "Lớp phủ").click();
+  await settle(page);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page).toHaveURL(OVER);
+  await page.close();
+});
+
+test("two-column form, dirty, desktop: Rời đi on the keyboard (Enter on the confirm button) moves on; a clean form asks nothing", async ({ browser }) => {
+  const page = await openWide(browser, "Hồ sơ");
+  await nav(page, "Mời").click(); // clean: no question
+  await expect(page).toHaveURL(QUICK);
+  await nav(page, "Hồ sơ").click();
+  await page.getByRole("textbox", { name: "Họ tên" }).fill("An");
+  await nav(page, "Lớp phủ").click();
+  await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Rời đi" }).focus();
+  await page.keyboard.press("Enter");
+  await settle(page);
+  await expect(page).toHaveURL(OVER);
+  await page.close();
+});
+
+test("a quick input (one field, no guard) is discarded silently: another item and Back never ask", async ({ browser }) => {
+  const page = await open(browser, "Mời");
+  await page.getByRole("textbox", { name: "Email mời" }).fill("an@example.com");
+  await back(page);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page).toHaveURL(LIST);
+  await back(page);
+  await expect(page).toHaveURL(REPORT);
+  const wide = await openWide(browser, "Mời");
+  await wide.getByRole("textbox", { name: "Email mời" }).fill("an@example.com");
+  await nav(wide, "Lớp phủ").click();
+  await settle(wide);
+  await expect(wide.getByRole("alertdialog")).toHaveCount(0);
+  await expect(wide).toHaveURL(OVER);
+  await wide.close();
   await page.close();
 });
 
@@ -414,5 +501,36 @@ test("the tab bar's Menu sheet: Back closes it, and its link lands with one step
   await expect(page).toHaveURL(/\/orders\/?$/);
   await back(page);
   await expect(page).toHaveURL(/\/report\/?$/);
+  await page.close();
+});
+
+// Page enter x the guard (X1 x X5): answering "Ở lại" stays on the page, so nothing rises in again.
+const entering = (page: Page) => page.evaluate(() => document.querySelectorAll('[data-motion-enter="active"]').length + document.getAnimations().filter((a) => "animationName" in a && (a as CSSAnimation).animationName === "semi-enter").length);
+const enterDone = (page: Page) => page.waitForFunction(() => document.querySelectorAll('[data-motion-enter="active"]').length === 0, undefined, { timeout: 5000 });
+
+test("page enter and the guard: Ở lại plays nothing (a SubNav choice on a desktop, Back on a phone), Rời đi is a new page", async ({ browser }) => {
+  const wide = await openWide(browser, "Hồ sơ");
+  await wide.getByRole("textbox", { name: "Họ tên" }).fill("An");
+  await enterDone(wide);
+  await nav(wide, "Lớp phủ").click();
+  await ask(wide, "Rời khỏi trang?").getByRole("button", { name: "Ở lại" }).click();
+  await settle(wide);
+  await expect(wide).toHaveURL(FORM);
+  expect(await entering(wide)).toBe(0);
+  // the control: agreeing to leave is a new page, and the check sees it
+  await nav(wide, "Lớp phủ").click();
+  await ask(wide, "Rời khỏi trang?").getByRole("button", { name: "Rời đi" }).click();
+  await expect(wide).toHaveURL(OVER);
+  await expect.poll(() => entering(wide)).toBeGreaterThan(0);
+  await wide.close();
+
+  const page = await open(browser, "Hồ sơ");
+  await page.getByRole("textbox", { name: "Họ tên" }).fill("An");
+  await enterDone(page);
+  await back(page);
+  await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Ở lại" }).click();
+  await settle(page);
+  await expect(page).toHaveURL(FORM);
+  expect(await entering(page)).toBe(0);
   await page.close();
 });

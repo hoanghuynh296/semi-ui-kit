@@ -339,7 +339,7 @@ const DECORATIVE_TONES = 3;
 
 /** Warnings of the form kit (§9b): [id, message]. They print, never fail, and stay out of the baseline until a major release. */
 export const WARN = [
-  ["form-no-guard", "A form on a page loses typed work when the page is left: call useUnsavedGuard(dirty) (@semi/ui) and keep <FormActions> at the end of the form. A form in a Modal or Drawer is exempt."],
+  ["form-no-guard", "A form that edits or creates a record, or holds text the person wrote, loses real work when its item or page is left: call useUnsavedGuard(dirty) (@semi/ui) and keep <FormActions> at the end of the form. A form in a Modal or Drawer is exempt, and so is a one-field quick input or a search box (discarded silently, §9b)."],
   ["action-order", "Huỷ comes before Lưu / Tạo: right-aligned, ghost Huỷ then the primary, with a destructive action alone on the left. Use <FormActions>."],
   ["toast-for-validation", "A field problem is told under the field (<Field error>), with an Alert summary above FormActions for several, not in a toast that disappears. A toast is for the result of an action."],
   ["field-input-mode", "An email, phone, URL, password, search or money field sets its phone keyboard and autofill: <Field kind=\"email|tel|number|money|url|search|password\">."],
@@ -421,8 +421,12 @@ export function warnHits(src, { css = false } = {}) {
   if (css) return removedTokenHits(src, code, { css: true });
   const out = [];
   // form-no-guard: a page form (not a modal's or a popover's) without useUnsavedGuard
+  // X2: only a form that edits or creates a record (FormActions, several fields) or holds written text (Textarea); a one-field
+  // quick input (invite by email) and a search box are discarded silently, so they need no guard
   const form = /<FormActions\b|<form\b/.exec(code);
-  if (form && /<(?:Field|Input|Textarea)\b/.test(code) && !/\buseUnsavedGuard\b/.test(code) && !/<(?:Modal|Drawer|Popover)\b|placement=["']modal["']/.test(code)) out.push(["form-no-guard", lineOf(code, form.index)]);
+  const fields = (code.match(/<Field\b/g) ?? []).length || (code.match(/<Input\b/g) ?? []).length;
+  const costsWork = /<FormActions\b|<(?:Textarea|HintTextarea)\b/.test(code) || fields > 1;
+  if (form && costsWork && /<(?:Field|Input|Textarea)\b/.test(code) && !/\buseUnsavedGuard\b/.test(code) && !/<(?:Modal|Drawer|Popover)\b|placement=["']modal["']/.test(code)) out.push(["form-no-guard", lineOf(code, form.index)]);
   // logo-hotlink: only URLs that serve logo images, so it cannot misfire on a link to a site
   for (const m of code.matchAll(LOGO_HOTLINK)) out.push(["logo-hotlink", lineOf(code, m.index)]);
   // action-order: the primary before Huỷ in one row

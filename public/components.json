@@ -2578,7 +2578,7 @@
       "kind": "component",
       "module": "src/PageEnter.tsx",
       "client": true,
-      "summary": "Runs `motion-enter` + `motion-stagger` (first ~10 rows / cards) once per route without adding a layout box (`display: contents`). Wrap `{children}` inside `AppShell` (or pass `enter` on `<Page>`) so the shell stays still and only page content rises in on route changes. Filter, search, sort and `?tab=` changes never replay it, and rows arriving after `windowMs` do not animate. Under `prefers-reduced-motion: reduce`, entrance is opacity only.",
+      "summary": "Runs `motion-enter` + `motion-stagger` (title, blocks, first ~10 rows / cards) once for every new page, without a layout box (`display: contents`). `Page` and `WorkspaceLayout` already wrap themselves, so a product writes nothing; put one in the layout around `{children}` only to turn it off for the whole app (`<PageEnter disabled>`, once). A `PageEnter` inside another does nothing: the outer one decides. New page = a first open, a route change (nav link, tab bar tab), a Workspace tab or a SubNav item; never Back / Forward, a filter, search, sort or `?tab=` change. The window closes about a second after the loading skeletons are gone, so rows that arrive later do not animate. Under `prefers-reduced-motion: reduce` the entrance is opacity only.",
       "props": [
         "routeKey",
         "disabled",
@@ -3541,6 +3541,7 @@
         "result",
         "panelLabel",
         "resultLabel",
+        "enter",
         "className"
       ],
       "doc": "docs/components/workspace-layout.md"
@@ -3838,7 +3839,7 @@
       "kind": "hook",
       "module": "src/useUnsavedGuard.ts",
       "client": true,
-      "summary": "`dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`, `leave`, `stay`)."
+      "summary": "Warns before unsaved values are lost, where they are typed (rule X1): leaving the section that holds them asks, the same on a phone and a desktop: another `SubNav` item, a phone's way back to its list, a link, browser Back, reload. Each section guards its own values: while another item or the list shows, the guard is asleep. Use it only where losing the values costs real work (X2): a form that edits or creates a stored record, or text the person wrote. Search, filters, view options and a one-field quick input (invite by email) are not guarded: they are discarded silently, so leave the hook off them. `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`, `leave`, `stay`). \"Rời đi\" does not reset the app's own state: a form inside the item unmounts with it; values kept above the `Page` stay, and the guard asks again when the person is back on that item."
     }
   ],
   "functions": [
@@ -3960,6 +3961,20 @@
       "module": "src/a11y.ts",
       "client": true,
       "summary": "Tracks whether the latest focus came from a pointer (mouse / touch) vs the keyboard, so text-entry fields — where browsers always match `:focus-visible` even on mouse click — show the 2px focus outline only on keyboard focus. Safe to call multiple times; attaches once per document in the browser, never during SSR."
+    },
+    {
+      "name": "closedByBrowser",
+      "kind": "function",
+      "module": "src/browserBack.ts",
+      "client": true,
+      "summary": "True while an overlay is closing because of a Back the browser has already animated (`PopStateEvent.hasUAVisualTransition`; where the browser cannot tell, a touch screen): an overlay that animates its exit (a sheet, the chat) shows none then, or the person sees the page slide away and the overlay leave a second time. A desktop mouse's Back button keeps it."
+    },
+    {
+      "name": "scriptedStep",
+      "kind": "function",
+      "module": "src/browserBack.ts",
+      "client": true,
+      "summary": "A traversal now is a script's own (`history.back()`, `go()`, a router's back), not the person's."
     },
     {
       "name": "normalizeHex",

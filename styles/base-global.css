@@ -74,29 +74,33 @@
   animation: semi-pulse var(--motion-pulse) infinite;
 }
 
-/* Page enter (PageEnter, Page enter prop): top blocks and first ~10 rows / cards rise in once per route (#151).
+/* Page enter (PageEnter, on by default in Page and WorkspaceLayout): top blocks and first ~10 rows / cards rise in once per new page (#151).
    No layout box (display: contents on [data-motion-enter]), so fixed-height chains and inner scrollers keep working. */
 @keyframes semi-enter {
   from { opacity: 0; transform: translateY(var(--motion-enter-distance)); }
   to { opacity: 1; transform: none; }
 }
-[data-motion-enter="active"] > :not([data-page-layout]),
-[data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer]),
+[data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]),
+[data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer], [data-workspace-panes] > *),
 [data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(-n + 10) {
   animation: semi-enter var(--motion-enter) both;
 }
-[data-motion-enter="active"] > :not([data-page-layout]):nth-child(2),
+[data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]):nth-child(2),
 [data-motion-enter="active"] [data-page-body] > :nth-child(1) {
   animation-delay: var(--motion-stagger);
 }
-[data-motion-enter="active"] > :not([data-page-layout]):nth-child(3),
+[data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]):nth-child(3),
 [data-motion-enter="active"] [data-page-body] > :nth-child(2) {
   animation-delay: calc(var(--motion-stagger) * 2);
 }
-[data-motion-enter="active"] > :not([data-page-layout]):nth-child(n + 4),
+[data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]):nth-child(n + 4),
 [data-motion-enter="active"] [data-page-body] > :nth-child(n + 3),
 [data-motion-enter="active"] [data-page-footer] {
   animation-delay: calc(var(--motion-stagger) * 3);
+}
+/* WorkspaceLayout: the panel, then the result (its rows follow the generic row rule). */
+[data-motion-enter="active"] [data-workspace-panes] > :nth-child(2) {
+  animation-delay: var(--motion-stagger);
 }
 [data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(1) { animation-delay: calc(var(--motion-stagger) * 2); }
 [data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(2) { animation-delay: calc(var(--motion-stagger) * 3); }
@@ -223,8 +227,8 @@
   .animate-tooltip-in,
   .slide-panel-in,
   .semi-chat-in,
-  [data-motion-enter="active"] > :not([data-page-layout]),
-  [data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer]),
+  [data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]),
+  [data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer], [data-workspace-panes] > *),
   [data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(-n + 10) {
     animation-name: semi-fade-in;
   }
@@ -251,6 +255,11 @@
   .semi-disclosure-chevron {
     transition: none;
   }
+}
+/* `enter={false}` on a Page / WorkspaceLayout inside a layout-level PageEnter: this page opts out (after the reduced-motion block, so it wins there too). */
+[data-motion-off] :is([data-page-header], [data-page-body] > *, [data-page-footer], [data-workspace-panes] > *),
+[data-motion-off] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(n) {
+  animation: none;
 }
 
 /* Visually hidden text (sr-only) is absolutely positioned: with no positioned ancestor its static position deep in a

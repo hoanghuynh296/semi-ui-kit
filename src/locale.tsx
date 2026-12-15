@@ -130,6 +130,20 @@ export const vi = {
   messageFailed: "Chưa gửi được",
   chatResize: "Kéo để đổi độ rộng (nhấp đúp để đặt lại)",
   chatAnswerDone: "Đã trả lời xong",
+  /** The label over the old conversations in a chat's list. */
+  chatHistoryHeading: "Lịch sử",
+  /** The name of the ⋯ menu of one conversation in that list (`title`: its first message, cut). */
+  chatConversationActions: (title: string) => `Thao tác với cuộc trò chuyện "${title}"`,
+  /** Toast after Delete, with "Hoàn tác". */
+  chatDeleted: "Đã xoá cuộc trò chuyện",
+  /** The time of day of a conversation in the list ("14:05"). */
+  chatTimeOfDay: (at: Date) => `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`,
+  chatYesterday: "Hôm qua",
+  chatDayBefore: "Hôm kia",
+  /** A weekday within the last week; `day` is `Date.getDay()` (0 = Sunday). */
+  chatWeekday: (day: number) => ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"][day],
+  /** An older day ("12/11"); `year` only when it is not this year. */
+  chatDate: (day: number, month: number, year?: number) => `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}${year ? `/${year}` : ""}`,
   chatJumpToLatest: "Xuống tin nhắn mới nhất",
   chatProvider: "Nhà cung cấp AI",
   chatModel: "Model AI",
@@ -374,6 +388,14 @@ export const en: SemiStrings = {
   messageFailed: "Not sent",
   chatResize: "Drag to resize (double-click to reset)",
   chatAnswerDone: "Answer complete",
+  chatHistoryHeading: "History",
+  chatConversationActions: (title) => `Actions for the conversation "${title}"`,
+  chatDeleted: "Conversation deleted",
+  chatTimeOfDay: (at) => `${at.getHours() % 12 || 12}:${String(at.getMinutes()).padStart(2, "0")} ${at.getHours() < 12 ? "AM" : "PM"}`,
+  chatYesterday: "Yesterday",
+  chatDayBefore: "2 days ago",
+  chatWeekday: (day) => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][day],
+  chatDate: (day, month, year) => `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month - 1]} ${day}${year ? `, ${year}` : ""}`,
   chatJumpToLatest: "Jump to latest message",
   chatProvider: "AI provider",
   chatModel: "AI model",

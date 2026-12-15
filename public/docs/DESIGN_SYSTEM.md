@@ -615,7 +615,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 | Open a record | pushes `?open=` | pushes `?open=`, also from the list (an action like compose); Back returns where it was opened |
 | `close()` of a record | goes back, and stays on the item shown even if the app changed `activeId` after opening | the same; a record opened from the list closes to the list |
 | A link to the page without `?sub=` (the app nav) | the default item (the first `activeId`) | the list |
-| `useUnsavedGuard`, dirty | another item and a link to the page do not ask; another route does | ‹ or Back to the list does not ask (the content stays mounted); Back out of the page or of a record does |
+| `useUnsavedGuard`, dirty | another item (a choice, the keyboard, a link) asks, and so does a link to the page with no `?sub=` that lands on another item; another route does | ‹ or Back to the list asks, so does Back out of the page or of a record (§9b X1: the same on both) |
 
   - **Back and overlays (C-131, C-132, C-136; no app code).** Whatever blocks the page closes on Back / the back swipe, and the page under it does not change: `Modal`, `Drawer` and bottom sheets (phone nav menu, `SubNav` drawer, option and filter sheets, a menu's sheet, the tab bar's "Menu" sheet), `FilterPanel`, the chat while it covers the screen (below `sm`, not minimised; the floating desktop window does not block), a confirm dialog (Back = cancel), the command palette, `DetailOverlay`, `FeatureIntro`, `TaskHost`, and an app's own dialog on `useDialog`.
     - Closing by hand leaves no step. Stacked layers close one at a time. A layer whose open state is in the URL (`?open=`, `useDetailParam`, `openDetail`) gets no second entry: Back takes the URL's.
@@ -623,6 +623,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
     - A link or `router.push` from inside a layer that closes it lands, with no step back into the closed layer.
     - **Every Back shows a change.** An entry the kit added for itself is popped or stepped over: save, Huỷ or typing back to the saved value pops the guard's entry, and a reload or a restored tab pops the one an open layer or the guard had pushed.
     - Levels inside a layer (a `FilterSheet` group page, a drill-down in the phone menu, a chat's list and conversation) are not history: the header's `‹` goes up a level, never Back; Back closes the whole layer.
+    - **A Back the browser already animated plays no exit animation of ours (round 113x, X4).** The iPhone's back swipe slides the page itself; an overlay that then slid or faded out again showed the page leave, the overlay come back and leave a second time. An overlay that closes because of a Back, whichever code closes it (the layer, a URL-driven `?open=`, an app's own `popstate`), goes at once when `PopStateEvent.hasUAVisualTransition` is `true`; where the browser cannot tell (the property is absent) on a touch screen (`(pointer: coarse)`), unless a script started the step (`history.back()`, `router.back()`: the ×); with a mouse the Back button keeps the exit animation, and so do ×, Escape and a backdrop tap. `Drawer` sheets and `ChatPanel` do it themselves, and the layer's owner is closed in the same frame (`flushSync`). **An app's own overlay that animates its exit** gives it up while `closedByBrowser()` is true (it stays true for 400 ms after such a step): render it closed at once, or its exit animation `none`. Nothing to do for `Modal`, menus and the other parts of the kit. Not tested on a real iPhone: the browser's own swipe cannot be driven, only a Back with `hasUAVisualTransition` set by hand.
     - An app removes its own Back handling for these (`popstate`, a `?modal=1` pushed only so Back closes it): it would take a second step. `history={false}` (`Drawer`, `useDialog`) is for the rare layer whose open state the app keeps in the history itself.
 
     A new or revisited entry leads (the selection follows its `?sub=`); a rewrite of the same entry does not (the Page writes `?sub=` back). While `close()` is on its way back, URL writes of the kit wait and land on the list's entry. Keep a form's values in the page component: a section that unmounts them on a switch loses them without a question.
@@ -912,11 +913,20 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
   `CustomCombobox` triggers) do not shrink either. An app's own clickable tile or row on a link: `PRESSABLE`
   (`transition-hover hover:bg-item-hover active:bg-item-hover cursor-pointer` + `FOCUS_RING`). Never hand-write
   `active:scale-*` or `duration-*` on a control (lint `hand-press`, warning).
-- **Page enter (`PageEnter` / `<Page enter>`):** top blocks and the first ~10 rows / cards (`tbody > tr`,
-  `[role="listitem"]`, `[data-page-grid] > *`, `[data-motion-item]`, `Item`) rise in with `motion-enter` (400ms,
-  opacity + 4px) and `motion-stagger` (35ms per item), **once per route** (keyed by pathname — never on filter, search,
-  sort or `?tab=` changes, and never for rows arriving after the initial enter window). `PageEnter` uses
-  `display: contents`, so it adds no layout box and never breaks fixed-height chains or inner scrollers.
+- **Page enter (rule X5, `PageEnter`): on by default, a product writes nothing.** The title, the blocks under it and the
+  first ~10 rows / cards (`tbody > tr`, `[role="listitem"]`, `[data-page-grid] > *`, `[data-motion-item]`, `Item`) rise in
+  with `motion-enter` (400ms, opacity + 4px) and `motion-stagger` (35ms apart, done within 0.8s) so a page does not
+  appear dry. `Page` and `WorkspaceLayout` wrap themselves in it (`display: contents`: no layout box, fixed-height
+  chains and inner scrollers keep working); reduced motion: opacity only. It plays **once for every new page**: the
+  first open of the app and every page switch, i.e. a sidebar link, a bottom tab bar tab, a `SubNav` item (a route, or
+  `?sub=` and a phone's list → item screen) and a `WorkspaceHeader` tab. It does **not** play on Back / Forward (also
+  the iOS swipe), a filter, search, sort or `?tab=` change, or the same item chosen again, nor when the person answers
+  "Ở lại" to the unsaved-values question of a `SubNav` choice (the page does not change). "Rời đi" is a new page: dropping
+  the guard's own history entry is not a Back. The window starts when the
+  loading skeletons (`Skeleton`, `PageSkeleton`, `Loading`) are gone and lasts ~1s: slow data rises in once, rows that
+  arrive later (a chunk loaded by scrolling, a refetch) never animate, so show a skeleton while a list loads. Opt out:
+  `<Page enter={false}>` (or `<WorkspaceLayout enter={false}>`) for one page, also inside a layout-level `PageEnter`; an app that wants none (the product owner says so) puts
+  `<PageEnter disabled>` once around `{children}` in the layout. A `PageEnter` inside another does nothing.
 - **Skeleton pulse:** `Skeleton` and `PageSkeleton` pulse quietly with `motion-pulse` (2.5s ease-in-out, opacity
   1 → 0.6 → 1), replacing Tailwind's default pulse; content replaces skeletons in place with no jump.
 - **Media card hover:** `MediaCard` scales its media to 1.05 in 300ms ease-out (`--motion-slide`) on devices that hover.
@@ -1111,14 +1121,18 @@ it form by form; the four lint rules below are warnings until 1.0.
   above the on-screen keyboard (it follows `visualViewport`) and padded by the safe-area inset; buttons are `h-11` below
   `sm`. In a `Modal` pass `placement="modal"` and put it in `footer`; the primary is then `type="button"` with `onSubmit`
   (the footer sits outside the form). Inside a `<form>` leave `onSubmit` off: the primary submits, so Enter works.
-- **`useUnsavedGuard(dirty)`** warns when changes would be lost: not on a two-column page's own moves (another `?sub=` item, a phone's way back to the list, §4a **History**), so its values live in the page component. The browser's own prompt covers reload, tab close and the
+- **Unsaved values: where and when they ask (X1, X2; owner feedback, round 113x).**
+  - **X1, asked where they are.** Leaving the section or screen that holds unsaved values asks, the same on a phone and on a desktop: another sub-menu item (`SubNav`: a click, the keyboard, a link to it), a phone's ‹ / Back from the item to its list, a tab, a link, browser Back, reload. Each section guards its own values: a section's values never make another section ask, and nothing asks on the list or on an item with nothing typed.
+  - **X2, only for real work.** Ask only when losing the values costs real work: editing or creating a stored record, or text the person wrote (a message, a note, a description). Search, filters, view options and a one-field quick input (an invite-by-email box) are discarded silently: they never ask. The product says which is which by calling `useUnsavedGuard` for the first kind only; Semi's own search (`SearchPill`, `SearchInput`), `FilterPanel` / `FilterSheet`, `FilterChipRow` and `Pagination` never call it, so they never ask (lint `form-no-guard` skips a one-field form with no `FormActions`).
+- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. "Rời đi" does not reset the app's own state: a form inside the item unmounts with it, values kept above the `Page` stay and the guard asks again when the person is back on that item. The browser's own prompt covers reload, tab close and the
   address bar (`beforeunload`; its text cannot be changed). Inside the Next.js app router, which has no navigation event,
   a link click is caught in the capture phase, asked with `confirmDialog` (mount `<ConfirmHost />`: "Bạn có thay đổi chưa
   lưu…", `Rời đi` / `Ở lại`) and repeated on agreement, so `next/link`, `basePath` and prefetch are untouched; back /
   forward is asked through one history entry added while `dirty`, popped as soon as the form is clean (save, Huỷ, typed
   back), so no Back shows nothing; a `router.push` right after a save still lands. A form inside a dialog or sheet adds no
   entry: Back there is the dialog's × (§4a **Back and overlays**). A navigation the app starts in code is wrapped:
-  `confirmLeave(() => router.back())` (returned by the hook). Set `dirty` to false right after a successful save, before
+  `confirmLeave(() => router.back())` (returned by the hook), and a tab switch that would lose the values
+  (`onBeforeChange`) asks through `confirmLeave()`. Set `dirty` to false right after a successful save, before
   navigating on.
 - **`Field kind`** (`email`, `tel`, `number`, `money`, `url`, `search`, `password`) sets `type`, `inputMode`,
   `autoComplete` and `enterKeyHint` on its `Input` (table in `FIELD_KINDS`; `NumberInput` takes only `autoComplete` and
@@ -1148,7 +1162,7 @@ it form by form; the four lint rules below are warnings until 1.0.
   selectable radio-group cards (neutral `item-selected`, 8px grid gap). Validation runs on blur, then on every change (`useFormValidation`: `form.errors`, `onBlur={form.blur("x")}`,
   `form.validate()` on submit). With more than one error `FormErrorSummary` puts an `Alert` above `FormActions`; one error is
   shown only under its field. A problem inside a field is never a toast. Page forms are at most `max-w-2xl` (`FORM_PAGE`).
-- **Lint (warnings, they never fail):** `form-no-guard` (a page form without `useUnsavedGuard`), `action-order` (the primary
+- **Lint (warnings, they never fail):** `form-no-guard` (a page form that edits a record or holds written text, without `useUnsavedGuard`; a one-field quick input and a search box are exempt, X2), `action-order` (the primary
   before Huỷ), `toast-for-validation` (a toast about a missing or invalid field), `field-input-mode` (an email / phone / URL /
   password / money field without `kind`). `npx semi example form-actions`.
 
@@ -1403,15 +1417,30 @@ settings are the app's); the parts draw them and report `onSend` / `onStop` / `o
   + `busy` (and `onNewChat`) instead of `history` for a page's panel about one thing; with `ChatItem`
   (`role`, `content` = Markdown for answers, `pending`, `error`, `failed`). Custom bubbles via `renderUser` /
   `renderAnswer`; content under the last message via `listEnd`; model / attachment controls via `toolbar`.
-- **Conversations: the app's chat has two levels** (on phones and desktop alike), a list and a conversation. The list
-  holds "Cuộc trò chuyện mới" and the old ones, each titled by the person's first message (two lines at most), newest
-  first; a conversation has a back button before the title, which stays the chat's name ("Trợ lý"), never the
-  conversation's. No "+" in the head. The two levels are not history (§4a **Back and overlays**): no URL.
+- **Conversations: the app's chat has two levels** (on phones and desktop alike), a list and a conversation. A conversation
+  has a back button before the title, which stays the chat's name ("Trợ lý"), never the conversation's. No "+" in the
+  head. The two levels are not history (§4a **Back and overlays**): no URL.
+- **History list (round 113x, X3).** Top to bottom: "Cuộc trò chuyện mới" as a plain row (a "+" and the text, no fill:
+  lighter than a button), a gap, the label "Lịch sử" (`chatHistoryHeading`, `text-overline`; the list is named by it),
+  then one row per conversation, **newest first** (by its `at`, the last activity: a send, or an answer that ended; as in
+  Claude, ChatGPT and Gemini). A row is the person's first message (two lines at most) and under it a muted time of the
+  **last message**: "14:05" today, "Hôm qua 14:05", "Hôm kia 09:12", the weekday within the week ("Thứ hai 08:00", 3 to 6
+  days back), "12/11 09:12" older, with the year when it is not this year ("31/12/2025 23:05"). Days are calendar days in
+  the person's time zone, read when the list opens. While an answer is on its way the row says "Đang trả lời…" instead.
+  The time comes from `ChatItem.at` (ms since 1970, optional): `useChatHistory` sets it on what `send` adds and on an
+  answer that stops being `pending`; **a product that keeps its own history items stores it** (the conversation's `at` is
+  the fallback, and a row with neither shows no time). Each row ends in a **⋯ menu with Delete only** (no rename, search or
+  pin): it removes the conversation at once, from the store too (`ChatStore.remove`), and a toast "Đã xoá cuộc trò chuyện"
+  offers "Hoàn tác" (`ChatHistory.remove` returns the undo, which `save`s it again); focus goes to the next row. Without a
+  `remove` in the store the list has no menu. Mount `ToastHost` (the shell does) for the undo. Texts: locale
+  `chatHistoryHeading`, `chatConversationActions`, `chatDeleted`, `chatTimeOfDay`, `chatYesterday`, `chatDayBefore`,
+  `chatWeekday`, `chatDate` (vi and en).
 
   ```tsx
   const chats = useChatHistory(`assistant:${user.id}`, {
     load: () => api.conversations(), // ChatConversation[] = { id, at, messages }; called once per page load
     save: (conversation) => api.put(conversation), // add it, or replace the one with that id
+    remove: (id) => api.delete(id), // optional: without it the list has no Delete
   }); // or "local" instead of { load, save }: this browser
 
   function ask(text: string) {
@@ -1553,7 +1582,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 |---|---|
 | `@semi/ui` → `AppShell.tsx`, `RouteHeader.tsx`, `RouteHeaderBanner.tsx`, `LargeTitleScope.tsx`, `MobileTabBar.tsx` | `AppShell` (1.0 frame: nav panel with main action, groups, pinned, bottom row of tools; 224px or the 72px rail; RouteHeader; content card; phone drawer; nav shortcuts), `useAppShell` (sub-items shown, rail, shortcuts), `navShortcutKeys`, `RouteHeader` (three slots: crumbs or `left`, middle, actions + account or `right`), `RouteHeaderBanner` (the centre slot's announcement, `localBannerStore`, types `RouteHeaderBannerProps`, `RouteHeaderBannerStore`), `AccountMenu` (the account avatar menu), `useRecordCrumb` (a detail page names its record), `LargeTitleScope` (a frame of your own whose `RouteHeader` takes a large title, §4a), `MobileTabBar`, `TAB_BAR_PAD` (opt-in `mobileNav="tabs"`) (§4) |
 | `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (optional short title left, one link + one primary right; under `AppShell` no Breadcrumb: the route header has the trail), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding soft pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
-| `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`), `PageEnter` (`display: contents` route-level `motion-enter` + `motion-stagger` wrapper for top blocks and first ~10 rows / cards, once per route), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap, `hideList` 1.5.0+), type `PaneHideOptions` (`hideList`, `Page hideSubNav`: a pane people can hide), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
+| `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`, on by default), `PageEnter` (`display: contents` `motion-enter` + `motion-stagger` wrapper for the title, blocks and first ~10 rows / cards, once per new page; on by default in `Page` and `WorkspaceLayout`, `<PageEnter disabled>` once in the layout turns it off), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap, `hideList` 1.5.0+), type `PaneHideOptions` (`hideList`, `Page hideSubNav`: a pane people can hide), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
 | `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (22/500 UI sans on the action row, plain text takes two lines then a toggle; `variant="reading"` 44/500 display title for one-column reading pages; `largeTitle` / `barTitle`: large on touch, collapsing into the route header), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
 | `SearchPill.tsx`, `FilterChipRow.tsx`, `oneRowBar.ts`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `FilterSheet.tsx`, `OptionSheet.tsx`, `CheckRow.tsx`, `matchText.tsx`, `historyLayer.ts`, `historyLayerCore.ts`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (sticky search + filter bar in the page's scroller, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned actions outside the pill: one round button, or one round `•••` menu), `SearchPill` (wide pill search, debounce, `/`, `trailing`, `config` the phone's round filters-and-sort button, `actions` the slot of BarActions), `SortDef`, `FilterChipRow` (one-line chips, fade + chevron overflow, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort / in-place selection bar; a page without a `SearchPill`), `FilterPanel` (full-screen / side-sheet filters; `search` slot, `history`), `FilterSheet` (the phone bottom sheet: a row per group and the sort), `OptionSheet` + `SheetOption` (check rows, search above 5), `CheckRow`, `MatchText` / `matchRange`; URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
 | `SplitButton.tsx`, `CardActions.tsx`, `DetailOverlay.tsx` | `SplitButton` (main action + ▾ `Menu` of its variants, one button on phones, G1), `CardActions` (hover / focus icon actions + ⋯ on cards, ⋯ only on touch), `DetailOverlay` (record over its list: ‹ › with n / N, side panel, scroll kept), `useDetailParam` (`?open=` in the URL, Back closes), `openDetail` (open one from anywhere on the route), types `CardAction`, `DetailParamState` (§4, §9) |
@@ -1573,7 +1602,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `TaskHost.tsx` | `startTask()`, `TaskHost`, `TaskOptions`, `TaskHandle` (blocking task overlay, §13b) |
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
-| `chatHistory.ts` | `useChatHistory`, `ChatHistory`, `ChatConversation`, `ChatStore` (§14b) |
+| `chatHistory.ts` | `useChatHistory`, `ChatHistory` (`remove`), `ChatConversation`, `ChatStore` (`remove`), `ChatItem.at` (§14b History list) |
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
 | `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a chat between people in the scroller around it (not email); opens at the newest message, never past its start, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
@@ -1582,7 +1611,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
-| Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape + Back for a modal-like surface; `history: false` adds no history entry; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `useCoarsePointer`, `useTheme` |
+| Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape + Back for a modal-like surface; `history: false` adds no history entry; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `closedByBrowser()` (true for 400 ms after a Back the browser already animated: an overlay with an exit animation of its own skips it, §4a), `useCoarsePointer`, `useTheme` |
 | `@semi/ui/styles` → `surfaces.ts` | `SHELL_*`, `CARD`, `PRESSABLE` (an app's own clickable tile or row on a link: hover fill, the same fill pressed, focus ring, no shrink; §4g), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN` / `ICON_BTN_DANGER`, `STATUS_PILL`, `STATUS_DOT`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`, `FORM_PAGE`, `FORM_ACTIONS`, `FORM_ACTIONS_STICKY` |
 | `buttons.ts` | `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_OUTLINE`, `BTN_DANGER`, `BTN_DANGER_SUBTLE`, `BTN_ICON`, `BTN_LG`, `BTN_PILL`, `MODAL_BTN_*` (incl. `MODAL_BTN_OUTLINE`, `MODAL_BTN_DANGER_SUBTLE`) |
 | `appChrome.ts` | `HEADER_ICON_*`, `headerPrimary`, `HEADER_PILL`, `VIEWPORT_*` |

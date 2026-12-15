@@ -18,7 +18,7 @@ const opener = (page: Page) => page.getByRole("button", { name: "Mở trợ lý"
 const field = (page: Page) => chat(page).getByRole("textbox");
 const back = (page: Page) => chat(page).getByRole("button", { name: "Các cuộc trò chuyện" });
 const fresh = (page: Page) => chat(page).getByRole("button", { name: "Cuộc trò chuyện mới" });
-const rows = (page: Page) => chat(page).getByRole("list", { name: "Các cuộc trò chuyện" }).getByRole("button");
+const rows = (page: Page) => chat(page).getByRole("list", { name: "Lịch sử" }).locator("[data-chat-row]");
 const row = (page: Page, first: string) => rows(page).filter({ hasText: first });
 const log = (page: Page) => chat(page).getByRole("log");
 const answer = (page: Page, text: string) => page.evaluate((t) => window.__answer(t), text);
@@ -66,7 +66,7 @@ test.describe("desktop", () => {
     expect(await axe(page)).toEqual([]);
     await back(page).click();
     await expect(rows(page)).toHaveCount(1);
-    await expect(rows(page)).toHaveText("Đơn nào đang chờ giao?");
+    await expect(rows(page)).toContainText("Đơn nào đang chờ giao?");
     await expect(rows(page)).toHaveAttribute("aria-current", "true");
     await expect(chat(page).getByRole("heading", { name: "Trợ lý" })).toBeVisible();
     expect(await axe(page)).toEqual([]);
@@ -90,8 +90,10 @@ test.describe("desktop", () => {
     await back(page).focus();
     await page.keyboard.press("Space");
     await expect(rows(page)).toHaveCount(2);
-    await expect(rows(page).first()).toHaveText("Câu thứ hai"); // newest first
+    await expect(rows(page).first()).toContainText("Câu thứ hai"); // newest first
     await expect(row(page, "Câu thứ hai")).toBeFocused();
+    await page.keyboard.press("Tab"); // the row's ⋯ menu is between the two rows
+    await expect(row(page, "Câu thứ hai").locator("xpath=following-sibling::*").first()).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(row(page, "Câu thứ nhất")).toBeFocused();
     await page.keyboard.press("Enter");
@@ -180,7 +182,7 @@ test.describe("desktop", () => {
     await back(page).click();
     await expect(rows(page)).toHaveCount(2);
     await expect(rows(page).nth(0)).toContainText("Gửi trước khi tải xong");
-    await expect(rows(page).nth(1)).toHaveText("Chuyện cũ");
+    await expect(rows(page).nth(1)).toContainText("Chuyện cũ");
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("spec:conversations")!).length)).toBe(2);
   });
 
@@ -392,5 +394,210 @@ test.describe("phone", () => {
     await ask(page, "a".repeat(200));
     await back(page).tap();
     expect(await chat(page).locator("[data-chat-history]").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  });
+});
+
+// Round 113x X3: the list is a plain "new conversation" row, a gap, the label "Lịch sử", then rows with the first message
+// and the time of the last one, each with a ⋯ menu whose Delete can be undone.
+test.describe("history list", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, timezoneId: "Asia/Ho_Chi_Minh" });
+  // Friday 20 November 2026, 15:30 in Ho Chi Minh City
+  const NOW = new Date("2026-11-20T15:30:00+07:00");
+  const at = (iso: string) => new Date(`${iso}+07:00`).getTime();
+  const conv = (id: string, first: string, last: number | undefined, conversationAt = last ?? 0) => ({
+    id,
+    at: conversationAt,
+    messages: [
+      { id: 1, role: "user", content: first, ...(last === undefined ? {} : { at: last - 1000 }) },
+      { id: 2, role: "assistant", content: "Trả lời.", ...(last === undefined ? {} : { at: last }) },
+    ],
+  });
+  const seed = [
+    conv("c1", "Hôm nay", at("2026-11-20T14:05:00")),
+    conv("c2", "Hôm qua", at("2026-11-19T14:05:00")),
+    conv("c3", "Hôm kia", at("2026-11-18T09:12:00")),
+    conv("c4", "Trong tuần", at("2026-11-16T08:00:00")),
+    conv("c5", "Tuần trước", at("2026-11-12T09:12:00")),
+    conv("c6", "Năm ngoái", at("2025-12-31T23:05:00")),
+    conv("c7", "Chưa có giờ riêng", undefined, at("2026-11-20T10:00:00")),
+  ];
+  async function listed(page: Page) {
+    await page.clock.setFixedTime(NOW);
+    await page.addInitScript((kept) => {
+      if (!localStorage.getItem("semi-chat:spec:assistant")) localStorage.setItem("semi-chat:spec:assistant", JSON.stringify(kept));
+    }, seed);
+    await ready(page);
+    await open(page);
+    await back(page).click();
+    await expect(rows(page)).toHaveCount(seed.length);
+  }
+
+  test("a plain new-conversation row, a gap, the label, then the rows newest first", async ({ page }) => {
+    await listed(page);
+    const heading = chat(page).getByRole("heading", { name: "Lịch sử", level: 3 });
+    await expect(heading).toBeVisible();
+    await expect(chat(page).getByRole("list", { name: "Lịch sử" })).toBeVisible();
+    const box = async (l: ReturnType<typeof fresh>) => (await l.boundingBox())!;
+    const newRow = await box(fresh(page));
+    const label = await box(heading);
+    const first = await box(rows(page).first());
+    expect(newRow.y + newRow.height).toBeLessThan(label.y); // the label is under the new row ...
+    expect(label.y - (newRow.y + newRow.height)).toBeGreaterThanOrEqual(16); // ... with a gap
+    expect(label.y + label.height).toBeLessThanOrEqual(first.y + 1);
+    // lighter than a button: no fill and no border while idle
+    const look = await fresh(page).evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopWidth }));
+    expect(look).toEqual({ bg: "rgba(0, 0, 0, 0)", border: "0px" });
+    await expect(rows(page).first()).toContainText("Hôm nay"); // newest first
+    await expect(rows(page).last()).toContainText("Năm ngoái");
+    expect(await axe(page)).toEqual([]);
+  });
+
+  test("each row shows the time of its last message: today, yesterday, the day before, a weekday, a date, a year", async ({ page }) => {
+    await listed(page);
+    const time = (first: string) => row(page, first).locator("time");
+    await expect(time("Hôm nay")).toHaveText("14:05");
+    await expect(time("Hôm qua")).toHaveText("Hôm qua 14:05");
+    await expect(time("Hôm kia")).toHaveText("Hôm kia 09:12");
+    await expect(time("Trong tuần")).toHaveText("Thứ hai 08:00");
+    await expect(time("Tuần trước")).toHaveText("12/11 09:12");
+    await expect(time("Năm ngoái")).toHaveText("31/12/2025 23:05");
+    await expect(time("Chưa có giờ riêng")).toHaveText("10:00"); // none of its messages has an `at`: the conversation's
+    await expect(time("Hôm nay")).toHaveAttribute("datetime", "2026-11-20T07:05:00.000Z");
+  });
+
+  test("a message sent now is stamped, and an answer that ends moves the conversation up with its time", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await ready(page);
+    await open(page);
+    await ask(page, "Vừa hỏi");
+    await answer(page, "Xong.");
+    await back(page).click();
+    await expect(row(page, "Vừa hỏi").locator("time")).toHaveText("15:30");
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("semi-chat:spec:assistant")!)[0].messages.map((m: { at?: number }) => m.at));
+    expect(kept).toEqual([NOW.getTime(), NOW.getTime()]);
+  });
+
+  test("Delete in the row's ⋯ menu removes it at once, from the store too, and Hoàn tác brings it back", async ({ page }) => {
+    await listed(page);
+    const menu = chat(page).getByRole("button", { name: /Hôm qua"$/ });
+    await menu.click();
+    await expect(page.getByRole("menuitem")).toHaveCount(1); // Delete only: no rename, pin or search
+    await page.getByRole("menuitem", { name: "Xoá" }).click();
+    await expect(rows(page)).toHaveCount(seed.length - 1);
+    await expect(row(page, "Hôm qua")).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("semi-chat:spec:assistant")!).map((c: { id: string }) => c.id))).not.toContain("c2");
+    await expect(page.getByText("Đã xoá cuộc trò chuyện")).toBeVisible();
+    await page.getByRole("button", { name: "Hoàn tác" }).click();
+    await expect(rows(page)).toHaveCount(seed.length);
+    await expect(row(page, "Hôm qua").locator("time")).toHaveText("Hôm qua 14:05");
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("semi-chat:spec:assistant")!).map((c: { id: string }) => c.id))).toContain("c2");
+  });
+
+  test("by keyboard: Tab to the ⋯, Enter, Enter on Xoá, and focus goes to the next row", async ({ page }) => {
+    await listed(page);
+    await row(page, "Hôm nay").focus();
+    await page.keyboard.press("Tab");
+    await expect(chat(page).getByRole("button", { name: /Hôm nay"$/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "Xoá" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(row(page, "Hôm nay")).toHaveCount(0);
+    await expect(row(page, "Chưa có giờ riêng")).toBeFocused(); // the row that took its place (10:00 today)
+    // Escape closes the menu and gives focus back to the ⋯
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(chat(page).getByRole("button", { name: /riêng"$/ })).toBeFocused();
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+  });
+
+  test("deleting the conversation on screen starts a new one; the last row leaves the empty text", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await ready(page);
+    await open(page);
+    await ask(page, "Chỉ một");
+    await answer(page, "Ừ.");
+    await back(page).click();
+    await chat(page).getByRole("button", { name: /Chỉ một"$/ }).click();
+    await page.getByRole("menuitem", { name: "Xoá" }).click();
+    await expect(chat(page).getByText("Chưa có cuộc trò chuyện nào")).toBeVisible();
+    await expect(fresh(page)).toBeFocused();
+    await expect(chat(page).getByRole("heading", { name: "Lịch sử" })).toHaveCount(0);
+  });
+
+  test("a phone: the same list, 44px touch rows and ⋯", async ({ browser }) => {
+    const page = await phone(browser);
+    await page.clock.setFixedTime(NOW);
+    await page.addInitScript((kept) => {
+      if (!localStorage.getItem("semi-chat:spec:assistant")) localStorage.setItem("semi-chat:spec:assistant", JSON.stringify(kept));
+    }, seed);
+    await ready(page);
+    await open(page);
+    await back(page).tap();
+    await expect(rows(page)).toHaveCount(seed.length);
+    const small = await chat(page).getByRole("list", { name: "Lịch sử" }).locator("button").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)).filter((h) => h < 44));
+    expect(small).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.close();
+  });
+});
+
+// Round 113x X4: a Back the browser already animated (the iPhone's edge swipe slides the page itself) closes the chat with
+// no slide of ours. Chromium's goBack has no such animation: `hasUAVisualTransition` is set by hand. A real iPhone is
+// UNVERIFIED.
+test.describe("a Back the browser animated", () => {
+  const watch = (page: Page) =>
+    page.evaluate(() => {
+      const names: string[] = [];
+      (window as unknown as { __played: string[] }).__played = names;
+      document.addEventListener("animationstart", (e) => names.push((e as AnimationEvent).animationName), true);
+    });
+  const played = (page: Page) => page.evaluate(() => (window as unknown as { __played: string[] }).__played);
+  const claim = (visual: boolean | "absent") =>
+    `for (const E of [PopStateEvent, window.NavigateEvent]) E && Object.defineProperty(E.prototype, "hasUAVisualTransition", { configurable: true, get: () => ${visual === "absent" ? "undefined" : visual} });`;
+
+  for (const [visual, instant] of [[true, true], [false, false]] as const) {
+    test(`hasUAVisualTransition ${visual}: the chat ${instant ? "is gone at once" : "slides out as before"}`, async ({ browser }) => {
+      const page = await phone(browser);
+      await page.addInitScript(claim(visual));
+      await page.goto(BEFORE);
+      await ready(page);
+      await open(page);
+      await watch(page);
+      await page.goBack();
+      if (instant) {
+        // no frame of an exit: hidden before the animation of a slide could start
+        await expect(chat(page)).toBeHidden({ timeout: 150 });
+        await settle(page);
+        expect(await played(page)).not.toContain("semi-chat-out");
+      } else {
+        await expect.poll(() => played(page)).toContain("semi-chat-out");
+      }
+      await expect(chat(page)).toBeHidden();
+      await expect(page).toHaveURL(APP);
+      // and it opens and closes by hand as always, with its slide
+      await open(page);
+      await chat(page).getByRole("button", { name: "Đóng" }).tap();
+      await expect(chat(page)).toBeHidden();
+      expect(await played(page)).toContain("semi-chat-out");
+      await page.close();
+    });
+  }
+
+  test("where the browser cannot tell: a touch screen skips the slide, a mouse keeps it", async ({ browser, page: desktop }) => {
+    const touch = await phone(browser);
+    for (const [page, instant] of [[touch, true], [desktop, false]] as const) {
+      await page.addInitScript(claim("absent"));
+      await page.goto(BEFORE);
+      await ready(page);
+      if (page === desktop) await page.setViewportSize({ width: 390, height: 700 }); // narrow enough to cover the screen
+      await open(page);
+      await watch(page);
+      await page.goBack();
+      await expect(chat(page)).toBeHidden();
+      await settle(page);
+      expect((await played(page)).includes("semi-chat-out")).toBe(!instant);
+    }
+    await touch.close();
   });
 });

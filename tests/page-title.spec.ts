@@ -106,12 +106,13 @@ const places = (page: Page) =>
     }),
   );
 async function hydration(browser: Browser, opt: object) {
-  const off = await browser.newPage({ ...opt, javaScriptEnabled: false });
+  // reduced motion: the page enter (on by default) rises 4px, and a rect read mid-rise is not where the layout is
+  const off = await browser.newPage({ ...opt, javaScriptEnabled: false, reducedMotion: "reduce" });
   await off.goto(URL);
   await expect(off.locator("[data-title-toggle]")).toHaveCount(0); // none in the server HTML
   const before = await places(off);
   await off.close();
-  const page = await browser.newPage(opt);
+  const page = await browser.newPage({ ...opt, reducedMotion: "reduce" });
   await page.addInitScript(() => {
     const w = window as unknown as { seen: Set<string> };
     w.seen = new Set();

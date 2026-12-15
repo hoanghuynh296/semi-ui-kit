@@ -25,6 +25,8 @@ export interface LayerEnv {
     /** The Navigation API, where there is one. */
     navigation?: { canGoBack?: boolean; addEventListener?(type: string, listener: (event: any) => void): void };
     location: { pathname: string; search: string; hash?: string };
+    /** Where there is one: `(pointer: coarse)` says whether a touch screen is the way in. */
+    matchMedia?: (query: string) => { matches: boolean };
     addEventListener(type: string, listener: (event: any) => void, capture?: boolean): void;
   };
   /** Replace the search of the current URL (and tell the readers). */
@@ -37,6 +39,8 @@ export interface LayerEnv {
   notify?: () => void;
   /** Another traversal of the kit is on its way (`popEntry`): wait for its URL event. */
   blocked?: () => boolean;
+  /** A script (`history.back()`, a link's `router.back()`) started the traversal that is on its way: the browser animated nothing. */
+  scripted?: () => boolean;
   /** Marks a layer may carry (`open(…, marks)`): an earlier load's must not be copied to another entry. */
   marks?: string[];
 }
@@ -46,13 +50,31 @@ const MARK = "__semiLayer";
 const ABOVE = "__semiAbove";
 // on a layer's entry: the scroll restoration of the entry it was pushed over
 const RESTORE = "__semiRestore";
+/**
+ * How a layer is closed by the user's Back: `instant` when the browser has already animated the step (the back swipe
+ * slides the page itself), so the owner must not play its exit animation too.
+ */
+export interface CloseInfo {
+  instant: boolean;
+}
+
+/**
+ * The browser's own animation of a popstate: `PopStateEvent.hasUAVisualTransition` says it. Where the browser cannot tell
+ * (the property is absent) a touch screen is assumed to have played it (the edge swipe), unless a script started the
+ * step (`scripted`: a × that goes back through the history); a mouse is not.
+ */
+export function animatedByBrowser(event: { hasUAVisualTransition?: boolean } | undefined, win: Pick<LayerEnv["win"], "matchMedia">, scripted = false) {
+  if (typeof event?.hasUAVisualTransition === "boolean") return event.hasUAVisualTransition;
+  return !scripted && win.matchMedia?.("(pointer: coarse)").matches === true;
+}
+
 /** How long after the user's Back a layer's owner has to close it, before it counts as declined. */
 const DECIDE_MS = 50;
 
 type Restoration = "auto" | "manual" | undefined;
 type Layer = {
   id: string;
-  close: () => void;
+  close: (how: CloseInfo) => void;
   search: string;
   path: string;
   extra: number;
@@ -66,7 +88,7 @@ type Sweep = { search: string; path: string; hash: string; steps: number; restor
 type Op = { kind: "push"; layer: Layer } | { kind: "forward"; layer: Layer } | { kind: "pop"; n: number; search: string; restoration: Restoration };
 type Held = { push: boolean; run: () => void };
 
-export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, blocked, marks: kinds = [] }: LayerEnv) {
+export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, blocked, scripted, marks: kinds = [] }: LayerEnv) {
   const stack: Layer[] = [];
   /** Taken by the user's Back; kept here until the owner releases it, or does not. */
   const pending: Layer[] = [];
@@ -296,7 +318,7 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
   }
 
   /** The user's Back (or Forward). */
-  function onPop() {
+  function onPop(event?: { hasUAVisualTransition?: boolean }) {
     const top = stack[stack.length - 1];
     if (top) {
       const st = state();
@@ -313,7 +335,7 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
       if (top.restoration) win.history.scrollRestoration = top.restoration;
       restore(top.search, true);
       const at = path();
-      top.close();
+      top.close({ instant: animatedByBrowser(event, win, scripted?.()) });
       setTimeout(() => decide(top, at), DECIDE_MS);
       return;
     }
@@ -345,8 +367,8 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
       },
       true,
     );
-    win.addEventListener("popstate", () => {
-      if (!busy) onPop();
+    win.addEventListener("popstate", (event) => {
+      if (!busy) onPop(event);
     });
     win.addEventListener(urlEvent, () => {
       for (const l of stack) l.search = search();
@@ -371,7 +393,7 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
    * Give a layer its history entry; the returned function releases it (pops the entry unless Back already did).
    * `marks` make it a layer that is not an overlay (the unsaved-form guard): they go on its entry.
    */
-  function open(close: () => void, marks?: Record<string, unknown>) {
+  function open(close: (how: CloseInfo) => void, marks?: Record<string, unknown>) {
     bind();
     for (const k of Object.keys(marks ?? {})) ownKeys.add(k);
     const layer: Layer = { id: `${load}${++ids}`, close, search: search(), path: path(), extra: 0, pushed: false, state: marks };
@@ -413,6 +435,8 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
       if (!busy && !queue.length) fn();
       else settled.push(fn);
     },
+    /** A traversal of ours (a layer's or the unsaved-form guard's own entry popped) is on its way: it is not the person's Back. */
+    traversing: () => busy !== null,
     /** An overlay (a layer without marks of its own) is open. */
     hasOverlay: () => [...stack, ...pending, ...queue.flatMap((o) => (o.kind === "pop" ? [] : [o.layer]))].some((l) => !l.state),
     /** Hears layers come and go. */

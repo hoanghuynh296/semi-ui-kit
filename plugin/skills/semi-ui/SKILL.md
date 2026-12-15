@@ -40,8 +40,10 @@ If neither works (`semi_status` answers, or `npx semi` is missing), the app has 
 5. **AI and agents:** also `FileTree`, `Citation` and `ContextMeter`; the *Agent workspace* block shows them together. A
    chat or assistant panel is a floating window that never blocks the page (`AIChat`, default `placement`): the app's
    chat goes once in the shell and stays everywhere, a page's chat in that page (or `scope`) and leaves with it. **The
-   app's chat takes `history={useChatHistory(`assistant:${user.id}`, { load, save })}`** (`"local"`: this browser),
-   never `messages` / `busy` / `onNewChat`: the list of conversations, "new conversation", ‹ back and where it reopens
+   app's chat takes `history={useChatHistory(`assistant:${user.id}`, { load, save, remove })}`** (`"local"`: this browser; `remove` gives the
+   list its Delete with undo),
+   never `messages` / `busy` / `onNewChat`: the list of conversations ("Lịch sử", each row's first message and the time of
+   its last, a ⋯ to delete), "new conversation", ‹ back and where it reopens
    are built in, so build none of them and never save which conversation is open. In `onSend` call
    `send(userMessage, pendingAnswer)` first, then stream into `update(thatId, …)`. A chat
    between people (short messages back and forth) is `MessageThread` + `ThreadMessage` with `ChatComposer sticky` after
@@ -156,11 +158,11 @@ existing screen skip the draft, and the owner may skip it for a task: then build
 Each recipe names the components in order, then its phone form. Start from the block or example named; replace the
 sample data. Every page has its loading (`loading.tsx` → `PageSkeleton` of its shape; it pulses, never a shimmer
 sheen, also on a register / sign-up page), error (`error.tsx` →
-`ErrorState`) and empty states.
+`ErrorState`) and empty states. Page enter (title, blocks and first rows rise in once per new page) is on by default in `Page` and `WorkspaceLayout`: write nothing for it, show a skeleton while a list loads so slow rows rise in once; only when the product owner wants no animation put `<PageEnter disabled>` once around the layout's `{children}`.
 
 | Page | Desktop (1280) | Phone (375) |
 |---|---|---|
-| **List** (`semi add list-page`) | `Page layout="work"` (`enter`) · `PageTitle` + `actions` (title, `RefreshButton`, the one main action: `inverse` or `primary`, rest in `•••`) · `StickyContextBar` (`SearchPill` with `BarActions` in `actions` for pinned actions (outside the pill) and `config` for phones, `FilterChipRow` with `SegmentedControl` views in `leading`, `sort` and zero-shift `selection` via `useListSelection`, `max-sm:hidden`, no `ResultLine`) · `DataTable` (`activeRowId`) or `Card` / `Item` rows · a record opens in `DetailOverlay` (`useDetailParam`) | title row wraps its actions when out of width · filters, sort and views behind `SearchPill config` (`FilterSheet`) · a long press selects · rows as `Item`s or the table scrolling sideways · `DetailOverlay` full screen |
+| **List** (`semi add list-page`) | `Page layout="work"` · `PageTitle` + `actions` (title, `RefreshButton`, the one main action: `inverse` or `primary`, rest in `•••`) · `StickyContextBar` (`SearchPill` with `BarActions` in `actions` for pinned actions (outside the pill) and `config` for phones, `FilterChipRow` with `SegmentedControl` views in `leading`, `sort` and zero-shift `selection` via `useListSelection`, `max-sm:hidden`, no `ResultLine`) · `DataTable` (`activeRowId`) or `Card` / `Item` rows · a record opens in `DetailOverlay` (`useDetailParam`) | title row wraps its actions when out of width · filters, sort and views behind `SearchPill config` (`FilterSheet`) · a long press selects · rows as `Item`s or the table scrolling sideways · `DetailOverlay` full screen |
 | **Detail** | `MinimalHeader` (no `left` under `AppShell`: the route header has the breadcrumb; one action) or the overlay above · facts as label / value rows in a `Card` · one main action (`SplitButton` when it has variants) + ⋯ `Menu` · related lists below | one column · in the overlay, `actions` is a bar pinned at the bottom; on a detail page, the header's one action + ⋯ · `Menu` opens as a bottom sheet |
 | **Dashboard** (`semi add dashboard`) | `Page layout="work"` · `PageTitle` · one `KpiCard featured` bigger than the rest · a chart · the latest records | KPIs stack, the featured one first · charts full width |
 | **Settings** (`semi add settings-page`) | `Page layout="work"`, left aligned, sections `max-w-2xl` (with `PillTabs`), or `layout="two-column"` (title on top, a 240px `SubNav` card beside the content) · sections with `PageSection` (`text-section` heads) · rows with `Switch` (applies at once) and links · one save action (`FormActions`) for a form · a danger zone last | `SubNav` is the list screen, a tap opens the item's screen with a back row · `FormActions` sticky at the bottom |

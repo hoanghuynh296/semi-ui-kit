@@ -20,6 +20,7 @@ const OTHER = "/phone/data/report";
 const ITEMS = [
   { id: "over", label: "Lớp phủ" },
   { id: "form", label: "Hồ sơ" },
+  { id: "quick", label: "Mời" },
 ];
 
 type Open = null | "modal" | "sheet" | "filters" | "chat" | "new";
@@ -125,11 +126,17 @@ function ProfileForm() {
   );
 }
 
+/** A one-field quick input: losing it costs nothing, so it has no guard and never asks (§9b). */
+function QuickInvite() {
+  const [email, setEmail] = useState("");
+  return <Input aria-label="Email mời" value={email} onChange={(e) => setEmail(e.target.value)} />;
+}
+
 function Back() {
   const [section, setSection] = useState("over");
   return (
     <Page layout="two-column" title="Back" subNav={<SubNav label="Mục" sections={[{ items: ITEMS }]} activeId={section} onSelect={setSection} />}>
-      {section === "form" ? <ProfileForm /> : <Overlays />}
+      {section === "form" ? <ProfileForm /> : section === "quick" ? <QuickInvite /> : <Overlays />}
     </Page>
   );
 }

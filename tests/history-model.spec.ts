@@ -104,7 +104,9 @@ test("a link to the page itself: the URL and the selection agree, on wide and on
   await small.close();
 });
 
-test("phone: a dirty form asks only when the page is left", async ({ browser }) => {
+// X1 (§9b): unsaved values are asked about where they are. Here the values live in the page component, which keeps them
+// when the person leaves ("Rời đi" does not reset the app's state): the guard sleeps while another item or the list shows.
+test("phone: a dirty form asks when its item is left (‹, the browser's Back); the list and other items ask nothing", async ({ browser }) => {
   const page = await phone(browser);
   await open(page);
   await press(page, "Hồ sơ");
@@ -113,44 +115,59 @@ test("phone: a dirty form asks only when the page is left", async ({ browser }) 
   await field.fill("An");
   const toList = col(page).getByRole("button", { name: "Về danh sách: Hồ sơ" });
 
-  // ‹ to the list, and back to the item: no question, the value is there
+  // ‹ to the list asks: Ở lại keeps the item and the value, Rời đi shows the list
   await toList.click();
-  await settled(page, "");
-  await expect(dialog(page)).toHaveCount(0);
-  expect(await screen(page)).toBe("list");
-  await press(page, "Hồ sơ");
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Ở lại" }).click();
+  await settled(page, "?sub=profile");
   await expect(field).toHaveValue("An");
-  // the browser's Back, twice over: the same
-  await page.goBack();
+  await toList.click();
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
   await settled(page, "");
-  await expect(dialog(page)).toHaveCount(0);
+  expect(await screen(page)).toBe("list");
+  // back on the item the app still has its value, and the guard is on again: the browser's Back asks the same
+  await press(page, "Hồ sơ");
+  await settled(page, "?sub=profile");
+  await expect(field).toHaveValue("An");
+  await page.goBack();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await settled(page, "");
+  // nothing is typed on the list or on another item: no question, also out of the page
   await press(page, "Zalo");
   await settled(page, "?sub=zalo");
   await page.goBack();
   await settled(page, "");
-  // from the list, Back leaves the page: asked
+  await expect(dialog(page)).toHaveCount(0);
   await page.goBack();
-  await expect(dialog(page)).toBeVisible();
-  await dialog(page).getByRole("button", { name: "Ở lại" }).click();
-  await expect(page).toHaveURL(/\/history\/?$/);
-  await page.goBack();
-  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
   await expect(page).toHaveURL(/\/report\/?$/);
+  await expect(dialog(page)).toHaveCount(0);
   await page.close();
 });
 
-test("wide: a dirty form does not ask on another item or a link to the page; another route does", async ({ page }) => {
+test("wide: a dirty form asks on another item, by keyboard too, and on a link to the page; other items ask nothing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   await press(page, "Hồ sơ");
   await col(page).getByRole("textbox", { name: "Họ tên" }).fill("An");
-  await press(page, "Zalo");
-  await settled(page, "?sub=zalo");
-  await press(page, "Hồ sơ");
+  await press(page, "Zalo"); // the keyboard path: Enter on the item
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press("Escape"); // = Ở lại
+  await settled(page, "?sub=profile");
   await expect(col(page).getByRole("textbox", { name: "Họ tên" })).toHaveValue("An");
-  await col(page).getByRole("link", { name: "Trang này" }).click();
-  await settled(page, "");
+  await press(page, "Zalo");
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await settled(page, "?sub=zalo");
+  await press(page, "Facebook");
+  await settled(page, "?sub=facebook");
   await expect(dialog(page)).toHaveCount(0);
+  // the app kept the value: on the item again the guard is on, and the page's own link (the default item) leaves it
+  await press(page, "Hồ sơ");
+  await settled(page, "?sub=profile");
+  await col(page).getByRole("link", { name: "Trang này" }).click();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Ở lại" }).click();
+  await settled(page, "?sub=profile");
   await page.getByRole("link", { name: "Đơn hàng" }).filter({ visible: true }).first().click();
   await expect(dialog(page)).toBeVisible();
 });
