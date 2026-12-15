@@ -1,7 +1,7 @@
 "use client";
 
 // The history model (tests/history-model.spec.ts): a two-column page with folders (`?sub=`), records (`?open=`), a
-// dirty form and a link to itself, as an app's nav has. `?app=close|params`: an app that closes the record itself.
+// dirty form and a link to itself, as an app's nav has. `?app=close|params`: an app that closes the record itself; `?app=discard`: one that drops its draft on "Rời đi".
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,7 +28,8 @@ function History() {
   const [gone, setGone] = useState<string[]>([]);
   const detail = useDetailParam();
   const router = useRouter();
-  useUnsavedGuard(name !== "Hoài An");
+  // `?app=discard`: an app that drops its draft in "Rời đi" (onDiscard); without it the draft is kept above the guard
+  useUnsavedGuard(name !== "Hoài An", { onDiscard: () => { if (new URLSearchParams(window.location.search).get("app") === "discard") setName("Hoài An"); } });
   const rows = ["a", "b"].map((n) => `${folder}-${n}`).filter((id) => !gone.includes(id));
   const select = (id: string) => {
     const app = new URLSearchParams(window.location.search).get("app");

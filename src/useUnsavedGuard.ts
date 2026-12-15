@@ -25,6 +25,15 @@ import { NO_SECTION, registerSectionGuard, sectionLanding, sectionOnScreen, subs
 import { useSemiLocale } from "./locale";
 import { isStep, LIST_STEP, UNDER_GUARD } from "./urlState";
 
+export interface UnsavedGuardOptions {
+  /**
+   * Called once when the person confirms "Rời đi", before the page leaves (another `SubNav` item, a phone's way back to its
+   * list, a tab, a link, Back, `confirmLeave`). Reset the typed draft here (`setDraft(saved)`), so "Rời đi" always drops it, on
+   * a phone too, where the section stays mounted (hidden) under the list. Without it nothing changes: the app's state is kept.
+   */
+  onDiscard?: () => void;
+}
+
 export interface UnsavedGuard {
   /**
    * Runs `then` straight away when the form is clean; otherwise asks first and runs it only on "Rời đi" (after the
@@ -43,7 +52,7 @@ const GRACE_MS = 1000;
 
 // One history entry for the page, however many guards are dirty (two forms on a settings page ask once).
 /** The attached (mounted and dirty) guards: what each does when Back takes the entry. */
-type Handle = { current: () => void; live: () => boolean };
+type Handle = { current: () => void; live: () => boolean; discard: () => void };
 const guards = new Set<Handle>();
 /** Releases the entry while there is (or is about to be) one. */
 let entry: (() => void) | null = null;
@@ -98,13 +107,18 @@ function detach(onBack: Handle) {
  *
  * `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a
  * successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`,
- * `leave`, `stay`). "Rời đi" does not reset the app's own state: a form inside the item unmounts with it; values kept above
- * the `Page` stay, and the guard asks again when the person is back on that item.
+ * `leave`, `stay`). "Rời đi" resets nothing by itself: pass `onDiscard` and reset the typed draft there, so leaving always drops
+ * it, on every device and every way out (a phone keeps the section mounted, hidden, under its list). Without `onDiscard`
+ * the app's state is kept and the guard asks again when the person is back on that item.
  */
-export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
+export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): UnsavedGuard {
   const t = useSemiLocale();
   const tRef = useRef(t);
   tRef.current = t;
+  const discardRef = useRef(options?.onDiscard);
+  discardRef.current = options?.onDiscard;
+  /** The person confirmed "Rời đi": the app drops its draft (once per confirmation). */
+  const discard = useCallback(() => discardRef.current?.(), []);
   // the section the values were typed in: what Page showed when the form turned dirty (NO_SECTION: not a two-column page)
   const shown = useSyncExternalStore(subscribeSection, sectionOnScreen, () => NO_SECTION);
   const home = useRef<string | null>(null);
@@ -136,6 +150,8 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     if (leaving) return;
     void ask().then((ok) => {
       if (!ok) return;
+      // one entry serves every dirty guard of the page: all of them drop their draft
+      for (const g of [...guards]) g.discard();
       if (under() && isStep(LIST_STEP)) {
         // agreed: the next Back only shows the phone's list; the content stays mounted, the guard asleep there
         stepping = true;
@@ -154,9 +170,10 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
       historyLayers().whenSettled(() => history.back());
     });
   };
-  const handle = useRef<Handle>({ current: () => {}, live: () => false }).current;
+  const handle = useRef<Handle>({ current: () => {}, live: () => false, discard: () => {} }).current;
   handle.current = onBack;
   handle.live = () => liveRef.current;
+  handle.discard = discard;
 
   /** Agreed to leave: stop guarding, drop the history entry, then run the navigation. */
   const leaveThen = useCallback(async (go?: () => void) => {
@@ -182,10 +199,11 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
         return true;
       }
       if (!(await ask())) return false;
+      discard();
       await leaveThen(then);
       return true;
     },
-    [ask, leaveThen],
+    [ask, leaveThen, discard],
   );
 
   useEffect(() => {
@@ -193,7 +211,13 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     active.current = true;
     leaving = false;
     // a choice in the Page's SubNav that leaves this item asks through us
-    const unregister = registerSectionGuard({ ask, leave: () => leaveThen() });
+    const unregister = registerSectionGuard({
+      ask,
+      leave: () => {
+        discard();
+        return leaveThen();
+      },
+    });
 
     // reload, close the tab, type another address
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -213,6 +237,7 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
       e.stopPropagation();
       void ask().then((ok) => {
         if (!ok) return;
+        discard();
         void leaveThen(() => {
           repeating = true;
           try {
@@ -236,7 +261,7 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
       // saved, cancelled, typed back, or the form is gone: the entry goes too (kept when the page was left)
       detach(handle);
     };
-  }, [live, ask, leaveThen]);
+  }, [live, ask, leaveThen, discard]);
 
   return { confirmLeave };
 }

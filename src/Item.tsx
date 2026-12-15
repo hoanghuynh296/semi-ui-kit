@@ -162,7 +162,7 @@ export function Item({
       // the actions move under the text rather than squeeze it (an email broken mid-word): the main part keeps at least
       // 9rem beside one control, 13rem beside two or more (the row's width less a checkbox, when that is less)
       className={cn(
-        "relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-hover [--semi-item-main:9rem] [&:has(>[data-item-actions]>:nth-child(2))]:[--semi-item-main:13rem]",
+        "group/row relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-hover [--semi-item-main:9rem] [&:has(>[data-item-actions]>:nth-child(2))]:[--semi-item-main:13rem]",
         selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]",
         bgCls,
         className,
