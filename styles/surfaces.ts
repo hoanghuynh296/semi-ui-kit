@@ -286,3 +286,17 @@ export const SHELL_MAIN = SHELL_CARD;
 /** The centred page container inside the card (AppShell without `flush`): at most 1440px, 16 / 24px padding. */
 export const SHELL_CONTAINER =
   "flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-4 sm:px-[var(--semi-page-x,--spacing(6))] pt-4 sm:pt-6 pb-8 sm:pb-10 flex flex-col";
+
+/**
+ * A list row that holds a ⋯ `Menu` (rule Y2, DESIGN_SYSTEM §14b "A row with a menu"): the row is the one panel, not a button
+ * beside a button. Its hover, focus and open-menu fill covers the ⋯ too; the selected row adds `bg-item-selected`. Put the row's
+ * main control (a button, `flex-1 min-w-0`, no fill of its own) and `<Menu inRow … />` inside it. `Item` is already such a row.
+ */
+export const ROW_PANEL =
+  "group/row flex items-center rounded-control transition-hover hover:bg-raised has-[:focus-visible]:bg-raised has-[[aria-expanded=true]]:bg-raised";
+
+/** The ⋯ of a row (`Menu inRow`): no fill of its own, shown on the row's hover, focus or open menu on a pointer device, always
+ * on touch, 44px hit on a phone. Needs `group/row` on the row (`ROW_PANEL`, `Item`). */
+export const ROW_MENU_TRIGGER =
+  "semi-icon-btn inline-flex items-center justify-center shrink-0 w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control bg-transparent text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer " +
+  "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:hover)]:aria-expanded:opacity-100";

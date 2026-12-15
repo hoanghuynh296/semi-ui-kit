@@ -171,7 +171,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Agent workspace](./components/agent-run/) ([markdown](./docs/components/agent-run.md)): A full agent turn composed from the AI parts: the request, reasoning, a plan, tool calls, an approval, the answer with sources and a composer with the context meter. Copy it with `semi add agent-run`. Components: .
 - [Dashboard](./components/dashboard/) ([markdown](./docs/components/dashboard.md)): An overview page: title, KPI row with trends, a revenue chart, orders by status and the latest orders. Copy it with `semi add dashboard`, then replace the sample data. Components: .
 - [List page](./components/list-page/) ([markdown](./docs/components/list-page.md)): A 1.0 records page on Page layout="work": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`. Components: .
-- [Settings page](./components/settings-page/) ([markdown](./docs/components/settings-page.md)): A 1.0 settings page, left aligned on Page layout="work" (sections max-w-2xl), with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`. Components: .
+- [Settings page](./components/settings-page/) ([markdown](./docs/components/settings-page.md)): A 1.0 settings page on Page, left aligned, sections max-w-2xl, one save action per section. Two shapes: `sections` (layout="two-column", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout="work" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc. Components: Page, SubNav.
 
 ### Setup
 
@@ -260,7 +260,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - `PageTitle`, `PageTabsTitle` (deprecated → `TextTabs`): `PageTitle` (`variant="work"` default) is `text-page-title` 22 / 500 UI sans on the action row (`actions`: `inverse` or `primary` + `•••`), a plain-text title two lines at most, then a toggle shows it in full (no prop; a title with a component or a class is cut on one line, two on touch under a text size); `variant="reading"` opts into 44 / 500 `text-title-xl` display on one-column reading pages; `largeTitle` (also on `Page`, opt-in, 1.5.0+) is `text-hero` on touch and collapses into the route header, `barTitle` its text there (a title with a `Badge`); `DetailOverlay` has both too: there the title is a large `h2` on top of the content that collapses into the overlay's own header.
   - `SubpageToolbar`: sticky toolbar (`STICKY_TOOLBAR`) with `left` filters and `right` icon-only `BTN_PRIMARY BTN_ICON` + `SearchInput` + `RefreshButton`; `title` puts the page title on the same row (then no `PageTitle`).
     Phone layout (opt-in): `filters` (typed, `FilterDef[]`; more than two collapse into "Bộ lọc · N" + active chips) or `collapseFilters` (for `left`), and `secondaryActions` (a ⋯ menu below `sm`).
-  - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext actions side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; `actions` = SplitButton / main button + ⋯, pinned at the bottom below 1024px (in the header below `md`), facts in `side`; a link styled as a button is `<Button href>`; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
+  - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext actions side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; `actions` = SplitButton / main button + ⋯, pinned at the bottom below 1024px (in the header below `md`), facts in `side`; a link styled as a button is `<Button href>`; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (a row's own ⋯ is `<Menu inRow>` (Y2: no fill, the row is the one panel; an `Item`'s `actions`, or a row built on `ROW_PANEL`); items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
   - Phones (§4d, §4a): a stuck row has no title and no action buttons (`‹` added); `Page fixed` + `ListReaderLayout` scrolls as one; a `SubNav` list screen looks like iOS Settings, on the same ground as every screen with each group a card (plain icons; `SubNavItem.tone` only when the owner asks; `meta`, `sections` = groups, `header.account` = the card).
   - Phones (§4, "A phone's headers"): a stuck header is one row: back, at most a one-line title and sub line, the main action at the top right, every other in one ⋯ left of it. `DetailOverlay` / `ReaderHeader`: title and sender large on top of the body (in a chat the title is the customer's name), in the header once scrolled away; `DetailOverlay`'s ‹ › are a floating pill at the bottom. A page with a back button: `‹` + `PageTitle` actions (⋯, main last) on top, title large under them. `FormActions` in a form screen or `Modal`: Submit top right, no Cancel, no footer, `moreActions` + `destructive` in ⋯, `×` at the left. All from the same props; nothing from `md` changes.
   - Phones (§4, "the title is the top of the screen", main pages): nothing renders above the title; the home actions share its row with the page's action and wrap under it; banner, `PageActions`, `MinimalHeader` and `WorkspaceHeader` tabs move under it.
@@ -277,14 +277,14 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Loading: `Skeleton` / `SkeletonCard` / `SkeletonGrid` / `SkeletonRows` / `PageSkeleton` (`shape="cards|list|detail|workspace"`, quiet `motion-pulse` opacity pulse, stops under reduced motion; never a shimmer / moving sheen, neither for page loading nor on a register / sign-up page); no "Đang tải…" text or page spinners. Only exception: `BootLoader` (below).
   - States (§13, §13c): `EmptyState variant="first-use"` (one icon, one sentence, one primary action) or `"no-results"` (+ `onClearFilters` → "Xoá lọc"); hide the title-row primary while the empty state shows its own; `ErrorState onRetry`, `NotFound`, `Forbidden` (link home). Each route group ships `loading.tsx` (`<PageSkeleton shape inShell />`), `error.tsx` (`<ErrorState headingLevel={1} onRetry={reset} />`), `not-found.tsx` (`<NotFound />`), plus root `app/error.tsx` and `app/global-error.tsx`; `npx semi example states`.
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
-  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (X1: asks where the values are, on a phone and a desktop: another `SubNav` item, the phone's list, a tab, a link, Back; X2: only for a record edit or written text, never for search, filters, view options or a one-field quick input; + `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
+  - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `moreActions` = rare ones in ⋯; `destructive` on the left: `subtle` + `trash` to discard a draft or anything with an undo, solid `danger` only to delete a stored record, after `confirmDelete`; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty, { onDiscard })` (Y4: "Rời đi" always drops the draft, on every device and way out: reset it in `onDiscard`, which Semi calls once on confirm, before leaving; without it the app's state is kept. X1: asks where the values are, on a phone and a desktop: another `SubNav` item, the phone's list, a tab, a link, Back; X2: only for a record edit or written text, never for search, filters, view options or a one-field quick input; + `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
   - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); a toast only when the result is not in front of the user, or the action is dangerous or serious (an email sent: `toast.undo` holding the send), never after a save or switch the screen shows, never for a chat message, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
   - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too). A chat between people (short messages): `MessageThread` + `ThreadMessage` (opens at the newest, never past its start; follows your own send, else "jump to latest"; `status` sending / failed + `onRetry`, else `time`), the composer after it. **Email and other long reading are not chats** (mail recipe): sender, recipients, time, attachments; "Trả lời" in the header; reply / new mail open the composer form; send holds behind `toast.undo`. Long unbroken text wraps; one-line rows cut it (`Item truncate`).
   - Pickers on phones (§9b): a form field's list sits beside the field, never over it (no sheet; sheets are for filters); option `icon` = the chosen mark; a chosen option has a check.
   - AI chat (§14b): the app's chat `<AIChat history={useChatHistory(`assistant:${user.id}`, { load, save } | "local")} onSend onStop onRetry empty toolbar />` (a list of conversations and one of them, ‹ back, no "+"; the list: a plain "new" row, a gap, "Lịch sử", rows newest first with the first message and a muted time of the last one (`ChatItem.at`: "14:05", "Hôm qua 14:05", "Hôm kia 09:12", weekday, "12/11 09:12"), a ⋯ with Delete + undo (`store.remove`); `onSend` calls `send(message, pendingAnswer)` first and streams into `update(id, …)`), a page's panel `<AIChat messages busy onSend onNewChat />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (a phone has × only, from `md` also minimise; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
-  - `surfaces.ts`: `SHELL_OUTER`, `SHELL_ASIDE`, `SHELL_MAIN`, `SHELL_CONTAINER`, `CARD`, `PRESSABLE` (an app's own clickable tile / row on a link), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN*`, `STATUS_PILL`, `STATUS_DOT`, `TONAL_SURFACE`, `TONAL_CONTAINER`, `TONAL_HOVER`, `BADGE_BASE`, `BADGE_OVERLAY`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`.
+  - `surfaces.ts`: `SHELL_OUTER`, `SHELL_ASIDE`, `SHELL_MAIN`, `SHELL_CONTAINER`, `CARD`, `PRESSABLE` (an app's own clickable tile / row on a link), `ROW_PANEL` + `ROW_MENU_TRIGGER` (a row with a ⋯ `Menu inRow`), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN*`, `STATUS_PILL`, `STATUS_DOT`, `TONAL_SURFACE`, `TONAL_CONTAINER`, `TONAL_HOVER`, `BADGE_BASE`, `BADGE_OVERLAY`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`.
   - `buttons.ts` (1.0 variants): `BTN_SUBTLE` (default), `BTN_SURFACE`, `BTN_INVERSE` (a card's / list title row's main action), `BTN_OUTLINE`, `BTN_GHOST`, `BTN_PRIMARY` (the one main button of a page, dialog or nav: neutral, brand by opt-in), `BTN_BRAND` / `BTN_SECONDARY` (brand, opt-in), `BTN_DANGER` (solid red), `BTN_DANGER_SUBTLE` (the danger tint), `BTN_ICON`, `BTN_LG` (40px: the one CTA of a page header), `BTN_SM`, `BTN_XS`, `BTN_PILL` (24px pill), `MODAL_BTN_*` (`MODAL_BTN_SUBTLE` for cancel). Attention: `CountBadge` / Button `badge` (brand fill, 99+), `NewTag` ("Mới").
   - `appChrome.ts`: `HEADER_ICON_*`, `headerPrimary`, `HEADER_PILL`, `VIEWPORT_*`.
   - `utils.ts`: `cn`, `FOCUS_RING`, `PRESS` (the press of a button or control: `motion-safe:active:scale-[0.98]`), `HIT_AREA`, `SEGMENT_ON`, `OVERLAY`.
@@ -1537,6 +1537,7 @@ Related actions are one control, not a row of separate buttons (`Menu`, `SplitBu
 | G2 | Secondary page actions (export, settings, refresh, print, archive) go in the ⋯ `Menu`; at most one secondary button stays visible. |
 | G3 | `ButtonGroup` is for toggles or steps of one control (view mode, ‹ Hôm nay ›, zoom), not for unrelated actions. |
 | G4 | A table row has at most one inline action, the rest in a row ⋯ `Menu`; a card in a grid one or two `CardActions`, the rest in its ⋯. Bulk actions go in the bulk bar. |
+| G4a | **A row with a menu (Y2).** A row's ⋯ `Menu` belongs to the row: one panel, so the row's hover, selected and focus fill covers the ⋯ too, never a button with a fill of its own beside a row. Use `<Menu inRow …>` (no fill; on a pointer device it shows while the row is hovered, holds focus or its menu is open; on touch it is always there, a 44px hit) in an `Item`'s `actions` (an `Item` is such a row) or in a row of your own built on `ROW_PANEL` (`@semi/ui/styles`: `<li className={cn(ROW_PANEL, selected && "bg-item-selected")}>` with the main control inside, `flex-1 min-w-0`, no fill of its own, then the `Menu`). Example: `menu` → `in-row`; the AI chat's history list is one. |
 | G5 | Destructive items sit last in a menu, after a divider, with `danger` (`Menu` puts them there for you). |
 | G6 | An empty state repeats at most the toolbar's primary action, never a second way to create. |
 | G7 | One filled primary per view (toolbar or card); a `SplitButton` counts as one. |
@@ -1573,7 +1574,7 @@ it form by form; the four lint rules below are warnings until 1.0.
 - **Unsaved values: where and when they ask (X1, X2; owner feedback, round 113x).**
   - **X1, asked where they are.** Leaving the section or screen that holds unsaved values asks, the same on a phone and on a desktop: another sub-menu item (`SubNav`: a click, the keyboard, a link to it), a phone's ‹ / Back from the item to its list, a tab, a link, browser Back, reload. Each section guards its own values: a section's values never make another section ask, and nothing asks on the list or on an item with nothing typed.
   - **X2, only for real work.** Ask only when losing the values costs real work: editing or creating a stored record, or text the person wrote (a message, a note, a description). Search, filters, view options and a one-field quick input (an invite-by-email box) are discarded silently: they never ask. The product says which is which by calling `useUnsavedGuard` for the first kind only; Semi's own search (`SearchPill`, `SearchInput`), `FilterPanel` / `FilterSheet`, `FilterChipRow` and `Pagination` never call it, so they never ask (lint `form-no-guard` skips a one-field form with no `FormActions`).
-- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. "Rời đi" does not reset the app's own state: a form inside the item unmounts with it, values kept above the `Page` stay and the guard asks again when the person is back on that item. The browser's own prompt covers reload, tab close and the
+- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. **Y4: "Rời đi" always drops the draft, on every device and every way out** (another `SubNav` item, a phone's way back to its list, a tab, a link, Back, `confirmLeave`). Semi cannot reset the app's state, so the app does: pass **`useUnsavedGuard(dirty, { onDiscard })`**; Semi calls `onDiscard` once when the person confirms leaving, before it leaves, and the app puts the draft back to the saved values there (`setDraft(saved)`). Say where each value lives: the **saved** values (what is stored) above the `Page`, the **typed draft** inside the section (the section component's own state, started from the saved values; `dirty` is the draft compared with them, and a save writes the draft into the saved values). `onDiscard` is needed because a form does not always unmount: on a phone the `Page` keeps the section mounted (hidden) under its list, so without it the person who left finds the typed values on return and the guard asks again; on a wide screen the section unmounts and the draft goes anyway, but write `onDiscard` for both, the behaviour must not depend on the device. Without `onDiscard` nothing changes: the app's state is kept (a draft kept above the `Page` survives "Rời đi" and the guard asks again on return: do that only when the product means to keep drafts). A person who chooses "Ở lại" loses nothing. **One `useUnsavedGuard` per section form, several in one page, is supported**: each guards only while its own section is on screen (a section's values never make another ask), one history entry serves them all, and one `SubNav` choice asks one question however many guarded forms the section holds. Example: `settings-page` → `sections` (a `SubNav` of sections, a guard in each form). The browser's own prompt covers reload, tab close and the
   address bar (`beforeunload`; its text cannot be changed). Inside the Next.js app router, which has no navigation event,
   a link click is caught in the capture phase, asked with `confirmDialog` (mount `<ConfirmHost />`: "Bạn có thay đổi chưa
   lưu…", `Rời đi` / `Ở lại`) and repeated on agreement, so `next/link`, `basePath` and prefetch are untouched; back /
@@ -1878,12 +1879,25 @@ settings are the app's); the parts draw them and report `onSend` / `onStop` / `o
   the person's time zone, read when the list opens. While an answer is on its way the row says "Đang trả lời…" instead.
   The time comes from `ChatItem.at` (ms since 1970, optional): `useChatHistory` sets it on what `send` adds and on an
   answer that stops being `pending`; **a product that keeps its own history items stores it** (the conversation's `at` is
-  the fallback, and a row with neither shows no time). Each row ends in a **⋯ menu with Delete only** (no rename, search or
+  the fallback, and a row with neither shows no time). Each row is **one panel with its ⋯** (Y2, "A row with a menu" in §9): the hover, selected and focus fill is the row's, the ⋯ has none of its own. Each row ends in a **⋯ menu with Delete only** (no rename, search or
   pin): it removes the conversation at once, from the store too (`ChatStore.remove`), and a toast "Đã xoá cuộc trò chuyện"
   offers "Hoàn tác" (`ChatHistory.remove` returns the undo, which `save`s it again); focus goes to the next row. Without a
   `remove` in the store the list has no menu. Mount `ToastHost` (the shell does) for the undo. Texts: locale
   `chatHistoryHeading`, `chatConversationActions`, `chatDeleted`, `chatTimeOfDay`, `chatYesterday`, `chatDayBefore`,
   `chatWeekday`, `chatDate` (vi and en).
+  **Hooks for a test or a query** (exact, read from the source; the names are the locale's, so a product that overrides the
+  table queries its own words, shown here in vi): the chat is `getByRole("dialog", { name: <its title> })`; the list is
+  `getByRole("list", { name: "Lịch sử" })` (named by its visible label, `chatHistoryHeading`; "History" in en); its rows are
+  `[data-chat-row="<conversation id>"]` (a button; `data-chat-current` and `aria-current="true"` on the open one; the time is
+  a `<time dateTime>` inside it, "Đang trả lời…" replaces it while an answer is on its way); the plain row is
+  `getByRole("button", { name: "Cuộc trò chuyện mới" })` (`[data-chat-new]`) and the way back from a conversation is
+  `getByRole("button", { name: "Các cuộc trò chuyện" })`. Each row's **⋯ button** (a sibling of the row button in the same
+  list item, not inside it) is named `Thao tác với cuộc trò chuyện "<first message>"` (`chatConversationActions`; the first
+  message is cut at 40 characters and ends in "…"; en: `Actions for the conversation "…"`), so
+  `getByRole("button", { name: /^Thao tác với cuộc trò chuyện "Giá hạt tiêu/ })` finds one row's. Its menu has one
+  `getByRole("menuitem", { name: "Xoá" })` (`delete`; en "Delete"). After it the toast reads "Đã xoá cuộc trò chuyện"
+  (`chatDeleted`) with `getByRole("button", { name: "Hoàn tác" })` (`undo`, `[data-toast-action]`). The row is gone from the
+  list and from the store at once, and back after "Hoàn tác". `tests/chat-history.spec.ts` uses all of these.
 
   ```tsx
   const chats = useChatHistory(`assistant:${user.id}`, {
@@ -2007,7 +2021,7 @@ Round caps and joins. **Outline by default**, beside text, in lists and toolbars
 tab) is the project's choice: pick one convention and keep it. Semi's own status marks (`Alert`, a status tone) are
 filled. A new name in `ICONS` comes with its twin (a test enforces it), in the 24 box, as large as the outline with its
 stroke, legible at 16px. **The stroke follows the text beside it**: the role's own under a text size (TOKENS.md), 2 without one, thicker
-beside semibold and bold text. Never write `strokeWidth` (`thick-stroke`). One size, one stroke and optical alignment in
+beside semibold and bold text. Never write `strokeWidth` (`thick-stroke`). **Y3: an icon beside a label is centred on the label's line** (`flex items-center` on a one-line label; `items-start` and a `mt-*` nudge only for a label of several lines, to its first line). Never join two Tailwind alignment classes that compete (`cn(ROW, "items-center")` where `ROW` has `items-start`): `cn` only joins, the one later in the stylesheet wins, not the later in the string, so a shared row class holds no `items-*` / `justify-*` / `flex-col` and each row sets its own. One size, one stroke and optical alignment in
 one list. Size by role (1.5.0+): `<Icon size="xs|sm|md|md-control|lg|xl">`
 (a tag or check · chevron, close, in-field, meta · beside `text-ui` · beside `text-control` · icon-only bar button, tab bar ·
 empty state); an icon-only action in the content (a card's `⋯`, a message's copy) is `md`, not `lg`. Under `legacy` that is 12 / 14 / 16 / 16 / 20 / 24px; under a text size (nothing set included, 1.6.0+) box and stroke follow the text
@@ -7431,8 +7445,9 @@ silently, so leave the hook off them.
 
 `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a
 successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`,
-`leave`, `stay`). "Rời đi" does not reset the app's own state: a form inside the item unmounts with it; values kept above
-the `Page` stay, and the guard asks again when the person is back on that item.
+`leave`, `stay`). "Rời đi" resets nothing by itself: pass `onDiscard` and reset the typed draft there, so leaving always drops
+it, on every device and every way out (a phone keeps the section mounted, hidden, under its list). Without `onDiscard`
+the app's state is kept and the guard asks again when the person is back on that item.
 
 No props of its own.
 
@@ -10409,7 +10424,7 @@ The action menu behind a trigger: a ⋯ (or your own Button) with items that hav
 
 ## When to use
 
-- Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4.
+- Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. A row's own ⋯ is `inRow` (no fill, the row is one panel: G4a).
 - The ⋯ overflow of a toolbar, a bulk bar or a detail header (G2, G9, G12).
 
 ## Use something else when
@@ -10447,6 +10462,43 @@ export default function MenuRowActions() {
         { label: "Xoá", icon: "trash", danger: true, separator: true, onSelect: () => toast({ title: "Không xoá được", description: "Máy đang in.", tone: "danger" }) },
       ]}
     />
+  );
+}
+```
+
+### The ⋯ of a row
+
+`inRow`: no fill of its own, the row's hover and focus fill covers it; shown on hover or focus on a pointer device, always on touch (Y2).
+
+```tsx
+"use client";
+
+import { Item, ItemGroup, Menu, toast } from "@semi/ui";
+
+export default function MenuInRow() {
+  return (
+    <ItemGroup label="Máy in">
+      {["Ender 3 V3", "Bambu P1S", "Prusa MK4"].map((name) => (
+        <Item
+          key={name}
+          icon="printer"
+          title={name}
+          description="Sẵn sàng"
+          onClick={() => toast({ title: name })}
+          actions={
+            // the row is the one panel: `inRow` leaves the ⋯ with no fill, shown on hover or focus (always on touch)
+            <Menu
+              inRow
+              label={`Thao tác ${name}`}
+              items={[
+                { label: "Đổi tên", icon: "edit", onSelect: () => toast({ title: "Đổi tên" }) },
+                { label: "Xoá", icon: "trash", danger: true, onSelect: () => toast({ title: "Đã xoá", tone: "danger" }) },
+              ]}
+            />
+          }
+        />
+      ))}
+    </ItemGroup>
   );
 }
 ```
@@ -10502,6 +10554,7 @@ returns focus. Default trigger: icon-only "more" button; pass `trigger` (an elem
 | `align` | `'left' \| 'right'` | `"right"` |  |
 | `trigger` | `ReactElement<unknown, string \| JSXElementConstructor<any>>` |  |  |
 | `sheet` | `boolean` | `true` | Below `sm` the list opens as a bottom sheet over a backdrop (P6, since 0.39). `false` keeps the anchored dropdown on phones too. |
+| `inRow` | `boolean` | `false` | The ⋯ at the end of a row (an `Item`'s `actions`, a list row of your own): the trigger has no background of its own, the row is the one panel (its hover, selected and focus fill covers the ⋯ too). On a pointer device the ⋯ shows while the row is hovered, holds focus or its menu is open; on touch it is always there, with a 44px hit. The row needs the class `group/row` (`Item` has it; `ROW_PANEL` from `@semi/ui/styles` is a row of your own). Ignored with a custom `trigger`. |
 
 ## Accessibility
 
@@ -20073,6 +20126,7 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 
 - The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
 - The app's chat: `const chats = useChatHistory(`assistant:${user.id}`, store)` and `history={chats}`; `store` is "local" (this browser) or `{ load: () => conversations (each { id, at, messages }; may be a Promise), save: (conversation) => add it or replace the one with that id, remove?: (id) => forget it }`. The list shows each conversation's first message and the time of its last (`ChatItem.at`, which `useChatHistory` sets; a product with its own items stores it): "14:05", "Hôm qua 14:05", "Hôm kia 09:12", the weekday within a week, "12/11 09:12" (with the year when not this one), newest first. With `remove` every row has a ⋯ menu with Delete and a toast "Hoàn tác"; mount `ToastHost`. No `messages`, `busy` or `onNewChat` then. In `onSend` call `chats.send(userMessage, pendingAnswer)` first, then stream into `chats.update(id, …)` with the id it returned.
+- Hooks for a test (vi names, the locale's words): the list is `getByRole("list", { name: "Lịch sử" })`, a row is `[data-chat-row="<id>"]` (`data-chat-current` on the open one), the new-conversation row `getByRole("button", { name: "Cuộc trò chuyện mới" })`, the way back `getByRole("button", { name: "Các cuộc trò chuyện" })`. A row's ⋯ button is named `Thao tác với cuộc trò chuyện "<first message, cut at 40 characters + …>"`, its menu has one `menuitem` "Xoá", then the toast "Đã xoá cuộc trò chuyện" has the button "Hoàn tác" (DESIGN_SYSTEM §14b).
 - Never persist which conversation is open, and never restore one after a reload: the hook keeps the place while the page lives.
 - A phone has × only, and a Back the browser already animated (the iPhone's back swipe) closes the chat with no slide of its own; from md also minimise, to a title bar. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example).
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
@@ -21592,11 +21646,25 @@ export default function ListPage() {
 
 # Settings page
 
-A 1.0 settings page, left aligned on Page layout="work" (sections max-w-2xl), with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`.
+A 1.0 settings page on Page, left aligned, sections max-w-2xl, one save action per section. Two shapes: `sections` (layout="two-column", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout="work" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.
 
 ## When to use
 
 - Account, workspace or device settings.
+- Settings with several sections whose forms edit stored values: the section list is a SubNav (a phone's list screen) and each section form guards its own draft (`sections` example).
+
+## Use something else when
+
+| Need | Use |
+|---|---|
+| Settings whose sections are a few short, light groups with no typed forms (switches, links) | `page` example: PillTabs on Page layout="work" |
+| Unsaved values lost when moving between sections | `useUnsavedGuard(dirty, { onDiscard })` in each section form, saved values above the Page, the typed draft inside the section, reset in `onDiscard` (`sections` example, DESIGN_SYSTEM §9b X1, Y4) |
+
+## Import
+
+```tsx
+import { Page, SubNav, useUnsavedGuard } from "@semi/ui";
+```
 
 ## Examples
 
@@ -21737,11 +21805,243 @@ export default function SettingsPage() {
 }
 ```
 
+### Workspace settings: a SubNav, a guard per section
+
+Edit the name, pick Tích hợp: it asks "Rời đi" / "Ở lại". After Lưu, or from a section nothing was typed in, it moves on without asking.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import {
+  Button,
+  Card,
+  confirmDialog,
+  CustomSelect,
+  Field,
+  Input,
+  Item,
+  ItemGroup,
+  Page,
+  PageSection,
+  Switch,
+  SubNav,
+  toast,
+  useUnsavedGuard,
+  type SubNavSection,
+} from "@semi/ui";
+
+type Id = "general" | "notifications" | "integrations" | "danger";
+
+const SECTIONS: SubNavSection[] = [
+  {
+    items: [
+      { id: "general", label: "Chung", icon: "settings" },
+      { id: "notifications", label: "Thông báo", icon: "bell" },
+      { id: "integrations", label: "Tích hợp", icon: "zap" },
+      { id: "danger", label: "Vùng nguy hiểm", icon: "shield" },
+    ],
+  },
+];
+
+type General = { name: string; lang: string };
+
+// Each section form keeps its typed draft in its own state and guards it with its own useUnsavedGuard. The saved values live in
+// SettingsSections, above the Page, so they outlive the section. "Rời đi" always drops the draft (Y4): `onDiscard` puts it back
+// to the saved values, because on a phone the form stays mounted (hidden) under the list; coming back shows the saved values
+// with nothing to ask about.
+function GeneralSection({ saved, onSave }: { saved: General; onSave: (next: General) => void }) {
+  const [draft, setDraft] = useState(saved);
+  const dirty = draft.name !== saved.name || draft.lang !== saved.lang;
+  useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) });
+  const error = draft.name.trim().length < 3 ? "Tên cần ít nhất 3 ký tự." : undefined;
+  return (
+    <PageSection className="max-w-2xl" title="Không gian làm việc">
+      <Card className="flex flex-col gap-4">
+        <div className="grid gap-4 @2xl:grid-cols-2">
+          <Field label="Tên" required error={error}>
+            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          </Field>
+          <Field label="Ngôn ngữ">
+            <CustomSelect
+              variant="field"
+              value={draft.lang}
+              onChange={(lang) => setDraft({ ...draft, lang })}
+              options={[
+                { value: "vi", label: "Tiếng Việt" },
+                { value: "en", label: "English" },
+              ]}
+            />
+          </Field>
+        </div>
+        <div className="flex justify-end">
+          <Button variant="primary" disabled={Boolean(error) || !dirty} onClick={() => onSave(draft)}>
+            Lưu
+          </Button>
+        </div>
+      </Card>
+    </PageSection>
+  );
+}
+
+function IntegrationsSection({ saved, onSave }: { saved: string; onSave: (next: string) => void }) {
+  const [draft, setDraft] = useState(saved);
+  const dirty = draft !== saved;
+  useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) });
+  return (
+    <PageSection className="max-w-2xl" title="Tích hợp">
+      <Card className="flex flex-col gap-4">
+        <Field label="Webhook nhận sự kiện" kind="url">
+          <Input value={draft} onChange={(e) => setDraft(e.target.value)} />
+        </Field>
+        <div className="flex justify-end">
+          <Button variant="primary" disabled={!dirty} onClick={() => onSave(draft)}>
+            Lưu
+          </Button>
+        </div>
+      </Card>
+    </PageSection>
+  );
+}
+
+export default function SettingsSections() {
+  const [active, setActive] = useState<Id>("general");
+  // what is stored, above the Page: a section that unmounts takes its draft with it, never these
+  const [general, setGeneral] = useState<General>({ name: "Xưởng in A", lang: "vi" });
+  const [webhook, setWebhook] = useState("https://hooks.semi.vn/orders");
+  // a switch applies at once: nothing is typed, so nothing to guard
+  const [notify, setNotify] = useState(true);
+  const [digest, setDigest] = useState(false);
+
+  return (
+    <Page
+      layout="two-column"
+      title="Cấu hình"
+      subNav={<SubNav sections={SECTIONS} activeId={active} onSelect={(id) => setActive(id as Id)} label="Mục cấu hình" />}
+    >
+      {active === "general" && <GeneralSection saved={general} onSave={setGeneral} />}
+
+      {active === "notifications" && (
+        <PageSection className="max-w-2xl" title="Thông báo">
+          <ItemGroup label="Thông báo">
+            <Item
+              icon="bell"
+              title="Khi in xong hoặc lỗi"
+              description="Gửi tới ứng dụng và email"
+              actions={<Switch checked={notify} onChange={setNotify} label={<span className="sr-only">Khi in xong hoặc lỗi</span>} />}
+            />
+            <Item
+              icon="fileText"
+              title="Báo cáo tuần"
+              description="Thứ Hai, 8:00"
+              actions={<Switch checked={digest} onChange={setDigest} label={<span className="sr-only">Báo cáo tuần</span>} />}
+            />
+          </ItemGroup>
+        </PageSection>
+      )}
+
+      {active === "integrations" && <IntegrationsSection saved={webhook} onSave={setWebhook} />}
+
+      {active === "danger" && (
+        <PageSection className="max-w-2xl" title="Vùng nguy hiểm">
+          <Card className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-lead font-medium text-strong">Xoá không gian làm việc</h3>
+              <p className="text-ui text-muted">Xoá mọi máy in, đơn và lịch sử. Không thể khôi phục.</p>
+            </div>
+            <Button
+              variant="danger"
+              icon="trash"
+              onClick={async () => {
+                if (await confirmDialog({ title: `Xoá ${general.name}?`, message: "Mọi dữ liệu sẽ bị xoá vĩnh viễn.", confirmLabel: "Xoá", tone: "danger" })) {
+                  toast({ title: "Đã xoá", tone: "danger" });
+                }
+              }}
+            >
+              Xoá
+            </Button>
+          </Card>
+        </PageSection>
+      )}
+    </Page>
+  );
+}
+```
+
 ## API
+
+### Page
+
+Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
+Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on
+phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place
+on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`).
+- `layout="work"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the
+  body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels.
+- `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
+- `layout="two-column"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both
+  columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
+  Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
+  row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
+  `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav`
+  stacks above the content instead.
+
+On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
+list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the
+screen, edge to edge on a phone.
+
+Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
+16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (the shell container: centred max 1440px, content left aligned), `"reading"` (the same, for article pages), or `"two-column"` (the same, with a 240px sub-nav card beside the content under the header). |
+| `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
+| `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
+| `enter` | `string \| boolean` | `true` | The page enter animation (`PageEnter`): the title, the blocks and the first ~10 rows / cards rise in (`motion-enter` + `motion-stagger`) once for every new page: the first open, a nav link or tab bar tab, a SubNav item. Not on Back / Forward, a filter, search, sort or `?tab=` change, and not for rows that arrive after the skeleton's window. On by default; `false` turns it off for this page, also under a layout-level `PageEnter` (an app that wants none anywhere: `<PageEnter disabled>` once in the layout). A string is a custom route key (what makes a page new). Adds no layout box. |
+| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` and the item's own (`SubNavItem.actions`) at its end (a labelled action with an icon keeps its label while the name still fits its line, else shows the icon alone). In the URL: `?sub=<id>` for an item without `href`, the item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId` in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId` again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record (`useDetailParam`): the app writes nothing for that. `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). |
+| `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. On a phone's screens or as a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
+| `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. |
+| `state` | `RecordState` |  | A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. |
+| `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
+| `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
+| `barTitle` | `string` |  | The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). |
+| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`). |
+| `tabs` | `React.ReactNode` |  | Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`. |
+| `intro` | `React.ReactNode` |  | Optional lead intro under the title or tabs (28px below). |
+| `toolbar` | `React.ReactNode` |  | Optional sticky toolbar / filter row (`StickyContextBar`, `SubpageToolbar`); content sits 16px below it. |
+| `children` * | `React.ReactNode` |  | Page blocks (spaced 32px apart; in `fixed` mode, fills the remaining height). |
+| `footer` | `React.ReactNode` |  | Optional page footer (`Pagination`, `FormActions`). |
+| `className` | `string` |  | Placement and classes of the page. Never a width: a page does not narrow itself (narrow a form column inside it). |
+
+### SubNav
+
+The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
+a `bg-card` card, padding 16 / 8, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
+faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
+`text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
+`bg-item-selected text-strong`).
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `sections` * | `SubNavSection[]` |  |  |
+| `activeId` * | `string` |  |  |
+| `onSelect` | `(id: string) => void` |  |  |
+| `label` | `string` |  | Accessible name of the sub-nav landmark (default locale `subNav`). |
+| `header` | `React.ReactNode` |  | Pinned at the top of the card, above the sections: the page's main action (e.g. a full-width compose `Button`). |
+| `className` | `string` |  |  |
 
 ## Accessibility
 
 - Each section is a labelled ItemGroup; fields use Field (label, hint, error wired); the destructive action asks first (confirmDialog).
+- With a SubNav, leaving a section whose form is dirty asks (confirm dialog "Rời đi" / "Ở lại"); a clean section, a section of switches and the danger zone never ask.
+
+## Notes
+
+- Where the values live: the saved values above the `Page` (they outlive a section); the typed draft inside the section component (its own `useState` started from the saved values). `dirty` is the draft compared with the saved values; a save writes the draft into the saved values, so `dirty` turns false at once.
+- "Rời đi" always drops the draft (Y4): pass `useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) })`. Semi calls `onDiscard` once when the person confirms, before leaving, on every way out (another item, a phone's way back to its list, a tab, a link, Back). It is needed on a phone, where the section stays mounted (hidden) under the list: without it the typed values are still there on return. Coming back shows the saved values and asks nothing. A section with nothing typed never asks.
+- One `useUnsavedGuard` per section form, several in one page: each guards only while its own section is on screen, and one SubNav choice asks one question however many guarded forms the section holds. A section of switches that apply at once, and the danger zone, call no guard (X2).
+- Keep the active section in `useState` and set it in `onSelect`: the Page alone writes `?sub=`. Render only the active section (`active === id && …`); a phone keeps it mounted (hidden) under the list, which is why the draft is dropped in `onDiscard`.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/settings-page/ and the types in src/ -->
 

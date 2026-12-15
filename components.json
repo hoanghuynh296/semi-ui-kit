@@ -2434,7 +2434,8 @@
         "align",
         "trigger",
         "sheet",
-        "header"
+        "header",
+        "inRow"
       ],
       "doc": "docs/components/menu.md"
     },
@@ -2480,7 +2481,7 @@
         "header",
         "className"
       ],
-      "doc": "docs/components/page.md"
+      "doc": "docs/components/settings-page.md"
     },
     {
       "name": "PageSection",
@@ -2538,7 +2539,7 @@
         "footer",
         "className"
       ],
-      "doc": "docs/components/page.md"
+      "doc": "docs/components/settings-page.md"
     },
     {
       "name": "PageActionsProvider",
@@ -3839,7 +3840,7 @@
       "kind": "hook",
       "module": "src/useUnsavedGuard.ts",
       "client": true,
-      "summary": "Warns before unsaved values are lost, where they are typed (rule X1): leaving the section that holds them asks, the same on a phone and a desktop: another `SubNav` item, a phone's way back to its list, a link, browser Back, reload. Each section guards its own values: while another item or the list shows, the guard is asleep. Use it only where losing the values costs real work (X2): a form that edits or creates a stored record, or text the person wrote. Search, filters, view options and a one-field quick input (invite by email) are not guarded: they are discarded silently, so leave the hook off them. `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`, `leave`, `stay`). \"Rời đi\" does not reset the app's own state: a form inside the item unmounts with it; values kept above the `Page` stay, and the guard asks again when the person is back on that item."
+      "summary": "Warns before unsaved values are lost, where they are typed (rule X1): leaving the section that holds them asks, the same on a phone and a desktop: another `SubNav` item, a phone's way back to its list, a link, browser Back, reload. Each section guards its own values: while another item or the list shows, the guard is asleep. Use it only where losing the values costs real work (X2): a form that edits or creates a stored record, or text the person wrote. Search, filters, view options and a one-field quick input (invite by email) are not guarded: they are discarded silently, so leave the hook off them. `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`, `leave`, `stay`). \"Rời đi\" resets nothing by itself: pass `onDiscard` and reset the typed draft there, so leaving always drops it, on every device and every way out (a phone keeps the section mounted, hidden, under its list). Without `onDiscard` the app's state is kept and the guard asks again when the person is back on that item."
     }
   ],
   "functions": [
@@ -5223,6 +5224,20 @@
       "module": "styles/surfaces.ts",
       "client": false,
       "summary": "The centred page container inside the card (AppShell without `flush`): at most 1440px, 16 / 24px padding."
+    },
+    {
+      "name": "ROW_PANEL",
+      "kind": "constant",
+      "module": "styles/surfaces.ts",
+      "client": false,
+      "summary": "A list row that holds a ⋯ `Menu` (rule Y2, DESIGN_SYSTEM §14b \"A row with a menu\"): the row is the one panel, not a button beside a button. Its hover, focus and open-menu fill covers the ⋯ too; the selected row adds `bg-item-selected`. Put the row's main control (a button, `flex-1 min-w-0`, no fill of its own) and `<Menu inRow … />` inside it. `Item` is already such a row."
+    },
+    {
+      "name": "ROW_MENU_TRIGGER",
+      "kind": "constant",
+      "module": "styles/surfaces.ts",
+      "client": false,
+      "summary": "The ⋯ of a row (`Menu inRow`): no fill of its own, shown on the row's hover, focus or open menu on a pointer device, always on touch, 44px hit on a phone. Needs `group/row` on the row (`ROW_PANEL`, `Item`)."
     },
     {
       "name": "FOCUS_RING",

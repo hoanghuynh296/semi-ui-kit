@@ -525,6 +525,46 @@ test.describe("history list", () => {
     await expect(chat(page).getByRole("heading", { name: "Lịch sử" })).toHaveCount(0);
   });
 
+  // Round 113y Y2: a row and its ⋯ are one panel; the ⋯ has no fill of its own
+  test("a row and its ⋯ are one panel: the fill is on the row, the ⋯ has none, and it shows on hover and focus", async ({ page }) => {
+    await listed(page);
+    const li = row(page, "Hôm qua").locator("xpath=..");
+    const more = chat(page).getByRole("button", { name: /Hôm qua"$/ });
+    const fill = (el: ReturnType<Page["locator"]>) => el.evaluate((n) => getComputedStyle(n).backgroundColor);
+    const rest = await fill(li);
+    expect(await fill(more)).toBe("rgba(0, 0, 0, 0)");
+    expect(await more.evaluate((n) => getComputedStyle(n).opacity)).toBe("0");
+    await more.hover(); // on the ⋯ itself the whole row takes the hover fill
+    await expect.poll(() => fill(li)).not.toBe(rest); // the fill fades in (150ms)
+    await page.waitForTimeout(300);
+    const hovered = await fill(li);
+    expect(await fill(more)).toBe("rgba(0, 0, 0, 0)");
+    await expect.poll(() => more.evaluate((n) => getComputedStyle(n).opacity)).toBe("1");
+    const [a, b] = await Promise.all([li.boundingBox(), more.boundingBox()]);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(a!.x + a!.width);
+    // keyboard focus on the row's button fills the row too, and shows the ⋯
+    await page.mouse.move(0, 0);
+    await row(page, "Hôm kia").focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(row(page, "Hôm kia")).toBeFocused();
+    await expect.poll(() => fill(row(page, "Hôm kia").locator("xpath=.."))).toBe(hovered);
+    await expect.poll(() => chat(page).getByRole("button", { name: /Hôm kia"$/ }).evaluate((n) => getComputedStyle(n).opacity)).toBe("1");
+  });
+
+  // Round 113y Y3: an icon beside a label is centred on the label's line
+  test("the new-conversation row: the + is centred on its text", async ({ page }) => {
+    await listed(page);
+    const mid = (el: ReturnType<Page["locator"]>) => el.evaluate((n) => {
+      const r = n.getBoundingClientRect();
+      return r.top + r.height / 2;
+    });
+    const icon = fresh(page).locator("svg");
+    const text = fresh(page).locator("span");
+    expect(Math.abs((await mid(icon)) - (await mid(text)))).toBeLessThan(0.5);
+    expect(Math.abs((await mid(icon)) - (await mid(fresh(page))))).toBeLessThan(0.5);
+  });
+
   test("a phone: the same list, 44px touch rows and ⋯", async ({ browser }) => {
     const page = await phone(browser);
     await page.clock.setFixedTime(NOW);
@@ -538,6 +578,12 @@ test.describe("history list", () => {
     const small = await chat(page).getByRole("list", { name: "Lịch sử" }).locator("button").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)).filter((h) => h < 44));
     expect(small).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // on touch the ⋯ is always there (no hover to show it), 44px, with no fill of its own
+    const more = chat(page).getByRole("button", { name: /Hôm qua"$/ });
+    expect(await more.evaluate((n) => getComputedStyle(n).opacity)).toBe("1");
+    expect(await more.evaluate((n) => getComputedStyle(n).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    const box = await more.boundingBox();
+    expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44);
     await page.close();
   });
 });

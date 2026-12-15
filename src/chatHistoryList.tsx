@@ -10,6 +10,7 @@ import { useSemiLocale } from "./locale";
 import { Menu } from "./Overlay";
 import { Skeleton } from "./Skeleton";
 import { toast } from "./Toast";
+import { ROW_PANEL } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
 type Listing = Pick<ChatHistory, "id" | "conversations" | "loading" | "remove">;
@@ -23,10 +24,9 @@ const lastAt = (c: ChatHistory["conversations"][number]) => {
   return c.at;
 };
 
-const ROW = cn(
-  "w-full min-h-11 flex flex-col justify-center items-start gap-0.5 text-left text-ui text-body hover:text-strong hover:bg-raised rounded-control px-3 py-2 transition-hover",
-  FOCUS_RING,
-);
+// What every row shares, with no alignment in it: `cn` only joins, so an `items-*` here would fight the one a row adds (the
+// later class in the stylesheet wins, not the later in the string). Each row below sets its own `flex` direction and alignment.
+const ROW = cn("w-full min-h-11 text-left text-ui text-body rounded-control px-3 py-2 transition-hover", FOCUS_RING);
 
 export function ChatHistoryList({ history, onOpen, onStart }: { history: Listing; onOpen: (id: string) => void; onStart: () => void }) {
   const t = useSemiLocale();
@@ -58,9 +58,9 @@ export function ChatHistoryList({ history, onOpen, onStart }: { history: Listing
   return (
     <div ref={rootRef} data-chat-history="" className="absolute inset-0 flex flex-col gap-2 overflow-y-auto overscroll-contain px-2 py-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       {/* a plain row, lighter than a button: the list under it is what the person came for */}
-      <button type="button" data-chat-new="" onClick={onStart} className={cn(ROW, "shrink-0 flex-row items-center justify-start gap-3 font-medium text-strong")}>
+      <button type="button" data-chat-new="" onClick={onStart} className={cn(ROW, "shrink-0 flex items-center gap-3 font-medium text-strong hover:bg-raised")}>
         <Icon name="plus" size="sm" className="shrink-0" />
-        {t.chatNewChat}
+        <span className="min-w-0">{t.chatNewChat}</span>
       </button>
       {history.loading && !conversations.length ? (
         <div className="mt-5 flex flex-col gap-2 px-1" role="status" aria-label={t.loading}>
@@ -80,8 +80,9 @@ export function ChatHistoryList({ history, onOpen, onStart }: { history: Listing
               const time = chatTime(last, now, t);
               const answering = c.messages.some((m) => m.pending);
               return (
-                <li key={c.id} className="flex items-center gap-0.5">
-                  <button type="button" data-chat-row={c.id} data-chat-current={current ? "" : undefined} aria-current={current ? "true" : undefined} onClick={() => onOpen(c.id)} className={cn(ROW, "min-w-0 flex-1", current && "bg-item-selected text-strong")}>
+                // the row is one panel: the button and the ⋯ share its hover, selected and focus fill (rule Y2)
+                <li key={c.id} className={cn(ROW_PANEL, current && "bg-item-selected")}>
+                  <button type="button" data-chat-row={c.id} data-chat-current={current ? "" : undefined} aria-current={current ? "true" : undefined} onClick={() => onOpen(c.id)} className={cn(ROW, "min-w-0 flex-1 flex flex-col justify-center items-start gap-0.5 group-hover/row:text-strong", current && "text-strong")}>
                     <span className="semi-marks line-clamp-2 wrap-anywhere">{title}</span>
                     {answering ? (
                       <span className="text-chrome text-muted motion-safe:animate-pulse">{t.chatAnswering}</span>
@@ -95,6 +96,7 @@ export function ChatHistoryList({ history, onOpen, onStart }: { history: Listing
                   </button>
                   {history.remove && (
                     <Menu
+                      inRow
                       label={t.chatConversationActions(clip(title))}
                       items={[
                         {

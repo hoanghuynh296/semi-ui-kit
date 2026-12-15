@@ -145,6 +145,68 @@ test("phone: a dirty form asks when its item is left (‹, the browser's Back); 
   await page.close();
 });
 
+// Round 113y Y4: with `onDiscard` "Rời đi" always drops the draft, on every device and every way out
+test("phone: Rời đi with onDiscard drops the draft (‹ to the list); the item shows the saved value again and asks nothing", async ({ browser }) => {
+  const page = await phone(browser);
+  await open(page, "?app=discard");
+  await press(page, "Hồ sơ");
+  await settled(page, "?app=discard&sub=profile");
+  const field = col(page).getByRole("textbox", { name: "Họ tên" });
+  await field.fill("An");
+  const toList = col(page).getByRole("button", { name: "Về danh sách: Hồ sơ" });
+  await toList.click();
+  await dialog(page).getByRole("button", { name: "Ở lại" }).click();
+  await expect(field).toHaveValue("An"); // Ở lại drops nothing
+  await toList.click();
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await settled(page, "?app=discard");
+  expect(await screen(page)).toBe("list");
+  await press(page, "Hồ sơ");
+  await settled(page, "?app=discard&sub=profile");
+  await expect(field).toHaveValue("Hoài An");
+  await page.goBack();
+  await settled(page, "?app=discard");
+  await expect(dialog(page)).toHaveCount(0);
+  // the browser's Back from the item: the same
+  await press(page, "Hồ sơ");
+  await field.fill("Bình");
+  await page.goBack();
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await settled(page, "?app=discard");
+  await press(page, "Hồ sơ");
+  await expect(field).toHaveValue("Hoài An");
+  await page.close();
+});
+
+test("wide: Rời đi with onDiscard drops the draft on another item and on a link; the browser's Back asks too", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "?app=discard");
+  const field = col(page).getByRole("textbox", { name: "Họ tên" });
+  await press(page, "Hồ sơ");
+  await field.fill("An");
+  await press(page, "Zalo");
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await settled(page, "?app=discard&sub=zalo");
+  await press(page, "Hồ sơ");
+  await expect(field).toHaveValue("Hoài An");
+  await expect(dialog(page)).toHaveCount(0);
+  // the browser's Back out of the page asks, and leaves on "Rời đi"
+  await field.fill("Chi");
+  await page.goBack();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await expect(page).toHaveURL(/\/report\/?$/);
+  // a link to the page
+  await page.goForward();
+  await press(page, "Hồ sơ");
+  await field.fill("Bình");
+  await col(page).getByRole("link", { name: "Trang này" }).click();
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await settled(page, ""); // the link has no ?app
+  await press(page, "Hồ sơ");
+  await expect(field).toHaveValue("Hoài An");
+});
+
 test("wide: a dirty form asks on another item, by keyboard too, and on a link to the page; other items ask nothing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);

@@ -15,6 +15,7 @@ import { FLOATING_LAYER, type SemiName } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
 import { cn } from "../styles/utils";
+import { ROW_MENU_TRIGGER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 
 /**
@@ -428,6 +429,7 @@ export function Menu({
   trigger,
   sheet = true,
   header,
+  inRow = false,
 }: {
   /** The actions. Danger items are listed last, hidden ones left out (see MenuItem). */
   items: MenuItem[];
@@ -446,6 +448,14 @@ export function Menu({
    * @default true
    */
   sheet?: boolean;
+  /**
+   * The ⋯ at the end of a row (an `Item`'s `actions`, a list row of your own): the trigger has no background of its own, the
+   * row is the one panel (its hover, selected and focus fill covers the ⋯ too). On a pointer device the ⋯ shows while the row
+   * is hovered, holds focus or its menu is open; on touch it is always there, with a 44px hit. The row needs the class
+   * `group/row` (`Item` has it; `ROW_PANEL` from `@semi/ui/styles` is a row of your own). Ignored with a custom `trigger`.
+   * @default false
+   */
+  inRow?: boolean;
 } & SemiName) {
   const t = useSemiLocale();
   const label = labelProp ?? t.actions;
@@ -487,7 +497,7 @@ export function Menu({
       {trigger && isValidElement(trigger) ? (
         cloneTrigger(trigger, triggerProps)
       ) : (
-        <button data-semi="Menu" type="button" aria-label={label} title={label} className={cn(BTN_SUBTLE, BTN_ICON)} {...triggerProps}>
+        <button data-semi="Menu" type="button" aria-label={label} title={label} className={inRow ? ROW_MENU_TRIGGER : cn(BTN_SUBTLE, BTN_ICON)} {...triggerProps}>
           <Icon name="more" size="lg" className="icon-unset-4" />
         </button>
       )}

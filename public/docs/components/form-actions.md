@@ -341,8 +341,9 @@ silently, so leave the hook off them.
 
 `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a
 successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`,
-`leave`, `stay`). "Rời đi" does not reset the app's own state: a form inside the item unmounts with it; values kept above
-the `Page` stay, and the guard asks again when the person is back on that item.
+`leave`, `stay`). "Rời đi" resets nothing by itself: pass `onDiscard` and reset the typed draft there, so leaving always drops
+it, on every device and every way out (a phone keeps the section mounted, hidden, under its list). Without `onDiscard`
+the app's state is kept and the guard asks again when the person is back on that item.
 
 No props of its own.
 
