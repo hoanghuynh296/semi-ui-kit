@@ -375,6 +375,7 @@ Each token is a duration and an easing, usable in a `transition` or `animation` 
 | `--motion-pulse` | 2.5s ease-in-out | skeleton opacity 1 → 0.6 → 1 (`animate-pulse`) |
 | `--motion-tooltip` | 200ms cubic-bezier(0.16,1,0.3,1) | opacity + scale(0.96 → 1) (`animate-tooltip-in`) |
 | `--motion-disclosure` / `--motion-disclosure-close` | 300ms ease-out / ease-in | disclosure open / close; a bottom sheet with `detents` opening / closing (1.5.0+) |
+| `--motion-select` / `--motion-select-scale` | 160ms cubic-bezier(0.2,0.8,0.2,1) / 0.96 (1 under reduced motion) | a nav tab, `SubNav` item or tab bar item settling: its content scale(0.96 → 1) when pressed and when chosen, and the selected mark popping once (`[data-nav-item]`); always on, never layout |
 | `--motion-slide` | 300ms ease-out | sliding active pill (`transition-slide`); a bottom sheet settling on a detent (1.5.0+) |
 
 Under `prefers-reduced-motion: reduce` every entrance is opacity only (no translate, no scale, no slide) and skeleton pulse stops.
