@@ -1,11 +1,13 @@
 // Round 113w W3-W5: a chat with a history has two levels, the list of conversations and one of them, at phone and desktop
 // size; a phone has × only; closing keeps the place and a reload starts a new conversation (tests/prerender-app
-// chat-history). The keyboard is an emulated visualViewport: a real iPhone is UNVERIFIED.
+// chat-history). The browser's Back closes a phone's whole chat from either level and leaves the floating desktop one
+// alone. The keyboard is an emulated visualViewport: a real iPhone is UNVERIFIED, its edge swipe too.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/chat-history`;
+const BEFORE = `http://127.0.0.1:${PRERENDER_PORT}/filters/a`;
 
 async function ready(page: Page, query = "") {
   await page.goto(`${APP}${query}`);
@@ -28,6 +30,13 @@ async function open(page: Page) {
   await opener(page).click();
   await expect(chat(page)).toBeVisible();
 }
+/** Wait out the kit's own traversal and the moment an owner has to close. */
+const settle = (page: Page) => page.waitForTimeout(300);
+const browserBack = async (page: Page) => {
+  await page.goBack();
+  await settle(page);
+};
+const entries = (page: Page) => page.evaluate(() => ({ length: history.length, state: JSON.stringify(history.state), url: location.href }));
 const axe = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).include("aside[data-semi-chat]").withTags(["wcag2a", "wcag2aa"]).analyze();
   return violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
@@ -198,6 +207,27 @@ test.describe("desktop", () => {
     await expect(fresh(page)).toBeFocused();
   });
 
+  test("the floating chat ignores Back: the page under it goes back, the chat stays where it was", async ({ page }) => {
+    await ready(page);
+    await page.evaluate(() => history.pushState(null, "", "?step=2"));
+    const before = await entries(page);
+    await open(page);
+    await ask(page, "Cửa sổ nổi");
+    await answer(page, "Vẫn ở đây.");
+    expect(await entries(page)).toEqual(before); // no entry of its own
+    await back(page).click();
+    await browserBack(page);
+    await expect(page).toHaveURL(APP);
+    await expect(row(page, "Cửa sổ nổi")).toBeVisible();
+    await page.goForward();
+    await settle(page);
+    await expect(page).toHaveURL(`${APP}?step=2`);
+    await row(page, "Cửa sổ nổi").click();
+    await browserBack(page);
+    await expect(page).toHaveURL(APP);
+    await expect(log(page).getByText("Vẫn ở đây.")).toBeVisible();
+  });
+
   test("a chat without a history is as before: its new chat button, no list", async ({ page }) => {
     await ready(page);
     await page.getByRole("button", { name: "Hỏi về trang" }).click();
@@ -255,6 +285,84 @@ test.describe("phone", () => {
     await expect(field(page)).not.toBeFocused();
     await chat(page).getByRole("button", { name: "Đóng" }).tap();
     await expect(chat(page)).toBeHidden();
+  });
+
+  for (const query of ["", "?mount=1", "?parts=1"]) {
+    test(`Back closes the whole chat from a conversation and from the list, the page stays, reopening keeps the level ${query}`, async ({ browser }) => {
+      const page = await phone(browser);
+      await page.goto(BEFORE);
+      await ready(page, query);
+      await page.evaluate(() => void ((window as unknown as { __same: boolean }).__same = true));
+      const unchanged = async () => {
+        await expect(chat(page)).toBeHidden();
+        await expect(page).toHaveURL(`${APP}${query}`);
+        await expect(opener(page)).toBeVisible();
+        expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same)).toBe(true); // not loaded again
+      };
+
+      await open(page);
+      await ask(page, "Lùi từ đây");
+      await answer(page, "Được.");
+      await field(page).fill("chưa gửi");
+      await browserBack(page);
+      await unchanged();
+
+      await open(page);
+      await expect(log(page).getByText("Được.")).toBeVisible();
+      await expect(field(page)).toHaveValue("chưa gửi");
+      // the header's back button: a level, not a step of the browser's history
+      const before = await entries(page);
+      await back(page).tap();
+      await expect(row(page, "Lùi từ đây")).toBeVisible();
+      await settle(page);
+      expect(await entries(page)).toEqual(before);
+      await browserBack(page);
+      await unchanged();
+
+      await open(page);
+      await expect(row(page, "Lùi từ đây")).toBeVisible();
+      await expect(log(page)).toBeHidden();
+      // there and back between the levels, then one Back for all of it
+      await row(page, "Lùi từ đây").tap();
+      await back(page).tap();
+      await fresh(page).tap();
+      await browserBack(page);
+      await unchanged();
+
+      await open(page);
+      await expect(back(page)).toBeVisible();
+      await expect(log(page).getByText("Được.")).toHaveCount(0);
+      // closing by hand leaves no step either: the next Back leaves the page
+      await back(page).tap();
+      await chat(page).getByRole("button", { name: "Đóng" }).tap();
+      await unchanged();
+      await settle(page);
+      await browserBack(page);
+      await expect(page).toHaveURL(BEFORE);
+      await page.close();
+    });
+  }
+
+  test("a reload starts a new, empty conversation with the old ones kept, and Back still closes the chat", async ({ browser }) => {
+    const page = await phone(browser);
+    await ready(page);
+    await open(page);
+    await ask(page, "Trước khi tải lại");
+    await answer(page, "Đã lưu.");
+    await back(page).tap();
+    await page.reload(); // with the list up
+    await ready(page);
+    await open(page);
+    await expect(back(page)).toBeVisible();
+    await expect(log(page).getByText("Đã lưu.")).toHaveCount(0);
+    await expect(field(page)).toHaveValue("");
+    await back(page).tap();
+    await row(page, "Trước khi tải lại").tap();
+    await expect(log(page).getByText("Đã lưu.")).toBeVisible();
+    await browserBack(page);
+    await expect(chat(page)).toBeHidden();
+    await expect(page).toHaveURL(APP);
+    await page.close();
   });
 
   test("with the keyboard up the header stays and the box rides it; the list takes the screen again", async ({ browser }) => {
