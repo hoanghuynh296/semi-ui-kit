@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { filesToScan, scan } from "../semi-lint.mjs";
@@ -265,4 +265,39 @@ test("gradient (C-022): old forms stay errors, new forms warn, only Semi's own S
   }
   assert.ok(lint('<div className="absolute inset-x-0 bottom-0 h-8 blur-xl bg-panel" />').includes("glow"));
   assert.deepEqual(run({ "x.tsx": '<div className="bg-linear-gradient-free bg-line" />\n' }).warn, ["x.tsx:1"]);
+});
+
+test("own-blur (C-154): an app's backdrop blur warns; Semi's own toast banner and scrims are the exception", () => {
+  const run = (files, pkgName) => {
+    const dir = mkdtempSync(join(tmpdir(), "semi-lint-"));
+    mkdirSync(join(dir, "styles"));
+    mkdirSync(join(dir, "app"));
+    if (pkgName) writeFileSync(join(dir, "package.json"), JSON.stringify({ name: pkgName }));
+    const paths = Object.entries(files).map(([f, src]) => {
+      writeFileSync(join(dir, f), src);
+      return join(dir, f);
+    });
+    const r = scan(paths, {}, dir);
+    rmSync(dir, { recursive: true });
+    return { warn: r.warnings.filter((w) => w.rule === "own-blur").map((w) => `${w.file}:${w.line}`), hard: r.hard.map((h) => h.rule) };
+  };
+  // Semi's own toast banner, taken from the real stylesheet
+  const css = readFileSync(new URL("../../styles/base-global.css", import.meta.url), "utf8");
+  const toast = css.slice(css.indexOf("@supports (backdrop-filter"), css.indexOf("@media (width < 40rem) and ((prefers-reduced-transparency"));
+  assert.match(toast, /\.semi-toast/);
+  assert.match(toast, /backdrop-filter: blur\(/);
+  assert.deepEqual(run({ "styles/base-global.css": toast }, "@semi/ui").warn, [], "Semi's own toast passes");
+  // the same lines in an app (or a package of another name) warn
+  assert.ok(run({ "app/toast.css": toast }, "my-app").warn.length >= 2, "a copy in an app warns");
+  assert.ok(run({ "app/toast.css": toast }).warn.length >= 2, "no package name: warns");
+  // class names
+  for (const c of ["backdrop-blur-md", "backdrop-blur-xl bg-app/95", "backdrop-saturate-150", "backdrop-filter"]) {
+    assert.deepEqual(run({ "app/x.tsx": `<header className="sticky top-0 ${c}" />\n` }, "my-app").warn, ["app/x.tsx:1"], c);
+    assert.deepEqual(run({ "app/x.tsx": `<header className="sticky top-0 ${c}" />\n` }, "@semi/ui").warn, [], `${c} in Semi's own files`);
+  }
+  // a warning, never a failure; a suppression with a reason silences it
+  assert.deepEqual(run({ "app/x.tsx": '<header className="backdrop-blur-md" />\n' }, "my-app").hard, []);
+  assert.deepEqual(run({ "app/x.tsx": '// semi-lint-allow own-blur: the product owner asked for it\n<header className="backdrop-blur-md" />\n' }, "my-app").warn, []);
+  // plain blur- is still the hard glow rule
+  assert.ok(lint('<div className="blur-xl" />').includes("glow"));
 });
