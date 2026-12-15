@@ -399,6 +399,10 @@ export const WARN = [
     "flat UI: no gradients. Tailwind's bg-linear-* / bg-radial / bg-conic and conic-gradient are new in the rule (v1.4): a warning for now, an error from the next major release. The one exception is an edge fade that says there is more content, and Semi draws it (ScrollArea, FilterChipRow, Tabs, SCROLL_EDGE + useScrollEdges), never a copy.",
   ],
   [
+    "no-manifest",
+    "An app with AppShell is installable: add a web app manifest (`app/manifest.ts` with `appManifest({ name, brand, root })` from @semi/ui) with `scope` = the app root, the Apple meta tags (`appMetadata`) and `viewport-fit=cover` (`appViewport`) in the root layout; without a manifest iOS takes the scope from the page that was added, and every other route shows Safari's bar (DESIGN_SYSTEM.md \"Install as an app\"). An app that is never installed (an internal page with no home-screen use) skips the rule in semi-lint.json with a reason.",
+  ],
+  [
     "own-blur",
     "flat UI: no blur of your own (backdrop-blur-*, backdrop-filter). The one blurred surface is the phone toast banner, an explicit exception (round 113z, C-154): ToastHost draws it, apps never write it. A sticky header or a scrim uses the bg-* tokens (bg-app, bg-overlay) without blur.",
   ],
@@ -1375,6 +1379,21 @@ export function shellHits(p, src, cwd) {
   return out;
 }
 
+// ---- Install as an app: a manifest beside AppShell ----
+const MANIFEST_FILES = ["app/manifest.ts", "app/manifest.tsx", "app/manifest.js", "app/manifest.json", "public/manifest.json", "public/manifest.webmanifest", "public/site.webmanifest"];
+const MANIFEST_USE = /\bappManifest\s*\(|\brel\s*=\s*["']manifest["']|\bmanifest\s*:\s*["'`/]/;
+/** Whether the app declares a web app manifest: a Next file convention or a public file, or the root layout / a scanned file linking one. */
+function hasManifest(cwd, sources) {
+  for (const base of ["", "src/"]) {
+    if (MANIFEST_FILES.some((f) => existsSync(join(cwd, base + f)))) return true;
+    for (const l of ["app/layout.tsx", "app/layout.jsx", "app/layout.ts", "app/layout.js"]) {
+      const f = join(cwd, base + l);
+      if (existsSync(f) && MANIFEST_USE.test(readFileSync(f, "utf8"))) return true;
+    }
+  }
+  return sources.some((src) => MANIFEST_USE.test(src));
+}
+
 export function scan(paths, cfg, cwd) {
   const disabled = new Set(cfg.disable || []);
   const skip = cfg.skip || {};
@@ -1392,6 +1411,8 @@ export function scan(paths, cfg, cwd) {
     counts[id][name] = (counts[id][name] || 0) + 1;
     (lines[id][name] ||= []).length < 5 && lines[id][name].push(line);
   };
+  const sources = []; // the scanned source files (no-manifest looks for a manifest link in them)
+  let shellAt = null; // where AppShell is rendered: a layout when there is one
   const badTextSize = textSizeConfigHit(cfg);
   if (badTextSize && !disabled.has("text-size")) warnings.push({ file: "semi-lint.json", line: 1, rule: "text-size", message: badTextSize });
   for (const p of paths) {
@@ -1421,6 +1442,9 @@ export function scan(paths, cfg, cwd) {
       if (new Set(tones.map((m) => m[1])).size >= DECORATIVE_TONES) add("decorative-icon-tones", name, src.slice(0, tones[0].index).split("\n").length);
     }
     for (const [id, line] of shellHits(p, src, cwd)) if (!skipped(id, name)) add(id, name, line);
+    sources.push(src);
+    const shellRow = rows.findIndex((r) => !isComment(r) && RENDERS_SHELL.test(r));
+    if (shellRow >= 0 && (!shellAt || (routeFile(p, "layout") && !routeFile(shellAt.path, "layout")))) shellAt = { path: p, name, line: shellRow + 1, rows };
     for (const [id, line, detail] of warnHits(src))
       if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "control-size-mixed" && controlSizeOf(cfg) === "small") && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd)) && !(id === "own-blur" && isSemiRoot(cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
     for (const [id, line, detail] of textSizeHits(src, cfg, name))
@@ -1443,6 +1467,9 @@ export function scan(paths, cfg, cwd) {
       }
     });
   }
+  // no-manifest: an app that renders AppShell is installable, so it needs a manifest (Semi's own repo is a docs site, not a product)
+  if (shellAt && !skipped("no-manifest", shellAt.name) && !isAllowedByComment(shellAt.rows, shellAt.line, "no-manifest") && !isSemiRoot(cwd) && !hasManifest(cwd, sources))
+    warnings.push({ file: shellAt.name, line: shellAt.line, rule: "no-manifest", message: WARN.find(([w]) => w === "no-manifest")[1] });
   return { hard, counts, lines, hits, warnings };
 }
 
