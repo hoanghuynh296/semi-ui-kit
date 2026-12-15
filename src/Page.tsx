@@ -31,7 +31,7 @@ import { BADGE_SURFACE, SHELL_CONTAINER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 import { useCollapsingHeader } from "./collapsingHeader";
 import { StickyBackContext, StickyStrip } from "./stickyRow";
-import { LIST_SECTION, NO_SECTION, leaveSection, setSectionOnScreen } from "./guardSection";
+import { LIST_SECTION, NO_SECTION, leaveSection, setSectionLanding, setSectionOnScreen } from "./guardSection";
 import { entryId, hasStep, isPopping, isStep, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
 
 /** One destination or filter item inside a `SubNavSection`. */
@@ -527,7 +527,13 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
   // what is on screen, for the guards of the forms in it (guardSection.ts): the active item, or a phone's list
   const key = !on ? NO_SECTION : screen === "list" ? LIST_SECTION : (activeId ?? NO_SECTION);
   useEffect(() => setSectionOnScreen(key), [key]);
-  useEffect(() => () => setSectionOnScreen(NO_SECTION), []);
+  useEffect(() => {
+    setSectionLanding(() => (isPhone() ? NO_SECTION : (homeRef.current ?? NO_SECTION)));
+    return () => {
+      setSectionLanding(() => NO_SECTION);
+      setSectionOnScreen(NO_SECTION);
+    };
+  }, []);
 
   const back = useCallback(() => {
     // the list's entry is under this one (a dirty form's guard entry pops like it: useUnsavedGuard goes on to the list)

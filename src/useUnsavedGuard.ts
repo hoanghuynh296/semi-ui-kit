@@ -21,7 +21,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { confirmDialog } from "./confirmDialog";
 import { GUARD_STATE_KEY, leavesPage } from "./formGuard";
 import { historyLayers } from "./historyLayer";
-import { NO_SECTION, registerSectionGuard, sectionOnScreen, subscribeSection } from "./guardSection";
+import { NO_SECTION, registerSectionGuard, sectionLanding, sectionOnScreen, subscribeSection } from "./guardSection";
 import { useSemiLocale } from "./locale";
 import { isStep, LIST_STEP, UNDER_GUARD } from "./urlState";
 
@@ -199,7 +199,7 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     const onClick = (e: MouseEvent) => {
       if (repeating || leaving) return;
       const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[href]") : null;
-      if (!a || !leavesPage(e, { href: a.href, target: a.target, download: a.hasAttribute("download") }, location.href, home.current || undefined)) return;
+      if (!a || !leavesPage(e, { href: a.href, target: a.target, download: a.hasAttribute("download") }, location.href, home.current || undefined, sectionLanding())) return;
       e.preventDefault();
       e.stopPropagation();
       void ask().then((ok) => {

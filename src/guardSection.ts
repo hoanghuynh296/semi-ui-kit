@@ -25,6 +25,13 @@ export function setSectionOnScreen(key: string) {
   for (const l of [...listeners]) l();
 }
 
+/** The item a link to the page with no `?sub=` lands on: the default item on a wide screen, `""` (the list) on a phone. */
+let landing: () => string = () => NO_SECTION;
+export const sectionLanding = () => landing();
+export function setSectionLanding(fn: () => string) {
+  landing = fn;
+}
+
 /** What a guard offers while its values are on screen. */
 export interface SectionGuard {
   /** Ask the person; true when they agreed to lose the values. */
