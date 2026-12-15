@@ -3,10 +3,12 @@
 // The 1.0 frame of a multi-page app (#144, docs/DESIGN_SYSTEM.md §4):
 // - A `canvas` frame (8px padding and gap from sm, none on phones) holding the nav panel and the content column.
 // - Nav panel (`panel`, radius 16, padding 16 / 20): logo + collapse button, the one main action, the groups (24px
-//   spacer with a line, faint 10px labels), a bottom row of 32×32 icon tools and a ••• menu. 224px, or the 72px rail.
-// - Content column (`app`, radius 16): the RouteHeader (crumbs, middle, action icons, account avatar menu), then the
+//   spacer with a line, faint 10px labels), the system group, and the strip pinned at the bottom (B1): the account avatar,
+//   the assistant, the header's actions (search…), the product's 32×32 icon tools and a ••• menu. 224px, or the 72px rail.
+//   Any empty area of the nav toggles it (B4); at md the expanded nav is a temporary layer over the page.
+// - Content column (`app`, radius 16): the RouteHeader (crumbs, the page's title and actions), then the
 //   content card (`panel`, radius 16, flush, 4px above the bottom). `page="fixed"`: the card does not scroll, its panels do.
-// - Responsive priority: the rail first (always md–lg; by default lg–1280, `railBelow`; the user's toggle is one stored
+// - Responsive priority: the rail first (md–lg, where the toggle opens a layer; by default lg–1280, `railBelow`; the user's toggle is one stored
 //   value), then (below md) a page's sub-nav stacks (T7), then the phone drawer and no frame padding.
 // - The rail is CSS: the panel width comes from media queries + the stored choice (set on <html> before paint), and
 //   what the rail hides is a container query on the panel. The server HTML is exact, and nothing remounts when the
@@ -145,9 +147,10 @@ export interface ShellPinned {
 }
 
 /**
- * `rail`: the nav shows icons only (the user collapsed it, or the width chose the rail). `collapsed`: the rail at a width
- * where the user can expand it (lg and up). Both are false on phones and before mount (the server does not know the
- * width): style what the rail hides with CSS, or read them only for what may change after mount.
+ * `rail`: the page's layout has the nav as the rail (the user collapsed it, or the width chose the rail; at md the expanded nav
+ * is a layer over the page and does not change it). `collapsed`: the rail at a width where the user can expand it (md and up).
+ * Both are false on phones and before mount (the server does not know the width): style what the rail hides with CSS, or read
+ * them only for what may change after mount.
  */
 export interface ShellSlotState {
   collapsed: boolean;
@@ -180,21 +183,33 @@ export interface ShellHeader {
    * it shows: before the store answers and once it is closed, `middle` is in the centre.
    */
   banner?: Omit<RouteHeaderBannerProps, "placement">;
-  /** The right slot's content in place of `actions` + `account`. */
+  /**
+   * The app's own content of the header's right group, in place of `actions` + `account`. It stays in the header from
+   * md (the strip of the nav does not draw it); use it only for something that belongs in the header. The tab bar's
+   * phone takes it into the home title row, as `actions`.
+   */
   right?: ShellSlot;
-  /** Action icon buttons (32×32, ghost or outline), before the account. In its own Suspense. */
+  /**
+   * App-wide action icon buttons (search…; 32×32, ghost or outline). From md they are drawn in the strip at the bottom of the nav,
+   * after the assistant, not in the header; the header keeps the page's own `actions` (`Page`). Below md: the home title row with
+   * the tab bar, else the header bar of the drawer. In its own Suspense.
+   */
   actions?: ShellSlot;
   /**
-   * The app's one main header action, at most one (the AI assistant, "Soạn thư"…): the one that is always in the header
-   * on desktop and must be at hand everywhere. Write it here, not in `actions`. From md it is a ghost button with its
-   * icon and label before `actions`; below md a round float button at the bottom right, above the tab bar and other
+   * The app's one main action, at most one (the AI assistant, "Soạn thư"…): the one that must be at hand everywhere. Write it
+   * here, not in `actions`. From md it is an icon button in the strip at the bottom of the nav (a Tooltip names it; a column in
+   * the rail); below md a round float button at the bottom right, above the tab bar and other
    * bottom bars, on every screen of the shell (drawer layout too), never in the home screen's title row. The float
    * button is hidden on a full screen (a record, a create / edit screen, a list's open record), while a modal, drawer,
    * sheet, the menu or a chat is open, and while the on-screen keyboard is up. Neutral, never the brand fill. When it
    * opens the app's chat set `opensChat: true`, so a minimised chat has this one button and no second one.
    */
   floatAction?: ShellFloatAction;
-  /** The account avatar menu: who is signed in (theme, the app's items and sign-out in its Menu), or your own slot. */
+  /**
+   * The account avatar menu: who is signed in (the app's items and sign-out in its Menu), or your own slot. From md it is the
+   * avatar at the start of the strip at the bottom of the nav, its menu opening beside the strip (right of the rail, above the
+   * row), not in the header; below md the home title row's or the Settings account row (tab bar), or the drawer's header bar.
+   */
   account?: ShellAccount | ShellSlot;
 }
 
@@ -266,7 +281,7 @@ export interface AppShellProps {
   };
   /** Optional quick-search field rendered above the nav sections in the expanded sidebar and phone drawer (hidden in the rail). */
   navSearch?: React.ReactNode;
-  /** Optional content pinned at the bottom of the nav bar (above `tools`) in the desktop sidebar and phone drawer. */
+  /** Optional content pinned at the bottom of the nav bar (above the strip of `tools`) in the desktop sidebar and phone drawer. A tap on it does not toggle the nav. */
   navFooter?: React.ReactNode;
   /** A group under the main nav (saved views, frequent records). */
   pinned?: ShellPinned;
@@ -278,11 +293,16 @@ export interface AppShellProps {
    * `settingsId` names. `[]`: none, every item stays in its section.
    */
   systemIds?: string[];
-  /** The bottom row of the nav: 32×32 ghost icon buttons (help, notifications), stacked in the rail; 4px apart, 12px on touch (44px from centre to centre: four fit a row). */
+  /**
+   * The product's own tools in the strip pinned at the bottom of the nav, after the account, the assistant and the header's
+   * actions: 32×32 ghost icon buttons (help, notifications; `count` is a badge in both layouts), a row in the expanded nav, one
+   * vertical column in the rail (tooltips to the right). What does not fit (measured: the row's width, a share of the rail's height) goes
+   * into the ••• menu with `toolsMenu`. The phone drawer lists them at its bottom.
+   */
   tools?: ShellTool[];
-  /** The rest of the bottom row, in a ••• Menu after the tools. */
+  /** The rest of the strip, in a ••• Menu after the tools (the tools that do not fit come first). */
   toolsMenu?: MenuItem[];
-  /** The route header (crumbs, middle, actions, account). Default: shown with the default crumbs; from `md` it also holds the page's title and `actions` (`Page`). `false`: none. */
+  /** The route header (crumbs, middle, the page's actions). Default: shown with the default crumbs; from `md` it also holds the page's title and `actions` (`Page`); the app-wide `floatAction`, `actions` and `account` are in the nav's strip. `false`: none. */
   header?: ShellHeader | false;
   /**
    * `scroll` (default): the content card scrolls. `fixed`: the card fills the column and does not scroll; the page's
@@ -293,7 +313,8 @@ export interface AppShellProps {
   flush?: boolean;
   /**
    * Below this width (px, at least 1024) the nav starts as the rail while the user has not chosen; from it, expanded.
-   * Between md and lg it is always the rail. Default 1280.
+   * Between md and lg it is the rail; a tap on an empty area of it or its toggle opens it as a layer over the page (a scrim,
+   * closed by a tap outside, Escape or a navigation; the page does not move and nothing is stored). Default 1280.
    */
   railBelow?: number;
   /** Width of the rail in px (default 72; the icons are one control wide (34px, 44px on touch), centred). */
@@ -330,7 +351,7 @@ export interface AppShellProps {
    */
   settingsId?: string;
   /**
-   * localStorage key of the user's collapse choice ("rail" / "full"; one value for every width). A 0.x value ("1" /
+   * localStorage key of the user's collapse choice ("rail" / "full"; one value from lg up; the layer at md is not stored). A 0.x value ("1" /
    * "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load.
    */
   storageKey?: string;

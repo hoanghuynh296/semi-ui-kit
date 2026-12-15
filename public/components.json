@@ -2451,7 +2451,8 @@
         "trigger",
         "sheet",
         "header",
-        "inRow"
+        "inRow",
+        "placement"
       ],
       "doc": "docs/components/menu.md"
     },
@@ -2770,7 +2771,7 @@
       "kind": "component",
       "module": "src/RouteHeader.tsx",
       "client": true,
-      "summary": "The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left (the trail), centre (empty by default) and right (actions + account), so emptying one, e.g. closing a banner, never moves another: the right group stays at the row's right edge. Crumbs enter with `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.",
+      "summary": "The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left (the trail and the page's title), centre (empty by default) and right (the page's actions; in a frame of your own also `actions` + `account`), so emptying one, e.g. closing a banner, never moves another: the right group stays at the row's right edge. Crumbs enter with `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.",
       "props": [
         "crumbs",
         "left",
@@ -4459,6 +4460,13 @@
       "module": "src/MobileTabBar.tsx",
       "client": true,
       "summary": "Height of the bar above the safe area; AppShell pads its main scroll area by this much."
+    },
+    {
+      "name": "TooltipSideContext",
+      "kind": "constant",
+      "module": "src/Overlay.tsx",
+      "client": true,
+      "summary": "Where a Tooltip with no `side` of its own shows: AppShell's nav strip sets `right` in the rail, so a product's own tools there match."
     },
     {
       "name": "RecordCrumbContext",

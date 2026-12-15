@@ -1,8 +1,9 @@
 "use client";
 
-// The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb on the left, an optional
-// middle, the page's action icons and the account avatar menu on the right. AppShell renders it from its `header` prop;
-// it is exported for a frame that composes its own column.
+// The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb (and the page's title) on the left, an
+// optional middle, the page's actions on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
+// bottom of the nav from md (their nodes are moved there, navStrip.tsx), and stay in this row below md with the drawer. AppShell
+// renders it from its `header` prop; it is exported for a frame that composes its own column, where they stay in the row.
 import React, { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
@@ -127,11 +128,11 @@ export interface RouteHeaderProps {
    * its own Suspense.
    */
   middle?: React.ReactNode;
-  /** The right slot's content in place of `actions` + `account`. */
+  /** The right slot's content in place of `actions` + `account`. Inside AppShell it stays in the row (the strip does not take it). */
   right?: React.ReactNode;
-  /** The page's action icon buttons (32×32, ghost or outline); keep room for a future AI chat button. In its own Suspense. */
+  /** Action icon buttons (32×32, ghost or outline), in the row's right group. Inside AppShell, from md, they are drawn in the nav's strip instead. In its own Suspense. */
   actions?: React.ReactNode;
-  /** The account avatar menu: the who-is-signed-in data, or your own element. */
+  /** The account avatar menu: the who-is-signed-in data, or your own element. Inside AppShell, from md, it is the avatar of the nav's strip instead. */
   account?: ShellAccount | React.ReactNode;
   /** Phones: the menu button that opens the nav drawer (shown below `md` when set). */
   onMenu?: () => void;
@@ -223,7 +224,7 @@ function Trail({ crumbs, className, label, hidden, large = null, prefix = false 
 /**
  * The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's
  * full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left
- * (the trail), centre (empty by default) and right (actions + account), so emptying one, e.g. closing a banner, never
+ * (the trail and the page's title), centre (empty by default) and right (the page's actions; in a frame of your own also `actions` + `account`), so emptying one, e.g. closing a banner, never
  * moves another: the right group stays at the row's right edge. Crumbs enter with
  * `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.
  */

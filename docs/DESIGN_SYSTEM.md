@@ -64,7 +64,7 @@ C-006, C-008, C-128.
 | A toolbar action (Mời, Tuỳ chỉnh) | `surface` |
 | The main action of a card, or of a list page's title row (Thêm, Xem) | `inverse` (the pill: small, fully round) |
 | A secondary action beside an inverse one (Chia sẻ) | `outline` |
-| An icon button (`h-control`), the nav bottom row, a quiet row action | `ghost` |
+| An icon button (`h-control`), the nav's strip, a quiet row action | `ghost` |
 | The one commit action of a page or modal; the nav's main action | `primary` (neutral unless the product opts in) |
 | The app's one signature action, when its owner asks for the brand colour there | `brand` |
 | A destructive confirm in a dialog | `danger` |
@@ -420,8 +420,8 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
 - **Frame (1.0, #144):** a `bg-canvas` frame (`sm:p-2 sm:gap-2`, none on phones) holding the **nav panel** (`bg-panel`,
   `rounded-panel`, padding 16 / 20, 224px or the 72px rail, `railWidth`) and the **content column** (`bg-app`,
   `rounded-panel`). The column holds the **RouteHeader** (h60 from `lg`, padding 0 16px, the content's inset, phones included, #188; the column's
-  full width; below `sm` the trail shows only the current page: crumbs left, an optional `middle` hidden below `md`, `actions` icon buttons (`w-control h-control`) and the account avatar
-  menu right; `middle` and `actions` sit in their own `Suspense`; three slots, see below) and under it the **content card** (`bg-panel`,
+  full width; below `sm` the trail shows only the current page: crumbs and the page's title left, an optional `middle` hidden below `md`, the page's own actions right (below `md` with the drawer also `header.actions` and the account avatar);
+  `middle` and `actions` sit in their own `Suspense`; three slots, see below) and under it the **content card** (`bg-panel`,
   `rounded-panel`, flush with the column, 4px above its bottom, no border; inside it `bg-app` is the panel colour, since the card sets
   `--semi-app` to `--semi-panel`, so sticky strips that paint `bg-app` match the card). `page="fixed"`: the card does not scroll, its panels do. `flush`: no centred
   `max-w-[1440px]` container or padding around the page (a `Page` brings the same container itself, §4a). `header={false}` drops the row.
@@ -430,7 +430,7 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   current one is not highlighted, the trail never wraps (long crumbs truncate). New crumbs enter with
   `animate-crumb-in`, the old ones fade out (`motion-crumb-out`); the shell itself never moves on a route change.
 - **System items (A3, 1.13.0+):** on tablet and desktop (from `md`, the rail included) the nav draws the product's system items apart: a group
-  pinned at the bottom of the nav, under a divider, above `navFooter` and `tools`, outside the list that scrolls, so Settings and
+  pinned at the bottom of the nav, under a divider, above `navFooter` and the strip, outside the list that scrolls, so Settings and
   the like never scroll away with a long main list and never crowd the main items. They are normal `ShellNavItem`s: active mark (its
   own sliding mark), link, badge (`count` / `dot`), shortcut number (last). Which: `systemIds` (item ids of `sections`); default the item
   `settingsId` names (default `settings`); `systemIds={[]}` keeps every item in its section. The item stays in its section's data: a
@@ -441,8 +441,8 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
 - **The page header on a wide layout (A7, 1.13.0+):** from `md` the page's title is in the route header, on its one row, at the
   title's size (22 / 500), not in the content card. Left to right: the muted parents (the trail without its last crumb, each with a
   chevron; no parent: nothing), the title (one line, an ellipsis when long, its full text as the tooltip), then on the right the
-  page's own `actions` (`Page actions`, plus a two-column item's), then the app-wide tools (`header.floatAction`, `header.actions`) and
-  the account. The title is the current page, so the header's own last crumb is not repeated; a page with no title keeps the trail.
+  page's own `actions` (`Page actions`, plus a two-column item's) at the right end; nothing app-wide (B1, 1.13.0+: the account, the assistant, search
+  and tools are in the nav's strip, below). The title is the current page, so the header's own last crumb is not repeated; a page with no title keeps the trail.
   The card has no title row: its height goes to the content, and a page may still have tabs, an intro, a toolbar. When the actions
   do not fit beside the title (the title keeps at least 12rem) they fold into one ⋯ button that opens them as a column in a popover;
   a page with no actions has no ⋯. Pages change nothing: `Page title` / `actions` is the API; a `PageTitle` outside `Page`, below
@@ -471,7 +471,22 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   mount, so on phones the content under the title moves down once when it appears and stays there until it is closed. Each copy is
   `role="status"`, but it is already in place when it appears, so do not count on screen readers announcing it; closing
   moves focus to the next control after it.
-- **Account avatar menu (`AccountMenu`, `header.account`):** a one-letter avatar (32px) whose `Menu` has a header
+- **The strip at the bottom of the nav (B1, 1.13.0+):** what is app-wide is not in the route header: it is one strip pinned at the bottom of the nav panel, under the
+  system group, outside the list that scrolls. Left to right in the expanded nav (top to bottom in the rail): the **account avatar** (`header.account`: a one-letter avatar
+  whose menu opens beside the strip, to the right of the rail and above the row, never off the nav's edge), the **assistant** (`header.floatAction`: an icon button,
+  its label in a Tooltip), the app's **header actions** (`header.actions`: search…), the product's **`tools`** (a badge `count` in both layouts) and the **•••** (`toolsMenu`).
+  Semi draws them from the props a product already passes (`header.floatAction`, `header.actions`, `header.account`), so nothing is written twice; `header.right` is the
+  app's own content of the header and stays there. Expanded: one row of `w-control h-control` buttons 4px apart; rail: one vertical column, tooltips on the right. What
+  does not fit goes into the •••, by measuring (the row's width; in the rail 40% of the nav's height), the tools first, then the app's `toolsMenu`; a count of a tool that fell in
+  shows on the •••. The strip is not the place for a theme switch ("Giao diện" in Settings); `useThemeUtility` stays only for an app with neither an avatar menu nor Settings.
+  The notification bell is a `tool` with `count`; the header has no notification slot. Phones: below `md` nothing changes (the float button, the tab bar's home title row and
+  Settings row, the drawer's header bar and its bottom tools).
+- **Any empty area of the nav toggles it (B4, 1.13.0+):** a pointer tap on the nav panel's empty area (the list below its last item, a gap, the padding) expands it or collapses it,
+  as the logo tile and the sidebar icon do (those two buttons stay for the keyboard and screen readers: `aria-expanded`, `aria-controls`; the nav stays a plain landmark, no
+  role, no tab stop). A tap on an item, a tool, a group label, `navFooter`, a menu or anything a portal draws does nothing extra; a double tap toggles once. At `md` the toggle
+  exists too: the expanded nav is a **temporary layer** over the page with a scrim (the rail keeps its place, so the content does not move or reflow; Escape, a tap outside or a
+  navigation closes it; nothing is stored); from `lg` it pushes the content and the choice is stored (`semi-nav`) as before.
+- **Account avatar menu (`AccountMenu`, `header.account`):** a one-letter avatar (32px; in `AppShell` the first button of the nav's strip) whose `Menu` has a header
   (name, `detail` role or email: not an item), then the app's `items` and
   "Đăng xuất" (`onSignOut`): **account things only (C-149, round 113z)**. Inside `AppShell` it has no theme, no `preferences` and no
   page change switch: they are "Giao diện", an item of Settings on every device (§4 "Giao diện"). An app with no Settings nav item
@@ -485,12 +500,12 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   ordinary primary button (neutral; `brand: true` = the signature action, §0) with the app's label and icon, a `Menu` when it has `items`, its icon with a Tooltip in the
   rail; or your own slot) · the groups (`sections`, `pinned`) separated by a 24px spacer with a 1px `bg-raised` line,
   labels `text-nav-label` (10 / 500, uppercase, normal tracking, `text-faint`) in an `h-control` row with optional 16px icon actions (`section.right`) · the
-  **bottom row** pinned to the bottom (`tools`: `w-control h-control` ghost icon buttons 4px apart (44px on a touch phone) with a Tooltip and an optional
-  `count` badge, brand-filled, "99+"; `toolsMenu` in a ••• Menu), stacked in the rail. Items are `h-control`, 4px apart,
+  **bottom row** pinned to the bottom (the strip above: the avatar, the assistant, the header's actions, `tools`: `w-control h-control` ghost icon buttons 4px apart with a Tooltip and an optional
+  `count` badge, brand-filled, "99+"; `toolsMenu` in a ••• Menu), one vertical column in the rail. Items are `h-control`, 4px apart,
   `rounded-control`, `text-control` 500, icon 16; inactive `text-muted`, hover `bg-item-hover`, active
   `bg-item-selected text-strong`: the fill is **one mark** that moves from the old item to the new one (§4g "Selected
   mark": it slides only while the person has "Hiệu ứng chuyển trang" on), not a fill that cross-fades on each. Brand colour in the shell: only the main action and count badges.
-- **Responsive priority:** (1) the rail first: always between `md` and `lg`; between `lg` and `railBelow` (1280 by
+- **Responsive priority:** (1) the rail first: between `md` and `lg` (where its toggle opens a layer); between `lg` and `railBelow` (1280 by
   default) it is the default, expanded from it; the user's toggle is one stored value (`storageKey`, "rail" / "full")
   for every width; a 0.x value ("1" / "0", or the old `semi_sidebar_collapsed` key) is upgraded once on load. The width is CSS (media queries plus the stored choice, set on `<html>` before paint), and what the
   rail hides is a container query on the panel, so the server HTML is exact and nothing remounts when the width
@@ -567,10 +582,10 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
     bar. Rare actions are `moreActions` and `destructive`, in the ⋯. A route counts when it is `create` with `onCancel`
     or has a back button, and its title is `PageTitle` / `Page title` (not two-column). A form in a `Drawer`, a footer of
     your own `Button`s, a form on a settings screen and one inside a box that scrolls or clips keep their row.
-- **The main header action floats on phones (`header.floatAction`).** A header action that is the app's main one and is
-  always in the header on desktop (the AI assistant; "Soạn thư" in a mail app) is written once, as
+- **The main action floats on phones (`header.floatAction`).** An action that is the app's main one and is
+  always at hand on desktop, in the nav's strip (the AI assistant; "Soạn thư" in a mail app) is written once, as
   `header={{ floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true } }}`, not inside
-  `actions`. At most one: Semi cannot guess which. From `md` it is a ghost button with icon and label before `actions`;
+  `actions`. At most one: Semi cannot guess which. From `md` it is an icon button in the nav's strip (a Tooltip names it), after the avatar;
   below `md` it is a round **float button** (56px, neutral `bg-inverted`, never the brand fill: the page keeps its one
   main button) at the bottom right, above the tab bar, page `FormActions` and `data-semi-bottom-bar` bars, inside the
   safe areas, on every screen of the shell, with the tab bar or the drawer; it is not in the home title row. Every page
@@ -600,7 +615,7 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
     on an item's screen). The row is the account **menu** (who is signed in, the app's items, sign out; its `⌄`
     says so), not a link to a screen, and it keeps account things only. A screen of Settings, the profile included, is an item of the Settings `SubNav`; do
     not add a second way to it beside the row. A data account's `items` whose `href` is in Settings are left out of the row
-    (they stay in the header's avatar menu from `md`); an app's own `account` slot must do the same. No such nav item: the avatar stays with the actions on home. With `header.right` there is no
+    (they stay in the avatar menu of the nav's strip from `md`); an app's own `account` slot must do the same. No such nav item: the avatar stays with the actions on home. With `header.right` there is no
     account of its own: pass `header.account` to have the row.
   - **Giao diện** (theme and the app's own preferences, `account.preferences`: language…; Y7, round 113y; on every device since round 113z, C-149) is **a normal
     item of Settings**: the last row of the Settings `SubNav` (its list on a phone, its card beside the content from `md`; else a card under the account on a phone, a card on top of the page from `md`), and its screen is
@@ -1183,7 +1198,7 @@ neutral for every variant, at least 44 × 44px on a phone with a touch screen (`
 | `surface` | `BTN_SURFACE` | `bg-raised` | toolbar actions (Mời, Tuỳ chỉnh) |
 | `inverse` | `BTN_INVERSE` | `bg-inverted` + `text-on-inverted` | the main action of a card or a list title row (Thêm, Xem); `size="xs" shape="round"` is the pill |
 | `outline` | `BTN_OUTLINE` | transparent, 1px `outline-line` | beside an inverse one (Chia sẻ) |
-| `ghost` | `BTN_GHOST` | no fill, `item-hover` on hover | icon buttons, the nav bottom row, quiet row actions |
+| `ghost` | `BTN_GHOST` | no fill, `item-hover` on hover | icon buttons, the nav's strip, quiet row actions |
 | `primary` | `BTN_PRIMARY` | the neutral inverse fill (`bg-main-button`); the brand primary when the product opts in (§0) | only the one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav |
 | `brand` / `secondary` | `BTN_BRAND` / `BTN_SECONDARY` | the brand fills with their on-colours | opt-in per button: `brand` the app's signature action; `secondary` the brand secondary (the primary when the brand has none), a case the app's owner asks for |
 | `danger` | `BTN_DANGER` | solid red (`bg-danger-fill`, hover `danger-fill-hover`) with white text (`text-on-solid`) | deleting a stored record for real (it asks first); the destructive confirm of a dialog (`confirmDelete`, `confirmDialog({ tone: "danger" })`). Not for discarding a draft or anything with an undo: that is `subtle` (§9b) |
@@ -1213,6 +1228,7 @@ Related actions are one control, not a row of separate buttons (`Menu`, `SplitBu
 | G3 | `ButtonGroup` is for toggles or steps of one control (view mode, ‹ Hôm nay ›, zoom), not for unrelated actions. |
 | G4 | A table row has at most one inline action, the rest in a row ⋯ `Menu`; a card in a grid one or two `CardActions`, the rest in its ⋯. Bulk actions go in the bulk bar. |
 | G4a | **A row with a menu (Y2).** A row's ⋯ `Menu` belongs to the row: one panel, so the row's hover, selected and focus fill covers the ⋯ too, never a button with a fill of its own beside a row. Use `<Menu inRow …>` (no fill; on a pointer device it shows while the row is hovered, holds focus or its menu is open; on touch it is always there, a 44px hit) in an `Item`'s `actions` (an `Item` is such a row) or in a row of your own built on `ROW_PANEL` (`@semi/ui/styles`: `<li className={cn(ROW_PANEL, selected && "bg-item-selected")}>` with the main control inside, `flex-1 min-w-0`, no fill of its own, then the `Menu`). Example: `menu` → `in-row`; the AI chat's history list is one. |
+| G4b | **A menu in a vertical rail (B1).** A `Menu` whose trigger is in a vertical icon rail (the avatar and the tools of AppShell's nav strip) opens beside it: `placement="right"` (with `align="left"`), the list's bottom edge on the trigger's in the lower half of the window, its top edge in the upper half; the default `below` flips above when there is no room, which is how a row of the expanded nav opens. A Tooltip inside the strip defaults to the right (`TooltipSideContext`, set by the strip). |
 | G5 | Destructive items sit last in a menu, after a divider, with `danger` (`Menu` puts them there for you). |
 | G6 | An empty state repeats at most the toolbar's primary action, never a second way to create. |
 | G7 | One filled primary per view (toolbar or card); a `SplitButton` counts as one. |
@@ -1742,7 +1758,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 
 | Import | Exports |
 |---|---|
-| `@semi/ui` → `AppShell.tsx`, `RouteHeader.tsx`, `RouteHeaderBanner.tsx`, `LargeTitleScope.tsx`, `MobileTabBar.tsx` | `AppShell` (1.0 frame: nav panel with main action, groups, pinned, bottom row of tools; 224px or the 72px rail; RouteHeader; content card; phone drawer; nav shortcuts), `useAppShell` (sub-items shown, rail, shortcuts), `navShortcutKeys`, `RouteHeader` (three slots: crumbs or `left`, middle, actions + account or `right`), `RouteHeaderBanner` (the centre slot's announcement, `localBannerStore`, types `RouteHeaderBannerProps`, `RouteHeaderBannerStore`), `AccountMenu` (the account avatar menu), `useRecordCrumb` (a detail page names its record), `LargeTitleScope` (a frame of your own whose `RouteHeader` takes a large title, §4a), `MobileTabBar`, `TAB_BAR_PAD` (opt-in `mobileNav="tabs"`) (§4) |
+| `@semi/ui` → `AppShell.tsx`, `RouteHeader.tsx`, `RouteHeaderBanner.tsx`, `LargeTitleScope.tsx`, `MobileTabBar.tsx` | `AppShell` (1.0 frame: nav panel with main action, groups, pinned, the strip of the account, the assistant, search and tools at its bottom; 224px or the 72px rail, any empty area toggles it; RouteHeader; content card; phone drawer; nav shortcuts), `useAppShell` (sub-items shown, rail, shortcuts), `navShortcutKeys`, `RouteHeader` (three slots: crumbs or `left`, middle, actions + account or `right`; inside `AppShell` the app-wide actions and the account are drawn in the nav's strip from `md`), `RouteHeaderBanner` (the centre slot's announcement, `localBannerStore`, types `RouteHeaderBannerProps`, `RouteHeaderBannerStore`), `AccountMenu` (the account avatar menu), `useRecordCrumb` (a detail page names its record), `LargeTitleScope` (a frame of your own whose `RouteHeader` takes a large title, §4a), `MobileTabBar`, `TAB_BAR_PAD` (opt-in `mobileNav="tabs"`) (§4) |
 | `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (optional short title left, one link + one primary right; under `AppShell` no Breadcrumb: the route header has the trail), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding soft pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
 | `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`, `false` = never), `PageEnter` (`display: contents` wrapper of the page change animation: the page content as one group and the title words that changed, for a tab, nav or SubNav switch only; off until the person turns it on in the shell's settings, `<PageEnter defaultOn>` / `<PageEnter disabled>` once in the layout), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap, `hideList` 1.5.0+), type `PaneHideOptions` (`hideList`, `Page hideSubNav`: a pane people can hide), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
 | `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (22/500 UI sans on the action row, plain text takes two lines then a toggle; `variant="reading"` 44/500 display title for one-column reading pages; `largeTitle` / `barTitle`: large on touch, collapsing into the route header), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
