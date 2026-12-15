@@ -356,7 +356,7 @@ never a density fraction (no 28.8 / 25.2px):
 ## Motion
 
 Each token is a duration and an easing, usable in a `transition` or `animation` shorthand
-(`transition: background-color var(--motion-hover)`). Components wire these tokens across hover, page enter (on by default in `Page` and `WorkspaceLayout`; `PageEnter`, `enter={false}` opts out), skeletons (`Skeleton` / `PageSkeleton`), `Tooltip`, `Accordion` / `Collapsible`, `RouteHeader`, and sliding tabs (#151).
+(`transition: background-color var(--motion-hover)`). Components wire these tokens across hover, the page change animation (off until the person turns it on; `Page` and `WorkspaceLayout`, `PageEnter`, `enter={false}` is never), skeletons (`Skeleton` / `PageSkeleton`), `Tooltip`, `Accordion` / `Collapsible`, `RouteHeader`, and sliding tabs (#151).
 
 | Token | Value | Use |
 |---|---|---|
@@ -365,7 +365,13 @@ Each token is a duration and an easing, usable in a `transition` or `animation` 
 | `--motion-crumb-in` | 220ms cubic-bezier(0.22,1,0.36,1) | breadcrumb entering: opacity + translateX(−6px → 0) (`animate-crumb-in`) |
 | `--motion-crumb-out` | 160ms cubic-bezier(0.4,0,1,1) | breadcrumb leaving |
 | `--motion-enter` | 400ms cubic-bezier(0.25,0.46,0.45,0.94) | content entering: opacity + translateY(4px → 0) (`animate-enter`) |
-| `--motion-stagger` | 35ms | per item, first ~10 items, once per route |
+| `--motion-page` | 450ms cubic-bezier(0.16,1,0.3,1) | page change: the page content as one group, opacity + translateY(`--motion-page-distance`, 6px → 0), and the rows that arrive after a skeleton |
+| `--motion-page-delay` | 80ms | the page content starts this long after the title words |
+| `--motion-page-distance` | 6px (0 under reduced motion) | the rise of the page content and of rows |
+| `--motion-title` | 500ms cubic-bezier(0.16,1,0.3,1) | page title words rising out of their masks, only when the title's text changed |
+| `--motion-title-stagger` | 35ms | delay between the words of a title |
+| `--motion-title-travel` | 60% | how far below its line a title word starts (no rotation) |
+| `--motion-stagger` | 30ms | per row that arrives after a skeleton (at most 8; the delay stops growing at 150ms) |
 | `--motion-pulse` | 2.5s ease-in-out | skeleton opacity 1 → 0.6 → 1 (`animate-pulse`) |
 | `--motion-tooltip` | 200ms cubic-bezier(0.16,1,0.3,1) | opacity + scale(0.96 → 1) (`animate-tooltip-in`) |
 | `--motion-disclosure` / `--motion-disclosure-close` | 300ms ease-out / ease-in | disclosure open / close; a bottom sheet with `detents` opening / closing (1.5.0+) |
