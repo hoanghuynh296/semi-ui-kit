@@ -13,8 +13,9 @@ import {
   type ShellNavSection,
 } from "@semi/ui";
 
-// The whole 1.0 shell in one screen: main action, groups, sub-items, a mega menu, a pinned group, the bottom row of
-// tools, and the route header with an action, the assistant (floatAction) and the account avatar menu (theme, account, sign-out). A real app renders AppShell in layout.tsx and gives page items an
+// The whole 1.0 shell in one screen: main action, groups, sub-items, a mega menu, a pinned group, and the strip at the bottom of
+// the nav: the account avatar menu, the assistant (floatAction), an action with its own state and the tools (a count, a ••• menu).
+// The route header keeps the breadcrumb, the page's title and its actions. A real app renders AppShell in layout.tsx and gives page items an
 // `href` (shell-nav-href); this demo keeps everything on one page with onSelect so it can run anywhere.
 const SECTIONS: ShellNavSection[] = [
   {
@@ -131,7 +132,7 @@ export default function FullShell() {
           { label: "Phím tắt", icon: "layers", onSelect: () => {} },
         ]}
         header={{
-          // the app's one main action: a header button from md, a float button on every phone screen
+          // the app's one main action: an icon button in the nav's strip from md, a float button on every phone screen
           floatAction: { label: "Trợ lý", icon: "sparkles", onClick: () => setChat({ open: true, minimized: false }), opensChat: true },
           actions: <StarAction />,
           account: {

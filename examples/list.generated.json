@@ -438,7 +438,7 @@
     "id": "app-shell",
     "title": "App shell",
     "group": "Navigation & layout",
-    "description": "The 1.0 frame of a multi-page app: a canvas frame with the nav panel (main action, groups, pinned, a bottom row of icon tools) and the content column (the RouteHeader with crumbs, actions and the account avatar menu, then the content card). The nav is the 72px rail first when width runs short (always md–lg, by default lg–1280, the user's toggle remembered), then the phone drawer. Alt + 1…9 opens a nav item. This docs site is an AppShell; the full example runs at /demo/app-shell/.",
+    "description": "The 1.0 frame of a multi-page app: a canvas frame with the nav panel (main action, groups, pinned, system items, and a strip pinned at its bottom: the account avatar, the assistant, search, the product's icon tools) and the content column (the RouteHeader with the breadcrumb, the page's title and actions, then the content card). The nav is the 72px rail first when width runs short (md–lg, where a tap on an empty area opens it as a layer; by default lg–1280, the user's toggle remembered), then the phone drawer. Any empty area of the nav toggles it. Alt + 1…9 opens a nav item. This docs site is an AppShell; the full example runs at /demo/app-shell/.",
     "components": [
       "AppShell",
       "RouteHeader",

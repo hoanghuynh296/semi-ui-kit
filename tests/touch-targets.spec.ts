@@ -1018,8 +1018,9 @@ for (const theme of ["dark", "light"] as const) {
 // #250, 1.12.0: from 640px a touch screen has no touch spacing and no 44px floor: rows of icon-only controls are those
 // of a mouse, taps their own, none under 24px. Page: tests/prerender-app/app/touch-spacing.
 const SPACING = [
-  { name: "shell tools", sel: "[data-semi-nav-panel] .semi-touch-row > button" },
-  { name: "route header", sel: "[data-route-slot=right] > button" },
+  { name: "shell tools", sel: "[data-semi-nav-tools] > button" },
+  // the header's actions: in the nav's strip from md (B1), in the header bar of a drawer phone below it
+  { name: "header actions", sel: "[data-semi-nav-tools] .semi-touch-row > button, [data-route-slot=right] .semi-touch-row > button" },
   { name: "page title", sel: "[data-row=page-title] .semi-icon-btn" },
   { name: "section pager", sel: "[data-row=section-header] .semi-icon-btn" },
   { name: "toolbar", sel: "[data-row=toolbar] .semi-icon-btn" },

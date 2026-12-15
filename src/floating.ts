@@ -16,7 +16,7 @@ export interface AnchoredPosition {
 export function useAnchoredPosition(
   anchorRef: RefObject<HTMLElement | null>,
   open: boolean,
-  { align = "left", minWidth = 180, gap = 4, preferAbove = false }: { align?: "left" | "right" | "center"; minWidth?: number; gap?: number; preferAbove?: boolean } = {},
+  { align = "left", minWidth = 180, gap = 4, preferAbove = false, side = "below" }: { align?: "left" | "right" | "center"; minWidth?: number; gap?: number; preferAbove?: boolean; side?: "below" | "right" } = {},
 ) {
   const [pos, setPos] = useState<AnchoredPosition | null>(null);
 
@@ -26,6 +26,13 @@ export function useAnchoredPosition(
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const width = Math.min(Math.max(r.width, minWidth), vw - 16);
+    if (side === "right") {
+      // beside the anchor (a vertical rail): its bottom edge in the lower half of the window, its top edge in the upper half
+      const left = Math.min(r.right + gap, vw - width - 8);
+      if (r.top + r.height / 2 > vh / 2) setPos({ left, bottom: Math.max(8, vh - r.bottom), minWidth: width, maxHeight: Math.min(320, r.bottom - 8) });
+      else setPos({ left, top: Math.max(8, r.top), minWidth: width, maxHeight: Math.min(320, vh - r.top - 8) });
+      return;
+    }
     const rawLeft = align === "right" ? r.right - width : align === "center" ? r.left + r.width / 2 - width / 2 : r.left;
     const left = Math.min(Math.max(8, rawLeft), vw - width - 8);
     const below = vh - r.bottom - 8;
@@ -33,7 +40,7 @@ export function useAnchoredPosition(
     const goAbove = preferAbove ? above >= 120 || above > below : below < 240 && above > below;
     if (goAbove) setPos({ left, bottom: vh - r.top + gap, minWidth: width, maxHeight: Math.min(320, above - gap) });
     else setPos({ left, top: r.bottom + gap, minWidth: width, maxHeight: Math.min(320, below - gap) });
-  }, [anchorRef, align, minWidth, gap, preferAbove]);
+  }, [anchorRef, align, minWidth, gap, preferAbove, side]);
 
   useLayoutEffect(() => {
     if (!open) return;

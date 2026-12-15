@@ -213,11 +213,13 @@ test("a main action that is not the chat keeps its button beside a minimised cha
   await expect(floats(page)).toHaveCount(0);
 });
 
-test("desktop: the header's button and the minimised bar, no float button", async ({ browser }) => {
+test("desktop: the icon button in the nav's strip and the minimised bar, no float button", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await ready(page, `${APP}/tabs`);
-  const button = page.locator("header[data-semi=RouteHeader]").getByRole("button", { name: "Trợ lý", exact: true });
+  // from md the assistant is a tool of the nav's strip (B1), not of the header
+  const button = page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Trợ lý", exact: true });
   await expect(button).toBeVisible();
+  await expect(page.locator("header[data-semi=RouteHeader]").getByRole("button", { name: "Trợ lý" })).toHaveCount(0);
   await expect(floats(page)).toHaveCount(0);
   await button.click();
   await chat(page).getByRole("button", { name: "Thu nhỏ" }).click();

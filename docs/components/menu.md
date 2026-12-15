@@ -6,6 +6,7 @@ The action menu behind a trigger: a ⋯ (or your own Button) with items that hav
 
 - Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. A row's own ⋯ is `inRow` (no fill, the row is one panel: G4a).
 - The ⋯ overflow of a toolbar, a bulk bar or a detail header (G2, G9, G12).
+- A trigger in a vertical icon rail (AppShell's nav strip): `placement="right"` opens the list beside the trigger instead of below or above it; `align="left"`.
 
 ## Use something else when
 
@@ -135,6 +136,7 @@ returns focus. Default trigger: icon-only "more" button; pass `trigger` (an elem
 | `trigger` | `ReactElement<unknown, string \| JSXElementConstructor<any>>` |  |  |
 | `sheet` | `boolean` | `true` | Below `sm` the list opens as a bottom sheet over a backdrop (P6, since 0.39). `false` keeps the anchored dropdown on phones too. |
 | `inRow` | `boolean` | `false` | The ⋯ at the end of a row (an `Item`'s `actions`, a list row of your own): the trigger has no background of its own, the row is the one panel (its hover, selected and focus fill covers the ⋯ too). On a pointer device the ⋯ shows while the row is hovered, holds focus or its menu is open; on touch it is always there, with a 44px hit. The row needs the class `group/row` (`Item` has it; `ROW_PANEL` from `@semi/ui/styles` is a row of your own). Ignored with a custom `trigger`. |
+| `placement` | `'right' \| 'below'` | `"below"` | Where the list opens: `below` (default; above when there is no room below) or `right` of the trigger, for a trigger in a vertical rail (AppShell's nav strip). A phone's bottom sheet ignores it. |
 
 ## Accessibility
 

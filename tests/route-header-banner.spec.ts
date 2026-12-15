@@ -20,12 +20,12 @@ async function open(browser: Browser, width: number, height: number, phone = fal
   return page;
 }
 
-/** The right edges of the header's right slot and of the account avatar, and the left slot's width. */
+/** The right edges of the header's right slot and of the account avatar (in the nav's strip from md, B1: a banner closing moves neither), and the left slot's width. */
 async function header(page: Page) {
   return page.evaluate(() => {
     const h = document.querySelector<HTMLElement>("#main")!.parentElement!.querySelector("header")!;
     const slot = (n: string) => h.querySelector<HTMLElement>(`[data-route-slot="${n}"]`)!;
-    const avatar = h.querySelector<HTMLElement>('[aria-label^="Tài khoản"]')!.getBoundingClientRect();
+    const avatar = document.querySelector<HTMLElement>('[aria-label^="Tài khoản"]')!.getBoundingClientRect();
     return {
       slots: ["left", "center", "right"].map((n) => !!slot(n)),
       right: Math.round(slot("right").getBoundingClientRect().right * 10) / 10,
@@ -70,8 +70,8 @@ test("RouteHeaderBanner at 1440 (#192): in the header's centre, by keyboard (Tab
   await expect(close).toBeFocused();
   await page.keyboard.press("Space");
   await expect(page.locator("[data-route-banner]")).toHaveCount(0);
-  // focus stays on the page: the next control of the header (the right group)
-  await expect(page.getByRole("button", { name: "Thông báo" })).toBeFocused();
+  // focus stays on the page: the next control after the banner in the document (the app-wide actions are in the nav's strip, before it, since B1)
+  await expect(page.getByRole("button", { name: "Xem báo giá" })).toBeFocused();
 
   // the regression the slots guard: the right group keeps its exact right edge, the centre slot stays in the DOM
   const after = await header(page);

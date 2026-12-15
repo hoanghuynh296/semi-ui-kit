@@ -1,8 +1,9 @@
 "use client";
 
-// The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb on the left, an optional
-// middle, the page's action icons and the account avatar menu on the right. AppShell renders it from its `header` prop;
-// it is exported for a frame that composes its own column.
+// The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb (and the page's title) on the left, an
+// optional middle, the page's actions on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
+// bottom of the nav from md (their nodes are moved there, navStrip.tsx), and stay in this row below md with the drawer. AppShell
+// renders it from its `header` prop; it is exported for a frame that composes its own column, where they stay in the row.
 import React, { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
@@ -15,7 +16,7 @@ import { BarTitle, useHasStickyRow, useLargeTitleBar, type LargeTitleState } fro
 import { useSemiLocale } from "./locale";
 import { ShellHeaderContext } from "./shellPhone";
 import { useHeaderLeaves } from "./stickyRow";
-import { useAccountMenu } from "./accountMenu";
+import { AccountPlaceContext, useAccountMenu } from "./accountMenu";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 /** One crumb of the route header. Every crumb is muted; the last is the current page and needs no `href`. */
@@ -95,11 +96,14 @@ export function useRecordCrumb(label: string | null | undefined) {
 export function AccountMenu(props: ShellAccount) {
   const menu = useAccountMenu(props);
   const { name, avatarSrc } = props;
+  // in the nav strip the menu opens beside it (a rail) or above it (a row), never off the nav's edge
+  const place = useContext(AccountPlaceContext);
   return (
     <Menu data-semi="AccountMenu"
       {...menu}
+      {...(place ? { align: "left" as const, placement: place === "rail" ? ("right" as const) : ("below" as const) } : {})}
       trigger={
-        <Tooltip content={name}>
+        <Tooltip content={name} side={place === "rail" ? "right" : undefined}>
           <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-[0.98] transition-hover shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
@@ -124,11 +128,11 @@ export interface RouteHeaderProps {
    * its own Suspense.
    */
   middle?: React.ReactNode;
-  /** The right slot's content in place of `actions` + `account`. */
+  /** The right slot's content in place of `actions` + `account`. Inside AppShell it stays in the row (the strip does not take it). */
   right?: React.ReactNode;
-  /** The page's action icon buttons (32×32, ghost or outline); keep room for a future AI chat button. In its own Suspense. */
+  /** Action icon buttons (32×32, ghost or outline), in the row's right group. Inside AppShell, from md, they are drawn in the nav's strip instead. In its own Suspense. */
   actions?: React.ReactNode;
-  /** The account avatar menu: the who-is-signed-in data, or your own element. */
+  /** The account avatar menu: the who-is-signed-in data, or your own element. Inside AppShell, from md, it is the avatar of the nav's strip instead. */
   account?: ShellAccount | React.ReactNode;
   /** Phones: the menu button that opens the nav drawer (shown below `md` when set). */
   onMenu?: () => void;
@@ -220,7 +224,7 @@ function Trail({ crumbs, className, label, hidden, large = null, prefix = false 
 /**
  * The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's
  * full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left
- * (the trail), centre (empty by default) and right (actions + account), so emptying one, e.g. closing a banner, never
+ * (the trail and the page's title), centre (empty by default) and right (the page's actions; in a frame of your own also `actions` + `account`), so emptying one, e.g. closing a banner, never
  * moves another: the right group stays at the row's right edge. Crumbs enter with
  * `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.
  */
@@ -246,8 +250,10 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   useHeaderLeaves(headerRef, row);
   // AppShell's header with the tab bar (C-105): hidden below md, its right group's nodes move into the page there
   const shell = useContext(ShellHeaderContext);
-  const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.node("actions")(el), [shell]);
-  const accountRef = useCallback((el: HTMLDivElement | null) => shell?.node("account")(el), [shell]);
+  // `right` is the app's own content of the header: it stays in the header from md, the actions and account go to the nav's strip
+  const stays = right !== undefined;
+  const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("actions", stays)(el), [shell, stays]);
+  const accountRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("account")(el), [shell]);
   // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
   const bridge = useContext(ShellTitleContext);
   const titled = Boolean(bridge?.claimed.title);
@@ -271,7 +277,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   }, [leaving]);
 
   return (
-    <header ref={setHeader} data-semi="RouteHeader" data-route-header="" data-sticky-row={row ? "" : undefined} data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell && "max-md:hidden", className)}>
+    <header ref={setHeader} data-semi="RouteHeader" data-route-header="" data-sticky-row={row ? "" : undefined} data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell?.hidden && "max-md:hidden", className)}>
       {onMenu && (
         <button
           type="button"
@@ -316,11 +322,11 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         {shell ? (
           // each node alone in a holder of its own that stays here (shellPhone.tsx)
           <>
-            <div className="contents">
-              <div ref={actionsRef} className={cn("flex items-center gap-1 empty:hidden", TOUCH_ROW)}>{actionsNode}</div>
+            <div className={cn("contents", !stays && "md:hidden")}>
+              <div ref={actionsRef} className={cn("flex items-center gap-1 empty:hidden @max-[120px]/nav:flex-col", TOUCH_ROW)}>{actionsNode}</div>
             </div>
-            <div className="contents">
-              <div ref={accountRef} className="flex items-center min-w-0 empty:hidden">{accountNode}</div>
+            <div className="contents md:hidden">
+              <div ref={accountRef} className="flex items-center min-w-0 empty:hidden @max-[120px]/nav:flex-col">{accountNode}</div>
             </div>
           </>
         ) : (
