@@ -12,7 +12,7 @@ export default function PanesRailPage() {
           <SubNav
             label="Mục"
             activeId="a"
-            header={<Button className="w-full">Mới</Button>}
+            header={<Button variant="inverse" icon="plus" className="w-full">Mới</Button>}
             sections={[
               {
                 label: "Chung",

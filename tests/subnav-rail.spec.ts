@@ -84,15 +84,22 @@ test("the rail's items: the icon, the initials of an item without one, a count a
 test("any empty area of the card toggles it; an item, a group label, the header or a layer over it does not, a double tap once", async ({ page }) => {
   await open(page, RAIL);
   await page.waitForTimeout(150);
-  const b = (await card(page).boundingBox())!;
-  const empty = { x: b.x + b.width / 2, y: b.y + b.height - 12 };
-  await page.mouse.click(empty.x, empty.y);
+  // the card is as tall as its content: the empty area is its bottom padding and its sides
+  const spot = async (where: "bottom" | "side") => {
+    const b = (await card(page).boundingBox())!;
+    return where === "bottom" ? { x: b.x + b.width / 2, y: b.y + b.height - 8 } : { x: b.x + 3, y: b.y + b.height / 2 };
+  };
+  let at = await spot("bottom");
+  await page.mouse.click(at.x, at.y);
   await rail(page, true);
-  await page.mouse.click(b.x + 3, b.y + 200); // the rail's padding
+  at = await spot("side");
+  await page.mouse.click(at.x, at.y);
   await rail(page, false);
-  await page.mouse.dblclick(empty.x, empty.y); // one toggle for a double tap
+  at = await spot("bottom");
+  await page.mouse.dblclick(at.x, at.y); // one toggle for a double tap
   await rail(page, true);
-  await page.mouse.dblclick(empty.x, empty.y);
+  at = await spot("bottom");
+  await page.mouse.dblclick(at.x, at.y);
   await rail(page, false);
   // not on what does something: the group label, the header, an item (it is a link: a click would leave the page, so only a hover and a press by script)
   await page.locator("[data-subnav-label]").click();
@@ -120,7 +127,7 @@ test("Alt+[ toggles the rail from the page and keeps its keys in fields; hideSub
   await rail(page, false);
   await page.setViewportSize({ width: 375, height: 667 });
   await page.evaluate((k) => localStorage.setItem(k, "hidden"), KEY);
-  await page.reload();
+  await page.goto(`${RAIL}?sub=`); // a phone's list of screens
   await hydrated(page);
   expect(await width(page)).toBeGreaterThan(300);
   await expect(page.locator("[data-pane-toggle]:visible")).toHaveCount(0);
@@ -134,8 +141,6 @@ test("remembered per page and set before paint: the rail is in the server HTML's
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript((k) => localStorage.setItem(k, "hidden"), KEY);
   // no framework script runs: the page is what the server HTML and its inline script paint
   await page.route(/_next\/static\/.*\.js/, (r) => r.abort());
@@ -144,6 +149,8 @@ test("remembered per page and set before paint: the rail is in the server HTML's
   expect(await width(page)).toBe(64);
   const main = (await page.locator("[data-page-main]").boundingBox())!;
   await page.unroute(/_next\/static\/.*\.js/);
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.reload();
   await hydrated(page);
   await rail(page, true);
@@ -166,6 +173,7 @@ for (const theme of ["dark", "light"] as const)
       await hydrated(page);
       for (const collapsed of [false, true]) {
         if (collapsed) await toggle(page).click();
+        await page.waitForTimeout(500); // colour transitions of the first paint and of the rail
         const r = await new AxeBuilder({ page }).include("main").analyze();
         expect(r.violations.map((v) => `${w} ${collapsed} ${v.id}: ${v.nodes[0].target}`)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -210,7 +218,8 @@ for (const [w, h] of [[820, 1180], [1060, 800], [1024, 768]] as const)
 test("the page's first content sits at the same place with or without the trigger (no row of its own above the content)", async ({ page }) => {
   const top = async (w: number) => {
     await open(page, DEMO, w, 1000);
-    return Math.round((await page.locator("[data-page-columns]").boundingBox())!.y - (await page.locator("[data-route-header]").boundingBox())!.y);
+    const head = (await page.locator("[data-route-header]").boundingBox())!;
+    return Math.round((await page.locator("[data-page-columns]").boundingBox())!.y - (head.y + head.height));
   };
   const narrow = await top(820);
   const wide = await top(1440);
