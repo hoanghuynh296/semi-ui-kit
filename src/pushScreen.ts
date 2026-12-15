@@ -1,0 +1,99 @@
+"use client";
+
+// Internal (not exported from the package): iOS's push and pop of a phone's pushed screen (docs/DESIGN_SYSTEM.md §4g "Pushed
+// screens", TOKENS.md "Motion"; numbers measured on iOS Settings in the Simulator, round 113z). The new screen slides in from
+// the right edge over the old one, which moves `--push-parallax` left and dims by `--push-dim`; leaving reverses it. The
+// work is CSS (`styles/base-global.css`, `[data-push]` / `[data-push-under]`); this file only decides whether it plays and
+// puts the attributes on for the length of the animation. Nothing plays unless the person turned "Hiệu ứng chuyển trang" on
+// (reduced motion forces it off), the width is a phone's, and the Back is not one the browser already animated.
+import { closedByBrowser } from "./browserBack";
+import { pageMotionActive } from "./pageMotion";
+
+const PHONE = "(width < 48rem)";
+/** Longer than the longest token (`--motion-pop`, 380ms): the animation's own end normally comes first. */
+const FALLBACK_MS = 700;
+
+export const isPhoneWidth = () => typeof window !== "undefined" && (window.matchMedia?.(PHONE).matches ?? false);
+
+/**
+ * Does a push / pop play now: a phone, the setting on (reduced motion off), and no Back the browser already animated (the
+ * back swipe slid the page itself, `closedByBrowser()`: a second slide of ours would show the screen leave twice).
+ */
+export const pushPlays = () => isPhoneWidth() && pageMotionActive() && !closedByBrowser();
+
+let stopCurrent: (() => void) | null = null;
+
+/**
+ * Plays one push (`"in"`) or pop (`"out"`): `top` is the pushed screen, `under` the screen beneath it (null when there is
+ * none to show). The attributes go on now and off when the animation ends. A new run ends the one still playing.
+ */
+export function runPush(kind: "in" | "out", top: HTMLElement, under: HTMLElement | null, done?: () => void) {
+  stopCurrent?.();
+  const root = document.documentElement;
+  root.setAttribute("data-pushing", kind);
+  top.setAttribute("data-push", kind);
+  under?.setAttribute("data-push-under", kind);
+  let over = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const end = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(timer);
+    top.removeEventListener("animationend", onEnd);
+    root.removeAttribute("data-pushing");
+    top.removeAttribute("data-push");
+    under?.removeAttribute("data-push-under");
+    if (stopCurrent === end) stopCurrent = null;
+    done?.();
+  };
+  const onEnd = (e: AnimationEvent) => void (e.target === top && e.animationName.startsWith("semi-push") && end());
+  top.addEventListener("animationend", onEnd);
+  timer = setTimeout(end, FALLBACK_MS);
+  stopCurrent = end;
+  return end;
+}
+
+/**
+ * A still copy of `el` laid exactly over it (same box in its offset parent, no ids, inert, hidden from assistive technology):
+ * what a screen looked like when it is about to be replaced. It is the underlay of a push (the old screen) or the leaving
+ * top of a pop. Remove it when the run is done.
+ */
+export function ghostOf(el: HTMLElement): HTMLElement {
+  const ghost = el.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute("id");
+  ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+  ghost.querySelectorAll("script").forEach((n) => n.remove());
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.setAttribute("inert", "");
+  ghost.setAttribute("data-push-ghost", "");
+  Object.assign(ghost.style, {
+    position: "absolute",
+    top: `${el.offsetTop}px`,
+    left: `${el.offsetLeft}px`,
+    width: `${el.offsetWidth}px`,
+    height: `${el.offsetHeight}px`,
+    margin: "0",
+    pointerEvents: "none",
+  });
+  el.after(ghost);
+  return ghost;
+}
+
+/**
+ * Starts a push or pop between two screens of one element, the page column of a two-column page: call it before the
+ * element shows the other screen, then call the function it returns right after (the DOM then shows the new screen).
+ * Returns null when nothing plays. A pop shows the leaving screen as a copy above the real one, which already shows the
+ * screen it goes back to.
+ */
+export function beginScreenPush(page: HTMLElement, kind: "in" | "out"): (() => void) | null {
+  if (!pushPlays()) return null;
+  // a page scrolled down (the shell's `main` scrolls on a phone): the copy would not be where the screen was seen. The new screen still slides in.
+  const still = (page.closest("main")?.scrollTop ?? window.scrollY) < 1;
+  const ghost = still ? ghostOf(page) : null;
+  return () => {
+    const clean = () => ghost?.remove();
+    if (kind === "in") runPush("in", page, ghost, clean);
+    else if (ghost) runPush("out", ghost, page, clean);
+    else clean();
+  };
+}

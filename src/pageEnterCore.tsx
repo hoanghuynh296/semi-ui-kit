@@ -260,13 +260,16 @@ const noop = () => {};
 const currentPath = () => window.location.pathname;
 
 /** Calls `turn` when `id` changes from one value to another (not from or to `null`). Renders nothing. Internal. */
-export function PageEnterTurn({ id }: { id: string | null | undefined }) {
+export function PageEnterTurn({ id, skip }: { id: string | null | undefined; skip?: () => boolean }) {
   const turn = usePageTurn();
   const prev = useRef(id ?? null);
+  const skipRef = useRef(skip);
+  skipRef.current = skip;
   useLayoutEffect(() => {
     const was = prev.current;
     prev.current = id ?? null;
-    if (was !== null && id != null && was !== id) turn();
+    // `skip`: another motion answers this change (a phone's push, pushScreen.ts): no fade and rise on top of it
+    if (was !== null && id != null && was !== id && !skipRef.current?.()) turn();
   }, [id, turn]);
   return null;
 }

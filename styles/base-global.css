@@ -190,6 +190,26 @@
   .semi-sheet-push, .semi-sheet-pop { animation-name: semi-fade-in; }
 }
 
+/* A phone's pushed screen, iOS's push and pop (src/pushScreen.ts; tokens `--motion-push` / `--motion-pop`, `--push-*`, measured on
+   iOS Settings, round 113z). `data-push` is the screen that slides (in from the right edge, or out to it); `data-push-under` the
+   one beneath, which moves `--push-parallax` left and dims by `--push-dim` in step with it (the same curve, so linear with the
+   progress). The attributes are on only while it plays, which only the setting "Hiệu ứng chuyển trang" allows: nothing here
+   runs under reduced motion. The sliding screen is opaque and above; the page's scroller clips what leaves the screen. */
+@keyframes semi-push-in { from { transform: translate3d(100%, 0, 0); } }
+@keyframes semi-push-out { to { transform: translate3d(100%, 0, 0); } }
+@keyframes semi-push-under-in { to { transform: translate3d(calc(var(--push-parallax) * -1), 0, 0); filter: brightness(calc(1 - var(--push-dim))); } }
+@keyframes semi-push-under-out { from { transform: translate3d(calc(var(--push-parallax) * -1), 0, 0); filter: brightness(calc(1 - var(--push-dim))); } }
+[data-push] { position: relative; z-index: 1; background-color: var(--color-app); box-shadow: var(--push-shadow); }
+[data-push-ghost][data-push] { position: absolute; }
+[data-push="in"] { animation: semi-push-in var(--motion-push) both; }
+[data-push="out"] { animation: semi-push-out var(--motion-pop) both; }
+[data-push-under="in"] { animation: semi-push-under-in var(--motion-push) both; }
+[data-push-under="out"] { animation: semi-push-under-out var(--motion-pop) both; }
+html[data-pushing] #main { overflow-x: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  [data-push], [data-push-under] { animation: none; }
+}
+
 /* AppShell route header: the leaving breadcrumb fades out (motion-crumb-out, opacity only) while the new one enters. */
 @keyframes semi-crumb-out { to { opacity: 0; } }
 .semi-crumb-out { animation: semi-crumb-out var(--motion-crumb-out) both; }
