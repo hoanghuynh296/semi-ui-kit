@@ -302,13 +302,13 @@ test.describe("phone", () => {
 
       await open(page);
       await ask(page, "Lùi từ đây");
-      await answer(page, "Được.");
+      await answer(page, "Đã nhận ý này.");
       await field(page).fill("chưa gửi");
       await browserBack(page);
       await unchanged();
 
       await open(page);
-      await expect(log(page).getByText("Được.")).toBeVisible();
+      await expect(log(page).getByText("Đã nhận ý này.")).toBeVisible();
       await expect(field(page)).toHaveValue("chưa gửi");
       // the header's back button: a level, not a step of the browser's history
       const before = await entries(page);
@@ -331,7 +331,7 @@ test.describe("phone", () => {
 
       await open(page);
       await expect(back(page)).toBeVisible();
-      await expect(log(page).getByText("Được.")).toHaveCount(0);
+      await expect(log(page).getByText("Đã nhận ý này.")).toHaveCount(0);
       // closing by hand leaves no step either: the next Back leaves the page
       await back(page).tap();
       await chat(page).getByRole("button", { name: "Đóng" }).tap();
