@@ -50,7 +50,8 @@ export default function NewOrderPage() {
   const dirty = !created && (lines.length > 0 || JSON.stringify(values) !== JSON.stringify(EMPTY));
   const { confirmLeave } = useUnsavedGuard(dirty);
   useEffect(() => {
-    if (created) void confirmLeave(() => router.push(`${BASE}orders/?open=${created}`));
+    // in the form's place: Back from the new order must not land on an empty form
+    if (created) void confirmLeave(() => router.replace(`${BASE}orders/?open=${created}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [created]);
 
