@@ -965,6 +965,8 @@ export function AppShell({
       : navItems.slice(0, navItems.length > 6 ? 5 : 6)
     : [];
   const hasMoreSheet = tabs && navItems.length > pinnedItems.length;
+  // the "Menu" sheet blocks the page: Back closes it
+  useHistoryLayer(hasMoreSheet && moreOpen, () => setMoreOpen(false));
   // the tab bar has no sub-items on screen: a tab shows a dot for theirs, the "Menu" tab one for the routes behind it
   const mobileTabs: MobileTabItem[] = pinnedItems.map((i) => ({ id: i.id, icon: i.icon ?? "box", title: i.label, shortTitle: i.shortLabel, href: i.href, ...navMark(i, i.children) }));
   const moreHasMark = allItems.some((i) => !pinnedItems.includes(i) && navMark(i, i.children));
