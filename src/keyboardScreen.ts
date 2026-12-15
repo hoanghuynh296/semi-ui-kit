@@ -11,6 +11,13 @@
 // the header down again afterwards. The pan is prevented instead: while focus lands, the field is drawn far up, where
 // nothing needs panning to. A tap must do that before the focus, so it focuses the field itself. Then only the bottom
 // of the screen moves, when the keyboard's size is known.
+//
+// Round 113y (measured on the iOS 26 Simulator, never inferred): Safari pans on EVERY focus that lands on a field the
+// keyboard would cover, also when the keyboard is already up (a tap from one field to another: scrollY 73 / 300 and the
+// screen 73 / 227px up for a frame, then pushed back by the follow). So the pan is held for each focus, not only the
+// first. And the screen is released only when the keyboard really leaves (`visualViewport` grows), never on a blur: a
+// blur to the next field, or a tap after "Done" while the keyboard still hides, used to drop the screen to full height
+// and raise it again about 200 ms later (modal bottom 446 -> 775 -> 446).
 import { useEffect, useState, type RefObject } from "react";
 import { isPhone } from "./phoneQuery";
 
@@ -19,6 +26,8 @@ const TYPED =
   'textarea,input:not([type="button"],[type="checkbox"],[type="color"],[type="file"],[type="image"],[type="radio"],[type="range"],[type="reset"],[type="submit"]),[contenteditable=""],[contenteditable="true"]';
 /** px: a smaller change is the browser's own bars. */
 const KEYBOARD = 80;
+/** ms: a screen whose field blurred waits this long for the next focus or for the keyboard to leave, then lets go. */
+const RELEASE = 800;
 
 /** `at` when it is a text field of `root`: inside it, or in a picker's list opened from in it (portaled). */
 function fieldOf(root: HTMLElement, at: HTMLElement | null): HTMLElement | null {
@@ -64,7 +73,8 @@ function unmark(el: HTMLElement) {
 }
 
 /**
- * While a text field of `ref` is focused and the keyboard is up (below md), fits its screen to the visible area.
+ * While a text field of `ref` is focused and the keyboard is up (below md), fits its screen to the visible area, and
+ * keeps it so across a blur until the keyboard leaves (`visualViewport` grows), so a blur never drops it.
  * Returns the px the element itself must be lifted by (its `bottom`): only without a screen, for `lift` (it sticks to
  * the bottom of its scroller) or inside a fixed bar. `nested`: a modal, sheet or floating chat around it does this
  * itself, so do nothing there.
@@ -78,9 +88,14 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
     let marked: HTMLElement | null = null;
     let shown: HTMLElement | null = null;
     let touch: { x: number; y: number; at: number } | null = null;
+    let engaged = false;
+    let release = 0;
     const layoutHeight = () => Math.max(window.innerHeight, document.documentElement.clientHeight);
     const elsewhere = (root: HTMLElement) => nested && Boolean(root.parentElement?.closest('.semi-sheet,[data-semi-kb-owner],[data-semi-chat][role="dialog"]'));
     const clear = () => {
+      clearTimeout(release);
+      release = 0;
+      engaged = false;
       if (marked) unmark(marked);
       marked = null;
       shown = null;
@@ -94,20 +109,28 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
       const field = typingIn(root);
       const layout = layoutHeight();
       // pinch zoom is no keyboard
-      if (!field || !isPhone() || vv.scale > 1.01 || layout - vv.height <= KEYBOARD) return clear();
+      const keyboard = isPhone() && vv.scale <= 1.01 && layout - vv.height > KEYBOARD;
+      if (!keyboard || (!field && !engaged)) return clear();
+      // a blur only: the next focus (or the keyboard leaving, which `visualViewport` says) decides, so nothing moves in between
+      if (field) {
+        clearTimeout(release);
+        release = 0;
+      } else release ||= window.setTimeout(clear, RELEASE);
       const { screen, bar } = screenOf(root, layout);
       if (screen) {
         const first = marked !== screen;
         if (marked && first) unmark(marked);
         marked = screen;
+        engaged = true;
         screen.setAttribute(MARK, "");
         screen.style.setProperty("--semi-vv-top", `${Math.round(vv.offsetTop)}px`);
         screen.style.setProperty("--semi-vv-height", `${Math.round(vv.height)}px`);
         setLifted(0);
         // the screen just shrank, or focus moved: the field may be past the end of its scroller (nothing to do while typing)
-        if (first || shown !== field) field.scrollIntoView({ block: "nearest" });
-        shown = field;
+        if (field && (first || shown !== field)) field.scrollIntoView({ block: "nearest" });
+        if (field) shown = field;
       } else if (bar || lift) {
+        engaged = true;
         const now = parseFloat(getComputedStyle(root).bottom) || 0;
         const covered = Math.round(root.getBoundingClientRect().bottom + now - (vv.offsetTop + vv.height));
         setLifted(Math.max(0, covered));
@@ -116,12 +139,12 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
     const soon = () => {
       frame ||= requestAnimationFrame(update);
     };
-    /** The field of ours a phone's keyboard is about to open for, when this hook will fit the screen to it. */
-    const opening = (at: EventTarget | null): HTMLElement | null => {
+    /** The field of ours a phone's focus is about to land on (the keyboard opens, or is already up), when this hook will fit the screen to it. */
+    const opening = (at: EventTarget | null, keyboardUp = true): HTMLElement | null => {
       const root = ref.current;
       if (!root || !pans() || !isPhone() || vv.scale > 1.01 || elsewhere(root)) return null;
       const field = fieldOf(root, at as HTMLElement | null);
-      if (!field || layoutHeight() - vv.height > KEYBOARD) return null;
+      if (!field || (!keyboardUp && layoutHeight() - vv.height > KEYBOARD)) return null;
       const { screen, bar } = screenOf(root, layoutHeight());
       return screen || bar || lift ? field : null;
     };
@@ -140,17 +163,20 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
       touch = null;
       // a tap only: a scroll or a long press that ends on the field stays the browser's
       if (!from || e.defaultPrevented || !e.cancelable || e.timeStamp - from.at > 500 || Math.hypot(to.clientX - from.x, to.clientY - from.y) > 10) return;
+      // with the keyboard up the tap stays the browser's (caret place); the focus below holds the pan
       const field = opening(e.target);
       if (!field || field === document.activeElement || (field as HTMLInputElement).disabled) return;
       e.preventDefault();
       holdPan(field);
-      field.focus();
+      field.focus({ preventScroll: true });
       field.click(); // the app's own tap handler (a picker that opens on click)
     };
     soon();
     // applied in the event itself: a frame later the old size was painted once more
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
+    // a pan Safari still makes (the document scrolls first, `visualViewport` says so up to 400 ms later): follow it at once
+    window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
     document.addEventListener("touchstart", onTouchStart, { passive: true });
     document.addEventListener("touchend", onTouchEnd, { passive: false });
@@ -160,6 +186,7 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
       cancelAnimationFrame(frame);
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
       document.removeEventListener("touchstart", onTouchStart);
       document.removeEventListener("touchend", onTouchEnd);
