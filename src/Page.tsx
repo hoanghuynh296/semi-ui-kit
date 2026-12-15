@@ -6,16 +6,21 @@
 // - `layout="work"` (default): the container, card padding and nothing else.
 // - `layout="reading"`: the same, for article pages: opts into the display title (`titleVariant`).
 // - `layout="two-column"`: the same container and header; under them a 240px (`md:w-60`) sub-nav card beside the content
-//   (16px gap), so the title is where every page's is. Below `md` the SubNav is the page's list screen (C-102).
+//   (16px gap), so the title is where every page's is. Below `md` the SubNav is the page's list screen (C-102). From `md` the
+//   card collapses to a rail (B5, round 114b); where the page has no room for it, its sheet trigger is in the route header (B6).
 // - Vertical rhythm owned by the layout: 16 / 24px from the card top to the header block, 28px from the title or tabs to
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { TextTabs } from "./TextTabs";
 import Link from "next/link";
 import { Drawer } from "./Drawer";
 import { Icon, type IconName, type TileTone } from "./Icon";
+import { CountBadge } from "./CountBadge";
+import { abbreviate } from "./navAbbr";
+import { isEmptyAreaTap } from "./emptyTap";
 import { Tooltip } from "./Overlay";
 import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
 import { beginScreenPush, pushPlays } from "./pushScreen";
@@ -84,12 +89,25 @@ export interface SubNavSection {
 
 const isActionArray = (a: unknown): a is SubNavAction[] => Array.isArray(a);
 
+/** The page's say over its SubNav card (round 114b, B5): the toggle it draws in the card, and whether it is a rail. `null` in a sheet and in a SubNav of your own. */
+const SubNavRailContext = createContext<{ collapsed: boolean; toggle: React.ReactNode } | null>(null);
+
+// The rail of the card from md up is `md:in-data-[subnav-rail]:` (literal, for Tailwind): `data-subnav-rail` is set on the page column
+// before paint (an inline script, a layout effect) from the remembered choice.
+const countOf = (meta: React.ReactNode) => (typeof meta === "number" ? meta : typeof meta === "string" && /^\d+$/.test(meta.trim()) ? Number(meta) : undefined);
+const hasMeta = (meta: React.ReactNode) => meta !== undefined && meta !== null && meta !== false && meta !== "" && meta !== 0 && meta !== "0";
+
 /**
  * The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
  * a `bg-card` card, padding 16 / 8, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
  * faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
  * `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
  * `bg-item-selected text-strong`).
+ *
+ * From `md`, inside a `Page layout="two-column"`, the card collapses to a rail like the main nav (round 114b): icons only (an item
+ * without an icon shows the initials of its label, like the main nav), the label as a tooltip on the right, `meta` as a quiet count
+ * or dot, the group labels and `header` hidden. A toggle sits in the card; so does any empty area of it. The choice is remembered
+ * per page and set before paint. Below `md` the card is the phone's list screen and is never a rail.
  */
 export function SubNav({
   sections,
@@ -113,6 +131,7 @@ export function SubNav({
   const listScreen = useSubScreen() === "list";
   const appearance = useContext(AppearanceContext);
   const appearanceOpen = useContext(AppearanceOpenContext);
+  const rail = useContext(SubNavRailContext);
   // the selected item's one mark slides from the old item to the new one (slideMark.tsx); the card is its host
   const selMark = useSlideMark({ shape: "rounded-control" });
   const asideRef = useCallback((el: HTMLElement | null) => {
@@ -121,8 +140,18 @@ export function SubNav({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // one column for icons and marks: 24px for every item once one has a mark
   const marks = sections.some((s) => s.items.some((i) => i.leading));
+  // a tap on an empty area (not a link, button, label, menu or a layer of a child in a portal), the first of a double tap
+  const tapCard = (e: React.MouseEvent<HTMLElement>) => {
+    const target = e.target as Node;
+    if (!rail || e.detail !== 1 || !isEmptyAreaTap(e.currentTarget, target)) return;
+    if (!window.getSelection()?.isCollapsed) return;
+    // only while the toggle is there: from md, with the card beside the content
+    const toggle = e.currentTarget.querySelector<HTMLElement>("[data-pane-toggle] button");
+    if (toggle && toggle.getClientRects().length) toggle.click();
+  };
   const itemBase = cn(
-    "w-full h-control semi-touch:min-h-(--semi-touch-target) py-1 px-4 rounded-control flex items-center gap-2 text-control font-medium whitespace-nowrap transition-nav cursor-pointer",
+    "relative w-full h-control semi-touch:min-h-(--semi-touch-target) py-1 px-4 rounded-control flex items-center gap-2 text-control font-medium whitespace-nowrap transition-nav cursor-pointer",
+    "md:in-data-[subnav-rail]:px-0 md:in-data-[subnav-rail]:justify-center md:in-data-[subnav-rail]:gap-0",
     FOCUS_RING,
   );
   return (
@@ -130,17 +159,20 @@ export function SubNav({
       aria-label={label ?? t.subNav}
       data-subnav=""
       {...selMark.hostProps}
+      // any empty area of the card collapses or expands it (pointer only, once for a double tap); the toggle is for the keyboard
+      onClick={rail ? (e) => tapCard(e) : undefined}
       className={cn("relative isolate w-full bg-card border-card rounded-card shadow-card py-card px-2 flex flex-col", className)}
     >
       {selMark.mark}
-      {header && <div data-subnav-header="" className="shrink-0 mb-4">{header}</div>}
+      {rail?.toggle}
+      {header && <div data-subnav-header="" className={cn("shrink-0 mb-4", "md:in-data-[subnav-rail]:hidden")}>{header}</div>}
       {sections.map((section, idx) => {
         if (!section.items.length && !section.label) return null;
         return (
           <React.Fragment key={section.label ?? idx}>
             {idx > 0 && <div aria-hidden data-subnav-divider="" className="my-3 mx-1.5 h-px bg-raised shrink-0" />}
             {section.label && (
-              <div data-subnav-label="" className="h-control px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0">
+              <div data-subnav-label="" className={cn("h-control px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0", "md:in-data-[subnav-rail]:hidden")}>
                 <span className="text-nav-label truncate semi-marks">{section.label}</span>
                 {section.actions && (
                   <span className="semi-touch-actions flex items-center gap-1 shrink-0 text-muted">
@@ -187,50 +219,71 @@ export function SubNav({
                     )}
                   </>
                 );
+                // a rail shows an item with no icon and no mark by its initials, as the main nav's rail does
+                const initials = !item.leading && !item.icon && (
+                  <span aria-hidden data-subnav-initials="" className="hidden md:in-data-[subnav-rail]:block w-full text-center text-control font-semibold leading-none truncate semi-marks">
+                    {abbreviate(item.label)}
+                  </span>
+                );
+                const metaCount = countOf(item.meta);
                 const inner = (
                   <>
                     {marks ? (
-                      <span data-subnav-leading="" className="w-6 shrink-0 flex items-center justify-center">
-                        {item.leading ?? icon}
+                      <span data-subnav-leading="" className="w-6 md:in-data-[subnav-rail]:w-auto shrink-0 flex items-center justify-center">
+                        {item.leading ?? icon ?? initials}
                       </span>
                     ) : (
-                      icon
+                      (icon || initials)
                     )}
-                    <span className="flex-1 min-w-0 truncate semi-marks text-left">{item.label}</span>
-                    {item.meta !== undefined && <span className="shrink-0 text-chrome tabular-nums text-muted">{item.meta}</span>}
+                    <span className="flex-1 min-w-0 truncate semi-marks text-left md:in-data-[subnav-rail]:sr-only">{item.label}</span>
+                    {item.meta !== undefined && <span className="shrink-0 text-chrome tabular-nums text-muted md:in-data-[subnav-rail]:sr-only">{item.meta}</span>}
+                    {/* the rail's mark of `meta`: a quiet count on the icon's corner, or a dot when it is not a number */}
+                    {rail && hasMeta(item.meta) && (
+                      <span aria-hidden data-subnav-mark={metaCount ? "count" : "dot"} className="hidden md:in-data-[subnav-rail]:contents">
+                        {metaCount ? (
+                          <CountBadge count={metaCount} tone="neutral" corner />
+                        ) : (
+                          <span className="absolute top-1 right-1 size-2 rounded-full bg-current text-muted" />
+                        )}
+                      </span>
+                    )}
                     {/* a row that opens a screen: only on a phone's list screen (Page two-column) */}
                     <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted hidden max-md:in-data-[sub-screen=list]:block" />
                   </>
                 );
+                // the rail's tooltip, on the right, as the main nav's (`content` empty: the same element, no remount)
+                const tip = rail?.collapsed ? item.label : undefined;
                 if (item.href) {
                   return (
-                    <Link
-                      key={item.id}
-                      href={item.href}
-                      onClick={() => onSelect?.(item.id)}
-                      aria-current={current ? "page" : undefined}
+                    <Tooltip key={item.id} content={tip} side="right">
+                      <Link
+                        href={item.href}
+                        onClick={() => onSelect?.(item.id)}
+                        aria-current={current ? "page" : undefined}
+                        data-subnav-active={active ? "" : undefined}
+                        data-nav-on={current ? "" : undefined}
+                        data-nav-item=""
+                        className={cn(itemBase, stateCls)}
+                      >
+                        {inner}
+                      </Link>
+                    </Tooltip>
+                  );
+                }
+                return (
+                  <Tooltip key={item.id} content={tip} side="right">
+                    <button
+                      type="button"
+                      onClick={() => (item.onClick ? item.onClick() : onSelect?.(item.id))}
+                      aria-current={current ? "true" : undefined}
                       data-subnav-active={active ? "" : undefined}
                       data-nav-on={current ? "" : undefined}
                       data-nav-item=""
                       className={cn(itemBase, stateCls)}
                     >
                       {inner}
-                    </Link>
-                  );
-                }
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => (item.onClick ? item.onClick() : onSelect?.(item.id))}
-                    aria-current={current ? "true" : undefined}
-                    data-subnav-active={active ? "" : undefined}
-                    data-nav-on={current ? "" : undefined}
-                      data-nav-item=""
-                    className={cn(itemBase, stateCls)}
-                  >
-                    {inner}
-                  </button>
+                    </button>
+                  </Tooltip>
                 );
               })}
             </nav>
@@ -239,10 +292,16 @@ export function SubNav({
       })}
       {/* Settings: "Giao diện" is the last item (shellPhone.tsx) on every device; its screen is `?sub=appearance` */}
       {appearance && (
-        <div data-subnav-appearance="">
-          <div aria-hidden data-subnav-divider="" className="my-3 mx-1.5 h-px bg-raised" />
-          <AppearanceRow />
-        </div>
+        <Tooltip content={rail?.collapsed ? t.appearance : undefined} side="right">
+          <div
+            data-subnav-appearance=""
+            // the rail: the icon alone, the label stays the button's name
+            className="md:in-data-[subnav-rail]:[&_button]:px-0 md:in-data-[subnav-rail]:[&_button]:justify-center md:in-data-[subnav-rail]:[&_button]:gap-0 md:in-data-[subnav-rail]:[&_button_.flex-1]:sr-only"
+          >
+            <div aria-hidden data-subnav-divider="" className="my-3 mx-1.5 h-px bg-raised" />
+            <AppearanceRow />
+          </div>
+        </Tooltip>
       )}
     </aside>
   );
@@ -318,8 +377,8 @@ export type PageLayout = "work" | "reading" | "two-column";
 
 // #196: a two-column page that holds a ListReaderLayout gives the list and the reader the room first. While the page's
 // content box is narrower than the SubNav (240px) + 16px gap + the layout's side-by-side width (664 / 728 / 776px for
-// listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger under the title opens it in a sheet. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
-// the server HTML is exact. Literal classes for Tailwind.
+// listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger opens it in a sheet. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
+// the server HTML is exact; the page's observer (useSubNavNoRoom) reads that result and draws the trigger in the route header, after the title (B6). Literal classes for Tailwind.
 // From md only: below md (phones) the SubNav is the page's list screen instead (SUB_SCREEN below).
 const SUBNAV_COLLAPSE = {
   hide: "md:@max-[57.5rem]/page:group-has-[[data-list-width=sm]]/page:hidden md:@max-[61.5rem]/page:group-has-[[data-list-width=md]]/page:hidden md:@max-[64.5rem]/page:group-has-[[data-list-width=lg]]/page:hidden",
@@ -635,8 +694,63 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
   return { back, screen, appearance: appearanceOpen, subNav: wrapped, script: on ? subScreenScript(hrefs, appearanceOn) : null };
 }
 
-/** The SubNav in a sheet, behind a select-like trigger naming the active item (#196), under the page title. */
-function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<React.ComponentProps<typeof SubNav>>; className?: string }) {
+/** The remembered rail choice of a page: one key per page, the folder the SubNav's route items share (`/settings` for `/settings/profile`, `/settings/billing`), else the route. */
+function subNavKey(subNav: React.ReactElement<React.ComponentProps<typeof SubNav>>, pathname: string) {
+  const paths = routeHrefs(subNav.props.sections.flatMap((s) => s.items)).map((h) => h.split(/[?#]/)[0].split("/"));
+  let common = paths[0] ? paths[0].slice(0, -1) : null;
+  for (const p of paths) {
+    let i = 0;
+    while (common && i < common.length && i < p.length - 1 && common[i] === p[i]) i++;
+    if (common) common = common.slice(0, i);
+  }
+  return `subnav:${common && common.join("/") ? common.join("/") : pathname}`;
+}
+
+/** The rail before paint: sets `data-subnav-rail` on the page column from the remembered choice (the server HTML; a client render does it in a layout effect). */
+const railScript = (key: string, collapsed: boolean) =>
+  `(function(p,k,d){var r=d;try{var v=localStorage.getItem("semi:pane:"+k);if(v==="hidden")r=true;else if(v==="shown")r=false}catch(e){}if(r)p.setAttribute("data-subnav-rail","");else p.removeAttribute("data-subnav-rail")})(document.currentScript.parentNode,${JSON.stringify(key)},${collapsed})`;
+
+/**
+ * The page has no room for its SubNav card beside the content (B6): the card is `display: none` by its own container query
+ * (SUBNAV_COLLAPSE: the first paint is exact, with no script). An observer on the card and on the page's container reads
+ * that result, so the trigger is drawn in the route header, and a card that comes back (the container grows, a
+ * `ListReaderLayout` mounts or goes) takes it away. Only from md (`on`): below it the SubNav is the phone's list screen.
+ */
+function useSubNavNoRoom(cardRef: React.RefObject<HTMLElement | null>, columnRef: React.RefObject<HTMLElement | null>, on: boolean, route: string) {
+  const [no, setNo] = useState(false);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const column = columnRef.current;
+    if (!on || !card || !column || typeof ResizeObserver === "undefined") {
+      setNo(false);
+      return;
+    }
+    const read = () => setNo(getComputedStyle(card).display === "none");
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(column);
+    ro.observe(card);
+    // a layout that mounts or goes changes the query without a resize of either (one read a frame)
+    let frame = 0;
+    const mo = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+    });
+    mo.observe(column, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-list-width"] });
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, [cardRef, columnRef, on, route]);
+  return no;
+}
+
+/**
+ * The SubNav in a sheet, behind a select-like trigger naming the active item (#196). Where the page has no room for the card
+ * its trigger is in the route header, after the title (`inHeader`, B6); a page outside AppShell's header keeps it above the content.
+ */
+function SubNavSheet({ subNav, className: place, inHeader = false, onGone }: { subNav: React.ReactElement<React.ComponentProps<typeof SubNav>>; className?: string; inHeader?: boolean; onGone?: () => void }) {
   const t = useSemiLocale();
   const [open, setOpen] = useState(false);
   const { sections, activeId, label, className } = subNav.props;
@@ -644,15 +758,26 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
   const appearanceOpen = useContext(AppearanceOpenContext);
   const active = sections.flatMap((s) => s.items).find((item) => item.id === activeId);
   const activeLabel = appearanceOpen ? t.appearance : active?.label;
+  // the card comes back (room again) and this trigger goes: a focus that was on it moves to the card's toggle
+  const box = useRef<HTMLDivElement>(null);
+  const gone = useRef(onGone);
+  gone.current = onGone;
+  useLayoutEffect(() => {
+    const el = box.current;
+    return () => {
+      if (el?.contains(document.activeElement) && gone.current) queueMicrotask(() => document.activeElement === document.body && gone.current?.());
+    };
+  }, []);
   return (
-    <div data-page-subnav-trigger="" className={cn("hidden shrink-0 min-w-0", SUBNAV_COLLAPSE.show, place)}>
+    // in the header the page's own observer decided there is no room: no query of the card's here
+    <div ref={box} data-page-subnav-trigger="" className={cn("shrink-0 min-w-0", inHeader ? "flex" : cn("hidden", SUBNAV_COLLAPSE.show), place)}>
       <button
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
         className={cn(
-          "h-control max-w-full min-w-0 px-3 rounded-control bg-tint hover:bg-tint-hover active:bg-tint-hover text-strong text-control font-medium flex items-center gap-2 transition-hover cursor-pointer",
+          "h-control semi-touch:min-h-(--semi-touch-target) max-w-full min-w-0 px-3 rounded-control bg-tint hover:bg-tint-hover active:bg-tint-hover text-strong text-control font-medium flex items-center gap-2 transition-hover cursor-pointer",
           FOCUS_RING,
         )}
       >
@@ -664,6 +789,7 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
       <Drawer open={open} onClose={() => setOpen(false)} title={navLabel} side="left" className="sm:max-w-xs">
         {/* choosing an item closes the sheet after the item's own handler (onSelect, or the item's onClick) ran */}
         <AppearancePickContext.Provider value={() => setOpen(false)}>
+          <SubNavRailContext.Provider value={null}>
           {React.cloneElement(subNav, {
             className: cn(className, "!p-0 !bg-transparent"),
             sections: sections.map((s) => ({
@@ -677,6 +803,7 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
               setOpen(false);
             },
           })}
+          </SubNavRailContext.Provider>
         </AppearancePickContext.Provider>
       </Drawer>
     </div>
@@ -695,8 +822,8 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
  *   columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
  *   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
  *   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
- *   `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav`
- *   stacks above the content instead.
+ *   `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens it in a sheet. A custom
+ *   `subNav` stacks above the content instead.
  *
  * On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
  * list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the
@@ -764,15 +891,17 @@ export function Page({
    * again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record
    * (`useDetailParam`): the app writes nothing for that.
    * `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in
-   * the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px
-   * of page content for `listWidth` sm / md / lg, #196).
+   * the page, it turns into a sheet trigger beside the title (in the route header) while list + reader + SubNav do not fit (920 / 984 / 1032px
+   * of page content for `listWidth` sm / md / lg, #196). From `md` the card collapses to an icon rail (a toggle in the card, any empty
+   * area of it, Alt / ⌥ + `[`), remembered per page.
    */
   subNav?: React.ReactNode;
   /**
-   * Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title
-   * row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. On a phone's screens or as a sheet trigger
-   * nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off.
-   * @default false
+   * Kept as an alias (since round 114b the `SubNav` of a two-column page always collapses to a rail while it sits beside the content: a
+   * toggle in its card, any empty area, Alt / ⌥ + `[`, remembered per page): `hideSubNav` no longer adds the toggle. Pass options to start
+   * collapsed (`defaultHidden`), to name the remembered choice (`storageKey`, default: one per page), to turn the shortcut off or to be told
+   * of a change; `false` takes the toggle and the shortcut away (the card stays 240px). On a phone's screens or as a sheet trigger nothing changes.
+   * @default true
    */
   hideSubNav?: boolean | PaneHideOptions;
   /**
@@ -819,14 +948,24 @@ export function Page({
   // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
   const columnRef = useRef<HTMLDivElement>(null);
   const t = useSemiLocale();
-  const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
   // by its props, not its type: a <SubNav> written in a server page arrives as a lazy reference with the same props
   const isSubNav = layout === "two-column" && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && Array.isArray(subNav.props.sections) && typeof subNav.props.activeId === "string";
   const pathname = usePathname();
+  // the rail (B5): every SubNav collapses; `hideSubNav` only tunes it. One remembered choice per page: the folder its route items share
+  const railOpts: PaneHideOptions = typeof hideSubNav === "object" ? hideSubNav : {};
+  const railKey = railOpts.storageKey ?? (isSubNav ? subNavKey(subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>, pathname ?? "") : undefined);
+  const pane = usePaneHide("subnav", isSubNav && hideSubNav !== false ? { ...railOpts, storageKey: railKey } : undefined, subNavRef);
   const shellAppearance = Boolean(useContext(AppearanceContext));
   const appearanceOn = isSubNav && shellAppearance;
   useHostAppearance(appearanceOn);
   const screens = useSubScreens(columnRef, isSubNav ? (subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>) : null, appearanceOn);
+  // the rail is an attribute of the column, so CSS alone draws it: set before paint by `railScript` (server HTML) and here (a client render, a change)
+  useLayoutEffect(() => {
+    const column = columnRef.current;
+    if (!column) return;
+    if (!pane.enabled) column.removeAttribute("data-subnav-rail");
+    else if (pane.ready) column.toggleAttribute("data-subnav-rail", pane.hidden);
+  });
   // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
   const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
   const items = screens.subNav?.props.sections.flatMap((s) => s.items) ?? [];
@@ -848,15 +987,9 @@ export function Page({
     );
   const rowActions = headTabs ? null : headActions;
   const hasTitle = !headTabs && title !== undefined && title !== null && title !== false;
-  // only while the SubNav sits beside the content: not stacked (below md), not the sheet trigger (#196)
-  const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0", SUBNAV_COLLAPSE.hide)} /> : null;
-  // it ends the title row (or the big tabs' row), before the actions: the title and it never move when the SubNav hides
-  // two-column: always the same two places, so the actions are not mounted again when `hideSubNav` turns on or off
-  const rowEnd = (node: React.ReactNode) => (paneToggle || node ? <>{paneToggle || null}{node}</> : undefined);
-  // no title row to end: the toggle has a small row of its own
-  const looseToggle = paneToggle && !hasTitle && !rowActions && !headTabs;
-  const titleEnd = headTabs || looseToggle ? undefined : layout === "two-column" ? rowEnd(rowActions) : rowActions;
-  const tabsEnd = !headTabs ? undefined : layout === "two-column" ? rowEnd(headActions) : actions;
+  // the toggle of the rail is in the SubNav's card (SubNavRailContext below), never in the title row
+  const titleEnd = headTabs ? undefined : rowActions;
+  const tabsEnd = !headTabs ? undefined : layout === "two-column" ? headActions : actions;
   const hasTabs = tabs !== undefined && tabs !== null && tabs !== false;
   const hasIntro = intro !== undefined && intro !== null && intro !== false;
   const hasToolbar = toolbar !== undefined && toolbar !== null && toolbar !== false;
@@ -892,7 +1025,13 @@ export function Page({
     if (barBack !== undefined) return shellStore?.setItem({ label: barBack, back: screens.back });
   }, [shellStore, barBack, screens.back]);
 
-  const sheet = screens.subNav ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
+  // the sheet trigger: in the route header while the page has no room for the card (B6), else above the content as before
+  const noRoom = useSubNavNoRoom(subNavRef, columnRef, titleUp && Boolean(screens.subNav), pathname ?? "");
+  const inHeader = titleUp && noRoom && titleBridge?.subNavEl ? titleBridge.subNavEl : null;
+  const claimSubNav = titleBridge?.claimSubNav;
+  useEffect(() => (inHeader && claimSubNav ? claimSubNav() : undefined), [inHeader, claimSubNav]);
+  const sheet = screens.subNav && !titleUp ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
+  const headerSheet = screens.subNav && inHeader ? createPortal(<SubNavSheet key="subnav" subNav={screens.subNav} inHeader onGone={pane.focusToggle} />, inHeader) : null;
   const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 
   const titleNode = subInTitle && (
@@ -960,6 +1099,10 @@ export function Page({
           ),
         })
       : subNav;
+    // the card's toggle: only beside the content (from md, the card shown); first in the card, at its end, centred in the rail
+    const railToggle = pane.enabled ? (
+      <PaneToggle kind="subnav" pane={pane} className="hidden md:flex shrink-0 justify-end md:in-data-[subnav-rail]:justify-center mb-1" />
+    ) : null;
     return wrap(
       // the shell container every page sits in, the header above both columns: the title is where every page's is
       <SubScreenContext.Provider value={screens.screen}>
@@ -972,6 +1115,8 @@ export function Page({
           data-motion-off={enter === false ? "" : undefined}
           data-page-column=""
           data-page-fixed={fixed ? "" : undefined}
+          // the rail: the option's start state for a page with no script; a remembered choice replaces it before paint (railScript)
+          data-subnav-rail={pane.enabled && railOpts.defaultHidden ? "" : undefined}
           ref={columnRef}
           // data-sub-screen is set by its first child, an inline script, before React hydrates
           suppressHydrationWarning={isSubNav || undefined}
@@ -985,8 +1130,9 @@ export function Page({
           )}
         >
           {screens.script && <InlineScript code={screens.script} />}
+          {pane.enabled && railKey && <InlineScript code={railScript(railKey, Boolean(railOpts.defaultHidden))} />}
+          {headerSheet}
           {!hasHeader && sheet}
-          {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
           {titleUp && titleNode}
           {headerNode}
           <ShellAccountRow where="page" list={Boolean(screens.subNav)} />
@@ -1004,10 +1150,13 @@ export function Page({
                   // under a stuck bar, never behind it; sticky tabs are the one sticky layer
                   fixed ? cn("md:min-h-0", isSubNav && "max-md:min-h-0 max-md:shrink") : cn("md:self-start", !liftTabs && "md:sticky md:top-[calc(var(--semi-sticky-head,var(--semi-bar-top,0px))+var(--spacing)*4)]"),
                   isSubNav && cn(SUBNAV_COLLAPSE.hide, "max-md:in-data-[sub-screen=item]:hidden"),
-                  pane.hidden && "md:hidden",
+                  // the rail (B5): from md the column is as wide as the main nav's rail, the card inside it is not hidden
+                  pane.enabled && "md:in-data-[subnav-rail]:w-16",
                 )}
               >
-                {subNavEnhanced}
+                <SubNavRailContext.Provider value={pane.enabled ? { collapsed: pane.hidden, toggle: railToggle } : null}>
+                  {subNavEnhanced}
+                </SubNavRailContext.Provider>
               </div>
             )}
             <div data-page-main="" className={cn("@container flex-1 min-w-0 flex flex-col", fixed && "min-h-0", isSubNav && "max-md:in-data-[sub-screen=list]:hidden in-data-[sub-appearance]:hidden")}>

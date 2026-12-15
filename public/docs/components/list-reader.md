@@ -481,7 +481,7 @@ export default function ListReaderInShell() {
 
 ### Hide the list and the sub-nav
 
-hideList and hideSubNav (1.5.0+): a toggle in the pane that stays, Alt / ⌥ + \ and Alt / ⌥ + [.
+hideList (1.5.0+): a toggle in the pane that stays, Alt / ⌥ + \; the SubNav beside it collapses to a rail (Alt / ⌥ + [).
 
 ```tsx
 "use client";
@@ -514,7 +514,7 @@ const SECTIONS: SubNavSection[] = [
   },
 ];
 
-/** A long mail gets the room: hideList and hideSubNav add a toggle each (Alt / ⌥ + \ and Alt / ⌥ + [). */
+/** A long mail gets the room: hideList hides the list (Alt / ⌥ + \), the SubNav collapses to a rail by itself (Alt / ⌥ + [). */
 export default function ListReaderHidePanes() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [folder, setFolder] = useState("inbox");
@@ -539,7 +539,6 @@ export default function ListReaderHidePanes() {
       <Page
         layout="two-column"
         fixed
-        hideSubNav
         subNav={<SubNav sections={SECTIONS} activeId={folder} onSelect={setFolder} label="Thư mục hộp thư" />}
         title="Hộp thư của bộ phận thu mua"
         actions={
@@ -680,7 +679,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - The list's rows are one line each (`Item truncate`, on by default here): a long subject or message is cut with an ellipsis.
 - A chat's reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. A chat has no "Trả lời" action in its header: one way to start one job.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
-- A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
+- A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger in the route header, after the title; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
 - Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one.
 - A thread or record with a state (open ticket, shipped order) passes `ReaderHeader state`: its icon beside the title, also once scrolled away; the body keeps the state row.

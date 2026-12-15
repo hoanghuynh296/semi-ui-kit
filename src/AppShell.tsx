@@ -35,6 +35,8 @@ import { AccountRow, AppearanceContext, AppearanceFlat, AppearancePane, type App
 import { usePageMotionAvailable } from "./pageMotion";
 import { subscribePhone } from "./phoneQuery";
 import { InlineScript } from "./inlineScript";
+import { abbreviate } from "./navAbbr";
+import { isEmptyAreaTap } from "./emptyTap";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
 import { useHistoryLayer } from "./historyLayer";
@@ -360,11 +362,6 @@ export interface AppShellProps {
   containerClassName?: string;
 }
 
-/** "Chat model picker" → "CMP", "Button" → "Bu": the initials of the words, or the first letters of a single word. */
-const abbreviate = (label: string) => {
-  const words = label.trim().split(/\s+/);
-  return words.length > 1 ? words.map((w) => w[0]).join("").slice(0, 3).toUpperCase() : label.slice(0, 2);
-};
 
 export const NAV_WIDTH = 224;
 const MD = 768;
@@ -375,8 +372,6 @@ const RAIL_SR_ONLY = "@max-[120px]/nav:sr-only semi-touch:@max-[120px]/nav:white
 // Under a text size (nothing set on <html>: the default one) the rail centres its icons: they no longer fill the 16px
 // between the paddings (under the opt-out on <html>: as on v1.4.0)
 const RAIL_CENTER = "in-[:root:not([data-text-size=legacy]),[data-text-size=dense],[data-text-size=standard]]:@max-[120px]/nav:justify-center";
-/** What a tap inside the nav leaves alone: a control, an input, the product's own footer, a group's label (`data-nav-keep`). */
-const NAV_KEEP = 'a, button, input, select, textarea, summary, label, [role=button], [role=link], [role=menuitem], [role=menu], [role=dialog], [contenteditable], [data-nav-keep]';
 const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";
@@ -575,7 +570,7 @@ export function AppShell({
     const target = e.target as Element;
     if (!e.currentTarget.contains(target)) return; // a portal child bubbling through React
     if (layerOpen && target.closest("a[href]")) setLayer(false); // a navigation closes the layer
-    if (e.detail > 1 || target.closest(NAV_KEEP)) return; // the second tap of a double tap
+    if (e.detail > 1 || !isEmptyAreaTap(e.currentTarget, target)) return; // the second tap of a double tap, or something a tap leaves alone (emptyTap.ts)
     lastToggle.current = Date.now();
     toggleCollapsed();
   };
