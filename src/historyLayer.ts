@@ -4,7 +4,7 @@
 // it is open, so the back swipe / Back button closes it and the page under it does not change (docs/DESIGN_SYSTEM.md
 // §4a "History"). `useDialog` gives every dialog its layer; a surface that is not a dialog calls `useHistoryLayer`.
 //
-// - Layers stack: Back closes the top one only. Closing by hand leaves no entry.
+// - Layers stack: Back closes the top one only. Closing by hand leaves no entry, and a reload pops the one it stands on.
 // - An owner that does not close on Back (busy, or it asks first) keeps its entry.
 // - A link or a router call made while a layer closes lands, with no step to go back through.
 // - Filters written with `replace` go onto the entry on top (the layer's) and are kept when it is popped; a filter
@@ -12,6 +12,7 @@
 // - An overlay whose open state is already in the URL (`?open=`, useDetailParam) gets no second entry.
 // The work is in historyLayerCore.ts (one queue, so no push overtakes a traversal still on its way).
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { GUARD_STATE_KEY } from "./formGuard";
 import { createHistoryLayers } from "./historyLayerCore";
 import { APPEARANCE_PARAM, isPopping, PUSH_EVENT, recordParams, subscribeUrl, URL_EVENT, writeSearch } from "./urlState";
 
@@ -24,6 +25,7 @@ export const historyLayers = () =>
     pushEvent: PUSH_EVENT,
     notify: () => window.dispatchEvent(new Event(URL_EVENT)),
     blocked: isPopping,
+    marks: [GUARD_STATE_KEY],
   }));
 
 /**

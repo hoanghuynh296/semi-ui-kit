@@ -2,6 +2,9 @@
 // a layer is. Every change of the history goes through one queue, so nothing is pushed while a traversal we caused is
 // still on its way (StrictMode, a close followed at once by an open, two layers closing in one tick).
 //
+// A reload, or a tab the browser restored, can stand on such an entry: it shows what the one below shows, so it is popped
+// at once (`sweep`), else the first Back would show nothing.
+//
 // Three rules make it safe for an app that navigates while a layer closes:
 // - our own traversals are only ours: the popstate is stopped in the capture phase, so the router never hears it and a
 //   navigation it has on the way is not discarded;
@@ -19,6 +22,8 @@ export interface LayerEnv {
       go(delta: number): void;
       back(): void;
     };
+    /** The Navigation API, where there is one. */
+    navigation?: { canGoBack?: boolean; addEventListener?(type: string, listener: (event: any) => void): void };
     location: { pathname: string; search: string; hash?: string };
     addEventListener(type: string, listener: (event: any) => void, capture?: boolean): void;
   };
@@ -32,11 +37,15 @@ export interface LayerEnv {
   notify?: () => void;
   /** Another traversal of the kit is on its way (`popEntry`): wait for its URL event. */
   blocked?: () => boolean;
+  /** Marks a layer may carry (`open(…, marks)`): an earlier load's must not be copied to another entry. */
+  marks?: string[];
 }
 
 const MARK = "__semiLayer";
 // on an entry above a layer's own one (a filter pushed while it is open): { id of the layer, how many entries above it }
 const ABOVE = "__semiAbove";
+// on a layer's entry: the scroll restoration of the entry it was pushed over
+const RESTORE = "__semiRestore";
 /** How long after the user's Back a layer's owner has to close it, before it counts as declined. */
 const DECIDE_MS = 50;
 
@@ -52,19 +61,21 @@ type Layer = {
   state?: Record<string, unknown>;
   restoration?: Restoration;
 };
+/** The page a sweep started on, and how far down it has gone. */
+type Sweep = { search: string; path: string; hash: string; steps: number; restoration: Restoration; returning?: boolean };
 type Op = { kind: "push"; layer: Layer } | { kind: "forward"; layer: Layer } | { kind: "pop"; n: number; search: string; restoration: Restoration };
 type Held = { push: boolean; run: () => void };
 
-export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, blocked }: LayerEnv) {
+export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, blocked, marks: kinds = [] }: LayerEnv) {
   const stack: Layer[] = [];
   /** Taken by the user's Back; kept here until the owner releases it, or does not. */
   const pending: Layer[] = [];
   const queue: Op[] = [];
   const settled: (() => void)[] = [];
   const watchers = new Set<() => void>();
-  const ownKeys = new Set([MARK, ABOVE]);
+  const ownKeys = new Set([MARK, ABOVE, RESTORE, ...kinds]);
   /** A `history.go` we caused is on its way: nothing is pushed or popped until its popstate. */
-  let busy: { search: string | null; restoration: Restoration } | null = null;
+  let busy: { search: string | null; restoration: Restoration; sweep?: Sweep } | null = null;
   let held: Held[] | null = null;
   let release_: (() => void) | null = null;
   /** The history as our last push left it: a longer one, or another path, means someone else wrote since. */
@@ -79,7 +90,10 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
 
   const search = () => win.location.search;
   const path = () => win.location.pathname;
-  const state = () => win.history.state as { [MARK]?: string; [ABOVE]?: { id: string; depth: number } } | null;
+  const state = () => win.history.state as { [MARK]?: string; [ABOVE]?: { id: string; depth: number }; [RESTORE]?: Restoration } | null;
+  /** The entry of a layer itself (marked, or noted so after a write dropped the mark), not one pushed above it. With no
+   *  live layer on the stack it shows what the entry below shows. */
+  const isEntry = (st: ReturnType<typeof state>) => st?.[MARK] !== undefined || st?.[ABOVE]?.depth === 0;
   const changed = () => queueMicrotask(() => watchers.forEach((f) => f()));
 
   /** The current entry is one of ours, or nothing was pushed since our last one. */
@@ -95,8 +109,10 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
     const top = stack[stack.length - 1];
     const st = state();
     if (!top || busy || held || path() !== top.path || (st?.[MARK] === top.id && !top.extra)) return;
+    if (st?.[ABOVE]?.id === top.id && st[ABOVE].depth === top.extra) return;
     if (tip && win.history.length > tip.length) return; // a navigation's entry, not the layer's
-    win.history.replaceState({ ...(st && typeof st === "object" ? st : {}), [ABOVE]: { id: top.id, depth: top.extra } }, "");
+    const restore = !top.extra && top.restoration ? { [RESTORE]: top.restoration } : {};
+    win.history.replaceState({ ...(st && typeof st === "object" ? st : {}), ...restore, [ABOVE]: { id: top.id, depth: top.extra } }, "");
   }
 
   const strip = (st: unknown) => {
@@ -114,6 +130,9 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
       const own = Object.prototype.hasOwnProperty.call(h, name);
       const original = h[name];
       const wrapper = (st: unknown, title: string, url?: string | URL | null) => {
+        // released, yet still called: a router patched over it meanwhile (Next does on mount). Holding it then would
+        // lose the write, and grow the very list being replayed for ever
+        if (held !== writes) return original.call(h, st, title, url);
         writes.push({ push: name === "pushState", run: () => h[name](strip(st), title, url) });
       };
       h[name] = wrapper;
@@ -160,9 +179,13 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
     const st = win.history.state;
     const own: Record<string, unknown> = { ...(st && typeof st === "object" ? st : {}), ...layer.state, [MARK]: layer.id };
     delete own[ABOVE]; // the note of the entry below is not this one's
+    delete own[RESTORE];
     // "manual" on the entry below and on ours: popping must not move the page under the layer
     layer.restoration = win.history.scrollRestoration;
-    if (layer.restoration) win.history.scrollRestoration = "manual";
+    if (layer.restoration) {
+      win.history.scrollRestoration = "manual";
+      own[RESTORE] = layer.restoration;
+    }
     win.history.pushState(own, "");
     layer.pushed = true;
     layer.search = search();
@@ -184,8 +207,47 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
 
   function traverse(delta: number, to: NonNullable<typeof busy>) {
     busy = to;
-    timer = setTimeout(settle, 1000); // no popstate came (nothing to pop): go on
+    timer = setTimeout(() => settle(false), 1000); // no popstate came (nothing to pop): go on
     win.history.go(delta);
+  }
+
+  /** After a load: nothing is open, yet the current entry is one a layer of an earlier load pushed. Leave it. */
+  function sweep() {
+    // once per document: a second copy of this module (hot reload) must not pop a live layer's entry
+    const doc = win as { __semiSwept?: boolean };
+    if (doc.__semiSwept) return;
+    doc.__semiSwept = true;
+    const st = state();
+    if (!isEntry(st) || win.history.length < 2 || win.navigation?.canGoBack === false) return;
+    hold();
+    const from: Sweep = { search: search(), path: path(), hash: win.location.hash ?? "", steps: 1, restoration: st?.[RESTORE] };
+    traverse(-1, { search: null, restoration: undefined, sweep: from });
+  }
+
+  /** A step of the sweep has landed (`landed` false: the browser did not move). */
+  function swept(from: Sweep, landed: boolean) {
+    const st = state();
+    if (from.returning) win.history.replaceState(strip(st), ""); // an ordinary entry from here on
+    else if (landed && isEntry(st)) {
+      // layers were stacked
+      from.steps++;
+      from.restoration = st?.[RESTORE] ?? from.restoration;
+      return traverse(-1, { search: null, restoration: undefined, sweep: from });
+    } else if (landed && path() !== from.path) {
+      // the entry below is another page (the app rewrote the layer's URL): Back from it shows a change, so it stays
+      from.returning = true;
+      return traverse(from.steps, { search: null, restoration: undefined, sweep: from });
+    }
+    const writes = unhold();
+    if (landed && !from.returning) {
+      if (from.restoration) win.history.scrollRestoration = from.restoration;
+      // what the URL said (a filter written on the layer's entry) goes to the entry we are on, as when a layer closes
+      const url = `${from.path}${from.search}${from.hash}`;
+      if (`${path()}${search()}${win.location.hash ?? ""}` !== url) win.history.replaceState(win.history.state, "", url);
+    }
+    replay(writes);
+    notify?.();
+    drain();
   }
 
   function drain() {
@@ -216,11 +278,12 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
   }
 
   /** Our traversal has landed. */
-  function settle() {
+  function settle(landed = true) {
     if (!busy) return;
     clearTimeout(timer);
-    const { search: s, restoration } = busy;
+    const { search: s, restoration, sweep: from } = busy;
     busy = null;
+    if (from) return swept(from, landed);
     if (restoration) win.history.scrollRestoration = restoration;
     if (queue[0]?.kind !== "pop") {
       const writes = unhold();
@@ -256,8 +319,7 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
     }
     tip = null;
     // an entry of a layer that is gone (the page was left, or Forward after a Back): not a stop, step over it
-    const id = state()?.[MARK];
-    if (id !== undefined) win.history.back();
+    if (isEntry(state())) win.history.back();
   }
 
   /** The owner did not close the layer Back took: it declined (busy), or asks first. It keeps its entry. */
@@ -291,6 +353,9 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
       stamp();
       if (queue.length) schedule(); // the traversal we waited for has landed
     });
+    // a reload keeps history.state only: note the layer again when the app rewrites its entry (`router.refresh`), at
+    // once, since a write as the page goes is not kept. Only the Navigation API hears the app's own writes.
+    win.navigation?.addEventListener?.("currententrychange", (event) => event.navigationType === "replace" && queueMicrotask(stamp));
     win.addEventListener(pushEvent, (event) => {
       const top = stack[stack.length - 1];
       if (!top || event?.detail) return;
@@ -299,6 +364,7 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
       tip = { length: win.history.length, path: path() };
       stamp();
     });
+    sweep();
   }
 
   /**
