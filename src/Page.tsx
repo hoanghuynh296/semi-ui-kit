@@ -20,7 +20,7 @@ import { Tooltip } from "./Overlay";
 import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
 import { PageTitle } from "./PageTitle";
 import type { RecordState } from "./Badge";
-import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";
+import { AppearancePane, AppearanceRow, ShellAccountRow, ShellPhoneContext, useHostAppearance } from "./shellPhone";
 import { SubHeading, SubTitleContext } from "./subTitle";
 import { InlineScript } from "./inlineScript";
 import { useSemiLocale } from "./locale";
@@ -29,10 +29,11 @@ import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 import { BADGE_SURFACE, SHELL_CONTAINER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
+import { useSlideMark } from "./slideMark";
 import { useCollapsingHeader } from "./collapsingHeader";
 import { StickyBackContext, StickyStrip } from "./stickyRow";
 import { LIST_SECTION, NO_SECTION, leaveSection, setSectionLanding, setSectionOnScreen } from "./guardSection";
-import { entryId, hasStep, isPopping, isStep, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
+import { entryId, hasStep, isPopping, isStep, APPEARANCE_SUB, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
 
 /** One destination or filter item inside a `SubNavSection`. */
 export interface SubNavItem {
@@ -110,6 +111,12 @@ export function SubNav({
   // a phone's list of screens (two-column Page): nothing is chosen there, so nothing is current
   const listScreen = useSubScreen() === "list";
   const appearance = useContext(ShellPhoneContext)?.appearance;
+  // the selected item's one mark slides from the old item to the new one (slideMark.tsx); the card is its host
+  const selMark = useSlideMark({ shape: "rounded-control" });
+  const asideRef = useCallback((el: HTMLElement | null) => {
+    selMark.ref.current = el;
+    scrollFade(el);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // one column for icons and marks: 24px for every item once one has a mark
   const marks = sections.some((s) => s.items.some((i) => i.leading));
   const itemBase = cn(
@@ -117,11 +124,13 @@ export function SubNav({
     FOCUS_RING,
   );
   return (
-    <aside ref={scrollFade} data-semi="SubNav"
+    <aside ref={asideRef} data-semi="SubNav"
       aria-label={label ?? t.subNav}
       data-subnav=""
-      className={cn("w-full bg-card border-card rounded-card shadow-card py-card px-2 flex flex-col", className)}
+      {...selMark.hostProps}
+      className={cn("relative isolate w-full bg-card border-card rounded-card shadow-card py-card px-2 flex flex-col", className)}
     >
+      {selMark.mark}
       {header && <div data-subnav-header="" className="shrink-0 mb-4">{header}</div>}
       {sections.map((section, idx) => {
         if (!section.items.length && !section.label) return null;
@@ -199,6 +208,7 @@ export function SubNav({
                       onClick={() => onSelect?.(item.id)}
                       aria-current={current ? "page" : undefined}
                       data-subnav-active={active ? "" : undefined}
+                      data-nav-on={current ? "" : undefined}
                       className={cn(itemBase, stateCls)}
                     >
                       {inner}
@@ -212,6 +222,7 @@ export function SubNav({
                     onClick={() => (item.onClick ? item.onClick() : onSelect?.(item.id))}
                     aria-current={current ? "true" : undefined}
                     data-subnav-active={active ? "" : undefined}
+                    data-nav-on={current ? "" : undefined}
                     className={cn(itemBase, stateCls)}
                   >
                     {inner}
@@ -371,8 +382,8 @@ function subScreenOf(hrefs: string[], views = contentViews()): "list" | "item" {
 const contentViews = () => [...viewParams].filter((k) => k !== SUB_PARAM);
 
 /** subScreenOf as the first child of the page column: marks it before anything of the page is painted (server HTML). */
-const subScreenScript = (hrefs: string[]) =>
-  `(function(p,h,w){var u=new URL(location.href),q=u.searchParams.get(${JSON.stringify(SUB_PARAM)}),r=function(x){return x.replace(/\\/$/,"")},m=q!==null&&q!=="";if(q===null)for(var j=0;j<w.length;j++)if(u.searchParams.has(w[j]))m=true;if(q===null)for(var i=0;i<h.length&&!m;i++){var l=new URL(h[i],u),ok=r(l.pathname)===r(u.pathname);l.searchParams.forEach(function(v,k){if(u.searchParams.get(k)!==v)ok=false});m=ok}p.setAttribute("data-sub-screen",m?"item":"list")})(document.currentScript.parentNode,${JSON.stringify(hrefs).replace(/</g, "\\u003c")},["open","tab"])`;
+const subScreenScript = (hrefs: string[], appearance: boolean) =>
+  `(function(p,h,w,a){var u=new URL(location.href),q=u.searchParams.get(${JSON.stringify(SUB_PARAM)}),r=function(x){return x.replace(/\\/$/,"")},m=q!==null&&q!=="";if(q===null)for(var j=0;j<w.length;j++)if(u.searchParams.has(w[j]))m=true;if(q===null)for(var i=0;i<h.length&&!m;i++){var l=new URL(h[i],u),ok=r(l.pathname)===r(u.pathname);l.searchParams.forEach(function(v,k){if(u.searchParams.get(k)!==v)ok=false});m=ok}p.setAttribute("data-sub-screen",m?"item":"list");if(a&&q===${JSON.stringify(APPEARANCE_SUB)})p.setAttribute("data-sub-appearance","")})(document.currentScript.parentNode,${JSON.stringify(hrefs).replace(/</g, "\\u003c")},["open","tab"],${appearance})`;
 
 const PHONE = "(width < 48rem)";
 const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
@@ -390,7 +401,7 @@ const recordOpen = () => [...recordParams].some((k) => urlParams().has(k));
  * handlers (to know a choice from the app's own change), keeps `?sub=` and `activeId` in step (reconcile), moves the
  * focus when one screen replaces the other, and gives the back button its action.
  */
-function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav: React.ReactElement<React.ComponentProps<typeof SubNav>> | null) {
+function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav: React.ReactElement<React.ComponentProps<typeof SubNav>> | null, appearanceOn: boolean) {
   const href = useSyncExternalStore(subscribeUrl, currentHref, () => null);
   const pathname = usePathname();
   const shown = useRef<"list" | "item" | null>(null);
@@ -403,12 +414,16 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
   const hrefsRef = useRef(hrefs);
   hrefsRef.current = hrefs;
   const sub = href === null ? null : new URLSearchParams(new URL(href).search).get(SUB_PARAM);
+  // "Giao diện" (the shell's, on a phone) is an item of this page that the app does not list: `?sub=appearance`
+  const appearanceOpen = appearanceOn && sub === APPEARANCE_SUB;
+  const wasAppearance = useRef(false);
 
   useLayoutEffect(() => {
     const page = columnRef.current;
     if (!page) return;
     if (!on) {
       page.removeAttribute("data-sub-screen");
+      page.removeAttribute("data-sub-appearance");
       shown.current = null;
       setScreen(null);
       return;
@@ -423,6 +438,11 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     }
     heldByView.current = next === "item" && here.get(SUB_PARAM) === null && contentViews().some((k) => here.has(k)) ? entryId() : null;
     page.setAttribute("data-sub-screen", next);
+    const inAppearance = appearanceOn && here.get(SUB_PARAM) === APPEARANCE_SUB;
+    if (inAppearance) page.setAttribute("data-sub-appearance", "");
+    else page.removeAttribute("data-sub-appearance");
+    const wasIn = wasAppearance.current;
+    wasAppearance.current = inAppearance;
     const was = shown.current;
     shown.current = next;
     setScreen(isPhone() ? next : null);
@@ -435,10 +455,10 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       page.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus();
     } else if (next === "list" && was === "item" && lost) {
       const nav = page.querySelector("[data-page-subnav]");
-      (nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus();
+      ((wasIn ? nav?.querySelector<HTMLElement>("[data-appearance-row]") : null) ?? nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, href, pathname, hrefKey, columnRef]);
+  }, [on, href, pathname, hrefKey, columnRef, appearanceOn]);
 
   const activeId = subNav?.props.activeId ?? null;
   const activeRef = useRef(activeId);
@@ -458,6 +478,8 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       const sub = urlParams().get(SUB_PARAM);
       if (query?.matches) {
         if (id && sub === null && subScreenOf(hrefsRef.current) === "list") patchSearch({ [SUB_PARAM]: id }, "replace");
+      } else if (id && sub === APPEARANCE_SUB) {
+        patchSearch({ [SUB_PARAM]: id }, "replace");
       } else if (id && !sub && id !== homeRef.current && !columnRef.current?.querySelector(`[data-page-subnav] a[data-subnav-active]`)) {
         patchSearch({ [SUB_PARAM]: id }, "replace");
       }
@@ -491,6 +513,12 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       return;
     }
     const sub = urlParams().get(SUB_PARAM);
+    // "Giao diện" is a phone's screen: a wide screen shows the active item in its place
+    if (sub === APPEARANCE_SUB && appearanceOn && !isPhone() && activeId) {
+      seen.current = { sub: activeId, entry: entryId(), activeId };
+      patchSearch({ [SUB_PARAM]: activeId }, "replace");
+      return;
+    }
     const prev = seen.current;
     const now = { sub, entry: entryId(), activeId };
     seen.current = now;
@@ -522,7 +550,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       else if (homeRef.current && homeRef.current !== activeId) openItem(homeRef.current);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, href, activeId]);
+  }, [on, href, activeId, appearanceOn]);
 
   // what is on screen, for the guards of the forms in it (guardSection.ts): the active item, or a phone's list
   const key = !on ? NO_SECTION : screen === "list" ? LIST_SECTION : (activeId ?? NO_SECTION);
@@ -593,7 +621,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
         onSelect: (id: string) => choose(id, () => subNav.props.onSelect?.(id)),
       })
     : null;
-  return { back, screen, subNav: wrapped, script: on ? subScreenScript(hrefs) : null };
+  return { back, screen, appearance: appearanceOpen, subNav: wrapped, script: on ? subScreenScript(hrefs, appearanceOn) : null };
 }
 
 /** The SubNav in a sheet, behind a select-like trigger naming the active item (#196), under the page title. */
@@ -781,7 +809,10 @@ export function Page({
   // by its props, not its type: a <SubNav> written in a server page arrives as a lazy reference with the same props
   const isSubNav = layout === "two-column" && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && Array.isArray(subNav.props.sections) && typeof subNav.props.activeId === "string";
   const pathname = usePathname();
-  const screens = useSubScreens(columnRef, isSubNav ? (subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>) : null);
+  const shellAppearance = Boolean(useContext(ShellPhoneContext)?.appearance);
+  const appearanceOn = isSubNav && shellAppearance;
+  useHostAppearance(appearanceOn);
+  const screens = useSubScreens(columnRef, isSubNav ? (subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>) : null, appearanceOn);
   // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
   const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
   const items = screens.subNav?.props.sections.flatMap((s) => s.items) ?? [];
@@ -793,7 +824,7 @@ export function Page({
       <>
         {actions}
         {activeItem?.actions ? (
-          <div key={activeItem.id} data-item-screen-actions="" className="contents max-md:in-data-[sub-screen=list]:hidden">
+          <div key={activeItem.id} data-item-screen-actions="" className="contents max-md:in-data-[sub-screen=list]:hidden max-md:in-data-[sub-appearance]:hidden">
             {activeItem.actions}
           </div>
         ) : null}
@@ -832,12 +863,12 @@ export function Page({
       : tabs;
 
   // a phone's item screen (two-column): its title row is ‹ + the item's name, not the page title (subTitle.tsx)
-  const sub = activeItem ? { label: activeItem.label, back: screens.back } : null;
+  const sub = screens.appearance ? { label: t.appearance, back: screens.back } : activeItem ? { label: activeItem.label, back: screens.back } : null;
   // the title row draws it; a page without one (or with big tabs as its title) gets a row of its own
   const subInTitle = Boolean(hasTitle || titleEnd);
   // under AppShell's tab bar the thin bar of a scrolled title keeps the way back
   const shellStore = useContext(ShellPhoneContext)?.store;
-  const barBack = screens.screen === "item" ? activeItem?.label : undefined;
+  const barBack = screens.screen === "item" ? (screens.appearance ? t.appearance : activeItem?.label) : undefined;
   useEffect(() => {
     if (barBack !== undefined) return shellStore?.setItem({ label: barBack, back: screens.back });
   }, [shellStore, barBack, screens.back]);
@@ -970,10 +1001,12 @@ export function Page({
                 {subNavEnhanced}
               </div>
             )}
-            <div data-page-main="" className={cn("@container flex-1 min-w-0 flex flex-col", fixed && "min-h-0", isSubNav && "max-md:in-data-[sub-screen=list]:hidden")}>
+            <div data-page-main="" className={cn("@container flex-1 min-w-0 flex flex-col", fixed && "min-h-0", isSubNav && "max-md:in-data-[sub-screen=list]:hidden max-md:in-data-[sub-appearance]:hidden")}>
               {bodyNode}
               {footerNode}
             </div>
+            {/* "Giao diện" on a phone: the pane of an item the shell adds to the page's own (shown by `data-sub-appearance`) */}
+            {appearanceOn && <AppearancePane className="hidden max-md:in-data-[sub-appearance]:flex" />}
           </div>
         </div>
         </StickyBackContext.Provider>

@@ -13,10 +13,9 @@
 // The header's `actions` and `account` are not rendered a second time. Their DOM nodes move between the (hidden) header
 // and the place in the page, so a slot keeps one instance: its state, its effects, its hotkeys, across a route change and
 // a resize over md. React keeps owning them; each sits alone in a holder that stays in the header.
-import React, { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useAccountMenu } from "./accountMenu";
-import { DetailOverlay, KeepTabBarContext } from "./DetailOverlay";
 import { RadioGroup } from "./Choice";
 import { LetterAvatar } from "./Feedback";
 import { Icon } from "./Icon";
@@ -27,7 +26,10 @@ import { useSemiLocale } from "./locale";
 import { isPhone, PHONE, subscribePhone } from "./phoneQuery";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import type { Theme } from "./ThemeScript";
-import { APPEARANCE_PARAM, APPEARANCE_STEP, currentSearch, isStep, patchSearch, popEntry, subscribeUrl } from "./urlState";
+import { SubHeading } from "./subTitle";
+import { APPEARANCE_STEP, APPEARANCE_SUB, currentSearch, isStep, LIST_STEP, patchSearch, popEntry, SUB_PARAM, subscribeUrl, viewParams } from "./urlState";
+
+viewParams.add(SUB_PARAM);
 import { CARD } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
@@ -58,6 +60,23 @@ export class ShellPhoneStore {
     this.itemSubs.forEach((fn) => fn());
     return () => {
       if (this.item === item) this.setItem(null);
+    };
+  };
+
+  /** A two-column Page that shows "Giao diện" as one of its own items (its list row, its item pane), else AppShell does. */
+  private hosts = 0;
+  private hostSubs = new Set<() => void>();
+  subscribeHost = (fn: () => void) => {
+    this.hostSubs.add(fn);
+    return () => void this.hostSubs.delete(fn);
+  };
+  hasHost = () => this.hosts > 0;
+  hostAppearance = () => {
+    this.hosts++;
+    this.hostSubs.forEach((fn) => fn());
+    return () => {
+      this.hosts--;
+      this.hostSubs.forEach((fn) => fn());
     };
   };
 
@@ -114,8 +133,8 @@ export interface ShellPhone {
   take: ShellPart[] | null;
   /** This screen has the account row on top (Settings). `fallback`: the copy for a page that is not a `<Page>`. */
   account: ((fallback: boolean) => React.ReactNode) | null;
-  /** This screen (Settings) lists "Giao diện": there is a theme or a preference to choose. */
-  appearance: boolean;
+  /** This screen (Settings) lists "Giao diện": there is a theme or a preference to choose. What the screen holds. */
+  appearance: Pick<ShellAccount, "theme" | "preferences"> | null;
 }
 
 /** Set by AppShell for its pages, only with the tab bar and a header. */
@@ -218,20 +237,26 @@ export function ShellAccountRow({ where, list = false }: { where: "page" | "fall
   );
 }
 
-const openAppearance = () => patchSearch({ [APPEARANCE_PARAM]: "1" }, "push", APPEARANCE_STEP);
-const closeAppearance = () => (isStep(APPEARANCE_STEP) ? popEntry() : patchSearch({ [APPEARANCE_PARAM]: null }, "replace"));
+/** Whether a phone shows the "Giao diện" screen: `?sub=appearance` (only where the shell lists it). */
+export function useAppearanceOpen() {
+  const on = Boolean(useContext(ShellPhoneContext)?.appearance);
+  const search = useSyncExternalStore(on ? subscribeUrl : noSub, currentSearch, () => "");
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  return on && phone && new URLSearchParams(search).get(SUB_PARAM) === APPEARANCE_SUB;
+}
 
 /** The item of Settings that opens the "Giao diện" screen: a card under the account row, or the SubNav's last row. */
 export function AppearanceRow({ card = false, className }: { card?: boolean; className?: string }) {
   const shell = useContext(ShellPhoneContext);
   const t = useSemiLocale();
   if (!shell?.appearance) return null;
+  // the same as a tap on an item of the list: its own history entry, so ‹ and Back return to the list
+  const open = () => patchSearch({ [SUB_PARAM]: APPEARANCE_SUB }, "push", card ? APPEARANCE_STEP : LIST_STEP);
   return (
     <button
       type="button"
       data-appearance-row={card ? "card" : "subnav"}
-      aria-haspopup="dialog"
-      onClick={openAppearance}
+      onClick={open}
       className={cn(
         "w-full min-w-0 flex items-center text-left font-medium hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
         card ? "min-h-12 px-4 gap-3 rounded-card bg-card shadow-card text-ui text-strong" : "h-control semi-touch:min-h-(--semi-touch-target) px-4 gap-2 rounded-control text-control text-muted hover:text-strong",
@@ -253,15 +278,16 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
 }
 
 /**
- * The "Giao diện" screen (`?appearance=1`, its own history entry): the theme and the app's preferences, as radios. A
- * record screen (DetailOverlay), so ‹ and Back leave it and the tab bar stays. Mounted once by AppShell.
+ * What the "Giao diện" screen holds: the theme and the app's `preferences`, as radios. It is the content of an item
+ * screen like any other: a `Page`'s item pane (shown by `data-sub-appearance`, set by Page from `?sub=appearance`), or
+ * AppearanceFlat's.
  */
-export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellAccount, "theme" | "preferences">) {
+export function AppearancePane({ className }: { className?: string }) {
+  const config = useContext(ShellPhoneContext)?.appearance;
   const t = useSemiLocale();
   const ctx = useOptionalTheme();
-  const search = useSyncExternalStore(subscribeUrl, currentSearch, () => "");
-  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
-  const mode = theme && ctx ? themeChoices(ctx, t) : null;
+  if (!config) return null;
+  const mode = config.theme !== false && ctx ? themeChoices(ctx, t) : null;
   const groups = [
     ...(mode
       ? [
@@ -273,12 +299,10 @@ export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellA
           },
         ]
       : []),
-    ...preferences,
+    ...(config.preferences ?? []),
   ];
   return (
-    // semi-lint-allow detail-overlay-url: it is driven by the URL (`?appearance`), a screen rather than a record
-    <KeepTabBarContext.Provider value={true}>
-    <DetailOverlay open={phone && new URLSearchParams(search).has(APPEARANCE_PARAM)} onClose={closeAppearance} title={t.appearance}>
+    <div data-page-appearance="" className={cn("flex flex-col gap-6 min-w-0", className)}>
       {groups.map((g) => (
         <section key={g.label} className="flex flex-col gap-2 min-w-0">
           <h3 aria-hidden className="px-4 text-ui font-medium text-muted">{g.label}</h3>
@@ -299,9 +323,50 @@ export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellA
           />
         </section>
       ))}
-    </DetailOverlay>
-    </KeepTabBarContext.Provider>
+    </div>
   );
+}
+
+/**
+ * "Giao diện" on a screen with no two-column `Page` that lists it (a Settings page without a `SubNav`): the screen of an
+ * item like any other, drawn by the shell in place of the page: one title row (‹ + "Giao diện", the same `SubHeading`),
+ * the tab bar kept, `?sub=appearance` for its URL. Mounted once by AppShell; a `Page` that lists it takes its place.
+ */
+export function AppearanceFlat() {
+  const shell = useContext(ShellPhoneContext);
+  const store = shell?.store;
+  const t = useSemiLocale();
+  const hosted = useSyncExternalStore(store?.subscribeHost ?? noSub, store?.hasHost ?? (() => false), () => false);
+  const shown = useAppearanceOpen() && !hosted;
+  const back = useCallback(() => (isStep(APPEARANCE_STEP) ? popEntry() : patchSearch({ [SUB_PARAM]: null }, "replace")), []);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!shown) return;
+    const release = store?.setItem({ label: t.appearance, back });
+    ref.current?.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus();
+    return () => {
+      release?.();
+      // the row that opened it: back on screen once this is gone
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && active.getClientRects().length) return; // the focus is somewhere on screen
+        [...document.querySelectorAll<HTMLElement>('[data-appearance-row="card"]')].find((r) => r.getClientRects().length)?.focus();
+      });
+    };
+  }, [shown, store, back, t.appearance]);
+  if (!shown) return null;
+  return (
+    <div ref={ref} data-appearance-flat="" data-sub-screen="item" data-sub-appearance="" className="@container flex flex-col min-w-0">
+      <SubHeading label={t.appearance} back={back} className="shrink-0 mb-4" />
+      <AppearancePane />
+    </div>
+  );
+}
+
+/** A Page that lists "Giao diện" as its own item says so: AppShell then draws no screen of its own. */
+export function useHostAppearance(on: boolean) {
+  const store = useContext(ShellPhoneContext)?.store;
+  useLayoutEffect(() => (on ? store?.hostAppearance() : undefined), [on, store]);
 }
 
 const pathOf = (href: string) => href.split(/[?#]/)[0].replace(/\/+$/, "");

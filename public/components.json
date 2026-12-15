@@ -2263,7 +2263,7 @@
       "kind": "component",
       "module": "src/MobileTabBar.tsx",
       "client": true,
-      "summary": "The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, \"Giao diện\"), and on the first screen scrolls the page to the top; `onSelect` still runs.",
+      "summary": "The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, \"Giao diện\" among them), and on the first screen scrolls the page to the top; `onSelect` still runs.",
       "props": [
         "tabs",
         "active",
@@ -4334,7 +4334,7 @@
       "kind": "constant",
       "module": "src/DetailOverlay.tsx",
       "client": true,
-      "summary": "A record on a phone covers AppShell's tab bar. Not a screen of Settings (\"Giao diện\", shellPhone.tsx): that one stops above the bar, which stays usable."
+      "summary": "A record on a phone covers AppShell's tab bar. A screen that is not a record sets this: it stops above the bar, which stays usable (nothing of the kit does today: \"Giao diện\" is an item screen of Settings, shellPhone.tsx)."
     },
     {
       "name": "localIntroStore",
@@ -4540,11 +4540,11 @@
       "summary": "A two-column Page's item (`?sub=`)."
     },
     {
-      "name": "APPEARANCE_PARAM",
+      "name": "APPEARANCE_SUB",
       "kind": "constant",
       "module": "src/urlState.ts",
       "client": true,
-      "summary": "A phone's \"Giao diện\" screen of Settings, under the tab bar (shellPhone.tsx). Not a view param: the page under it stays."
+      "summary": "`?sub=` of a phone's \"Giao diện\" screen: an item of Settings that the shell adds to the page's own (shellPhone.tsx)."
     },
     {
       "name": "LIST_STEP",

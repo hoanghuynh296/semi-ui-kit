@@ -607,6 +607,10 @@ html[data-shell-screen] body {
     margin-bottom: 0;
     padding: calc(var(--semi-spacing) * 4) calc(var(--semi-spacing) * 4) 0;
   }
+  /* "Giao diện" on a screen with no two-column Page that lists it (AppearanceFlat): the screen of an item in place of the page */
+  [data-shell-container]:has(> [data-appearance-flat]) > :not([data-appearance-flat]) {
+    display: none;
+  }
   [data-shell-column]:has([data-reader-open]) > [data-shell-bar],
   [data-shell-column]:has([data-reader-open]) [data-shell-back] {
     display: none;
@@ -1099,4 +1103,25 @@ html[data-shell-screen] body {
 }
 @media (width < 40rem) {
   [data-semi-kb-screen] > [aria-modal="true"] { height: 100%; }
+}
+
+/* The one sliding mark of a selection (src/slideMark.tsx): a SegmentedControl's pill and the selected mark of a nav. It
+   moves with `transform` and its size only; `data-slide` is set by the change that is a slide (another item chosen), not by
+   the first paint, a resize or a nav coming back. Always on: no page-motion setting turns it off, reduced motion does. */
+[data-slide-mark] {
+  transition: none;
+}
+[data-slide-mark][data-slide] {
+  transition: transform var(--motion-slide), width var(--motion-slide), height var(--motion-slide);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slide-mark][data-slide] {
+    transition: none;
+  }
+}
+/* Once the mark is there, the selected item paints no fill of its own (it has one in the server HTML, before the mark). No
+   transition on it, so the two never show together. */
+[data-slide-host] [data-nav-on] {
+  background-color: transparent;
+  transition-property: none;
 }

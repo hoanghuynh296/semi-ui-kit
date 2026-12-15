@@ -54,7 +54,7 @@ export interface ShellAccount {
    * `true` without a ThemeProvider shows no choices and warns in development.
    *
    * On a phone with the tab bar the theme and `preferences` are not in the account row: they are "Giao diện" (locale
-   * `appearance`), an item of its own on the Settings screen, with its own screen.
+   * `appearance`), an item of Settings with the screen of a sibling item (`?sub=appearance`, one title row, the tab bar kept).
    */
   theme?: boolean;
   /**
