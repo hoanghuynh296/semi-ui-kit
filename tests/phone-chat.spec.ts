@@ -119,6 +119,37 @@ test.describe("R1: the keyboard", () => {
     await expect(ask).toBeFocused();
     expect(await page.evaluate(() => window.__landed.at(-1))).toBeLessThan(0);
   });
+
+  // round 113y, measured on an iOS 26 Simulator: a tap from one field to the next with the keyboard up panned the
+  // document (scrollY 73 / 300), and a blur released the screen to full height until the next focus raised it again
+  test("the keyboard up, the next field is held too, and a blur never releases the screen until the keyboard leaves", async ({ page }) => {
+    await fakeViewport(page);
+    await ready(page, "/components/modal/");
+    await page.locator('[data-example="modal/basic"]').getByRole("button", { name: "Cấu hình in" }).click();
+    const dialog = page.getByRole("dialog", { name: "Cấu hình in nâng cao" });
+    const first = dialog.getByRole("textbox", { name: "Tốc độ lớp đầu" });
+    const next = dialog.getByRole("textbox", { name: "Độ dày lớp" });
+    await first.tap();
+    await page.evaluate((h) => window.__kb(h), KEYBOARD);
+    const height = async () => Math.round((await dialog.boundingBox())!.height);
+    expect(await height()).toBe(SIZE.height - KEYBOARD);
+    // a tap on the next field stays the browser's, and its focus is drawn far up like the first
+    await next.tap();
+    await expect(next).toBeFocused();
+    expect(await page.evaluate(() => window.__landed.at(-1))).toBeLessThan(0);
+    expect(await height()).toBe(SIZE.height - KEYBOARD);
+    // blur, then a frame and more: still as tall as what the keyboard leaves, and so after the next focus
+    await next.evaluate((el: HTMLElement) => el.blur());
+    await page.waitForTimeout(300);
+    expect(await height()).toBe(SIZE.height - KEYBOARD);
+    await first.focus();
+    await page.waitForTimeout(100);
+    expect(await height()).toBe(SIZE.height - KEYBOARD);
+    // the keyboard leaving is what releases it
+    await first.evaluate((el: HTMLElement) => el.blur());
+    await page.evaluate(() => window.__kb(0));
+    await expect.poll(height).toBe(SIZE.height);
+  });
 });
 
 for (const [name, path, id] of [

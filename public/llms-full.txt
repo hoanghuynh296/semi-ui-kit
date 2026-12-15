@@ -2003,7 +2003,11 @@ settings are the app's); the parts draw them and report `onSend` / `onStop` / `o
   (`visualViewport`): **only the composer rises, the header stays, the content scrolls**, and the tab bar is under the
   keyboard. A page that scrolls the document lifts a `sticky` composer instead. **Opening the keyboard never makes the
   screen jump:** the header stays where it is and only the bottom rises, once (on an iPhone Safari's own pan on focus is
-  prevented). Built in (`src/keyboardScreen.ts`,
+  prevented, for every focus: also a tap from one field to the next with the keyboard up, which panned the document by
+  up to 300px and moved the screen with it). **A blur never lets the screen go:** it keeps the keyboard's height across
+  the blur and the next focus (the next field, a tap after "Done" while the keyboard still hides) and is released only
+  when `visualViewport` says the keyboard left (or 800 ms after a blur that nothing follows), so the bottom never drops
+  and rises again. Built in (`src/keyboardScreen.ts`,
   `[data-semi-kb-screen]`): write no `visualViewport` code, `interactive-widget` or `position: fixed` of your own.
 - **Agent parts (`Agent.tsx`, `Terminal.tsx`):** what an agent does, in the order it happened, inside the same
   `ChatList`. `Reasoning` (open while it streams, folds to "Đã suy luận trong N giây"), `ToolCall` (name in words +
