@@ -107,6 +107,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `confirmDialog` with the verb ("Huỷ đơn" / `cancelLabel: "Giữ đơn"`), never "Xoá"; a link that looks like a button is
   `<Button href>`; other dialogs are
   `Modal` / `Drawer` / `confirmDialog` (`npx semi example toast`).
+  Back / the back swipe already closes all of these (and menu sheets, the full-screen chat, an app dialog on `useDialog`):
+  write no `popstate` / `history` handling for it. A dialog with typed work: its `onClose` keeps the draft or asks.
 - **Forms** (`DESIGN_SYSTEM.md` §9b): `FormActions` (Huỷ ghost, then Lưu / Tạo, destructive on the left, sticky on a
   page, `placement="modal"` in a Modal footer), `Field kind="email|tel|number|money|url|search|password"`,
   `useFormValidation` + `FormErrorSummary` (error on blur then change, never a toast), page forms `max-w-2xl`

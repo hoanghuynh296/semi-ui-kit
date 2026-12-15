@@ -3,8 +3,9 @@
 // The phone config panel of a list page (opened by the SearchPill's config button), iOS style: one bottom sheet with
 // "Đặt lại" · the title · "Xong" in its head and an inset grouped list (the page's views and the sort in one group, the
 // filters in the next; a switch is a toggle in its row); the number of results is a footnote under the last group. A
-// row pushes that group's options inside the same sheet, with a back button; Back (the back swipe) returns to the list,
-// a pick in a single-choice group too. Same props as FilterPanel, so a page swaps one for the other.
+// row pushes that group's options inside the same sheet, with a back button that returns to the list, as a pick in a
+// single-choice group does. A level inside the sheet is not history: the browser's Back closes the whole sheet. Same
+// props as FilterPanel, so a page swaps one for the other.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { Switch } from "./Choice";

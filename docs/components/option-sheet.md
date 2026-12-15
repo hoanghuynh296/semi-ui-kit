@@ -127,7 +127,7 @@ matching part of the label. At least 44px high.
 ## Accessibility
 
 - The sheet is a modal dialog named by its centred title; the rows are a radiogroup (single) or a group of checkboxes (multi) with the same name. A row is one button of at least 44px; the check mark is decoration (aria-checked says it).
-- The back swipe or Back closes the sheet (it owns one history entry), Escape clears a non-empty search first and then closes. The search field does not take focus on touch (no keyboard opens until it is tapped).
+- The back swipe or Back closes the sheet, Escape clears a non-empty search first and then closes. The search field does not take focus on touch (no keyboard opens until it is tapped).
 - There is no X: "Xong" at the trailing side of the head closes, and so do Escape, the backdrop and a drag down. "Bỏ chọn" at the leading side is disabled while nothing is chosen.
 
 ## Notes
