@@ -17,6 +17,11 @@ import { usePageMotionSetting } from "./pageMotion";
  * Null outside AppShell: a standalone `AccountMenu` lists the theme and preferences itself.
  */
 export const AppearanceHomeContext = createContext<{ settings: boolean; open: () => void } | null>(null);
+/**
+ * Set by AppShell: where the account avatar is drawn from md, the strip at the bottom of the nav (B1): `rail` in a vertical
+ * column (its tooltip and menu open to the right), `row` in the expanded nav (menu above). Null elsewhere (a phone's page, the header).
+ */
+export const AccountPlaceContext = createContext<"rail" | "row" | null>(null);
 /** What both forms of the account menu share. */
 /**
  * Inside AppShell (`AppearanceHomeContext`) the menu has no theme choices, preferences or page change switch: they are "Giao diện",

@@ -3,7 +3,7 @@
 // Floating layers anchored to a trigger: Tooltip (hint on hover / focus), Menu (action list, WAI-ARIA menu button) and
 // ContextMenu (the same list opened at the pointer).
 // Both render in a portal with fixed positioning, so scrolling panels and modals never clip them.
-import React, { isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { MenuWrapContext } from "./menuWrap";
 import { useHistoryLayer } from "./historyLayer";
@@ -17,6 +17,9 @@ import { BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
 import { cn } from "../styles/utils";
 import { ROW_MENU_TRIGGER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
+
+/** Where a Tooltip with no `side` of its own shows: AppShell's nav strip sets `right` in the rail, so a product's own tools there match. */
+export const TooltipSideContext = createContext<"top" | "bottom" | "right" | null>(null);
 
 /**
  * Short hint for an icon-only control (one line, no interactive content). The trigger keeps its own aria-label;
@@ -34,7 +37,9 @@ export function Tooltip(props: {
 }) {
   // Props given to the Tooltip itself (a Menu or Popover that uses it as its trigger passes ref, handlers, aria-*) go
   // on to the trigger, so <Menu trigger={<Tooltip><Button/></Tooltip>}> works.
-  const { content, children, side = "top", ...rest } = props as typeof props & Record<string, unknown>;
+  const { content, children, side: sideProp, ...rest } = props as typeof props & Record<string, unknown> & { side?: "top" | "bottom" | "right" };
+  const inherited = useContext(TooltipSideContext);
+  const side = sideProp ?? inherited ?? "top";
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement | null>(null);
   const id = useId();
@@ -430,6 +435,7 @@ export function Menu({
   sheet = true,
   header,
   inRow = false,
+  placement = "below",
 }: {
   /** The actions. Danger items are listed last, hidden ones left out (see MenuItem). */
   items: MenuItem[];
@@ -456,6 +462,12 @@ export function Menu({
    * @default false
    */
   inRow?: boolean;
+  /**
+   * Where the list opens: `below` (default; above when there is no room below) or `right` of the trigger, for a trigger in a
+   * vertical rail (AppShell's nav strip). A phone's bottom sheet ignores it.
+   * @default "below"
+   */
+  placement?: "below" | "right";
 } & SemiName) {
   const t = useSemiLocale();
   const label = labelProp ?? t.actions;
@@ -463,7 +475,7 @@ export function Menu({
   const btnRef = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const id = useId();
-  const pos = useAnchoredPosition(btnRef, open !== false, { align, minWidth: 180 });
+  const pos = useAnchoredPosition(btnRef, open !== false, { align, minWidth: 180, side: placement === "right" ? "right" : "below" });
   const close = useCallback((refocus = true) => {
     setOpen(false);
     if (refocus) btnRef.current?.focus();

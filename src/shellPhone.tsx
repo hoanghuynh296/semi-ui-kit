@@ -46,7 +46,9 @@ type ItemBack = { label: string; back: () => void };
 
 /** Where the header's nodes are: a place in the page on a phone, else their holder in the header. */
 export class ShellPhoneStore {
-  private nodes = new Map<HTMLElement, { part: ShellPart; holder: HTMLElement }>();
+  private nodes = new Map<HTMLElement, { part: ShellPart; holder: HTMLElement; inHeader: boolean }>();
+  /** The strip of the nav (AppShell, from md) where the header's app-wide nodes (actions, account) are drawn. */
+  private strips = new Map<ShellPart, HTMLElement>();
   private slots = new Set<Slot>();
 
   /** A two-column Page's item screen: its way back to the list, for the thin bar. */
@@ -84,7 +86,7 @@ export class ShellPhoneStore {
 
   place = () => {
     const phone = isPhone();
-    for (const [node, { part, holder }] of this.nodes) {
+    for (const [node, { part, holder, inHeader }] of this.nodes) {
       // never into a dialog (a title inside one); a page's own place before AppShell's fallback; the first in the document
       const below = BELOW.includes(part);
       // what moves below a title: only from above it, and never out of a dialog
@@ -93,7 +95,8 @@ export class ShellPhoneStore {
       const stays = part === "record-actions" && !holder.closest("[data-title-deeper]")?.getClientRects().length;
       const takes = phone && !stays ? [...this.slots].filter((s) => s.parts.includes(part) && !s.el.closest('[role="dialog"]') && (!below || above(s.el))) : [];
       takes.sort((a, b) => Number(a.fallback) - Number(b.fallback) || (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-      const to = takes[0]?.el ?? holder;
+      // from md the app-wide nodes sit in the nav's strip (B1), unless the app put its own content in the header's `right`
+      const to = takes[0]?.el ?? (!phone && !inHeader ? this.strips.get(part) : undefined) ?? holder;
       if (node.parentElement === to) continue;
       // a moved node loses the focus inside it
       const focused = node.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
@@ -103,14 +106,25 @@ export class ShellPhoneStore {
   };
 
   /** Ref of a movable node; its parent at that moment is its holder. */
-  node = (part: ShellPart) => (node: HTMLElement | null) => {
+  node = (part: ShellPart, inHeader = false) => (node: HTMLElement | null) => {
     const holder = node?.parentElement;
     if (!node || !holder) return;
-    this.nodes.set(node, { part, holder });
+    this.nodes.set(node, { part, holder, inHeader });
     this.place();
     return () => {
       this.nodes.delete(node);
       holder.appendChild(node); // home before React removes anything
+    };
+  };
+
+  /** Ref of the strip's place for a part (from md the node is drawn there, not in the header). */
+  strip = (part: ShellPart) => (el: HTMLElement | null) => {
+    if (!el) return;
+    this.strips.set(part, el);
+    this.place();
+    return () => {
+      if (this.strips.get(part) === el) this.strips.delete(part);
+      this.place(); // the node goes home before its place leaves the document
     };
   };
 
@@ -151,8 +165,11 @@ export const ShellPhoneContext = createContext<ShellPhone | null>(null);
 export const BelowTitleContext = createContext<ShellPhoneStore | null>(null);
 /** The account card of Settings without the tab bar (the header keeps its avatar menu): on a `SubNav`'s list screen only. */
 export const DrawerAccountContext = createContext<React.ReactNode>(null);
-/** Set by AppShell around its own route header only: that one hides on phones and lends its nodes. */
-export const ShellHeaderContext = createContext<ShellPhoneStore | null>(null);
+/**
+ * Set by AppShell around its own route header only: the store that moves its nodes (the header's actions and account go to the nav's
+ * strip from md, to a phone's page below it). `hidden`: the header hides on phones (the tab bar), else a drawer phone keeps them in the bar.
+ */
+export const ShellHeaderContext = createContext<{ store: ShellPhoneStore; hidden: boolean } | null>(null);
 
 /**
  * Whether a title row is laid out for the shell (the way back, the header's actions). The same for every screen of an

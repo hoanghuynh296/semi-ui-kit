@@ -15,7 +15,7 @@ import { BarTitle, useHasStickyRow, useLargeTitleBar, type LargeTitleState } fro
 import { useSemiLocale } from "./locale";
 import { ShellHeaderContext } from "./shellPhone";
 import { useHeaderLeaves } from "./stickyRow";
-import { useAccountMenu } from "./accountMenu";
+import { AccountPlaceContext, useAccountMenu } from "./accountMenu";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 /** One crumb of the route header. Every crumb is muted; the last is the current page and needs no `href`. */
@@ -95,11 +95,14 @@ export function useRecordCrumb(label: string | null | undefined) {
 export function AccountMenu(props: ShellAccount) {
   const menu = useAccountMenu(props);
   const { name, avatarSrc } = props;
+  // in the nav strip the menu opens beside it (a rail) or above it (a row), never off the nav's edge
+  const place = useContext(AccountPlaceContext);
   return (
     <Menu data-semi="AccountMenu"
       {...menu}
+      {...(place ? { align: "left" as const, placement: place === "rail" ? ("right" as const) : ("below" as const) } : {})}
       trigger={
-        <Tooltip content={name}>
+        <Tooltip content={name} side={place === "rail" ? "right" : undefined}>
           <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-[0.98] transition-hover shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
@@ -246,8 +249,10 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   useHeaderLeaves(headerRef, row);
   // AppShell's header with the tab bar (C-105): hidden below md, its right group's nodes move into the page there
   const shell = useContext(ShellHeaderContext);
-  const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.node("actions")(el), [shell]);
-  const accountRef = useCallback((el: HTMLDivElement | null) => shell?.node("account")(el), [shell]);
+  // `right` is the app's own content of the header: it stays in the header from md, the actions and account go to the nav's strip
+  const stays = right !== undefined;
+  const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("actions", stays)(el), [shell, stays]);
+  const accountRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("account")(el), [shell]);
   // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
   const bridge = useContext(ShellTitleContext);
   const titled = Boolean(bridge?.claimed.title);
@@ -271,7 +276,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   }, [leaving]);
 
   return (
-    <header ref={setHeader} data-semi="RouteHeader" data-route-header="" data-sticky-row={row ? "" : undefined} data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell && "max-md:hidden", className)}>
+    <header ref={setHeader} data-semi="RouteHeader" data-route-header="" data-sticky-row={row ? "" : undefined} data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", shell?.hidden && "max-md:hidden", className)}>
       {onMenu && (
         <button
           type="button"
@@ -317,10 +322,10 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           // each node alone in a holder of its own that stays here (shellPhone.tsx)
           <>
             <div className="contents">
-              <div ref={actionsRef} className={cn("flex items-center gap-1 empty:hidden", TOUCH_ROW)}>{actionsNode}</div>
+              <div ref={actionsRef} className={cn("flex items-center gap-1 empty:hidden @max-[120px]/nav:flex-col", TOUCH_ROW)}>{actionsNode}</div>
             </div>
             <div className="contents">
-              <div ref={accountRef} className="flex items-center min-w-0 empty:hidden">{accountNode}</div>
+              <div ref={accountRef} className="flex items-center min-w-0 empty:hidden @max-[120px]/nav:flex-col">{accountNode}</div>
             </div>
           </>
         ) : (
