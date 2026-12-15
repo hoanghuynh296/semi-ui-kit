@@ -29,6 +29,7 @@ import type { HintTrigger } from "./HintTextarea";
 import { useHintSuggestions } from "./hintSuggestions";
 import { useKeyboardScreen } from "./keyboardScreen";
 import { isPhone, subscribePhone } from "./phoneQuery";
+import { isTouchDevice } from "./touch";
 import { useSemiLocale } from "./locale";
 import { JumpToLatest, MessageState, type MessageStatus } from "./messageParts";
 import { MODAL_CLOSE, MODAL_HEAD, MODAL_TITLE } from "../styles/surfaces";
@@ -351,7 +352,7 @@ export interface ChatComposerAction {
 
 /** A tap on a composer button keeps the field focused, so the keyboard stays and nothing moves under the finger. */
 const keepKeyboard = (e: React.MouseEvent) => {
-  if (window.matchMedia("(pointer: coarse)").matches) e.preventDefault();
+  if (isTouchDevice()) e.preventDefault();
 };
 
 /**

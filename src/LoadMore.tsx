@@ -1,7 +1,7 @@
 "use client";
 
-// The end of a list that loads in chunks (a phone's form of a pager, C-130): the next chunk when the end is reached, a
-// loading row, an error with retry, the count, and an end mark.
+// The end of a list that loads in chunks (a touch device's form of a pager, C-130, C-159): the next chunk when the end is
+// reached (or when "Tải thêm" is pressed), a loading row, an error with retry, the count, and an end mark.
 import React, { useEffect, useRef, type RefObject } from "react";
 import { Button, Spinner } from "./Button";
 import { Icon } from "./Icon";
@@ -17,7 +17,7 @@ export interface LoadMoreProps {
   total?: number;
   /** There are rows after these. */
   hasMore: boolean;
-  /** Load the next chunk. Called when the end of the list is reached, never while `loading` or with an `error`. */
+  /** Load the next chunk. Called when the end of the list is reached (when the button is pressed with `button`), never while `loading` or with an `error`. */
   onMore: () => void;
   /** The next chunk is on its way. */
   loading?: boolean;
@@ -25,6 +25,12 @@ export interface LoadMoreProps {
   error?: boolean | string;
   /** The retry button. @default onMore */
   onRetry?: () => void;
+  /**
+   * The next chunk loads when the person presses "Tải thêm", not when the end is reached: use it where something after the
+   * list (a footer, a form, the page's own links) must stay reachable, which an endless scroll would keep pushing away.
+   * @default false
+   */
+  button?: boolean;
   /** Internal: what `usePagedList` and `DataTable` use to put a list back as it was left. */
   anchorRef?: RefObject<HTMLDivElement | null>;
 }
@@ -35,7 +41,7 @@ export interface LoadMoreProps {
  * `usePagedList`'s `pager`) and `DataTable pageSize` already draw it on phones; use it yourself for a list with no page
  * numbers (a cursor).
  */
-export function LoadMore({ shown, total, hasMore, onMore, loading = false, error = false, onRetry, anchorRef }: LoadMoreProps) {
+export function LoadMore({ shown, total, hasMore, onMore, loading = false, error = false, onRetry, button = false, anchorRef }: LoadMoreProps) {
   const t = useSemiLocale();
   const end = useRef<HTMLDivElement | null>(null);
   const ask = useRef(onMore);
@@ -43,7 +49,7 @@ export function LoadMore({ shown, total, hasMore, onMore, loading = false, error
   const failed = Boolean(error);
   useEffect(() => {
     const el = end.current;
-    if (!el || !hasMore || loading || failed || typeof IntersectionObserver === "undefined") return;
+    if (!el || !hasMore || loading || failed || button || typeof IntersectionObserver === "undefined") return;
     // made anew after each chunk: its first answer asks again while the end is still on screen
     const io = new IntersectionObserver(
       (entries) => {
@@ -53,7 +59,7 @@ export function LoadMore({ shown, total, hasMore, onMore, loading = false, error
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [hasMore, loading, failed, shown]);
+  }, [hasMore, loading, failed, button, shown]);
   const chunked = hasMore || (total !== undefined && shown > 0);
   return (
     <div data-semi="LoadMore" className="contents">
@@ -78,6 +84,12 @@ export function LoadMore({ shown, total, hasMore, onMore, loading = false, error
         <div data-load-busy="" className="flex items-center justify-center gap-2 py-2 text-ui text-muted">
           <Spinner />
           <span>{t.loading}</span>
+        </div>
+      ) : button && hasMore ? (
+        <div className="flex shrink-0 justify-center py-2">
+          <Button variant="subtle" onClick={onMore} data-load-button="">
+            {t.loadMore}
+          </Button>
         </div>
       ) : null}
       {hasMore ? (

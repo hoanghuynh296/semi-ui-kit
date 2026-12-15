@@ -18,6 +18,8 @@ export { normalizeHex, hexToHsl, hslToHex, type Hsl } from "./colorValue";
 export * from "./Pagination";
 export { LoadMore, type LoadMoreProps } from "./LoadMore";
 export * from "./usePagedList";
+export { useTouchDevice } from "./touch";
+export type { PagingMode, LoadMoreMode } from "./paging";
 export * from "./SearchInput";
 export * from "./SidePanel";
 export * from "./Skeleton";

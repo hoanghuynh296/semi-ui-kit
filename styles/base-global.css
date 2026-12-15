@@ -5,6 +5,20 @@
 /* `dark:` and `light:` variants follow a class or data-theme attribute (Semi is dark-first by default). */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where(.light, .light *, [data-theme="light"], [data-theme="light"] *));
+/* `touch:` / `not-touch:` (round 114a, C-159): the one CSS definition of a touch device, the primary pointer is coarse, the
+   same media as `useTouchDevice()` (src/touch.ts). Use it for what differs by touch (the toast banner, chunked paging's
+   controls), `max-sm:` / `md:` for what differs by width. `pointer-coarse:max-sm:` (the 44px hit area of a touch phone) is
+   a size rule and stays. */
+@custom-variant touch {
+  @media (pointer: coarse) {
+    @slot;
+  }
+}
+@custom-variant not-touch {
+  @media not (pointer: coarse) {
+    @slot;
+  }
+}
 /* `semi-touch:` (#249): a touch width (the touch column of the text size table, tokens.json product.textSize.$touch)
    inside a text size. <html> that sets nothing is under the default one (issue 287); under the opt-out
    (data-text-size="legacy" on <html>) no such class applies outside a dense / standard wrapper, as on v1.4.0.
@@ -1160,14 +1174,15 @@ html[data-shell-screen] body {
   }
 }
 
-/* Phone toast (src/Toast.tsx, DESIGN_SYSTEM §14c): an iOS-style banner below sm. It slides down from the top edge, leaves
+/* Banner toast (src/Toast.tsx, DESIGN_SYSTEM §14c): an iOS-style banner on a touch device (the primary pointer is coarse, at
+   any width: a phone, an iPad) and below sm with any pointer. It slides down from the top edge, leaves
    upward (`[data-leaving]`, 220 ms, set in Toast.tsx), follows a swipe up (the card writes its own transform) and has the
    one blurred material Semi allows on a floating card (decision of round 113z, C-154; docs/DECISIONS.md): the panel colour
    at 88% over a 20px backdrop blur. 88% keeps text-muted at 4.5:1 in both themes on the worst background behind it (black
    in light, white in dark; tests/toast-phone.spec.ts), so the blur adds feel, not legibility. Opaque panel colour where
-   `backdrop-filter` is unsupported and under `prefers-reduced-transparency` / `prefers-contrast: more`. Desktop (sm and up)
-   is the plain card. A re-keyed card (`updateToast`, data-rev above 0) appears in place, without the slide. */
-@media (width < 40rem) {
+   `backdrop-filter` is unsupported and under `prefers-reduced-transparency` / `prefers-contrast: more`. With a fine pointer
+   from sm up it is the plain card, bottom right. A re-keyed card (`updateToast`, data-rev above 0) appears in place, without the slide. */
+@media (width < 40rem), (pointer: coarse) {
   .semi-toast {
     touch-action: none;
     --semi-toast-away: translateY(calc(-100% - 2rem - env(safe-area-inset-top, 0px)));
@@ -1185,11 +1200,11 @@ html[data-shell-screen] body {
   from { transform: translateY(calc(-100% - 2rem - env(safe-area-inset-top, 0px))); }
   to { transform: none; }
 }
-@media (width < 40rem) and (prefers-reduced-motion: reduce) {
+@media ((width < 40rem) or (pointer: coarse)) and (prefers-reduced-motion: reduce) {
   .semi-toast[data-rev="0"] { animation: none; }
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media (width < 40rem) {
+  @media (width < 40rem), (pointer: coarse) {
     .semi-toast {
       background-color: color-mix(in srgb, var(--semi-panel) 88%, transparent);
       -webkit-backdrop-filter: blur(20px) saturate(1.8);
@@ -1197,7 +1212,7 @@ html[data-shell-screen] body {
     }
   }
 }
-@media (width < 40rem) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
+@media ((width < 40rem) or (pointer: coarse)) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
   .semi-toast {
     background-color: var(--semi-panel);
     -webkit-backdrop-filter: none;

@@ -4,14 +4,17 @@
 // Render <ToastHost /> once in the root layout, then call toast({ title, tone }), toast.success("Đã sao chép"),
 // toast.undo("Đã xoá", restore) or toast.promise(save(), { loading, success, error }) anywhere. Two sibling live
 // regions announce them (danger assertive, the rest polite; never nested); auto-dismiss pauses on hover, on keyboard focus and
-// while a finger is on it. On a phone (below sm) a toast is an iOS-style banner: it slides down from the top edge, a swipe up
-// dismisses it, it leaves upward and its surface is the one blurred material Semi has for a floating card (styles/base-global.css).
+// while a finger is on it. On a touch device (the primary pointer is coarse, at any width: a phone, an iPad) and below sm a
+// toast is an iOS-style banner: it slides down from the top edge, a swipe up dismisses it, it leaves upward and its surface is
+// the one blurred material Semi has for a floating card (styles/base-global.css). A fine pointer from sm up keeps the card
+// at the bottom right.
 import React, { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Spinner } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import { keepUsable } from "./inertBehind";
 import { useSemiLocale } from "./locale";
+import { isTouchDevice } from "./touch";
 import { cn, FOCUS_RING } from "../styles/utils";
 
 export type StatusTone = "info" | "success" | "warning" | "danger";
@@ -47,17 +50,17 @@ interface ToastItem extends ToastOptions {
   rev: number;
   /** When it was shown (ms): a route change right after it is the action's own navigation and keeps an undo toast. */
   at: number;
-  /** Closed (and committed) already, still on screen for the banner's exit animation (phones only); removed after TOAST_EXIT_MS. */
+  /** Closed (and committed) already, still on screen for the banner's exit animation (touch devices and phone widths only); removed after TOAST_EXIT_MS. */
   leaving?: boolean;
 }
 
-/** How long a phone banner takes to leave upward before it is removed (ms). */
+/** How long a banner takes to leave upward before it is removed (ms). */
 const TOAST_EXIT_MS = 220;
-/** Below sm the toast is a banner (the same 40rem as `semi-touch:`). */
-const PHONE = "(width < 40rem)";
-const phoneBanner = () => typeof window !== "undefined" && window.matchMedia(PHONE).matches;
-/** A banner that animates out: a phone width and no reduced motion (otherwise it is removed at once, as on desktop). */
-const animatedExit = () => phoneBanner() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Below sm the toast is a banner (the same 40rem as `semi-touch:`), and so it is on a touch device at any width. */
+const NARROW = "(width < 40rem)";
+const banner = () => typeof window !== "undefined" && (window.matchMedia(NARROW).matches || isTouchDevice());
+/** A banner that animates out: not under reduced motion (otherwise it is removed at once, as on desktop). */
+const animatedExit = () => banner() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** A navigation within this long of an undo toast being shown is that action's own (delete, then `router.push(list)`). */
 export const TOAST_NAV_GRACE = 2000;
@@ -73,7 +76,7 @@ function drop(all: ToastItem[], undone = false) {
   if (!gone.length) return;
   const ids = new Set(gone.map((t) => t.id));
   if (animatedExit()) {
-    // a phone banner leaves upward first; its callbacks run now, the card goes when the animation has played
+    // a banner leaves upward first; its callbacks run now, the card goes when the animation has played
     items = items.map((t) => (ids.has(t.id) ? { ...t, leaving: true } : t));
     setTimeout(() => {
       items = items.filter((t) => !ids.has(t.id));
@@ -199,7 +202,7 @@ export const STATUS_ICON: Record<StatusTone, { icon: IconName; fg: string; surfa
   danger: { icon: "alert", fg: "text-danger-fg", surface: "bg-danger-bg border-danger-border" },
 };
 
-/** A swipe up of at least this far (px), or a flick of at least `FLICK` px/ms over `FLICK_MIN` px, dismisses a phone banner. */
+/** A swipe up of at least this far (px), or a flick of at least `FLICK` px/ms over `FLICK_MIN` px, dismisses a banner. */
 const SWIPE_DISMISS = 40;
 const FLICK = 0.45;
 const FLICK_MIN = 10;
@@ -232,7 +235,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Swipe up to dismiss (phones, a finger or a pen): the card follows the finger, a distance or a flick closes it, anything
+  // Swipe up to dismiss (a banner: a touch device, a phone width; a finger or a pen): the card follows the finger, a distance or a flick closes it, anything
   // less springs back. Direct style writes, no re-render per move. The close button stays for keyboard and screen readers.
   const card = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; on: boolean; skip: boolean; at: { y: number; t: number }[] } | null>(null);
@@ -242,7 +245,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
     window.setTimeout(() => (el.style.transition = ""), 280);
   };
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" || !e.isPrimary || !phoneBanner() || item.leaving) return;
+    if (e.pointerType === "mouse" || !e.isPrimary || !banner() || item.leaving) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, skip: false, at: [{ y: e.clientY, t: e.timeStamp }] };
     set("touch", true);
   };
@@ -304,7 +307,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) set("focus", false);
       }}
-      className="semi-toast pointer-events-auto w-full sm:w-[360px] bg-panel border border-line rounded-card shadow-overlay p-3 flex items-start gap-2.5"
+      className="semi-toast pointer-events-auto w-full sm:not-touch:w-[360px] sm:touch:max-w-md bg-panel border border-line rounded-card shadow-overlay p-3 flex items-start gap-2.5"
     >
       <span className={cn("mt-px w-6 h-6 rounded-control border flex items-center justify-center shrink-0", s.surface, s.fg)}>
         {item.pending ? <Spinner className="icon-sm" /> : <Icon name={s.icon} filled size="sm" />}
@@ -341,7 +344,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
 
 const EMPTY: ToastItem[] = [];
 
-/** Toast stack: top on phones (clear of the tab bar), bottom-right from sm. */
+/** Toast stack: top on a touch device (any width) and below sm, bottom-right with a fine pointer from sm. */
 export interface ToastHostProps {
   /** Keyboard shortcut that focuses the newest toast's action (default "Alt+T"; `false` turns it off). Modifiers
    *  `Alt` `Ctrl` `Shift` `Meta` plus one letter. It is ignored while typing (inputs, textareas, contenteditable) and
@@ -399,7 +402,7 @@ export function ToastHost({ label, durationScale = 1, hotkey = "Alt+T" }: ToastH
   }, [hotkey]);
   const list = useSyncExternalStore(subscribe, () => items, () => EMPTY);
   // two sibling live regions, never nested: danger toasts are assertive, the rest polite; cards carry no live role
-  const col = "flex flex-col gap-2 items-stretch sm:items-end empty:hidden";
+  const col = "flex flex-col gap-2 items-stretch sm:not-touch:items-end sm:touch:items-center empty:hidden";
   return (
     <>
       <Suspense fallback={null}>
@@ -410,7 +413,7 @@ export function ToastHost({ label, durationScale = 1, hotkey = "Alt+T" }: ToastH
         ref={region}
         aria-keyshortcuts={hotkey || undefined}
         aria-label={label ?? t.notifications}
-        className="fixed z-toast inset-x-0 top-0 sm:top-auto sm:bottom-0 sm:left-auto sm:right-[min(max(var(--semi-chat-dock,0px),var(--semi-float-dock,0px)),calc(100vw-22rem))] p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col gap-2 items-stretch sm:items-end pointer-events-none"
+        className="fixed z-toast inset-x-0 top-0 sm:not-touch:top-auto sm:not-touch:bottom-0 sm:not-touch:left-auto sm:not-touch:right-[min(max(var(--semi-chat-dock,0px),var(--semi-float-dock,0px)),calc(100vw-22rem))] p-3 sm:not-touch:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col gap-2 items-stretch sm:not-touch:items-end pointer-events-none"
       >
         <div aria-live="assertive" className={col}>
           {list.filter((it) => it.tone === "danger").map((item) => (
