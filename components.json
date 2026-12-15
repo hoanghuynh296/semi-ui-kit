@@ -1914,6 +1914,17 @@
       "doc": "docs/components/form-actions.md"
     },
     {
+      "name": "FullscreenRow",
+      "kind": "component",
+      "module": "src/FullscreenRow.tsx",
+      "client": true,
+      "summary": "A row that takes the page fullscreen and back, for a browser tab (desktop browsers, Safari on iPad). It renders nothing in an installed app (the app is already without a browser bar, see \"Install as an app\") and where the browser has no Fullscreen API.",
+      "props": [
+        "className"
+      ],
+      "doc": "docs/components/app-install.md"
+    },
+    {
       "name": "GuidedEmptyState",
       "kind": "component",
       "module": "src/GuidedEmptyState.tsx",
@@ -3826,6 +3837,13 @@
       "summary": "Which edges of a vertically scrolling element have more content past them, for the scroll edge effect (`SCROLL_EDGE`): `top` once it is scrolled down, `bottom` until its end, both false when the content fits. `focusable` tells when to make the element keyboard focusable (`tabIndex={0}`); `scrolls` is the bare fact. Growth of any kind is seen (a child resizing, nodes added, text changed, `display: contents` wrappers). The element may mount after the hook (a dialog that opens) or be replaced (`key`): it is picked up on the next render and measured again."
     },
     {
+      "name": "useFullscreen",
+      "kind": "hook",
+      "module": "src/useFullscreen.ts",
+      "client": true,
+      "summary": "Fullscreen for a page that runs in a browser: `null` on the server, in an installed app (standalone / fullscreen display mode, iOS `navigator.standalone`) and where the browser has no Fullscreen API (iPhone Safari); else whether it is on and a `set`. `set(true)` must run inside a press or key handler: browsers refuse it otherwise."
+    },
+    {
       "name": "usePagedList",
       "kind": "hook",
       "module": "src/usePagedList.ts",
@@ -3966,6 +3984,27 @@
       "module": "src/a11y.ts",
       "client": true,
       "summary": "Tracks whether the latest focus came from a pointer (mouse / touch) vs the keyboard, so text-entry fields — where browsers always match `:focus-visible` even on mouse click — show the 2px focus outline only on keyboard focus. Safe to call multiple times; attaches once per document in the browser, never during SSR."
+    },
+    {
+      "name": "appManifest",
+      "kind": "function",
+      "module": "src/appInstall.ts",
+      "client": false,
+      "summary": "The web app manifest of a product, for Next's `app/manifest.ts`. `scope` is the app root, so every route stays inside the app: a link that leaves the scope opens iOS's browser bar. Name, colours and icons come from the product's brand kit. export default function manifest(): MetadataRoute.Manifest { return appManifest({ name: \"3D Noobs Manager\", brand, root: `${process.env.NEXT_PUBLIC_BASE_PATH ?? \"\"}/` }); }"
+    },
+    {
+      "name": "appMetadata",
+      "kind": "function",
+      "module": "src/appInstall.ts",
+      "client": false,
+      "summary": "The Apple meta tags and the application name, for the root layout's `metadata`: `export const metadata: Metadata = { title, ...appMetadata({ name }) }`. Next's `appleWebApp.capable` writes `mobile-web-app-capable`; `apple-mobile-web-app-capable` is added through `other`, because iOS Safari older than 16.4 reads only that one."
+    },
+    {
+      "name": "appViewport",
+      "kind": "function",
+      "module": "src/appInstall.ts",
+      "client": false,
+      "summary": "The viewport of a product, for the root layout's `export const viewport`: device width, `viewport-fit=cover` (the page may reach the screen's edges; `AppShell` pads the notch, the status bar and the home indicator itself, from `env(safe-area-inset-*)`) and no zoom lock."
     },
     {
       "name": "closedByBrowser",
@@ -4246,6 +4285,13 @@
       "module": "src/urlState.ts",
       "client": true,
       "summary": "Replace one or more filters in the current URL without pushing a history entry (for code outside `useFilterParams`, e.g. legacy link rewrites or programmatic resets). Notifies every `useFilterParams` hook on the page."
+    },
+    {
+      "name": "isInstalledApp",
+      "kind": "function",
+      "module": "src/useFullscreen.ts",
+      "client": true,
+      "summary": "Installed as an app (home screen, desktop install): there is no browser bar to hide, and fullscreen is the app's own `display`."
     },
     {
       "name": "headerPrimary",
@@ -5192,7 +5238,7 @@
       "kind": "constant",
       "module": "styles/surfaces.ts",
       "client": false,
-      "summary": "The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones."
+      "summary": "The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones. From md the padding is at least the safe area (an installed app with `viewport-fit=cover`: the status bar, the home indicator, a landscape notch; 0 in a browser tab); below md the phone's own pieces pad the top (header, column) and the bottom (tab bar)."
     },
     {
       "name": "SHELL_NAV",

@@ -658,6 +658,32 @@ export function wireProductLook(appDir, { density, typeScale, textSize } = {}) {
   return { ok: true, layout, message: `${layout} ← <html ${attrs || none}>, semi-lint.json ← density ${said("density", cfg.density ?? "regular")}, typeScale ${said("type-scale", cfg.typeScale ?? "even")}, textSize ${said("text-size", textSizeLabel(appDir, cfg.textSize))}` };
 }
 
+/**
+ * `app/manifest.ts` of an installable product (DESIGN_SYSTEM.md §2c): the name, the splash colour of the default theme, the scope = the
+ * app root (with the base path) and the icons. `icon` is the app's SVG mark in public/ (path from the root, "/icon.svg"), or null:
+ * then the manifest has no icons yet and the report says to add the PNGs.
+ */
+export function manifestSource({ appName, theme = "dark", icon = null }) {
+  const J = JSON.stringify;
+  const icons = icon
+    ? `\n    icons: [{ src: \`\${base}${icon}\`, sizes: "any", type: "image/svg+xml" }], // add icon-192.png, icon-512.png and a maskable one for Android`
+    : `\n    icons: [], // TODO: PNG icons in public/ (icon-192.png, icon-512.png, icon-maskable-512.png) from the brand's mark`;
+  return `import type { MetadataRoute } from "next";
+import { appManifest } from "@semi/ui";
+
+// The app's web app manifest (DESIGN_SYSTEM.md "Install as an app"): scope and start_url are the app root, so every route stays inside the app.
+const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+export default function manifest(): MetadataRoute.Manifest {
+  return appManifest({
+    name: ${J(appName)},
+    theme: ${J(theme === "light" ? "light" : "dark")},
+    root: \`\${base}/\`,${icons}
+  });
+}
+`;
+}
+
 /** next/font code for fonts: { importLine, decls, classNames } (classNames is a template-literal fragment). */
 export function nextFontCode(fonts = []) {
   const id = (f) => f.nextFont.replace(/_(\w)/g, (_, c) => c.toUpperCase()).replace(/^\w/, (c) => c.toLowerCase());

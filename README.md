@@ -160,6 +160,7 @@ import {
   toast, ToastHost, Alert, Progress, Avatar, EmptyState, Table, THead, TBody, TR, TH, TD, Drawer,
   SemiLocaleProvider, useSemiLocale, en, vi,
   ThemeProvider, ThemeScript, useTheme, ThemeToggle, ThemeSwitcher,
+  appManifest, appMetadata, appViewport, // installable app: app/manifest.ts + root layout (DESIGN_SYSTEM §2c)
   Card, AppShell, MobileTabBar, PageTitle, SubpageToolbar, KpiCard, Modal,
   Icon, IconTile,
   AppHeader, PageActions, SidePanel, RefreshButton,

@@ -81,6 +81,10 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
      `defaultTheme` it detected from the page background, so the app keeps its theme; `ToastHost`, `ConfirmHost`, `TaskHost`);
      keep everything else.
    - **tailwind-v4:** run `npx @tailwindcss/upgrade` in the app (the official tool), check the pages, run foundation again.
+   - **install** (the `semi-lint` warning `no-manifest`, an app with `AppShell` and no web app manifest): add `app/manifest.ts` with
+     `appManifest({ name, brand, root })`, `...appMetadata({ name })` in the root layout's `metadata`, `export const viewport = appViewport()`, PNG icons
+     in `public/` and `app/apple-icon.png` from the brand's mark, as `DESIGN_SYSTEM.md` §2c says (scope = the app root, so every route stays inside the app).
+     An app that is never installed skips the rule in `semi-lint.json` with a reason.
 
    Take the same screenshots again and compare. Expected: fonts, greys, radius and borders move slightly towards Semi.
    Not acceptable: a light app turning dark, unreadable text, broken layout. Fix those before going on.

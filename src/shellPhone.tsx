@@ -24,6 +24,7 @@ import type { ShellAccount } from "./RouteHeader";
 import { BarTitle, LargeTitleContext, useHasStickyRow, useLargeTitleBar } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { usePageMotionSetting } from "./pageMotion";
+import { FullscreenRow } from "./FullscreenRow";
 import { isPhone, PHONE, subscribePhone } from "./phoneQuery";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import type { Theme } from "./ThemeScript";
@@ -358,6 +359,7 @@ export function AppearancePane({ className, heading = true }: { className?: stri
           />
         </section>
       ))}
+      <FullscreenRow />
       {pageMotion && (
         <section className="flex flex-col gap-2 min-w-0">
           <div className={cn(CARD, CARD_ROW)}>

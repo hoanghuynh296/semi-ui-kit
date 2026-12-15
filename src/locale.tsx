@@ -78,6 +78,9 @@ export const vi = {
   /** The switch for the page change animation (account menu, "Giao diện" screen). */
   pageMotion: "Hiệu ứng chuyển trang",
   pageMotionHint: "Chuyển nhẹ khi đổi tab, menu hoặc mục con",
+  /** The switch that takes the page fullscreen in a browser tab ("Giao diện"; not shown in an installed app). */
+  fullscreen: "Toàn màn hình",
+  fullscreenHint: "Ẩn thanh địa chỉ và thanh công cụ của trình duyệt",
   themeLight: "Sáng",
   themeDark: "Tối",
   themeSystem: "Hệ thống",
@@ -343,6 +346,8 @@ export const en: SemiStrings = {
   themeMode: "Colour mode",
   pageMotion: "Page transitions",
   pageMotionHint: "A gentle fade when you switch tabs, the menu or a sub-page",
+  fullscreen: "Full screen",
+  fullscreenHint: "Hide the browser's address bar and toolbar",
   themeLight: "Light",
   themeDark: "Dark",
   themeSystem: "System",

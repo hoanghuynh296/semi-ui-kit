@@ -49,7 +49,9 @@ The user should **never** have to run `npm install` or config commands: you run 
    It runs `create-next-app` (TypeScript, Tailwind 4, App Router), installs `@semi/ui` from the latest tag of
    `github:hoanghuynh296/semi-ui-kit`, sets `transpilePackages`, wires `tokens.css` + `base.css` + `@source`
    into `app/globals.css`, writes `app/layout.tsx` (the brand's fonts, or Semi's Geist, `ThemeScript` / `ThemeProvider`
-   with the default theme, `ToastHost`, `ConfirmHost`, `TaskHost`, metadata from the brief) and a starter page for the kind
+   with the default theme, `ToastHost`, `ConfirmHost`, `TaskHost`, metadata from the brief; for a tool / app also `appMetadata` + `appViewport`
+   (Apple meta tags, `viewport-fit=cover`) and `app/manifest.ts` (`appManifest`: scope = the app root, the brand's mark as the icon when it is
+   an SVG), so the product installs to a home screen with no browser bar) and a starter page for the kind
    (tool / app: `AppShell` in the route-group layout `app/(app)/layout.tsx` with the brand's logo, `href` items and the
    theme in the route header's account avatar menu (`header.account`: a sample account), a
    `loading.tsx` beside it, and `app/(app)/page.tsx` on the work layout: the title row with the page's one main action
@@ -61,4 +63,6 @@ The user should **never** have to run `npm install` or config commands: you run 
    Code reads them). With `--brand` it installs the kit
    first (its `"semi"` range picks the `@semi/ui` version), imports its `brand.css`, writes the brand's fonts and its
    rules block, and sets `"brand"` in `semi-lint.json`. Then it verifies `semi-lint` + `tsc` + `npm run build`.
+   For a tool / app, tell the user what is left for installing: PNG icons in `public/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) and
+   `app/apple-icon.png` (180 x 180), made from the brand's mark (`DESIGN_SYSTEM.md` §2c); the manifest says `TODO` where they go.
 4. **Report** in a few lines: where the app is, the `@semi/ui` version, kind, theme, density, type scale and text size, and that the checks passed.

@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useSemiLocale } from "./locale";
 import { bindHistory } from "./historyLayer";
+import { syncStatusBarColor } from "./statusBarColor";
 import { Icon, type IconName } from "./Icon";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
@@ -81,7 +82,10 @@ export function ThemeProvider({
 
   useEffect(() => {
     // Skip until the stored theme is read, so mount never overwrites what ThemeScript applied.
-    if (ready) applyTheme(resolvedTheme, attribute);
+    if (ready) {
+      applyTheme(resolvedTheme, attribute);
+      syncStatusBarColor(); // an installed app: the system bar follows the theme
+    }
   }, [ready, resolvedTheme, attribute]);
 
   const setTheme = useCallback(

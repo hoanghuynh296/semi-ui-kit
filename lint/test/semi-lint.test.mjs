@@ -301,3 +301,55 @@ test("own-blur (C-154): an app's backdrop blur warns; Semi's own toast banner an
   // plain blur- is still the hard glow rule
   assert.ok(lint('<div className="blur-xl" />').includes("glow"));
 });
+
+// ---- no-manifest: an app that renders AppShell is installable ----
+const manifestLint = (files, { cfg = {}, only } = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), "semi-lint-"));
+  for (const [p, code] of Object.entries(files)) {
+    mkdirSync(join(dir, p, ".."), { recursive: true });
+    writeFileSync(join(dir, p), code);
+  }
+  const paths = (only || Object.keys(files).filter((p) => /\.(tsx?|jsx?)$/.test(p))).map((p) => join(dir, p));
+  const r = scan(paths, cfg, dir);
+  rmSync(dir, { recursive: true });
+  return r.warnings.filter((w) => w.rule === "no-manifest").map((w) => [w.file, w.line]);
+};
+const SHELL_LAYOUT = 'import { AppShell } from "@semi/ui";\nexport default function L({ children }) {\n  return <AppShell sections={S}>{children}</AppShell>;\n}\n';
+const ROOT_LAYOUT = 'export const metadata = { title: "App" };\nexport default function R({ children }) {\n  return <html><body>{children}</body></html>;\n}\n';
+
+test("no-manifest: an app with AppShell and no manifest is warned once, at its layout", () => {
+  assert.deepEqual(manifestLint({ "app/layout.tsx": ROOT_LAYOUT, "app/(app)/layout.tsx": SHELL_LAYOUT }), [["app/(app)/layout.tsx", 3]]);
+  // the shell in a component the layout renders: reported where AppShell is
+  assert.deepEqual(manifestLint({ "app/layout.tsx": ROOT_LAYOUT, "components/Shell.tsx": SHELL_LAYOUT }), [["components/Shell.tsx", 3]]);
+  // two shells (two route groups): one warning
+  assert.equal(manifestLint({ "app/layout.tsx": ROOT_LAYOUT, "app/(a)/layout.tsx": SHELL_LAYOUT, "app/(b)/layout.tsx": SHELL_LAYOUT }).length, 1);
+  // a site without AppShell is not an app to install
+  assert.deepEqual(manifestLint({ "app/layout.tsx": ROOT_LAYOUT, "app/page.tsx": "export default () => <p>x</p>;\n" }), []);
+});
+
+test("no-manifest: a manifest file, a manifest helper or a link silences it", () => {
+  const base = { "app/layout.tsx": ROOT_LAYOUT, "app/(app)/layout.tsx": SHELL_LAYOUT };
+  assert.deepEqual(manifestLint({ ...base, "app/manifest.ts": "export default () => ({});\n" }), []);
+  assert.deepEqual(manifestLint({ ...base, "public/manifest.webmanifest": "{}" }), []);
+  assert.deepEqual(manifestLint({ ...base, "src/app/manifest.ts": "export default () => ({});\n" }), []);
+  assert.deepEqual(manifestLint({ ...base, "app/layout.tsx": ROOT_LAYOUT.replace('title: "App"', 'title: "App", manifest: "/site.json"') }), []);
+  assert.deepEqual(manifestLint({ ...base, "app/layout.tsx": '<link rel="manifest" href="/m.json" />\n' + ROOT_LAYOUT }), []);
+  // --files mode: only the shell file is linted, the manifest is still found on disk
+  assert.deepEqual(manifestLint({ ...base, "app/manifest.ts": "export default () => ({});\n" }, { only: ["app/(app)/layout.tsx"] }), []);
+  assert.deepEqual(manifestLint(base, { only: ["app/(app)/layout.tsx"] }), [["app/(app)/layout.tsx", 3]]);
+});
+
+test("no-manifest: skip in semi-lint.json, a comment exception and Semi's own repo are not warned; it is a warning, never a hard hit", () => {
+  const base = { "app/layout.tsx": ROOT_LAYOUT, "app/(app)/layout.tsx": SHELL_LAYOUT };
+  assert.deepEqual(manifestLint(base, { cfg: { skip: { "no-manifest": ["app/(app)/"] } } }), []);
+  assert.deepEqual(manifestLint(base, { cfg: { disable: ["no-manifest"] } }), []);
+  assert.deepEqual(manifestLint({ ...base, "app/(app)/layout.tsx": SHELL_LAYOUT.replace("  return <AppShell", "  // semi-lint-allow no-manifest: internal tool, never installed\n  return <AppShell") }), []);
+  assert.deepEqual(manifestLint({ ...base, "package.json": '{"name":"@semi/ui"}' }), []);
+  const dir = mkdtempSync(join(tmpdir(), "semi-lint-"));
+  mkdirSync(join(dir, "app/(app)"), { recursive: true });
+  writeFileSync(join(dir, "app/(app)/layout.tsx"), SHELL_LAYOUT);
+  const r = scan([join(dir, "app/(app)/layout.tsx")], {}, dir);
+  rmSync(dir, { recursive: true });
+  assert.equal(r.hard.length, 0);
+  assert.equal(r.hits.filter((h) => h.rule === "no-manifest").length, 0);
+});
