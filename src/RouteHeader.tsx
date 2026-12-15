@@ -299,7 +299,10 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
             {(!titled || crumbs.length > 1) && (
               <Trail key={key} crumbs={titled ? crumbs.slice(0, -1) : crumbs} prefix={titled} label={t.breadcrumb} large={titled ? null : large} className={cn("min-w-0", titled ? "shrink-[4]" : large && "flex-1", animate && "animate-crumb-in")} />
             )}
-            {bridge && <div data-route-title="" ref={bridge.setTitleEl} className="min-w-0 flex-1 flex items-center empty:hidden" />}
+            {/* the title takes what the trigger after it leaves (its ellipsis gives room first); with no trigger it is the same one box */}
+            {bridge && <div data-route-title="" ref={bridge.setTitleEl} className={cn("min-w-0 flex items-center empty:hidden", bridge.subNavClaimed ? "flex-[0_1_auto]" : "flex-1")} />}
+            {/* a page whose SubNav has no room beside the content draws the sheet trigger here (Page.tsx, B6) */}
+            {bridge && <div data-route-subnav="" ref={bridge.setSubNavEl} className="ml-3 shrink-0 max-w-[45%] min-w-0 flex items-center empty:hidden" />}
             {large && !titled && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0" />}
             {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
@@ -340,12 +343,18 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
  */
 const TITLE_ROOM = 192;
 const ROW_PAD = 56;
+/** The SubNav's sheet trigger after the title (data-route-subnav) takes its width and the 12px before it from the title's room. */
+const subNavRoom = (el: HTMLElement) => {
+  const holder = el.querySelector<HTMLElement>("[data-route-subnav]");
+  return holder && holder.childElementCount ? holder.getBoundingClientRect().width + 12 : 0;
+};
 function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleBridge | null): boolean {
   const [narrow, setNarrow] = useState(false);
   // the right group's width with the actions inline: kept while they are behind the ⋯ (their natural width is not measurable then)
   const needed = useRef(0);
   const has = Boolean(bridge?.claimed.actions);
   const actionsEl = bridge?.actionsEl ?? null;
+  const subNavEl = bridge?.subNavEl ?? null;
   useLayoutEffect(() => {
     if (!has) {
       needed.current = 0;
@@ -359,14 +368,15 @@ function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleB
       const right = el.querySelector<HTMLElement>("[data-route-slot=right]");
       const inline = el.querySelector<HTMLElement>("[data-route-page-actions]");
       if (right && inline && inline.childElementCount) needed.current = right.getBoundingClientRect().width;
-      setNarrow(needed.current > 0 && el.clientWidth < needed.current + TITLE_ROOM + ROW_PAD);
+      setNarrow(needed.current > 0 && el.clientWidth < needed.current + TITLE_ROOM + subNavRoom(el) + ROW_PAD);
     };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
     if (actionsEl && el.contains(actionsEl)) ro.observe(actionsEl);
+    if (subNavEl && el.contains(subNavEl)) ro.observe(subNavEl);
     return () => ro.disconnect();
-  }, [ref, has, actionsEl]);
+  }, [ref, has, actionsEl, subNavEl]);
   return narrow;
 }
 

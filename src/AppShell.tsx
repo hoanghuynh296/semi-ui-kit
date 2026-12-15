@@ -32,6 +32,7 @@ import { AccountRow, AppearanceContext, AppearanceFlat, AppearancePane, type App
 import { usePageMotionAvailable } from "./pageMotion";
 import { subscribePhone } from "./phoneQuery";
 import { InlineScript } from "./inlineScript";
+import { abbreviate } from "./navAbbr";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
 import { useHistoryLayer } from "./historyLayer";
@@ -339,11 +340,6 @@ export interface AppShellProps {
   containerClassName?: string;
 }
 
-/** "Chat model picker" → "CMP", "Button" → "Bu": the initials of the words, or the first letters of a single word. */
-const abbreviate = (label: string) => {
-  const words = label.trim().split(/\s+/);
-  return words.length > 1 ? words.map((w) => w[0]).join("").slice(0, 3).toUpperCase() : label.slice(0, 2);
-};
 
 export const NAV_WIDTH = 224;
 const MD = 768;
