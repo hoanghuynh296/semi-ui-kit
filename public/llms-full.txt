@@ -171,7 +171,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Agent workspace](./components/agent-run/) ([markdown](./docs/components/agent-run.md)): A full agent turn composed from the AI parts: the request, reasoning, a plan, tool calls, an approval, the answer with sources and a composer with the context meter. Copy it with `semi add agent-run`. Components: .
 - [Dashboard](./components/dashboard/) ([markdown](./docs/components/dashboard.md)): An overview page: title, KPI row with trends, a revenue chart, orders by status and the latest orders. Copy it with `semi add dashboard`, then replace the sample data. Components: .
 - [List page](./components/list-page/) ([markdown](./docs/components/list-page.md)): A 1.0 records page on Page layout="work": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`. Components: .
-- [Settings page](./components/settings-page/) ([markdown](./docs/components/settings-page.md)): A 1.0 settings page, left aligned on Page layout="work" (sections max-w-2xl), with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`. Components: .
+- [Settings page](./components/settings-page/) ([markdown](./docs/components/settings-page.md)): A 1.0 settings page on Page, left aligned, sections max-w-2xl, one save action per section. Two shapes: `sections` (layout="two-column", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout="work" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc. Components: Page, SubNav.
 
 ### Setup
 
@@ -1573,7 +1573,7 @@ it form by form; the four lint rules below are warnings until 1.0.
 - **Unsaved values: where and when they ask (X1, X2; owner feedback, round 113x).**
   - **X1, asked where they are.** Leaving the section or screen that holds unsaved values asks, the same on a phone and on a desktop: another sub-menu item (`SubNav`: a click, the keyboard, a link to it), a phone's ‹ / Back from the item to its list, a tab, a link, browser Back, reload. Each section guards its own values: a section's values never make another section ask, and nothing asks on the list or on an item with nothing typed.
   - **X2, only for real work.** Ask only when losing the values costs real work: editing or creating a stored record, or text the person wrote (a message, a note, a description). Search, filters, view options and a one-field quick input (an invite-by-email box) are discarded silently: they never ask. The product says which is which by calling `useUnsavedGuard` for the first kind only; Semi's own search (`SearchPill`, `SearchInput`), `FilterPanel` / `FilterSheet`, `FilterChipRow` and `Pagination` never call it, so they never ask (lint `form-no-guard` skips a one-field form with no `FormActions`).
-- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. "Rời đi" does not reset the app's own state: a form inside the item unmounts with it, values kept above the `Page` stay and the guard asks again when the person is back on that item. The browser's own prompt covers reload, tab close and the
+- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. "Rời đi" does not reset the app's own state, so say where each value lives: the **saved** values (what is stored) above the `Page`, the **typed draft** inside the section (the section component's own state, started from the saved values; `dirty` is the draft compared with them, and a save writes the draft into the saved values). "Rời đi" unmounts the section, so the draft is dropped, the person finds the saved values when they come back, and a clean section never asks. A draft kept above the `Page` would survive "Rời đi" and make the guard ask again on return: do that only when the product means to keep drafts. **One `useUnsavedGuard` per section form, several in one page, is supported**: each guards only while its own section is on screen (a section's values never make another ask), one history entry serves them all, and one `SubNav` choice asks one question however many guarded forms the section holds. Example: `settings-page` → `sections` (a `SubNav` of sections, a guard in each form). The browser's own prompt covers reload, tab close and the
   address bar (`beforeunload`; its text cannot be changed). Inside the Next.js app router, which has no navigation event,
   a link click is caught in the capture phase, asked with `confirmDialog` (mount `<ConfirmHost />`: "Bạn có thay đổi chưa
   lưu…", `Rời đi` / `Ở lại`) and repeated on agreement, so `next/link`, `basePath` and prefetch are untouched; back /
@@ -1884,6 +1884,19 @@ settings are the app's); the parts draw them and report `onSend` / `onStop` / `o
   `remove` in the store the list has no menu. Mount `ToastHost` (the shell does) for the undo. Texts: locale
   `chatHistoryHeading`, `chatConversationActions`, `chatDeleted`, `chatTimeOfDay`, `chatYesterday`, `chatDayBefore`,
   `chatWeekday`, `chatDate` (vi and en).
+  **Hooks for a test or a query** (exact, read from the source; the names are the locale's, so a product that overrides the
+  table queries its own words, shown here in vi): the chat is `getByRole("dialog", { name: <its title> })`; the list is
+  `getByRole("list", { name: "Lịch sử" })` (named by its visible label, `chatHistoryHeading`; "History" in en); its rows are
+  `[data-chat-row="<conversation id>"]` (a button; `data-chat-current` and `aria-current="true"` on the open one; the time is
+  a `<time dateTime>` inside it, "Đang trả lời…" replaces it while an answer is on its way); the plain row is
+  `getByRole("button", { name: "Cuộc trò chuyện mới" })` (`[data-chat-new]`) and the way back from a conversation is
+  `getByRole("button", { name: "Các cuộc trò chuyện" })`. Each row's **⋯ button** (a sibling of the row button in the same
+  list item, not inside it) is named `Thao tác với cuộc trò chuyện "<first message>"` (`chatConversationActions`; the first
+  message is cut at 40 characters and ends in "…"; en: `Actions for the conversation "…"`), so
+  `getByRole("button", { name: /^Thao tác với cuộc trò chuyện "Giá hạt tiêu/ })` finds one row's. Its menu has one
+  `getByRole("menuitem", { name: "Xoá" })` (`delete`; en "Delete"). After it the toast reads "Đã xoá cuộc trò chuyện"
+  (`chatDeleted`) with `getByRole("button", { name: "Hoàn tác" })` (`undo`, `[data-toast-action]`). The row is gone from the
+  list and from the store at once, and back after "Hoàn tác". `tests/chat-history.spec.ts` uses all of these.
 
   ```tsx
   const chats = useChatHistory(`assistant:${user.id}`, {
@@ -20073,6 +20086,7 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 
 - The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
 - The app's chat: `const chats = useChatHistory(`assistant:${user.id}`, store)` and `history={chats}`; `store` is "local" (this browser) or `{ load: () => conversations (each { id, at, messages }; may be a Promise), save: (conversation) => add it or replace the one with that id, remove?: (id) => forget it }`. The list shows each conversation's first message and the time of its last (`ChatItem.at`, which `useChatHistory` sets; a product with its own items stores it): "14:05", "Hôm qua 14:05", "Hôm kia 09:12", the weekday within a week, "12/11 09:12" (with the year when not this one), newest first. With `remove` every row has a ⋯ menu with Delete and a toast "Hoàn tác"; mount `ToastHost`. No `messages`, `busy` or `onNewChat` then. In `onSend` call `chats.send(userMessage, pendingAnswer)` first, then stream into `chats.update(id, …)` with the id it returned.
+- Hooks for a test (vi names, the locale's words): the list is `getByRole("list", { name: "Lịch sử" })`, a row is `[data-chat-row="<id>"]` (`data-chat-current` on the open one), the new-conversation row `getByRole("button", { name: "Cuộc trò chuyện mới" })`, the way back `getByRole("button", { name: "Các cuộc trò chuyện" })`. A row's ⋯ button is named `Thao tác với cuộc trò chuyện "<first message, cut at 40 characters + …>"`, its menu has one `menuitem` "Xoá", then the toast "Đã xoá cuộc trò chuyện" has the button "Hoàn tác" (DESIGN_SYSTEM §14b).
 - Never persist which conversation is open, and never restore one after a reload: the hook keeps the place while the page lives.
 - A phone has × only, and a Back the browser already animated (the iPhone's back swipe) closes the chat with no slide of its own; from md also minimise, to a title bar. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example).
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
@@ -21592,11 +21606,25 @@ export default function ListPage() {
 
 # Settings page
 
-A 1.0 settings page, left aligned on Page layout="work" (sections max-w-2xl), with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`.
+A 1.0 settings page on Page, left aligned, sections max-w-2xl, one save action per section. Two shapes: `sections` (layout="two-column", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout="work" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.
 
 ## When to use
 
 - Account, workspace or device settings.
+- Settings with several sections whose forms edit stored values: the section list is a SubNav (a phone's list screen) and each section form guards its own draft (`sections` example).
+
+## Use something else when
+
+| Need | Use |
+|---|---|
+| Settings whose sections are a few short, light groups with no typed forms (switches, links) | `page` example: PillTabs on Page layout="work" |
+| Unsaved values lost when moving between sections | `useUnsavedGuard(dirty)` in each section form, saved values above the Page, the typed draft inside the section (`sections` example, DESIGN_SYSTEM §9b X1) |
+
+## Import
+
+```tsx
+import { Page, SubNav, useUnsavedGuard } from "@semi/ui";
+```
 
 ## Examples
 
@@ -21737,11 +21765,242 @@ export default function SettingsPage() {
 }
 ```
 
+### Workspace settings: a SubNav, a guard per section
+
+Edit the name, pick Tích hợp: it asks "Rời đi" / "Ở lại". After Lưu, or from a section nothing was typed in, it moves on without asking.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import {
+  Button,
+  Card,
+  confirmDialog,
+  CustomSelect,
+  Field,
+  Input,
+  Item,
+  ItemGroup,
+  Page,
+  PageSection,
+  Switch,
+  SubNav,
+  toast,
+  useUnsavedGuard,
+  type SubNavSection,
+} from "@semi/ui";
+
+type Id = "general" | "notifications" | "integrations" | "danger";
+
+const SECTIONS: SubNavSection[] = [
+  {
+    items: [
+      { id: "general", label: "Chung", icon: "settings" },
+      { id: "notifications", label: "Thông báo", icon: "bell" },
+      { id: "integrations", label: "Tích hợp", icon: "zap" },
+      { id: "danger", label: "Vùng nguy hiểm", icon: "shield" },
+    ],
+  },
+];
+
+type General = { name: string; lang: string };
+
+// Each section form keeps its typed draft in its own state and guards it with its own useUnsavedGuard. The saved values live in
+// SettingsSections, above the Page, so they outlive the section: "Rời đi" unmounts the form and drops its draft, and coming back
+// shows the saved values with nothing to ask about.
+function GeneralSection({ saved, onSave }: { saved: General; onSave: (next: General) => void }) {
+  const [draft, setDraft] = useState(saved);
+  const dirty = draft.name !== saved.name || draft.lang !== saved.lang;
+  useUnsavedGuard(dirty);
+  const error = draft.name.trim().length < 3 ? "Tên cần ít nhất 3 ký tự." : undefined;
+  return (
+    <PageSection className="max-w-2xl" title="Không gian làm việc">
+      <Card className="flex flex-col gap-4">
+        <div className="grid gap-4 @2xl:grid-cols-2">
+          <Field label="Tên" required error={error}>
+            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          </Field>
+          <Field label="Ngôn ngữ">
+            <CustomSelect
+              variant="field"
+              value={draft.lang}
+              onChange={(lang) => setDraft({ ...draft, lang })}
+              options={[
+                { value: "vi", label: "Tiếng Việt" },
+                { value: "en", label: "English" },
+              ]}
+            />
+          </Field>
+        </div>
+        <div className="flex justify-end">
+          <Button variant="primary" disabled={Boolean(error) || !dirty} onClick={() => onSave(draft)}>
+            Lưu
+          </Button>
+        </div>
+      </Card>
+    </PageSection>
+  );
+}
+
+function IntegrationsSection({ saved, onSave }: { saved: string; onSave: (next: string) => void }) {
+  const [draft, setDraft] = useState(saved);
+  const dirty = draft !== saved;
+  useUnsavedGuard(dirty);
+  return (
+    <PageSection className="max-w-2xl" title="Tích hợp">
+      <Card className="flex flex-col gap-4">
+        <Field label="Webhook nhận sự kiện" kind="url">
+          <Input value={draft} onChange={(e) => setDraft(e.target.value)} />
+        </Field>
+        <div className="flex justify-end">
+          <Button variant="primary" disabled={!dirty} onClick={() => onSave(draft)}>
+            Lưu
+          </Button>
+        </div>
+      </Card>
+    </PageSection>
+  );
+}
+
+export default function SettingsSections() {
+  const [active, setActive] = useState<Id>("general");
+  // what is stored, above the Page: a section that unmounts takes its draft with it, never these
+  const [general, setGeneral] = useState<General>({ name: "Xưởng in A", lang: "vi" });
+  const [webhook, setWebhook] = useState("https://hooks.semi.vn/orders");
+  // a switch applies at once: nothing is typed, so nothing to guard
+  const [notify, setNotify] = useState(true);
+  const [digest, setDigest] = useState(false);
+
+  return (
+    <Page
+      layout="two-column"
+      title="Cấu hình"
+      subNav={<SubNav sections={SECTIONS} activeId={active} onSelect={(id) => setActive(id as Id)} label="Mục cấu hình" />}
+    >
+      {active === "general" && <GeneralSection saved={general} onSave={setGeneral} />}
+
+      {active === "notifications" && (
+        <PageSection className="max-w-2xl" title="Thông báo">
+          <ItemGroup label="Thông báo">
+            <Item
+              icon="bell"
+              title="Khi in xong hoặc lỗi"
+              description="Gửi tới ứng dụng và email"
+              actions={<Switch checked={notify} onChange={setNotify} label={<span className="sr-only">Khi in xong hoặc lỗi</span>} />}
+            />
+            <Item
+              icon="fileText"
+              title="Báo cáo tuần"
+              description="Thứ Hai, 8:00"
+              actions={<Switch checked={digest} onChange={setDigest} label={<span className="sr-only">Báo cáo tuần</span>} />}
+            />
+          </ItemGroup>
+        </PageSection>
+      )}
+
+      {active === "integrations" && <IntegrationsSection saved={webhook} onSave={setWebhook} />}
+
+      {active === "danger" && (
+        <PageSection className="max-w-2xl" title="Vùng nguy hiểm">
+          <Card className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-lead font-medium text-strong">Xoá không gian làm việc</h3>
+              <p className="text-ui text-muted">Xoá mọi máy in, đơn và lịch sử. Không thể khôi phục.</p>
+            </div>
+            <Button
+              variant="danger"
+              icon="trash"
+              onClick={async () => {
+                if (await confirmDialog({ title: `Xoá ${general.name}?`, message: "Mọi dữ liệu sẽ bị xoá vĩnh viễn.", confirmLabel: "Xoá", tone: "danger" })) {
+                  toast({ title: "Đã xoá", tone: "danger" });
+                }
+              }}
+            >
+              Xoá
+            </Button>
+          </Card>
+        </PageSection>
+      )}
+    </Page>
+  );
+}
+```
+
 ## API
+
+### Page
+
+Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
+Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on
+phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place
+on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`).
+- `layout="work"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the
+  body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels.
+- `layout="reading"`, article pages only: the same container; `titleVariant="reading"` gives the display title.
+- `layout="two-column"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both
+  columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
+  Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
+  row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
+  `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav`
+  stacks above the content instead.
+
+On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
+list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the
+screen, edge to edge on a phone.
+
+Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar,
+16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `layout` | `'work' \| 'reading' \| 'two-column'` | `"work"` | Page layout inside the content card: `"work"` (the shell container: centred max 1440px, content left aligned), `"reading"` (the same, for article pages), or `"two-column"` (the same, with a 240px sub-nav card beside the content under the header). |
+| `fixed` | `boolean` | `false` | Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`. |
+| `collapseHeader` | `boolean` | `false` | Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys, scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing collapses. |
+| `enter` | `string \| boolean` | `true` | The page enter animation (`PageEnter`): the title, the blocks and the first ~10 rows / cards rise in (`motion-enter` + `motion-stagger`) once for every new page: the first open, a nav link or tab bar tab, a SubNav item. Not on Back / Forward, a filter, search, sort or `?tab=` change, and not for rows that arrive after the skeleton's window. On by default; `false` turns it off for this page, also under a layout-level `PageEnter` (an app that wants none anywhere: `<PageEnter disabled>` once in the layout). A string is a custom route key (what makes a page new). Adds no layout box. |
+| `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` and the item's own (`SubNavItem.actions`) at its end (a labelled action with an icon keeps its label while the name still fits its line, else shows the icon alone). In the URL: `?sub=<id>` for an item without `href`, the item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId` in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId` again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record (`useDetailParam`): the app writes nothing for that. `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in the page, it turns into a sheet trigger under the title while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). |
+| `hideSubNav` | `boolean \| PaneHideOptions` | `false` | Lets people hide the `subNav` of a two-column page while it sits beside the content (1.5.0+): a toggle on the title row, before the actions (in a row of its own without a title), and Alt / ⌥ + `[`. The title never moves. On a phone's screens or as a sheet trigger nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
+| `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. |
+| `state` | `RecordState` |  | A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. |
+| `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
+| `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
+| `barTitle` | `string` |  | The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). |
+| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`). |
+| `tabs` | `React.ReactNode` |  | Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`. |
+| `intro` | `React.ReactNode` |  | Optional lead intro under the title or tabs (28px below). |
+| `toolbar` | `React.ReactNode` |  | Optional sticky toolbar / filter row (`StickyContextBar`, `SubpageToolbar`); content sits 16px below it. |
+| `children` * | `React.ReactNode` |  | Page blocks (spaced 32px apart; in `fixed` mode, fills the remaining height). |
+| `footer` | `React.ReactNode` |  | Optional page footer (`Pagination`, `FormActions`). |
+| `className` | `string` |  | Placement and classes of the page. Never a width: a page does not narrow itself (narrow a form column inside it). |
+
+### SubNav
+
+The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
+a `bg-card` card, padding 16 / 8, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
+faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
+`text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
+`bg-item-selected text-strong`).
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `sections` * | `SubNavSection[]` |  |  |
+| `activeId` * | `string` |  |  |
+| `onSelect` | `(id: string) => void` |  |  |
+| `label` | `string` |  | Accessible name of the sub-nav landmark (default locale `subNav`). |
+| `header` | `React.ReactNode` |  | Pinned at the top of the card, above the sections: the page's main action (e.g. a full-width compose `Button`). |
+| `className` | `string` |  |  |
 
 ## Accessibility
 
 - Each section is a labelled ItemGroup; fields use Field (label, hint, error wired); the destructive action asks first (confirmDialog).
+- With a SubNav, leaving a section whose form is dirty asks (confirm dialog "Rời đi" / "Ở lại"); a clean section, a section of switches and the danger zone never ask.
+
+## Notes
+
+- Where the values live: the saved values above the `Page` (they outlive a section); the typed draft inside the section component (its own `useState` started from the saved values). `dirty` is the draft compared with the saved values; a save writes the draft into the saved values, so `dirty` turns false at once.
+- "Rời đi" drops the draft because the section unmounts with it; coming back shows the saved values and asks nothing. A section with nothing typed never asks.
+- One `useUnsavedGuard` per section form, several in one page: each guards only while its own section is on screen, and one SubNav choice asks one question however many guarded forms the section holds. A section of switches that apply at once, and the danger zone, call no guard (X2).
+- Keep the active section in `useState` and set it in `onSelect`: the Page alone writes `?sub=`. Render only the active section (`active === id && …`), so a section's form unmounts when it is left.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/settings-page/ and the types in src/ -->
 
