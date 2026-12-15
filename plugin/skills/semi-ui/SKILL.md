@@ -108,7 +108,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `Forbidden`, `PageSkeleton shape`; each route group gets `loading.tsx`, `error.tsx`, `not-found.tsx`
   (`npx semi example states`). A list, grid or table never swaps its rows for a `Spinner`.
 - **Feedback** (`DESIGN_SYSTEM.md` §14c): one toast API (`toast.success|error|warning|info`, `toast.undo(title, restore)`,
-  `toast.promise`), no toast library or local wrapper (a phone's toast is an iOS-style blurred banner that Semi draws: never
+  `toast.promise`), no toast library or local wrapper (a touch device's toast is an iOS-style blurred banner that Semi draws: never
   your own `backdrop-blur`, `own-blur`); confirm-or-just-undo is your judgment (§14c): `confirmDelete({ name })`
   names the object and is followed by `toast.undo`; cancelling something that stays on record is
   `confirmDialog` with the verb ("Huỷ đơn" / `cancelLabel: "Giữ đơn"`), never "Xoá"; a link that looks like a button is
@@ -130,9 +130,11 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   press on a row starts. One sort: `useFilterParams`' `sort` gives `sortDef` (row and `config`) and `sort` / `setSort`
   for `DataTable` (with `defaultSort`), so menu and headers show one state; never a second. Every view of the list,
   phones included, reaches every row, never a bare `slice`: `DataTable pageSize`, else `usePagedList` (rows in memory,
-  or `load` a server page) with `Pagination {...list.pager}` after the rows. Phones then have no page numbers: chunks
-  load at the end of the list and Back keeps the place; never build a load-more or infinite scroll of your own
-  (`LoadMore` for a cursor). A
+  or `load` a server page) with `Pagination {...list.pager}` after the rows. A touch device (the primary pointer is coarse, any width: a phone, an
+  iPad) and a phone width then have no page numbers: chunks load at the end of the list and Back keeps the place; a
+  fine pointer keeps the pager. A feed or search result sets `paging="chunks"`; an admin table that needs a total, a jump
+  or an export sets `paging="pages"`; a list with a footer to reach sets `loadMore="button"`. Never build a load-more or
+  infinite scroll of your own (`LoadMore` for a cursor), never a touch test of your own (`useTouchDevice()`). A
   phone `Item` has one short thing in `meta` (amount or time; a status goes in `description`); a bulk action is a short
   verb with an `icon`; a row's name is a plain `<button>` / `Link`, never `Button`.
   **One filter with at most 10 options** ("All" not counted): show them all, `<FilterChipRow inline>`, on phones too

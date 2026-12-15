@@ -1,7 +1,7 @@
 {
   "title": "Pagination",
   "group": "Navigation & layout",
-  "description": "Page numbers with previous / next for a long list, from md. A phone has no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore).",
+  "description": "Page numbers with previous / next for a long list, with a fine pointer from md. A touch device (the primary pointer is coarse, any width: a phone, an iPad) and a phone width have no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore). paging and loadMore choose per list.",
   "components": [
     "Pagination",
     "LoadMore"
@@ -15,7 +15,8 @@
   ],
   "when": [
     "A long list of rows or cards, in memory or paged by the server: draw usePagedList's rows and spread its pager.",
-    "LoadMore itself: a list with no page numbers (a cursor, a feed)."
+    "LoadMore itself: a list with no page numbers (a cursor, a feed).",
+    "How to choose: a feed, a stream, search results or a timeline gets paging=\"chunks\" (chunks on every device); an admin data table that needs a total, a jump to a page, a selection per page or an export keeps the pager, paging=\"pages\" on a touch device too; everything else keeps the default (\"auto\": chunks on a touch device, the pager with a fine pointer). A list with a footer or a form after it sets loadMore=\"button\" so \"Tải thêm\" loads the next chunk and the end stays reachable."
   ],
   "instead": [
     {
@@ -35,7 +36,12 @@
     },
     {
       "file": "phone",
-      "title": "A server list: pages from md, chunks on a phone",
+      "title": "A server list: pages with a mouse, chunks on a touch device",
+      "preview": "frame"
+    },
+    {
+      "file": "feed",
+      "title": "A feed: chunks on every device, a button because a footer follows",
       "preview": "frame"
     },
     {
@@ -50,8 +56,8 @@
   "notes": [
     "Hidden when there is one page or none, unless page is past the last one (deleted rows, a stale ?page= link): then it stays as the way back. Render it on an empty page too, never behind your own pages > 1 check, and give it the real page count (while the count is not known yet, leave it out).",
     "disabled while a page loads: a second click would race the first request.",
-    "usePagedList: `rows` (in memory) or `load(page, signal)` answering `{ rows, total }`. Put what the result depends on (query, filters, sort) in `resetKey`. `rows` is the page from md and every loaded chunk below it: never slice it, never hide rows with CSS. `loading` is the first load (draw a skeleton), `error` the last failed page (the pager offers the retry); `reload()` asks the server again after a record changed.",
-    "On a phone Back from a record (a route, a DetailOverlay, a reload of the entry) shows the same chunks at the same scroll position; a new visit starts at the first chunk. Give two lists on one page their own `id`. Keep the query and filters in the URL (useFilterParams), so the list that comes back is the one that was left.",
-    "Put the pager right after the rows, in the same container: the count (20 / 70) sticks to the bottom of the view while rows are left. A plain `<Pagination page pages onChange />` without `more` keeps its numbers on a phone: switch it to usePagedList."
+    "usePagedList: `rows` (in memory) or `load(page, signal)` answering `{ rows, total }`. Put what the result depends on (query, filters, sort) in `resetKey`. `rows` is the current page, or every loaded chunk where the list is chunked: never slice it, never hide rows with CSS. `loading` is the first load (draw a skeleton), `error` the last failed page (the pager offers the retry); `reload()` asks the server again after a record changed.",
+    "On a touch device or phone width Back from a record (a route, a DetailOverlay, a reload of the entry) shows the same chunks at the same scroll position; a new visit starts at the first chunk. Give two lists on one page their own `id`. Keep the query and filters in the URL (useFilterParams), so the list that comes back is the one that was left.",
+    "Put the pager right after the rows, in the same container: the count (20 / 70) sticks to the bottom of the view while rows are left. A plain `<Pagination page pages onChange />` without `more` keeps its numbers on a touch device: switch it to usePagedList. Touch is `useTouchDevice()` (the primary pointer is coarse): never write your own test for it. Options of usePagedList and DataTable: `paging` (\"auto\" | \"chunks\" | \"pages\") and `loadMore` (\"scroll\" | \"button\")."
   ]
 }

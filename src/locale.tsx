@@ -92,6 +92,7 @@ export const vi = {
   showMore: "Xem thêm",
   noData: "Chưa có dữ liệu",
   /** A list loaded in chunks (`LoadMore`). */
+  loadMore: "Tải thêm",
   loadMoreError: "Không tải được thêm",
   listEnd: (total: number) => `Đã hết · ${total}`,
   noResults: "Không có kết quả",
@@ -358,6 +359,7 @@ export const en: SemiStrings = {
   required: "required",
   showMore: "Show more",
   noData: "No data yet",
+  loadMore: "Load more",
   loadMoreError: "Could not load more",
   listEnd: (total: number) => `End of list · ${total}`,
   noResults: "No results",

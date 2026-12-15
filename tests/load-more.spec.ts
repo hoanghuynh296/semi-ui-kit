@@ -1,4 +1,5 @@
-// Phones have no numbered pager (C-130): the next chunk loads at the end, with a loading row, retry, total and end mark,
+// A touch device (the primary pointer is coarse, any width: a phone, an iPad) has no numbered pager (C-130, C-159); a fine
+// pointer from md up keeps it unless the list opts in. The next chunk loads at the end, with a loading row, retry, total and end mark,
 // and Back shows the list as it was left. A record's header marks its state (C-129). tests/prerender-app/app/load-more.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -6,8 +7,8 @@ import { PRERENDER_PORT } from "../playwright.config";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/load-more`;
 
-const open = async (browser: Browser, path = "", width = 375, height = 667) => {
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768 });
+const open = async (browser: Browser, path = "", width = 375, height = 667, touch = width < 768) => {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 768, hasTouch: touch });
   const page = await context.newPage();
   await page.goto(`${APP}${path}`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("[data-semi=AppShell]").length === 1);
@@ -133,6 +134,113 @@ test("from md the numbered pager stays, one page on screen", async ({ browser })
   await page.goto(`${APP}/table`);
   await expect(visible(page, "tbody tr")).toHaveCount(20);
   await expect(page.locator("[data-semi=Pagination]")).toBeVisible();
+});
+
+// ---- the touch definition (C-159): any width with a coarse primary pointer chunks; a fine pointer keeps the pager ----
+const pager = (page: Page) => page.locator("[data-semi=Pagination]").filter({ visible: true });
+const tablets = [["iPad portrait", 820, 1180], ["iPad landscape", 1180, 820]] as const;
+
+for (const [name, width, height] of tablets) {
+  test(`${name} (${width}x${height}, touch): a server list loads in chunks, no numbered pager`, async ({ browser }) => {
+    const page = await open(browser, "", width, height, true);
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+    await expect(rows(page)).toHaveCount(20);
+    await expect(pager(page)).toHaveCount(0);
+    await expect(page.locator("[data-load-count]")).toHaveText("20 / 70");
+    expect(await loads(page)).toEqual([1]);
+    await loadTo(page, 40);
+    await expect(rows(page)).toHaveCount(40);
+    await loadTo(page, 70);
+    await expect(page.locator("[data-load-done]")).toHaveText("Đã hết · 70");
+    expect((await new AxeBuilder({ page }).disableRules(["document-title"]).analyze()).violations).toEqual([]);
+  });
+
+  test(`${name} (${width}x${height}, touch): DataTable pageSize loads in chunks too`, async ({ browser }) => {
+    const page = await open(browser, "/table", width, height, true);
+    // a tall screen may show the end of the first chunk at once, and the next chunk loads: at least one chunk, a multiple of 20
+    await expect.poll(() => visible(page, "tbody tr").count()).toBeGreaterThanOrEqual(20);
+    await expect(pager(page)).toHaveCount(0);
+    await expect(page.locator("[data-semi=LoadMore]")).toHaveCount(1);
+    await expect(async () => {
+      await toEnd(page);
+      await expect(visible(page, "tbody tr")).toHaveCount(70, { timeout: 500 });
+    }).toPass();
+    await expect(page.locator("[data-load-done]")).toBeVisible();
+  });
+
+  test(`${name} (${width}x${height}, touch): paging="pages" keeps the numbered pager, for a table that needs it`, async ({ browser }) => {
+    for (const path of ["?paging=pages", "/table?paging=pages"]) {
+      const page = await open(browser, path, width, height, true);
+      await expect(pager(page)).toBeVisible();
+      await expect(page.locator("[data-semi=LoadMore]")).toHaveCount(0);
+      await pager(page).getByRole("button", { name: "Trang 2" }).click();
+      await expect(path.includes("table") ? visible(page, "tbody tr").first() : rows(page).first()).toContainText("1021");
+      await page.close();
+    }
+  });
+}
+
+test("1280x800, no touch: the numbered pager, one page on screen; a fine pointer never chunks by itself", async ({ browser }) => {
+  const page = await open(browser, "", 1280, 800, false);
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(false);
+  await expect(rows(page)).toHaveCount(20);
+  await expect(pager(page)).toBeVisible();
+  await expect(page.locator("[data-semi=LoadMore]")).toHaveCount(0);
+  await page.goto(`${APP}/table`);
+  await expect(visible(page, "tbody tr")).toHaveCount(20);
+  await expect(pager(page)).toBeVisible();
+});
+
+test("1280x800, no touch: paging=\"chunks\" opts a feed-like list in, on a fine pointer too", async ({ browser }) => {
+  const page = await open(browser, "?paging=chunks", 1280, 800, false);
+  await expect(rows(page)).toHaveCount(20);
+  await expect(pager(page)).toHaveCount(0);
+  await expect(page.locator("[data-load-count]")).toHaveText("20 / 70");
+  await loadTo(page, 40);
+  const table = await open(browser, "/table?paging=chunks", 1280, 800, false);
+  await expect(visible(table, "tbody tr")).toHaveCount(20);
+  await expect(pager(table)).toHaveCount(0);
+  await expect(table.locator("[data-load-count]")).toHaveText("20 / 70");
+});
+
+test("loadMore=\"button\": nothing loads by scrolling, the button loads the next chunk, the footer stays reachable", async ({ browser }) => {
+  for (const [width, height, touch] of [[820, 1180, true], [1280, 800, false]] as const) {
+    const page = await open(browser, "?paging=chunks&more=button", width, height, touch);
+    await expect(rows(page)).toHaveCount(20);
+    const button = page.getByRole("button", { name: "Tải thêm" });
+    await expect(button).toBeVisible();
+    await toEnd(page);
+    await page.waitForTimeout(700);
+    expect(await loads(page)).toEqual([1]); // scrolling to the end loaded nothing
+    await expect(rows(page)).toHaveCount(20);
+    await button.click();
+    await expect(rows(page)).toHaveCount(40);
+    expect(await loads(page)).toEqual([1, 2]);
+    await button.click();
+    await button.click().catch(() => undefined);
+    await expect.poll(() => rows(page).count()).toBeGreaterThanOrEqual(60);
+    await page.close();
+  }
+  const table = await open(browser, "/table?paging=chunks&more=button", 820, 1180, true);
+  await expect(visible(table, "tbody tr")).toHaveCount(20);
+  await toEnd(table);
+  await table.waitForTimeout(500);
+  await expect(visible(table, "tbody tr")).toHaveCount(20);
+  await table.getByRole("button", { name: "Tải thêm" }).click();
+  await expect(visible(table, "tbody tr")).toHaveCount(40);
+});
+
+test("iPad portrait (820x1180, touch): Back from a record shows the same chunks at the same place", async ({ browser }) => {
+  const page = await open(browser, "", 820, 1180, true);
+  await atMiddle(page);
+  const row = page.getByRole("link", { name: /Đơn 1046/ });
+  await row.scrollIntoViewIfNeeded();
+  const at = await scrollTop(page);
+  await row.click();
+  await expect(page).toHaveURL(/record/);
+  await page.goBack();
+  await expect(rows(page)).toHaveCount(60);
+  await expect.poll(() => scrollTop(page)).toBe(at);
 });
 
 const mark = (page: Page, label: string) => page.getByRole("img", { name: label }).filter({ visible: true });

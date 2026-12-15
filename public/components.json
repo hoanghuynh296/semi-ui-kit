@@ -1422,7 +1422,7 @@
       "kind": "component",
       "module": "src/DataTable.tsx",
       "client": true,
-      "summary": "Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk actions bar), page with Pagination (below md: the next `pageSize` rows as the end is reached, `LoadMore`, and Back to the list shows what was loaded at the same place). Shows skeleton rows while `loading` and an EmptyState when nothing is left. When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table with priorities may shift once on first load at a narrow width. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (for DetailOverlay ‹ ›).",
+      "summary": "Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk actions bar), page with Pagination (on a touch device and below md: the next `pageSize` rows as the end is reached, `LoadMore`, and Back to the list shows what was loaded at the same place; `paging` / `loadMore` change that). Shows skeleton rows while `loading` and an EmptyState when nothing is left. When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table with priorities may shift once on first load at a narrow width. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (for DetailOverlay ‹ ›).",
       "props": [
         "controlSize",
         "rows",
@@ -1440,6 +1440,8 @@
         "activeRowId",
         "bulkActions",
         "pageSize",
+        "paging",
+        "loadMore",
         "loading",
         "empty",
         "onRowClick",
@@ -2176,6 +2178,7 @@
         "loading",
         "error",
         "onRetry",
+        "button",
         "anchorRef"
       ],
       "doc": "docs/components/pagination.md"
@@ -2625,14 +2628,15 @@
       "kind": "component",
       "module": "src/Pagination.tsx",
       "client": true,
-      "summary": "Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. Phones (below md) have no numbered pager: spread `usePagedList`'s `pager` and the same element loads the next chunk as the end is reached.",
+      "summary": "Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. A touch device (the primary pointer is coarse, any width) and a phone width (below md) have no numbered pager: spread `usePagedList`'s `pager` and the same element loads the next chunk as the end is reached (or when \"Tải thêm\" is pressed).",
       "props": [
         "page",
         "pages",
         "onChange",
         "disabled",
         "className",
-        "more"
+        "more",
+        "chunked"
       ],
       "doc": "docs/components/pagination.md"
     },
@@ -3729,7 +3733,7 @@
       "kind": "hook",
       "module": "src/NumPadPopup.tsx",
       "client": true,
-      "summary": "True on devices with a touch screen (phones, tablets). Re-evaluated on change. Not just `(pointer: coarse)`: an iPad with a Magic Keyboard / trackpad (typically landscape) reports a fine primary pointer, and iPadOS \"desktop website\" mode looks like a Mac; both still have a touch screen (`any-pointer: coarse`, `maxTouchPoints`). Macs report 0 touch points."
+      "summary": ""
     },
     {
       "name": "useSubScreen",
@@ -3830,11 +3834,25 @@
       "summary": "Strings for the current locale (vi unless a SemiLocaleProvider says otherwise)."
     },
     {
+      "name": "useChunked",
+      "kind": "hook",
+      "module": "src/paging.ts",
+      "client": true,
+      "summary": "Whether the list loads in chunks now. False on the server and during hydration (the numbered pager is the server's HTML)."
+    },
+    {
       "name": "useScrollEdges",
       "kind": "hook",
       "module": "src/scrollEdges.tsx",
       "client": true,
       "summary": "Which edges of a vertically scrolling element have more content past them, for the scroll edge effect (`SCROLL_EDGE`): `top` once it is scrolled down, `bottom` until its end, both false when the content fits. `focusable` tells when to make the element keyboard focusable (`tabIndex={0}`); `scrolls` is the bare fact. Growth of any kind is seen (a child resizing, nodes added, text changed, `display: contents` wrappers). The element may mount after the hook (a dialog that opens) or be replaced (`key`): it is picked up on the next render and measured again."
+    },
+    {
+      "name": "useTouchDevice",
+      "kind": "hook",
+      "module": "src/touch.ts",
+      "client": true,
+      "summary": "Whether the primary pointer is coarse: a finger (a phone, a tablet). Re-evaluated when it changes. False on the server and during hydration, so the server's HTML is the fine-pointer one and a touch device switches right after hydrating. One definition for every product: never write your own `matchMedia(\"(pointer: coarse)\")`, `ontouchstart` or `navigator.maxTouchPoints` test for \"is this a touch screen\"."
     },
     {
       "name": "useFullscreen",
@@ -3848,7 +3866,7 @@
       "kind": "hook",
       "module": "src/usePagedList.ts",
       "client": true,
-      "summary": "The rows of a long list and the props of its pager: a numbered pager from md; below md the next chunk loads when the end is reached (loading row, retry, total, end mark), and Back from a record shows the same chunks at the same scroll position. Draw `rows` and put `<Pagination {...pager} />` after them; never slice the rows yourself. ```tsx const list = usePagedList({ pageSize: 20, resetKey: [q, status], load: (page) => fetchOrders({ q, status, page }) }); ```"
+      "summary": "The rows of a long list and the props of its pager: a numbered pager with a fine pointer; on a touch device (any width) and below md the next chunk loads when the end is reached (loading row, retry, total, end mark; `paging`, `loadMore` change that), and Back from a record shows the same chunks at the same scroll position. Draw `rows` and put `<Pagination {...pager} />` after them; never slice the rows yourself. ```tsx const list = usePagedList({ pageSize: 20, resetKey: [q, status], load: (page) => fetchOrders({ q, status, page }) }); ```"
     },
     {
       "name": "useTabParam",
@@ -4187,6 +4205,13 @@
       "module": "src/matchText.tsx",
       "client": false,
       "summary": "The [start, end) range of the first match of `query` in `text` (marks and case ignored), or null."
+    },
+    {
+      "name": "isTouchDevice",
+      "kind": "function",
+      "module": "src/touch.ts",
+      "client": true,
+      "summary": "Now, outside React. False on the server and where `matchMedia` is missing (a test DOM)."
     },
     {
       "name": "currentSearch",
@@ -4567,6 +4592,13 @@
       "module": "src/logos/Logo.tsx",
       "client": true,
       "summary": "Every logo id by kind, for pickers and lists. Names, colours and spellings: `@semi/ui/logos.json`."
+    },
+    {
+      "name": "TOUCH",
+      "kind": "constant",
+      "module": "src/touch.ts",
+      "client": true,
+      "summary": "The media query behind `useTouchDevice` and the `touch:` variant."
     },
     {
       "name": "viewParams",

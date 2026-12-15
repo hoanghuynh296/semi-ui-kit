@@ -1,11 +1,12 @@
 "use client";
 
 // Page-number pager: ‹ 1 … 4 [5] 6 … 12 ›. Current page = primary tint, others neutral (Dashboard style). With `more`
-// (usePagedList), a phone (below md) has no numbers: the list loads on as its end is reached (LoadMore, C-130).
+// (usePagedList), a touch device (any width) and a phone width (below md) have no numbers: the list loads on as its end is
+// reached (LoadMore, C-130, C-159).
 import React, { useRef, useSyncExternalStore } from "react";
 import { useSemiLocale } from "./locale";
 import { LoadMore, type LoadMoreProps } from "./LoadMore";
-import { usePhone } from "./phoneHeader";
+import { useChunked } from "./paging";
 import { Icon } from "./Icon";
 import { useRefocus } from "./useRefocus";
 
@@ -53,8 +54,9 @@ const BTN = "min-w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coar
 
 /**
  * Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a
- * stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. Phones (below md) have
- * no numbered pager: spread `usePagedList`'s `pager` and the same element loads the next chunk as the end is reached.
+ * stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. A touch device (the
+ * primary pointer is coarse, any width) and a phone width (below md) have no numbered pager: spread `usePagedList`'s
+ * `pager` and the same element loads the next chunk as the end is reached (or when "Tải thêm" is pressed).
  */
 export function Pagination({
   page,
@@ -63,6 +65,7 @@ export function Pagination({
   disabled = false,
   className = "",
   more,
+  chunked: chunkedProp,
 }: {
   /** Current page, 1-based. It may be past `pages`: no button is current then, and Previous goes to the last page. */
   page: number;
@@ -76,13 +79,16 @@ export function Pagination({
   disabled?: boolean;
   className?: string;
   /**
-   * The same list loaded in chunks: below md this is drawn in place of the numbers (`LoadMore`); its error also shows
-   * above the numbers. Comes with `usePagedList`'s `pager`, whose rows are every loaded chunk on a phone.
+   * The same list loaded in chunks: where the list is chunked this is drawn in place of the numbers (`LoadMore`); its
+   * error also shows above the numbers. Comes with `usePagedList`'s `pager`, whose rows are every loaded chunk then.
    */
   more?: LoadMoreProps;
+  /** Whether the list loads in chunks now (`usePagedList`'s `pager.chunked`). Without it: a touch device or below md. */
+  chunked?: boolean;
 }) {
   const t = useSemiLocale();
-  const chunked = usePhone() && more !== undefined;
+  const auto = useChunked();
+  const chunked = (chunkedProp ?? auto) && more !== undefined;
   const phone = usePhoneTouch();
   const navRef = useRef<HTMLElement>(null);
   const prevRef = useRef<HTMLButtonElement>(null);

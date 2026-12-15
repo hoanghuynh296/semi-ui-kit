@@ -1,11 +1,12 @@
 # Pagination
 
-Page numbers with previous / next for a long list, from md. A phone has no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore).
+Page numbers with previous / next for a long list, with a fine pointer from md. A touch device (the primary pointer is coarse, any width: a phone, an iPad) and a phone width have no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore). paging and loadMore choose per list.
 
 ## When to use
 
 - A long list of rows or cards, in memory or paged by the server: draw usePagedList's rows and spread its pager.
 - LoadMore itself: a list with no page numbers (a cursor, a feed).
+- How to choose: a feed, a stream, search results or a timeline gets paging="chunks" (chunks on every device); an admin data table that needs a total, a jump to a page, a selection per page or an export keeps the pager, paging="pages" on a touch device too; everything else keeps the default ("auto": chunks on a touch device, the pager with a fine pointer). A list with a footer or a form after it sets loadMore="button" so "Tải thêm" loads the next chunk and the end stays reachable.
 
 ## Use something else when
 
@@ -35,7 +36,7 @@ export default function PaginationBasic() {
 }
 ```
 
-### A server list: pages from md, chunks on a phone
+### A server list: pages with a mouse, chunks on a touch device
 
 ```tsx
 "use client";
@@ -56,7 +57,8 @@ async function fetchOrders(page: number) {
   return { rows: ORDERS.slice((page - 1) * SIZE, page * SIZE), total: ORDERS.length };
 }
 
-// Make the window narrow (below md): no page numbers, the next rows load as the end is reached.
+// A touch device (an iPad too) or a window below md: no page numbers, the next rows load as the end is reached. With a mouse from md
+// the numbered pager shows. A feed would pass paging="chunks", an admin table paging="pages", a list with a footer loadMore="button".
 export default function PaginationPhone() {
   const list = usePagedList({ pageSize: SIZE, load: fetchOrders });
   return (
@@ -74,6 +76,34 @@ export default function PaginationPhone() {
         </ItemGroup>
       )}
       <Pagination {...list.pager} />
+    </div>
+  );
+}
+```
+
+### A feed: chunks on every device, a button because a footer follows
+
+```tsx
+"use client";
+
+import { Item, ItemGroup, Pagination, usePagedList } from "@semi/ui";
+
+const POSTS = Array.from({ length: 48 }, (_, i) => ({ id: i + 1, title: `Bản tin ${i + 1}`, text: "Máy in số 2 đã in xong 14 chi tiết." }));
+
+// A feed: chunks on every device (paging="chunks"), and "Tải thêm" instead of an endless scroll because a footer follows the
+// list (loadMore="button"), so the end of the page stays reachable. An admin table that needs a total, a jump to a page or an
+// export would pass paging="pages" instead; the default ("auto") is chunks on a touch device and the numbered pager with a mouse.
+export default function PaginationFeed() {
+  const list = usePagedList({ pageSize: 8, rows: POSTS, paging: "chunks", loadMore: "button" });
+  return (
+    <div className="flex flex-col gap-3">
+      <ItemGroup label="Bản tin">
+        {list.rows.map((p) => (
+          <Item key={p.id} title={p.title} description={p.text} />
+        ))}
+      </ItemGroup>
+      <Pagination {...list.pager} />
+      <p className="text-ui text-muted">Điều khoản · Liên hệ · Trợ giúp</p>
     </div>
   );
 }
@@ -156,8 +186,9 @@ export default function PaginationLoading() {
 ### Pagination
 
 Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a
-stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. Phones (below md) have
-no numbered pager: spread `usePagedList`'s `pager` and the same element loads the next chunk as the end is reached.
+stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. A touch device (the
+primary pointer is coarse, any width) and a phone width (below md) have no numbered pager: spread `usePagedList`'s
+`pager` and the same element loads the next chunk as the end is reached (or when "Tải thêm" is pressed).
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -166,7 +197,8 @@ no numbered pager: spread `usePagedList`'s `pager` and the same element loads th
 | `onChange` * | `(page: number) => void` |  |  |
 | `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and the button that had focus gets it back on unlock (the current page when that button is gone or disabled). |
 | `className` | `string` | `""` |  |
-| `more` | `LoadMoreProps` |  | The same list loaded in chunks: below md this is drawn in place of the numbers (`LoadMore`); its error also shows above the numbers. Comes with `usePagedList`'s `pager`, whose rows are every loaded chunk on a phone. |
+| `more` | `LoadMoreProps` |  | The same list loaded in chunks: where the list is chunked this is drawn in place of the numbers (`LoadMore`); its error also shows above the numbers. Comes with `usePagedList`'s `pager`, whose rows are every loaded chunk then. |
+| `chunked` | `boolean` |  | Whether the list loads in chunks now (`usePagedList`'s `pager.chunked`). Without it: a touch device or below md. |
 
 ### LoadMore
 
@@ -180,10 +212,11 @@ numbers (a cursor).
 | `shown` * | `number` |  | Rows on screen. |
 | `total` | `number` |  | Rows of the whole result: stays on screen beside the rows. Leave it out while it is not known. |
 | `hasMore` * | `boolean` |  | There are rows after these. |
-| `onMore` * | `() => void` |  | Load the next chunk. Called when the end of the list is reached, never while `loading` or with an `error`. |
+| `onMore` * | `() => void` |  | Load the next chunk. Called when the end of the list is reached (when the button is pressed with `button`), never while `loading` or with an `error`. |
 | `loading` | `boolean` | `false` | The next chunk is on its way. |
 | `error` | `string \| boolean` | `false` | The next chunk failed: `true`, or what to say. Nothing loads by itself until the person retries. |
 | `onRetry` | `() => void` | `onMore` | The retry button. |
+| `button` | `boolean` | `false` | The next chunk loads when the person presses "Tải thêm", not when the end is reached: use it where something after the list (a footer, a form, the page's own links) must stay reachable, which an endless scroll would keep pushing away. |
 | `anchorRef` | `RefObject<HTMLDivElement \| null>` |  | Internal: what `usePagedList` and `DataTable` use to put a list back as it was left. |
 
 ## Accessibility
@@ -196,8 +229,8 @@ numbers (a cursor).
 
 - Hidden when there is one page or none, unless page is past the last one (deleted rows, a stale ?page= link): then it stays as the way back. Render it on an empty page too, never behind your own pages > 1 check, and give it the real page count (while the count is not known yet, leave it out).
 - disabled while a page loads: a second click would race the first request.
-- usePagedList: `rows` (in memory) or `load(page, signal)` answering `{ rows, total }`. Put what the result depends on (query, filters, sort) in `resetKey`. `rows` is the page from md and every loaded chunk below it: never slice it, never hide rows with CSS. `loading` is the first load (draw a skeleton), `error` the last failed page (the pager offers the retry); `reload()` asks the server again after a record changed.
-- On a phone Back from a record (a route, a DetailOverlay, a reload of the entry) shows the same chunks at the same scroll position; a new visit starts at the first chunk. Give two lists on one page their own `id`. Keep the query and filters in the URL (useFilterParams), so the list that comes back is the one that was left.
-- Put the pager right after the rows, in the same container: the count (20 / 70) sticks to the bottom of the view while rows are left. A plain `<Pagination page pages onChange />` without `more` keeps its numbers on a phone: switch it to usePagedList.
+- usePagedList: `rows` (in memory) or `load(page, signal)` answering `{ rows, total }`. Put what the result depends on (query, filters, sort) in `resetKey`. `rows` is the current page, or every loaded chunk where the list is chunked: never slice it, never hide rows with CSS. `loading` is the first load (draw a skeleton), `error` the last failed page (the pager offers the retry); `reload()` asks the server again after a record changed.
+- On a touch device or phone width Back from a record (a route, a DetailOverlay, a reload of the entry) shows the same chunks at the same scroll position; a new visit starts at the first chunk. Give two lists on one page their own `id`. Keep the query and filters in the URL (useFilterParams), so the list that comes back is the one that was left.
+- Put the pager right after the rows, in the same container: the count (20 / 70) sticks to the bottom of the view while rows are left. A plain `<Pagination page pages onChange />` without `more` keeps its numbers on a touch device: switch it to usePagedList. Touch is `useTouchDevice()` (the primary pointer is coarse): never write your own test for it. Options of usePagedList and DataTable: `paging` ("auto" | "chunks" | "pages") and `loadMore` ("scroll" | "button").
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/pagination/ and the types in src/ -->
