@@ -1,29 +1,28 @@
-// StickyContextBar pin behaviour, pinned BarActions slot, and URL state (#150, #129, #124, #139).
+// StickyContextBar: native sticky (round 114b, B2), pinned BarActions slot, and URL state (#150, #129, #124, #139).
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
 const PRERENDER_BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
-
-// Timers (the focus pin's 250ms, the 1s guard after new results) must not depend on the runner's load (#398): the
-// page's clock is paused instead, and only `pause` moves it on. Native scrolling is not on that clock.
-async function pauseClock(page: Page) {
-  // a minute ahead: the clock runs on between the read and the pause, and a time already past is refused
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
-}
-/** `ms` of page time after what was just sent has been handled (real time for the browser's own scroll). */
-async function pause(page: Page, ms: number) {
-  await page.waitForTimeout(ms);
-  await page.clock.runFor(ms);
-}
 
 /** Sends a realistic trackpad wheel sequence: initial deltas followed by a decelerating momentum tail. */
 async function trackpadWheel(page: Page, x: number, y: number, deltas: number[], gapMs = 16) {
   await page.mouse.move(x, y);
   for (const dy of deltas) {
     await page.mouse.wheel(0, dy);
-    if (gapMs > 0) await pause(page, gapMs);
+    if (gapMs > 0) await page.waitForTimeout(gapMs);
   }
 }
+
+/** The hook has run on the page's scroller. */
+const pinReady = (page: Page) => page.waitForFunction(() => document.getElementById("main")?.hasAttribute("data-sticky-host"));
+/** The scroll position at which the bar sticks: where it sits in the page, less the offset it sticks at. Read at the top. */
+const stickAt = (page: Page) =>
+  page.evaluate(() => {
+    const m = document.getElementById("main")!;
+    const bar = document.querySelector<HTMLElement>("[data-sticky-bar]")!;
+    const edge = m.getBoundingClientRect().top + m.clientTop + (parseFloat(getComputedStyle(m).paddingTop) || 0);
+    return Math.max(0, Math.round(bar.getBoundingClientRect().top - edge + m.scrollTop - (parseFloat(getComputedStyle(bar).top) || 0)));
+  });
 
 async function readMetrics(page: Page, innerSelector: string) {
   return page.evaluate((sel) => {
@@ -33,7 +32,6 @@ async function readMetrics(page: Page, innerSelector: string) {
     return {
       mainScroll: main?.scrollTop ?? -1,
       mainRange: main ? main.scrollHeight - main.clientHeight : -1,
-      pinVar: main ? parseFloat(main.style.getPropertyValue("--sticky-pin")) : NaN,
       viewVar: main ? parseFloat(main.style.getPropertyValue("--sticky-view")) : NaN,
       stuck: bar?.hasAttribute("data-stuck") ?? false,
       searching: bar?.hasAttribute("data-searching") ?? false,
@@ -43,21 +41,14 @@ async function readMetrics(page: Page, innerSelector: string) {
   }, innerSelector);
 }
 
-// The page is the one scroller (#353) and the bar sticks natively without a stall. Nothing writes the scroll position in
-// answer to the person's scrolling (round 114a, A2): an upward scroll is native from its first notch and the bar unsticks
-// once it is above the pin; the old hold at the pin (a wheel takeover, a clamp) is gone.
+// The page is the one scroller (#353) and the bar sticks natively without a stall. Nothing writes the scroll position
+// (round 114b, B2): an upward scroll is native from its first notch and the bar unsticks once it is back in its place.
 const SCROLL_TARGETS = [
   { name: "list page", url: "/demo/sticky-list/", width: 1440, over: "[data-page-body]" },
   { name: "list page on a tablet", url: "/demo/sticky-list/", width: 834, over: "[data-page-body]" },
   { name: "list page on a phone", url: "/demo/sticky-list/", width: 430, over: "#main" },
   { name: "list + reader, side by side", url: "/demo/sticky-reader/?open=m-1", width: 1440, over: "[data-reader-list]" },
 ];
-
-const pinReady = (page: Page) =>
-  page.waitForFunction(() => {
-    const m = document.getElementById("main");
-    return m && parseFloat(m.style.getPropertyValue("--sticky-pin")) > 0;
-  });
 
 test("list + reader, one pane: an open record takes the page header's room, and Back brings it back", async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 700 });
@@ -81,10 +72,8 @@ for (const t of SCROLL_TARGETS) {
     const cy = Math.min(600, box.y + Math.min(200, box.height / 2));
     await page.mouse.move(cx, cy);
     const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
-    const { pin, range } = await page.evaluate(() => {
-      const m = document.getElementById("main")!;
-      return { pin: parseFloat(m.style.getPropertyValue("--sticky-pin")), range: m.scrollHeight - m.clientHeight };
-    });
+    const pin = await stickAt(page);
+    const range = await page.evaluate(() => { const m = document.getElementById("main")!; return m.scrollHeight - m.clientHeight; });
     expect(range, "the page scrolls past the pin").toBeGreaterThan(pin + 40);
 
     // Down through the pin: every step moves the page by itself, none is swallowed at the pin.
@@ -113,9 +102,8 @@ for (const t of SCROLL_TARGETS) {
   });
 }
 
-// Round 114a, A2 (guard): the page's scroll position is written by the page only when it answers something other than the
-// person's scrolling (a focus pin, new results). No wheel listener that can cancel is on the scroller either (a handler of
-// that kind keeps the browser from scrolling until it has run, and was how the old hold wrote against a trackpad's momentum).
+// Round 114a A2, 114b B2 (guard): Semi never writes the page's scroll position (no focus pin, no hold after new results), and no
+// wheel listener that can cancel is on the scroller (a handler of that kind keeps the browser from scrolling until it has run).
 for (const t of SCROLL_TARGETS) {
   test(`${t.name}: no scroll-position write and no cancelable wheel listener while a person scrolls`, async ({ page }) => {
     await page.addInitScript(() => {
@@ -164,7 +152,7 @@ test("scroll down to the pin, stop, scroll up: the first upward scroll releases 
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-list/");
   await pinReady(page);
-  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
+  const pin = await stickAt(page);
   const box = (await page.locator("[data-page-body]").first().boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + 100);
   const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
@@ -179,7 +167,7 @@ test("a wheel over the reader beside a list never moves or unpins the page", asy
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-reader/?open=m-1");
   await pinReady(page);
-  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
+  const pin = await stickAt(page);
   const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
   await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 200);
   const box = (await page.locator("[data-reader-pane]").first().boundingBox())!;
@@ -189,60 +177,74 @@ test("a wheel over the reader beside a list never moves or unpins the page", asy
   expect(await top(), "the reader keeps its scroll to itself").toBe(pin + 200);
 });
 
-test("after the focus pin, the first upward scroll releases the bar", async ({ page }) => {
+test("focusing the search does not move the page: no pin on focus, the bar only takes data-searching", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-list/");
   await pinReady(page);
-  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
-  const box = (await page.locator("[data-page-body]").first().boundingBox())!;
-  await page.locator("[data-sticky-bar] input").first().focus();
   const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
-  await expect.poll(top).toBeGreaterThanOrEqual(pin - 1);
+  const bar = page.locator("[data-sticky-bar]");
+  await bar.locator("input[type='search']").focus();
+  await expect(bar).toHaveAttribute("data-searching", "");
   await page.waitForTimeout(400);
-  await page.mouse.move(box.x + box.width / 2, box.y + 100);
-  await page.mouse.wheel(0, -30);
-  await expect.poll(top).toBeLessThan(pin - 10);
+  expect(await top()).toBe(0);
+  await expect(bar).not.toHaveAttribute("data-stuck", "");
+  // deep in the page the same: the focus leaves the position as it is, and the bar is already stuck
+  const pin = await stickAt(page);
+  await bar.locator("input[type='search']").blur();
+  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 150);
+  await expect(bar).toHaveAttribute("data-stuck", "");
+  await bar.locator("input[type='search']").focus();
+  await page.waitForTimeout(400);
+  expect(await top()).toBe(pin + 150);
+  await expect(bar).toHaveAttribute("data-stuck", "");
+  await bar.locator("input[type='search']").blur();
+  await expect(bar).not.toHaveAttribute("data-searching", "");
 });
 
-test("a filter or sort change keeps the stuck bar stuck, also with few or no results", async ({ page }) => {
+test("a filter, sort or search change leaves the scroll position to the browser: Semi writes none, and data-stuck follows the position", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
+  await page.addInitScript(() => {
+    const w = window as unknown as { __watch: boolean; __writes: string[] };
+    w.__watch = false;
+    w.__writes = [];
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!;
+    Object.defineProperty(Element.prototype, "scrollTop", { ...d, set(v: number) { if (w.__watch) w.__writes.push(`scrollTop=${v}`); d.set!.call(this, v); } });
+    for (const m of ["scrollTo", "scrollBy", "scroll", "scrollIntoView"] as const) {
+      const f = Element.prototype[m] as (...a: unknown[]) => void;
+      (Element.prototype as unknown as Record<string, unknown>)[m] = function (this: Element, ...a: unknown[]) { if (w.__watch) w.__writes.push(m); return f.apply(this, a); };
+    }
+  });
   await page.goto("/demo/sticky-list/");
   await pinReady(page);
   const bar = page.locator("[data-sticky-bar]");
-  const stuck = async (what: string) => {
+  const pin = await stickAt(page);
+  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; (window as unknown as { __watch: boolean }).__watch = true; }, pin + 100);
+  await expect(bar).toHaveAttribute("data-stuck", "");
+  const agree = async (what: string) => {
     await page.waitForTimeout(300);
     const m = await readMetrics(page, "[data-page-body]");
-    expect(m.stuck, what).toBe(true);
-    expect(m.mainScroll, what).toBeGreaterThanOrEqual(m.pinVar - 2);
+    expect(m.stuck, `${what}: stuck exactly while the page is scrolled past the bar's place`).toBe(m.mainScroll > pin + 1 ? true : m.mainScroll < pin - 1 ? false : m.stuck);
   };
-  await page.evaluate(() => {
-    const m = document.getElementById("main")!;
-    m.scrollTop = parseFloat(m.style.getPropertyValue("--sticky-pin")) + 100;
-  });
-  await stuck("scrolled");
   await bar.getByRole("button", { name: /Sắp xếp/ }).filter({ visible: true }).click();
   await page.getByRole("menuitemradio", { name: "Giá trị cao" }).click();
-  await stuck("sorted");
+  await agree("sorted");
   await bar.getByRole("button", { name: "Trạng thái" }).click();
   await page.getByRole("dialog", { name: "Trạng thái" }).getByRole("checkbox", { name: "Đang xử lý" }).check();
   await page.keyboard.press("Escape");
-  await stuck("filtered");
+  await agree("filtered");
   await bar.locator("input[type='search']").fill("no-matching-row-xyz");
-  await stuck("no results");
+  await agree("no results");
   await bar.locator("input[type='search']").fill("");
-  await stuck("all results again");
+  await agree("all results again");
+  expect(await page.evaluate(() => (window as unknown as { __writes: string[] }).__writes), "a scroll position written by the page").toEqual([]);
 });
 
-test("focus pins on short list, chips do not pin, filter/sort/search keep state, and unmount cleans CSS vars", async ({ page }) => {
+test("short list: focus does not pin, chips and search keep the page where it is, and unmount cleans the vars", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 820 });
-  await page.clock.install();
   await page.goto("/demo/sticky-list/?short=1");
-  await page.waitForFunction(() => {
-    const m = document.getElementById("main");
-    return m && parseFloat(m.style.getPropertyValue("--sticky-pin")) > 0;
-  });
+  await pinReady(page);
 
-  // Focusing a filter chip does NOT pin or set data-searching.
+  // Focusing a filter chip sets nothing.
   const statusChip = page.locator("[data-sticky-bar]").getByRole("button", { name: "Trạng thái" });
   await statusChip.focus();
   await page.waitForTimeout(300);
@@ -251,7 +253,7 @@ test("focus pins on short list, chips do not pin, filter/sort/search keep state,
   expect(m.stuck).toBe(false);
   expect(m.searching).toBe(false);
 
-  // Changing filter while unpinned keeps it unpinned.
+  // Changing filter keeps the page where it is.
   await statusChip.click();
   await page.getByRole("dialog", { name: "Trạng thái" }).getByRole("checkbox", { name: "Đang xử lý" }).check();
   await page.keyboard.press("Escape");
@@ -259,55 +261,41 @@ test("focus pins on short list, chips do not pin, filter/sort/search keep state,
   expect(m.stuck).toBe(false);
   expect(m.mainScroll).toBe(0);
 
-  // Focusing the search input on a short list (2 rows) smoothly pins it in <= 250ms.
+  // Focusing the search of a short list (2 rows) marks data-searching and scrolls nothing: there is nothing to stick to.
   const searchInput = page.locator("[data-sticky-bar] input[type='search']");
-  // On the page's clock: a loaded runner draws too few frames to read a wall-clock 350ms as the pin's 250ms (#398).
-  await pauseClock(page);
   await searchInput.focus();
   await expect(page.locator("[data-sticky-bar]")).toHaveAttribute("data-searching", "");
-  await page.clock.runFor(250 + 20); // the pin's duration and the frame that ends it
-  await expect.poll(async () => (await readMetrics(page, "[data-page-body]")).stuck).toBe(true); // marked on the scroll event
-  await page.clock.resume();
+  await page.waitForTimeout(400);
   m = await readMetrics(page, "[data-page-body]");
-  expect(m.stuck).toBe(true);
-  expect(Math.abs(m.mainScroll - m.pinVar)).toBeLessThanOrEqual(2);
-
-  // Typing a search that yields 0 results while pinned keeps it pinned.
+  expect(m.mainScroll).toBe(0);
+  expect(m.stuck).toBe(false);
   await searchInput.fill("no-matching-row-xyz");
   await page.waitForTimeout(100);
   m = await readMetrics(page, "[data-page-body]");
-  expect(m.stuck).toBe(true);
-  expect(Math.abs(m.mainScroll - m.pinVar)).toBeLessThanOrEqual(2);
-
-  // Clearing search & changing sort while pinned keeps it pinned.
+  expect(m.mainScroll).toBe(0);
   await searchInput.fill("");
   await searchInput.blur();
-  await page.locator("[data-sticky-bar]").getByRole("button", { name: /Sắp xếp/ }).filter({ visible: true }).click();
-  await page.getByRole("menuitemradio", { name: "Giá trị cao" }).click();
-  m = await readMetrics(page, "[data-page-body]");
-  expect(m.stuck).toBe(true);
+  await expect(page.locator("[data-sticky-bar]")).not.toHaveAttribute("data-searching", "");
 
-  // Unmounting StickyContextBar clears --sticky-pin, --sticky-view, and data-sticky-host.
+  // The page never gets a pin var, and unmounting StickyContextBar clears the vars it did set and data-sticky-host.
+  expect(await page.evaluate(() => document.getElementById("main")!.style.getPropertyValue("--sticky-pin"))).toBe("");
   await page.getByTestId("toggle-bar").click();
   await expect(page.locator("[data-sticky-bar]")).toHaveCount(0);
   const cleaned = await page.evaluate(() => {
     const main = document.getElementById("main");
     return {
       host: main?.hasAttribute("data-sticky-host") ?? false,
-      pin: main?.style.getPropertyValue("--sticky-pin") ?? "",
+      head: main?.style.getPropertyValue("--semi-sticky-head") ?? "",
       view: main?.style.getPropertyValue("--sticky-view") ?? "",
     };
   });
-  expect(cleaned).toEqual({ host: false, pin: "", view: "" });
+  expect(cleaned).toEqual({ host: false, head: "", view: "" });
 });
 
 test("BarActions slot (#378, #355): outside the pill, several actions are one ••• menu, 44px, hidden on focus & out of a11y tree", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 820 });
   await page.goto("/demo/sticky-list/");
-  await page.waitForFunction(() => {
-    const m = document.getElementById("main");
-    return m && parseFloat(m.style.getPropertyValue("--sticky-pin")) > 0;
-  });
+  await pinReady(page);
 
   const field = page.locator("[data-sticky-bar] [data-field-frame]");
   const actionsWrap = page.locator("[data-sticky-bar] [data-bar-actions]");
@@ -356,10 +344,7 @@ test("BarActions slot (#378, #355): outside the pill, several actions are one �
 });
 
 async function pinBar(page: Page) {
-  await page.waitForFunction(() => {
-    const m = document.getElementById("main");
-    return m && parseFloat(m.style.getPropertyValue("--sticky-pin")) > 0;
-  });
+  await pinReady(page);
   const bodyBox = await page.locator("[data-page-body]").boundingBox();
   await trackpadWheel(page, bodyBox!.x + 120, bodyBox!.y + 120, [48, 80, 96]);
   await expect(page.locator("[data-sticky-bar]")).toHaveAttribute("data-stuck", "");
@@ -560,56 +545,23 @@ test("URL state (#129, #124, #139): legacy rewrite, patch single entry, ?sort= s
   expect(calls2).toBe(calls1);
 });
 
-test("short-list focus-pin works below md (< 768px), reduced-motion pins instantly, and wheel cancels smoothTo", async ({ page }) => {
-  // (a) Short-list focus-pin at < 768px (phone viewport, no layout-pin CSS).
+test("focus never moves the page below md (< 768px) or under reduced motion", async ({ page }) => {
   await page.setViewportSize({ width: 430, height: 820 });
   await page.goto("/demo/sticky-list/?short=1");
-  await page.waitForFunction(() => {
-    const m = document.getElementById("main");
-    return m && parseFloat(m.style.getPropertyValue("--sticky-pin")) > 0;
-  });
-  const phoneInput = page.locator("[data-sticky-bar] input[type='search']");
-  await phoneInput.focus();
+  await pinReady(page);
+  await page.locator("[data-sticky-bar] input[type='search']").focus();
   await page.waitForTimeout(350);
-  const phoneMetrics = await readMetrics(page, "[data-page-body]");
-  expect(phoneMetrics.stuck).toBe(true);
-  expect(Math.abs(phoneMetrics.mainScroll - phoneMetrics.pinVar)).toBeLessThanOrEqual(2);
+  const phone = await readMetrics(page, "[data-page-body]");
+  expect(phone.mainScroll).toBe(0);
+  expect(phone.stuck).toBe(false);
+  expect(phone.searching).toBe(true);
 
-  // (b1) Reduced-motion pins synchronously without waiting 250ms.
   await page.setViewportSize({ width: 1440, height: 820 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/demo/sticky-list/?short=1");
-  await page.waitForFunction(() => {
-    const m = document.getElementById("main");
-    return m && parseFloat(m.style.getPropertyValue("--sticky-pin")) > 0;
-  });
-  const reducedInput = page.locator("[data-sticky-bar] input[type='search']");
-  await reducedInput.focus();
-  const reducedScroll = await page.evaluate(() => {
-    const m = document.getElementById("main")!;
-    return { y: m.scrollTop, pin: parseFloat(m.style.getPropertyValue("--sticky-pin")) };
-  });
-  expect(Math.abs(reducedScroll.y - reducedScroll.pin)).toBeLessThanOrEqual(2);
-
-  // (b2) Wheel during smoothTo cancels the animation and fallback timer does not snap back to pin.
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/demo/sticky-list/");
-  await page.waitForFunction(() => {
-    const m = document.getElementById("main");
-    return m && parseFloat(m.style.getPropertyValue("--sticky-pin")) > 0;
-  });
-  const desktopInput = page.locator("[data-sticky-bar] input[type='search']");
-  await desktopInput.focus();
-  await page.waitForTimeout(30);
-  await page.evaluate(() => {
-    const m = document.getElementById("main")!;
-    m.dispatchEvent(new WheelEvent("wheel", { deltaY: -40, bubbles: true, cancelable: true }));
-    m.scrollTop = 0;
-  });
-  await page.waitForTimeout(360);
-  const afterCancel = await readMetrics(page, "[data-page-body]");
-  expect(afterCancel.mainScroll).toBeLessThan(afterCancel.pinVar - 2);
-  expect(afterCancel.stuck).toBe(false);
+  await pinReady(page);
+  await page.locator("[data-sticky-bar] input[type='search']").focus();
+  expect(await page.evaluate(() => document.getElementById("main")!.scrollTop)).toBe(0);
 });
 
 // opening and closing a record writes the URL, but the results are the same: the scroll stays where it was
@@ -618,10 +570,8 @@ test("opening and closing a record from deep in the results keeps the scroll", a
   await page.goto("/demo/sticky-list/");
   await pinReady(page);
   const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
-  await page.evaluate(() => {
-    const m = document.getElementById("main")!;
-    m.scrollTop = parseFloat(m.style.getPropertyValue("--sticky-pin")) + 400;
-  });
+  const pin = await stickAt(page);
+  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 400);
   const row = page.getByTestId("desktop-list").locator("tbody tr").nth(14);
   await row.scrollIntoViewIfNeeded();
   const before = await top();
@@ -694,10 +644,8 @@ test.describe("coarse pointer", () => {
   const stick = async (page: Page) => {
     await pinReady(page);
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
-    await page.evaluate(() => {
-      const m = document.getElementById("main")!;
-      m.scrollTop = parseFloat(m.style.getPropertyValue("--sticky-pin")) + 100;
-    });
+    const pin = await stickAt(page);
+    await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 100);
     await expect(page.locator("[data-sticky-bar]")).toHaveAttribute("data-stuck", "");
   };
 
