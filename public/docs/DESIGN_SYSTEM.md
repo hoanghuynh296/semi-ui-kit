@@ -397,6 +397,26 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   names with `useRecordCrumb(label)`; or `header.crumbs`. Every crumb is `text-control` muted 400 with a chevron, the
   current one is not highlighted, the trail never wraps (long crumbs truncate). New crumbs enter with
   `animate-crumb-in`, the old ones fade out (`motion-crumb-out`); the shell itself never moves on a route change.
+- **System items (A3, 1.13.0+):** on tablet and desktop (from `md`, the rail included) the nav draws the product's system items apart: a group
+  pinned at the bottom of the nav, under a divider, above `navFooter` and `tools`, outside the list that scrolls, so Settings and
+  the like never scroll away with a long main list and never crowd the main items. They are normal `ShellNavItem`s: active mark (its
+  own sliding mark), link, badge (`count` / `dot`), shortcut number (last). Which: `systemIds` (item ids of `sections`); default the item
+  `settingsId` names (default `settings`); `systemIds={[]}` keeps every item in its section. The item stays in its section's data: a
+  section left with no other item is not drawn (no label, no divider), phones are unchanged (the tab bar, its Menu sheet and the drawer
+  list it where `sections` puts it), and the default crumbs still use its section's label. Put help or account-level items there the same
+  way (any item of `sections`); do not hand-draw a bottom item in `navFooter`, which stays for a quick-search or an upsell (a bare
+  slot, no active state).
+- **The page header on a wide layout (A7, 1.13.0+):** from `md` the page's title is in the route header, on its one row, at the
+  title's size (22 / 500), not in the content card. Left to right: the muted parents (the trail without its last crumb, each with a
+  chevron; no parent: nothing), the title (one line, an ellipsis when long, its full text as the tooltip), then on the right the
+  page's own `actions` (`Page actions`, plus a two-column item's), then the app-wide tools (`header.floatAction`, `header.actions`) and
+  the account. The title is the current page, so the header's own last crumb is not repeated; a page with no title keeps the trail.
+  The card has no title row: its height goes to the content, and a page may still have tabs, an intro, a toolbar. When the actions
+  do not fit beside the title (the title keeps at least 12rem) they fold into one ⋯ button that opens them as a column in a popover;
+  a page with no actions has no ⋯. Pages change nothing: `Page title` / `actions` is the API; a `PageTitle` outside `Page`, below
+  `md` (phones: the title row, back button, large title and sticky bar are as before) and the server HTML keep the row in the card
+  (hidden from `md` by CSS until the header has the title, so the content does not move). The route header's own `left` slot, big
+  `TextTabs` as the heading and `header={false}` keep the old layout.
 - **Three header slots (#192):** the RouteHeader always renders three slot containers (`data-route-slot` left / center /
   right), even when one is empty, so emptying one never moves another. Left: the trail (`left` replaces it); centre:
   empty by default (`middle`, or `header.banner`), hidden below `md`, at most 40% of the row and the first to give way;
@@ -664,9 +684,9 @@ label above one card and a title inside the next.
 
 **Vertical rhythm** (owned by `Page`, `PageSection` and `PageGrid`, so pages set no margins on these joins): 16 / 24px from the card top to the header block (the container's top) · 28px from the title or tabs to the intro (or toolbar) · 16px from the filter row to the list · 32px between blocks · 16px from a section heading (`PageSection`) to its content · 8px inside grids (`PageGrid`) and cards.
 
-**Page title.** A work page's title (`PageTitle`, default `variant="work"`) is 22 / 500 UI sans (`text-page-title font-medium text-strong`) on the same row as the page's main action (`actions`: an `inverse` or `primary` button); a one-column reading page can opt into `variant="reading"` (`text-title-xl`, 44 / 500 display face); a page with 2–4 sub-pages uses big `TextTabs` as its heading. One `h1` per page. A work title (`PageTitle`, `Page title`, a plain-text `SubpageToolbar title`) that is plain text never loses its meaning to an ellipsis on the first line (#242): it wraps to two lines, and a longer one is clamped with the toggle of `Modal` / `Drawer` titles (after the heading, by keyboard, 44px on touch; only after mount and only while the title is cut). There is no prop for it. Plain text is a string, a number, fragments of them, and inline text elements (`b`, `strong`, `em`, `i`, `mark`, `span`, `time`) without a class or style. Any other title (a component such as a `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size, #262), without a toggle: pass a long title as a string or plain text. An expanded `SubpageToolbar` title scrolls past 40% of the screen, because its row is sticky. `Page` provides the shared anatomy slots (`title`, `actions`, `tabs`, `intro`, `toolbar`, `children`, `footer`) so pages fill slots instead of hand-building headers.
+**Page title.** From `md`, under `AppShell`, `Page` draws the title and `actions` in the route header (§4), not in the card. A work page's title (`PageTitle`, default `variant="work"`) is 22 / 500 UI sans (`text-page-title font-medium text-strong`) on the same row as the page's main action (`actions`: an `inverse` or `primary` button); a one-column reading page can opt into `variant="reading"` (`text-title-xl`, 44 / 500 display face); a page with 2–4 sub-pages uses big `TextTabs` as its heading. One `h1` per page. A work title (`PageTitle`, `Page title`, a plain-text `SubpageToolbar title`) that is plain text never loses its meaning to an ellipsis on the first line (#242): it wraps to two lines, and a longer one is clamped with the toggle of `Modal` / `Drawer` titles (after the heading, by keyboard, 44px on touch; only after mount and only while the title is cut). There is no prop for it. Plain text is a string, a number, fragments of them, and inline text elements (`b`, `strong`, `em`, `i`, `mark`, `span`, `time`) without a class or style. Any other title (a component such as a `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size, #262), without a toggle: pass a long title as a string or plain text. An expanded `SubpageToolbar` title scrolls past 40% of the screen, because its row is sticky. `Page` provides the shared anatomy slots (`title`, `actions`, `tabs`, `intro`, `toolbar`, `children`, `footer`) so pages fill slots instead of hand-building headers.
 
-**The page's title and the route header** (1.12.0+). While the title is on screen the header drops the current page's
+**The page's title and the route header** (1.12.0+; from `md` the title lives in the header, "The page header on a wide layout" in §4). While the title is on screen the header drops the current page's
 crumb (principle 2); it shows the crumb when the page has no title and once scrolling has taken the title away. Big
 `TextTabs` (`heading`, the default) are a page title too: a `Page` headed by them draws no `PageTitle`, and the page's
 `actions` sit at the end of the tab row. A title the app draws itself does not report to the header.
@@ -1058,6 +1078,8 @@ A `Card` inside another card (a reader pane, a list pane, an `ItemGroup`, a `Car
 
 Card header row: `IconTile` (or the item's image) · name (`text-lead font-semibold`) + caption · icon actions
 (`ICON_BTN`, `ICON_BTN_DANGER`) on the right.
+
+**A card that holds rows (A8, 1.13.0+).** A card with a switch, a radio group, a checkbox list or other rows takes the shared row padding, `CARD_ROW` (`px-4 py-2`: 16px at the sides, 8px above and below the rows), on the card that holds them: `className={cn(CARD, CARD_ROW)}`, never `px-4` alone. A row's touch height (44px) does not count as padding: its text is never closer than 8px (above, below) or 16px (sides) to the card's edge. Semi's own rows use it (the "Giao diện" switch and radio cards); `tests/card-rows.spec.ts` sweeps the docs build and fails a row that is closer. A list whose rows are their own panels (`Item`, a table) keeps its row rhythm (`px-4 py-3` per row).
 
 ## 6. Hero card
 
@@ -1698,7 +1720,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
 | Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape + Back for a modal-like surface; `history: false` adds no history entry; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `closedByBrowser()` (true for 400 ms after a Back the browser already animated: an overlay with an exit animation of its own skips it, §4a), `useCoarsePointer`, `useTheme` |
-| `@semi/ui/styles` → `surfaces.ts` | `SHELL_*`, `CARD`, `PRESSABLE` (an app's own clickable tile or row on a link: hover fill, the same fill pressed, focus ring, no shrink; §4g), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN` / `ICON_BTN_DANGER`, `STATUS_PILL`, `STATUS_DOT`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`, `FORM_PAGE`, `FORM_ACTIONS`, `FORM_ACTIONS_STICKY` |
+| `@semi/ui/styles` → `surfaces.ts` | `SHELL_*`, `CARD`, `CARD_ROW`, `PRESSABLE` (an app's own clickable tile or row on a link: hover fill, the same fill pressed, focus ring, no shrink; §4g), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN` / `ICON_BTN_DANGER`, `STATUS_PILL`, `STATUS_DOT`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`, `FORM_PAGE`, `FORM_ACTIONS`, `FORM_ACTIONS_STICKY` |
 | `buttons.ts` | `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_OUTLINE`, `BTN_DANGER`, `BTN_DANGER_SUBTLE`, `BTN_ICON`, `BTN_LG`, `BTN_PILL`, `MODAL_BTN_*` (incl. `MODAL_BTN_OUTLINE`, `MODAL_BTN_DANGER_SUBTLE`) |
 | `appChrome.ts` | `HEADER_ICON_*`, `headerPrimary`, `HEADER_PILL`, `VIEWPORT_*` |
 

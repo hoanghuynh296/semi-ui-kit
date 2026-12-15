@@ -6,6 +6,14 @@ import { FOCUS_RING } from "./utils";
  * keeps its 2px line). Add padding at the call site: p-card (sm:p-panel for a roomy one), never tighter (semi-lint card-padding). */
 export const CARD = "bg-card border-card rounded-card shadow-card min-w-0";
 
+/**
+ * The padding of a card that holds rows (a switch, a radio group, a checkbox list, rows of a list): 16px at the sides, 8px above
+ * and below the rows, so the text of the first and last row is never closer than that to the card's edge, whatever height the
+ * row's touch target gives it. Put it on the card that has the rows directly (`${CARD} ${CARD_ROW}`), never `px-4` alone (A8;
+ * the card-row sweep in tests/card-rows.spec.ts fails a row that is closer).
+ */
+export const CARD_ROW = "px-4 py-2";
+
 /** Bordered card for dense data views (a table or a list of rows that needs a frame): the panel fill and a 1px line, the look of CARD before 0.36. */
 export const CARD_BORDERED = "bg-panel border border-line rounded-card shadow-card min-w-0";
 

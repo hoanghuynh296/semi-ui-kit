@@ -12,6 +12,7 @@ const SECTIONS: ShellNavSection[] = [
       { id: "orders", label: "Đơn hàng", icon: "bag", href: "/orders" },
     ],
   },
+  // from md "settings" (settingsId) is drawn apart, pinned at the bottom of the nav; phones list it here
   { label: "Hệ thống", items: [{ id: "settings", label: "Cài đặt", icon: "settings", href: "/settings" }] },
 ];
 

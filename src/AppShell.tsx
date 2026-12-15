@@ -25,6 +25,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { Modal } from "./Modal";
 import { AppearanceHomeContext } from "./accountMenu";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
+import { ShellTitleContext, useShellTitleBridge } from "./shellTitle";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { AccountRow, AppearanceContext, AppearanceFlat, AppearancePane, type AppearanceConfig, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
@@ -269,11 +270,19 @@ export interface AppShellProps {
   navFooter?: React.ReactNode;
   /** A group under the main nav (saved views, frequent records). */
   pinned?: ShellPinned;
+  /**
+   * Ids of nav items (of `sections`) that are the product's system items: on tablet and desktop the nav shows them apart,
+   * in a group pinned at its bottom under a divider, so they do not scroll with the main items and do not crowd them.
+   * They are normal items (active state, link, badge, shortcut); a section left with none of its own is not drawn. Phones
+   * are unchanged: the tab bar, its More sheet and the drawer keep them where `sections` puts them. Default: the item
+   * `settingsId` names. `[]`: none, every item stays in its section.
+   */
+  systemIds?: string[];
   /** The bottom row of the nav: 32×32 ghost icon buttons (help, notifications), stacked in the rail; 4px apart, 12px on touch (44px from centre to centre: four fit a row). */
   tools?: ShellTool[];
   /** The rest of the bottom row, in a ••• Menu after the tools. */
   toolsMenu?: MenuItem[];
-  /** The route header (crumbs, middle, actions, account). Default: shown with the default crumbs. `false`: none. */
+  /** The route header (crumbs, middle, actions, account). Default: shown with the default crumbs; from `md` it also holds the page's title and `actions` (`Page`). `false`: none. */
   header?: ShellHeader | false;
   /**
    * `scroll` (default): the content card scrolls. `fixed`: the card fills the column and does not scroll; the page's
@@ -428,6 +437,7 @@ export function AppShell({
   navSearch,
   navFooter,
   pinned,
+  systemIds,
   tools = [],
   toolsMenu = [],
   header,
@@ -458,6 +468,8 @@ export function AppShell({
   const [mounted, setMounted] = useState(false);
   const [record, setRecord] = useState<string | null>(null);
   const recordValue = useMemo(() => ({ label: record, set: setRecord }), [record]);
+  // the page's title and actions in the route header on a wide layout (shellTitle.tsx)
+  const titleBridge = useShellTitleBridge();
   const asideRef = useRef<HTMLElement>(null);
   const megaTrigger = useRef<HTMLElement | null>(null);
   const asideId = useId();
@@ -514,6 +526,10 @@ export function AppShell({
 
   const navItems = sections.flatMap((s) => s.items);
   const allItems = [...navItems, ...(pinned?.items ?? [])];
+  // the system items of a wide nav (A3): the named items, in the order of `sections`, drawn in the bottom group instead of their section
+  const systemSet = new Set(systemIds ?? [settingsId]);
+  const systemItems = navItems.filter((i) => systemSet.has(i.id));
+  const mainSections = systemItems.length ? sections.map((s) => ({ ...s, items: s.items.filter((i) => !systemSet.has(i.id)) })) : sections;
   const firstItem = navItems.find((i) => i.href) ?? navItems[0];
   // The top-level item that owns the active id (itself, or the parent of an active sub-item).
   const activeTopId = allItems.find((i) => i.id === activeId || i.children?.some((c) => c.id === activeId))?.id ?? activeId;
@@ -562,8 +578,9 @@ export function AppShell({
   const numbered = [
     ...sections
       .filter((sec, idx) => !sec.loading && (rail || isSectionOpen(sec, idx)))
-      .flatMap((sec) => sec.items),
+      .flatMap((sec) => sec.items.filter((i) => !systemSet.has(i.id))),
     ...(pinned?.items ?? []),
+    ...systemItems,
   ].slice(0, 9);
   const numberOf = (id: string) => {
     const i = numbered.findIndex((it) => it.id === id);
@@ -607,6 +624,8 @@ export function AppShell({
     selMark.ref.current = el;
     scrollFade(el);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // the bottom group of system items is its own host: its selected mark slides there, not into the scrolling list
+  const sysMark = useSlideMark({ shape: "rounded-control" });
   // ─── Nav pieces ─────────────────────────────────────────────────────────────────────────────────────────────
   const tip = (label: string, id?: string) => {
     if (!rail) return null;
@@ -1048,6 +1067,7 @@ export function AppShell({
   return (
     <AppShellContext.Provider value={{ submenuVisible, rail, shortcuts: shortcutMap }}>
       <RecordCrumbContext.Provider value={recordValue}>
+        <ShellTitleContext.Provider value={header === false ? null : titleBridge}>
         <LargeTitleScope>
         <ShellScreen ground={phone ? "panel" : "app"} />
         <PageActionsProvider>
@@ -1131,13 +1151,15 @@ export function AppShell({
               {/* Scrollable nav: sections, then the pinned group; the padding keeps the rail's corner badges visible */}
               <div ref={navScroller} {...selMark.hostProps} className="semi-touch-rail-top relative isolate flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
                 {selMark.mark}
-                {sections.map((section, idx) => {
+                {mainSections.map((section, idx) => {
                   if (!section.loading && (!section.items || section.items.length === 0)) return null;
                   const open = isSectionOpen(section, idx);
                   const navId = `${asideId}-sec-${idx}`;
+                  // a divider between the groups that are drawn (a section the system items emptied leaves none)
+                  const first = !mainSections.slice(0, idx).some((x) => x.loading || x.items?.length);
                   return (
                     <React.Fragment key={section.label ?? idx}>
-                      {idx > 0 && groupSpacer}
+                      {!first && groupSpacer}
                       {section.label &&
                         !section.hideLabel &&
                         groupLabel(
@@ -1165,7 +1187,7 @@ export function AppShell({
                 })}
                 {pinned && pinned.items.length > 0 && (
                   <>
-                    {groupSpacer}
+                    {mainSections.some((x) => x.loading || x.items?.length) && groupSpacer}
                     {groupLabel(pinned.label)}
                     <nav aria-label={pinned.label} className="semi-touch-rail flex flex-col gap-1">
                       {renderItems(pinned.items)}
@@ -1173,6 +1195,21 @@ export function AppShell({
                   </>
                 )}
               </div>
+
+              {/* System items (A3): a group pinned under a divider, outside the scrolling list; the rail keeps it */}
+              {systemItems.length > 0 && (
+                <div
+                  ref={sysMark.ref as React.RefObject<HTMLDivElement>}
+                  {...sysMark.hostProps}
+                  data-semi-nav-system=""
+                  className="semi-touch-rail-top relative isolate shrink-0 px-(--semi-nav-pad) py-2 border-t border-divider"
+                >
+                  {sysMark.mark}
+                  <nav aria-label={t.systemMenu} className="semi-touch-rail flex flex-col gap-1">
+                    {renderItems(systemItems)}
+                  </nav>
+                </div>
+              )}
 
               {/* Pinned bottom slot (above tools): stays visible while the nav sections scroll above it */}
               {navFooter && (
@@ -1230,7 +1267,7 @@ export function AppShell({
             {/* The content column: the route header, then the content card */}
             {/* data-density-view: the column is the screen, so the density audit counts the content card as the page
                 panel (page panel › card › tile), not as a frame inside the column */}
-            <div data-density-view="" data-shell-column="" data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
+            <div data-density-view="" data-shell-column="" data-shell-title={headerOn ? "" : undefined} data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
               {headerOn && (
                 <AppearanceHomeContext.Provider value={appearanceHome}>
                 <ShellHeaderContext.Provider value={tabs ? phoneStore : null}>
@@ -1425,6 +1462,7 @@ export function AppShell({
           </div>
         </PageActionsProvider>
         </LargeTitleScope>
+        </ShellTitleContext.Provider>
       </RecordCrumbContext.Provider>
     </AppShellContext.Provider>
   );

@@ -646,6 +646,7 @@
         "navSearch",
         "navFooter",
         "pinned",
+        "systemIds",
         "tools",
         "toolsMenu",
         "header",
@@ -2603,6 +2604,7 @@
         "variant",
         "largeTitle",
         "barTitle",
+        "inHeader",
         "className"
       ],
       "doc": "docs/components/page-title.md"
@@ -4862,6 +4864,13 @@
       "module": "styles/surfaces.ts",
       "client": false,
       "summary": "Content card (C-030): the card surface (bg-card: dark one step above the panel, light recessed one step below the app), separated by tone, no visible border in Flat and Soft (the style's card border, radius and resting shadow; Sharp keeps its 2px line). Add padding at the call site: p-card (sm:p-panel for a roomy one), never tighter (semi-lint card-padding)."
+    },
+    {
+      "name": "CARD_ROW",
+      "kind": "constant",
+      "module": "styles/surfaces.ts",
+      "client": false,
+      "summary": "The padding of a card that holds rows (a switch, a radio group, a checkbox list, rows of a list): 16px at the sides, 8px above and below the rows, so the text of the first and last row is never closer than that to the card's edge, whatever height the row's touch target gives it. Put it on the card that has the rows directly (`${CARD} ${CARD_ROW}`), never `px-4` alone (A8; the card-row sweep in tests/card-rows.spec.ts fails a row that is closer)."
     },
     {
       "name": "CARD_BORDERED",
