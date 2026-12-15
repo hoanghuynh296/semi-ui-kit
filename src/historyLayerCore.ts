@@ -335,6 +335,8 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
   }
 
   return {
+    /** Listen now: popstate listeners run in the order they were added, and ours has to be before the router's. */
+    bind,
     open,
     /** Run `fn` once no traversal of ours is on its way (at once when none is). */
     whenSettled(fn: () => void) {

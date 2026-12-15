@@ -11,10 +11,9 @@
 //   written with `push` adds an entry above the layer's: Back undoes that first, closing by hand pops them all.
 // - An overlay whose open state is already in the URL (`?open=`, useDetailParam) gets no second entry.
 // The work is in historyLayerCore.ts (one queue, so no push overtakes a traversal still on its way).
-import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createHistoryLayers } from "./historyLayerCore";
-import { APPEARANCE_PARAM, isPopping, PUSH_EVENT, recordParams, URL_EVENT, writeSearch } from "./urlState";
+import { APPEARANCE_PARAM, isPopping, PUSH_EVENT, recordParams, subscribeUrl, URL_EVENT, writeSearch } from "./urlState";
 
 let layers: ReturnType<typeof createHistoryLayers> | undefined;
 export const historyLayers = () =>
@@ -26,6 +25,15 @@ export const historyLayers = () =>
     notify: () => window.dispatchEvent(new Event(URL_EVENT)),
     blocked: isPopping,
   }));
+
+/**
+ * Listen for popstate before the router does (listeners run in the order they are added, and the router adds its own in
+ * an effect): a module every app loads at once calls this while it is evaluated.
+ */
+export function bindHistory() {
+  if (typeof window !== "undefined") historyLayers().bind();
+}
+bindHistory();
 
 // Which overlay shows what the URL says: the query as it was when the user last did something on the page. A record
 // named since then is what the overlay opening now shows. A Back / Forward makes what it changes new again.
@@ -55,6 +63,8 @@ function claimUrl() {
   return () => keys.forEach((k) => claimed.delete(k));
 }
 
+const closed = () => () => {};
+
 /**
  * While `open`, one history entry for the layer; a Back calls `onBack`, which should close it (or ask first). Closing by
  * hand pops the entry.
@@ -62,8 +72,9 @@ function claimUrl() {
 export function useHistoryLayer(open: boolean, onBack: () => void) {
   const backRef = useRef(onBack);
   backRef.current = onBack;
-  // a layer that stays open across a navigation gets an entry on the new page
-  const pathname = usePathname();
+  // a layer that stays open across a navigation gets an entry on the new page. Not usePathname: a dialog mounted in a
+  // layout would then need <Suspense> for Next to prerender the page
+  const pathname = useSyncExternalStore(open ? subscribeUrl : closed, () => (open ? window.location.pathname : ""), () => "");
   const inUrl = useRef(false);
   useEffect(() => {
     if (!open) return;
