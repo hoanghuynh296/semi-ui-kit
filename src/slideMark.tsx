@@ -14,7 +14,7 @@
 // mark appears: no flash and no shift.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../styles/utils";
-import { pageMotionActive, registerPageMotionUser } from "./pageMotion";
+import { pageMotionActive } from "./pageMotion";
 
 export interface SlideBox {
   x: number;
@@ -93,8 +93,6 @@ export function useSlideMark({ shape, selector = "[data-nav-on]" }: { shape: str
     [selector],
   );
 
-  // a nav with a sliding mark offers the setting that turns the slide on (the shell shows it while one is mounted)
-  useEffect(() => registerPageMotionUser(), []);
   // after every render: a route change, a click or a key selects another item through the app's own state
   useLayoutEffect(() => measure(true));
   // a resize, a font, a section that opens: where the selected item is changes, the mark follows at once (no slide)

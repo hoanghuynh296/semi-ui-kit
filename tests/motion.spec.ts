@@ -21,6 +21,15 @@ const settled = (page: P) => expect(page.locator(PAGE)).toHaveAttribute("data-mo
 /** A person who turned the animation on (the stored choice, as the setting writes it). */
 const turnOn = (page: P) => page.addInitScript(() => localStorage.setItem("semi-page-motion", "on"));
 const MENU = '[aria-label^="Tài khoản"]';
+/** An app with no Settings: the avatar menu's one item "Giao diện" opens a dialog with the switch (C-149). Returns the switch. */
+async function openSwitch(page: P) {
+  await page.locator(MENU).click();
+  await page.getByRole("menuitem", { name: "Giao diện" }).click();
+  const dialog = page.getByRole("dialog", { name: "Giao diện" });
+  await expect(dialog).toBeVisible();
+  return dialog.getByRole("switch", { name: "Hiệu ứng chuyển trang" });
+}
+const closeSwitch = (page: P) => page.keyboard.press("Escape");
 
 test("Page change animation is off by default: no setting chosen, a nav link, a SubNav item and a Workspace tab play nothing (rule X5)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -47,15 +56,20 @@ test("Page change animation is off by default: no setting chosen, a nav link, a 
   expect(await wordCount(page)).toBe(0);
 });
 
-test("The setting 'Hiệu ứng chuyển trang' is in the account menu, off at first, stored in the browser, and turns the animation on and off (rule X5)", async ({ page }) => {
+test("The setting 'Hiệu ứng chuyển trang' is in the 'Giao diện' dialog of the account menu (an app with no Settings), off at first, stored in the browser, and turns the animation on and off (rule X5)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/motion/orders`);
   await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
+  // the avatar menu keeps account things: no theme and no switch in it
   await page.locator(MENU).click();
-  const item = page.getByRole("menuitemcheckbox", { name: "Hiệu ứng chuyển trang" });
+  await expect(page.getByRole("menuitemcheckbox", { name: "Hiệu ứng chuyển trang" })).toHaveCount(0);
+  await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const item = await openSwitch(page);
   await expect(item).toHaveAttribute("aria-checked", "false");
   await item.click();
   expect(await page.evaluate(() => localStorage.getItem("semi-page-motion"))).toBe("on");
+  await closeSwitch(page);
 
   await page.locator("aside").getByRole("link", { name: "Catalog" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
@@ -65,10 +79,11 @@ test("The setting 'Hiệu ứng chuyển trang' is in the account menu, off at f
   // it is kept: a reload still has it on, and the menu shows it checked; turning it off plays nothing again
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
-  await page.locator(MENU).click();
-  await expect(page.getByRole("menuitemcheckbox", { name: "Hiệu ứng chuyển trang" })).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("menuitemcheckbox", { name: "Hiệu ứng chuyển trang" }).click();
+  const again = await openSwitch(page);
+  await expect(again).toHaveAttribute("aria-checked", "true");
+  await again.click();
   expect(await page.evaluate(() => localStorage.getItem("semi-page-motion"))).toBe("off");
+  await closeSwitch(page);
   await page.locator("aside").getByRole("link", { name: "Orders" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
   expect(await enterCount(page)).toBe(0);
@@ -78,9 +93,9 @@ test("A product that sets <PageEnter defaultOn> has it on for a person who never
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/motion/default-on`);
   await expect(page.getByRole("heading", { level: 1, name: "Mặc định bật" })).toBeVisible();
-  await page.locator(MENU).click();
-  await expect(page.getByRole("menuitemcheckbox", { name: "Hiệu ứng chuyển trang" })).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("menuitemcheckbox", { name: "Hiệu ứng chuyển trang" }).click();
+  const sw = await openSwitch(page);
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await sw.click();
   expect(await page.evaluate(() => localStorage.getItem("semi-page-motion"))).toBe("off");
 });
 
@@ -400,7 +415,7 @@ test("Page change, setting on: a Workspace tab plays, the same tab again does no
   expect(await enterCount(page)).toBe(0);
 });
 
-test("Page change, setting on, 375x667 phone: a tab bar tab plays, Back does not, and nothing shifts or scrolls (rule X5)", async ({ page }) => {
+test("Page change, setting on, 375x667 phone: a tab bar tab plays nothing (no tab-change motion at all, like iOS, no sliding mark), Back neither, and nothing shifts or scrolls (rule X5, C-150)", async ({ page }) => {
   await turnOn(page);
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(`${BASE}/motion/orders`);
@@ -417,7 +432,9 @@ test("Page change, setting on, 375x667 phone: a tab bar tab plays, Back does not
     });
   await page.locator('[data-semi="MobileTabBar"]').getByRole("link", { name: "Catalog" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
-  expect(await enterCount(page)).toBeGreaterThan(0);
+  expect(await enterCount(page)).toBe(0);
+  expect(await wordCount(page)).toBe(0);
+  await expect(page.locator('[data-semi="MobileTabBar"] [data-slide-mark]')).toHaveCount(0);
   // the tab bar does not blink
   expect(await page.evaluate(() => document.querySelector('[data-semi="MobileTabBar"]')!.getAnimations({ subtree: true }).filter((a) => "animationName" in a).length)).toBe(0);
   // layout is final from the first frame: same geometry while animating and after

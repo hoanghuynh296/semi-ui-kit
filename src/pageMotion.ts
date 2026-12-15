@@ -18,7 +18,7 @@ const subscribe = (l: () => void) => {
 /** What the person chose when storage is blocked: it then lasts until the page is closed. */
 let memory: boolean | null = null;
 let defaultOn = false;
-/** How many page enter wrappers and sliding nav marks are mounted (the shell shows the setting only while something uses it). */
+/** How many page enter wrappers are mounted (the shell shows the setting only while pages use it). */
 let users = 0;
 
 function readStored(): boolean | null {
@@ -57,7 +57,7 @@ export function setPageMotionDefault(on: boolean) {
   emit();
 }
 
-/** A page enter wrapper or a sliding nav mark is mounted: the shell offers the setting. */
+/** A page enter wrapper is mounted: the shell offers the setting. */
 export function registerPageMotionUser() {
   users++;
   emit();

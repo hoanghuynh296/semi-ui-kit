@@ -6,10 +6,10 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone`;
-const open = async (browser: Browser, url: string, width = 375, height = 667, theme: "light" | "dark" = "light") => {
+const open = async (browser: Browser, url: string, width = 375, height = 667, theme: "light" | "dark" = "light", motion: "on" | "off" = "off") => {
   // a context of its own: axe needs one
   const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768 });
-  await context.addInitScript((t) => window.localStorage.setItem("semi-theme", t), theme);
+  await context.addInitScript(([t, m]) => { window.localStorage.setItem("semi-theme", t); window.localStorage.setItem("semi-page-motion", m); }, [theme, motion]);
   const page = await context.newPage();
   await page.goto(`${APP}/${url}`);
   await page.waitForFunction((phone) => (window as unknown as { next?: unknown }).next !== undefined && (phone ? document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 : true) && document.querySelectorAll("[data-semi=AppShell]").length === 1, width < 768);
@@ -91,16 +91,60 @@ test("Giao diện has the title row of a sibling item: the same ‹, size and pl
   await page.close();
 });
 
-test("on a wide screen the theme and the preferences stay in the account menu, with no item in Settings", async ({ browser }) => {
-  const page = await open(browser, "data/settings?sub=appearance", 1280, 800);
-  await expect(page.locator("[data-appearance-row]").filter({ visible: true })).toHaveCount(0);
+test("on a wide screen Giao diện is the last item of the SubNav too: its screen replaces the item's, the account menu keeps account things (C-149)", async ({ browser }) => {
+  const page = await open(browser, "data/settings", 1280, 800);
+  const nav = page.locator("[data-semi=SubNav]");
+  const item = nav.locator("[data-appearance-row]");
+  await expect(item).toHaveText("Giao diện");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(screen(page)).toHaveCount(0);
-  // the page shows the item it has, not the phone's screen
-  await expect(page).toHaveURL(/sub=profile/);
   await page.getByRole("button", { name: /^Tài khoản: Lan Anh/ }).click();
-  await expect(page.getByRole("menuitemradio", { name: "Tối" })).toBeVisible();
-  await expect(page.getByRole("menuitemradio", { name: "English" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Đăng xuất" })).toBeVisible();
+  await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+  await expect(page.getByRole("menuitemcheckbox")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(screen(page)).toHaveCount(0);
+  // chosen: its screen is in the item pane, the item is the current one and no other is
+  await item.click();
+  await expect(page).toHaveURL(/sub=appearance/);
+  await expect(screen(page)).toBeVisible();
+  await expect(screen(page).getByRole("heading", { level: 2, name: "Giao diện" })).toBeVisible();
+  await expect(item).toHaveAttribute("aria-current", "true");
+  await expect(nav.locator("[aria-current]")).toHaveCount(1);
+  await expect(page.locator("[data-page-main]")).toBeHidden();
+  const theme = screen(page).getByRole("radiogroup", { name: "Chế độ màu" });
+  await theme.getByRole("radio", { name: "Tối" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(screen(page).getByRole("radiogroup", { name: "Ngôn ngữ" })).toBeVisible();
+  // a sibling item, even the one that was active before, takes the screen back
+  await nav.getByRole("button", { name: "Hồ sơ" }).click();
+  await expect(screen(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/appearance/);
+  await expect(page.locator("[data-page-main]")).toBeVisible();
+  await expect(item).not.toHaveAttribute("aria-current", "true");
+  await expect(nav.getByRole("button", { name: "Hồ sơ" })).toHaveAttribute("aria-current", "true");
+  // a link to it opens it
+  await page.goto(`${APP}/data/settings?sub=appearance`);
+  await expect(screen(page)).toBeVisible();
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+  expect(await axe(page)).toEqual([]);
+  await page.close();
+});
+
+test("on a wide screen a Settings page without a SubNav has the same screen, from a card (AppearanceFlat) (C-149)", async ({ browser }) => {
+  const page = await open(browser, "flat/report", 1280, 800);
+  const card = page.locator("[data-appearance-row]").filter({ visible: true });
+  await expect(card).toHaveCount(1);
+  await page.getByRole("button", { name: /^Tài khoản: Lan Anh/ }).click();
+  await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await card.click();
+  await expect(page).toHaveURL(/sub=appearance/);
+  await expect(page.locator("[data-appearance-flat]")).toBeVisible();
+  await expect(screen(page).getByRole("radiogroup", { name: "Chế độ màu" })).toBeVisible();
+  await page.locator("[data-appearance-flat]").getByRole("button", { name: /^Về danh sách/ }).click();
+  await expect(page.locator("[data-appearance-flat]")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/appearance/);
+  await page.close();
 });
 
 for (const theme of ["light", "dark"] as const) {
@@ -189,51 +233,25 @@ const inBetween = (seen: { x: number; y: number }[], axis: "x" | "y") => {
   const between = seen.filter((p) => p[axis] > Math.min(from, to) + 2 && p[axis] < Math.max(from, to) - 2);
   return { from, to, between: between.length };
 };
-const TABS = "nav[data-semi=MobileTabBar] [data-slide-host]";
+const TABS = "nav[data-semi=MobileTabBar]";
 
-test("the phone's tab bar has one mark: not slid on first paint, slides to the tab chosen, not on a resize", async ({ browser }) => {
-  const page = await open(browser, "data/orders");
-  const mark = page.locator(`${TABS} > ${MARK}`);
-  await expect(mark).toHaveCount(1);
-  // first paint: at the active tab's pill at once, nothing to transition
-  await expect(mark).not.toHaveAttribute("data-slide", /.*/);
-  expect(await mark.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
-  const pill = (name: string) => tabBar(page).getByRole("link", { name }).locator("[data-nav-on]");
-  const at = async (name: string) => (await pill(name).boundingBox())!;
-  const first = await at("Đơn hàng");
-  const box = (await mark.boundingBox())!;
-  expect(Math.abs(box.x - first.x)).toBeLessThan(1);
-  expect(Math.abs(box.width - first.width)).toBeLessThan(1);
-  // the selected tab has no fill of its own once the mark is there
-  expect(await pill("Đơn hàng").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
-  // a tap: the same element moves, with transform and size only
-  const seen = frames(page, TABS);
-  await tabBar(page).getByRole("link", { name: "Hộp thư" }).click();
-  const slide = inBetween(await seen, "x");
-  expect(slide.between).toBeGreaterThan(2);
-  const end = await at("Hộp thư");
-  expect(Math.abs(slide.to - end.x)).toBeLessThan(1);
-  expect(slide.to).toBeGreaterThan(slide.from);
-  expect(await mark.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("transform, width, height");
-  expect(await mark.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0.3s, 0.3s, 0.3s");
-  expect(await mark.evaluate((el) => getComputedStyle(el).transitionTimingFunction)).toBe("ease-out, ease-out, ease-out");
-  // a resize moves it with the tabs, with no slide
-  const resized = frames(page, TABS, 400);
-  await page.setViewportSize({ width: 430, height: 667 });
-  const jump = inBetween(await resized, "x");
-  expect(jump.between).toBe(0);
-  expect(Math.abs(jump.to - (await at("Hộp thư")).x)).toBeLessThan(1);
-  await page.close();
-});
-
-test("the tab bar's mark moves with no transition under reduced motion", async ({ browser }) => {
-  const page = await open(browser, "data/orders");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const seen = frames(page, TABS, 500);
-  await tabBar(page).getByRole("link", { name: "Hộp thư" }).click();
-  expect(inBetween(await seen, "x").between).toBe(0);
-  expect(await page.locator(`${TABS} > ${MARK}`).evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
-  await page.close();
+test("the phone's tab bar has no tab-change motion: no sliding mark, the active tab's pill is its own fill, at once, whatever the setting says (C-150)", async ({ browser }) => {
+  for (const motion of ["off", "on"] as const) {
+    const page = await open(browser, "data/orders", 375, 667, "light", motion);
+    await expect(page.locator(`${TABS} [data-slide-mark], ${TABS} [data-slide-host]`)).toHaveCount(0);
+    const pill = (name: string) => tabBar(page).getByRole("link", { name }).locator("span").first();
+    const fill = (name: string) => pill(name).evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await fill("Đơn hàng")).not.toBe("rgba(0, 0, 0, 0)");
+    expect(await fill("Hộp thư")).toBe("rgba(0, 0, 0, 0)");
+    expect(await pill("Đơn hàng").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+    await tabBar(page).getByRole("link", { name: "Hộp thư" }).click();
+    // the new tab's pill is filled and the old one is not, with no transition on either (nothing fades or slides)
+    await expect(pill("Hộp thư")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(pill("Đơn hàng")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(await pill("Hộp thư").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+    await expect(page.locator(`${TABS} [data-slide-mark]`)).toHaveCount(0);
+    await page.close();
+  }
 });
 
 test("before the mark (server HTML) the selected item paints its own fill, then the one mark takes over", async ({ browser, request }) => {
@@ -243,22 +261,37 @@ test("before the mark (server HTML) the selected item paints its own fill, then 
   const page = await open(browser, "data/orders", 1280, 800);
   // desktop: the sidebar and the SubNav have theirs, the hidden tab bar none
   await expect(page.locator("[data-slide-host] > [data-slide-mark]")).toHaveCount(1);
-  await expect(page.locator(`${TABS} > ${MARK}`)).toHaveCount(0);
+  await expect(page.locator(`${TABS} [data-slide-mark]`)).toHaveCount(0);
   await page.close();
 });
 
-test("the sidebar's mark slides on a click, a key and a link elsewhere; the SubNav's too, also by the app's own state", async ({ browser }) => {
-  const page = await open(browser, "data/settings", 1280, 800);
+test("the sidebar's and the SubNav's mark follow the page change setting: off (the default), the mark moves at once; on, it slides on a click, a key and a link elsewhere, also by the app's own state; reduced motion is off (C-152)", async ({ browser }) => {
+  // off, the default: the same element, at the new item with no frame in between
+  let page = await open(browser, "data/settings", 1280, 800);
   const side = "[data-slide-host]:not([data-semi=SubNav])";
   const sub = "[data-semi=SubNav][data-slide-host]";
+  await expect(page.locator(`${side} > ${MARK}`)).toHaveCount(1);
+  let seen = frames(page, sub);
+  await page.getByRole("button", { name: "Bảo mật" }).click();
+  let m = inBetween(await seen, "y");
+  expect(m.between).toBe(0);
+  expect(m.to).toBeGreaterThan(m.from);
+  await expect(page.locator(`${sub} > ${MARK}`)).not.toHaveAttribute("data-slide", /.*/);
+  seen = frames(page, side);
+  await page.getByRole("navigation", { name: "Bán hàng" }).getByRole("link", { name: "Đơn hàng" }).click();
+  expect(inBetween(await seen, "y").between).toBe(0);
+  await page.close();
+
+  // on: it slides; the SegmentedControl's pill is not part of this
+  page = await open(browser, "data/settings", 1280, 800, "light", "on");
   await expect(page.locator(`${side} > ${MARK}`)).toHaveCount(1);
   await expect(page.locator(`${sub} > ${MARK}`)).toHaveCount(1);
   const nav = page.getByRole("navigation", { name: "Bán hàng" });
   const link = (name: string) => nav.getByRole("link", { name });
   // sidebar: a click on a link (a route change)
-  let seen = frames(page, side);
+  seen = frames(page, side);
   await link("Đơn hàng").click();
-  let m = inBetween(await seen, "y");
+  m = inBetween(await seen, "y");
   expect(m.between).toBeGreaterThan(2);
   expect(m.to).toBeLessThan(m.from);
   expect(Math.abs(m.to - (await link("Đơn hàng").boundingBox())!.y)).toBeLessThan(1);
@@ -284,5 +317,10 @@ test("the sidebar's mark slides on a click, a key and a link elsewhere; the SubN
   expect(m.between).toBeGreaterThan(2);
   expect(m.to).toBeGreaterThan(m.from);
   expect(await page.locator(`${sub} > ${MARK}`).evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("transform, width, height");
+  // the setting on, reduced motion: off
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  seen = frames(page, sub);
+  await page.getByRole("button", { name: "Hồ sơ" }).click();
+  expect(inBetween(await seen, "y").between).toBe(0);
   await page.close();
 });
