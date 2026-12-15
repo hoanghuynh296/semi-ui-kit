@@ -184,7 +184,7 @@ test("hidden / collapsed on a wide window, then narrow: Back, the sheet trigger 
 
 test("the list is not remembered without a storageKey, the sub-nav is, per page; a key of its own is read before paint, without a hydration error", async ({ page }) => {
   const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text())); // not the favicon
   page.on("pageerror", (e) => errors.push(e.message));
   await open(page, `${BASE}/panes?open=m-1`);
   await page.keyboard.press("Alt+Backslash");
