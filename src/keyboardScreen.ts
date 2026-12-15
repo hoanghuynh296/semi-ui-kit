@@ -31,7 +31,7 @@ function fieldOf(root: HTMLElement, at: HTMLElement | null): HTMLElement | null 
 const typingIn = (root: HTMLElement) => fieldOf(root, document.activeElement as HTMLElement | null);
 
 /** Safari on an iPhone: the one that pans before it says how tall the keyboard is. */
-const pans = () => /iPhone|iPod/.test(navigator.userAgent);
+const pans = () => /iPhone|iPod/.test(navigator.userAgent) && !localStorage.getItem("nopan");
 
 const held = new WeakSet<HTMLElement>();
 /** Draws `field` far up for the frame in which Safari decides whether to pan to it. */
@@ -90,7 +90,7 @@ export function useKeyboardScreen(ref: RefObject<HTMLElement | null>, { active =
       cancelAnimationFrame(frame);
       frame = 0;
       const root = ref.current;
-      if (!root || elsewhere(root)) return clear();
+      if (!root || elsewhere(root) || localStorage.getItem("nokb")) return clear();
       const field = typingIn(root);
       const layout = layoutHeight();
       // pinch zoom is no keyboard
