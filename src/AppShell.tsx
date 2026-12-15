@@ -26,6 +26,7 @@ import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { AccountRow, AppearanceFlat, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
+import { usePageMotionAvailable } from "./pageMotion";
 import { subscribePhone } from "./phoneQuery";
 import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
@@ -1007,13 +1008,14 @@ export function AppShell({
   // the parent crumb, on a screen deeper than a nav item; a default trail's group is not a parent
   const from = header && header.crumbs ? 0 : sections.concat(pinned ? [pinned] : []).find((g) => g.items.some((i) => i.id === activeTopId))?.label ? 1 : 0;
   const parentCrumb = headerOn ? crumbs.slice(from, -1).reverse().find((c) => c.href) : undefined;
+  const pageMotionOffered = usePageMotionAvailable();
   const phone = ((): ShellPhone | null => {
     if (!tabs || !headerOn) return null;
     const onSettings = !record && activeId === settingsItem?.id;
     const withAccount = hasAccount && !settingsItem;
     // the account row keeps account things: the theme and the app's preferences are "Giao diện" under it
     const appearance =
-      hasAccount && onSettings && isAccount(accountSlot) && Boolean((accountSlot.theme !== false && themed) || accountSlot.preferences?.length)
+      hasAccount && onSettings && isAccount(accountSlot) && Boolean((accountSlot.theme !== false && themed) || accountSlot.preferences?.length || pageMotionOffered)
         ? { theme: accountSlot.theme, preferences: accountSlot.preferences }
         : null;
     const onHome = !record && activeId === homeItem?.id && (hasActions || withAccount);
@@ -1683,7 +1685,7 @@ function PhoneDrawer({
               const open = isSectionOpen(s, idx);
               const listId = `${drawerId}-sec-${idx}`;
               return (
-                <nav key={s.label ?? idx} aria-label={s.label ?? (idx === 0 ? t.mainMenu : `Menu ${idx + 1}`)}>
+                <nav key={s.label ?? idx} data-page-turn="" aria-label={s.label ?? (idx === 0 ? t.mainMenu : `Menu ${idx + 1}`)}>
                   {s.label && !s.hideLabel && (s.collapsible ? (
                     <button
                       type="button"
@@ -1706,7 +1708,7 @@ function PhoneDrawer({
               );
             })}
             {pinned && pinned.items.length > 0 && (
-              <nav aria-label={pinned.label}>
+              <nav data-page-turn="" aria-label={pinned.label}>
                 <div className="px-3 pb-1 text-chrome font-medium text-muted">{pinned.label}</div>
                 <ul className="flex flex-col gap-0.5">{pinned.items.map(renderRow)}</ul>
               </nav>

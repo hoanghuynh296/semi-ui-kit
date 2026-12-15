@@ -74,6 +74,9 @@ export const vi = {
   appearance: "Giao diện",
   /** The group of Light / Dark / System on that screen. */
   themeMode: "Chế độ màu",
+  /** The switch for the page change animation (account menu, "Giao diện" screen). */
+  pageMotion: "Hiệu ứng chuyển trang",
+  pageMotionHint: "Chuyển nhẹ khi đổi tab, menu hoặc mục con",
   themeLight: "Sáng",
   themeDark: "Tối",
   themeSystem: "Hệ thống",
@@ -336,6 +339,8 @@ export const en: SemiStrings = {
   theme: "Theme",
   appearance: "Appearance",
   themeMode: "Colour mode",
+  pageMotion: "Page transitions",
+  pageMotionHint: "A gentle fade when you switch tabs, the menu or a sub-page",
   themeLight: "Light",
   themeDark: "Dark",
   themeSystem: "System",

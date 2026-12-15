@@ -734,10 +734,10 @@ export function Page({
    */
   collapseHeader?: boolean;
   /**
-   * The page enter animation (`PageEnter`): the title, the blocks and the first ~10 rows / cards rise in (`motion-enter` +
-   * `motion-stagger`) once for every new page: the first open, a nav link or tab bar tab, a SubNav item. Not on Back /
-   * Forward, a filter, search, sort or `?tab=` change, and not for rows that arrive after the skeleton's window. On by
-   * default; `false` turns it off for this page, also under a layout-level `PageEnter` (an app that wants none anywhere:
+   * The page change animation (`PageEnter`), off until the person turns it on in the shell's settings: when on, a switch of
+   * a tab, a nav item or a SubNav item fades the page content in as one group after the title words (which move only when
+   * the title's text changed). Not the first open, Back / Forward, other links, a filter, search, sort or `?tab=` change.
+   * `false` is never, for this page, also under a layout-level `PageEnter` (an app that wants none anywhere:
    * `<PageEnter disabled>` once in the layout). A string is a custom route key (what makes a page new). Adds no layout box.
    * @default true
    */

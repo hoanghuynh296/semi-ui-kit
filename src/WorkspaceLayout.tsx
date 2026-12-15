@@ -42,7 +42,7 @@ export function WorkspaceLayout({
   panelLabel?: string;
   /** Name of the result region (default "Kết quả"). */
   resultLabel?: string;
-  /** The page enter animation (`PageEnter`): the panel, then the result and its first rows rise in once for every new page, and again when a tab of the header's `tabs` is chosen. `false` turns it off here, also under a layout-level `PageEnter` (an app that wants none: `<PageEnter disabled>` once in the layout). @default true */
+  /** The page change animation (`PageEnter`, off until the person turns it on): the panel and the result fade in as one group when a tab of the header's `tabs` or a nav item is chosen. `false` is never, here, also under a layout-level `PageEnter` (an app that wants none anywhere: `<PageEnter disabled>` once in the layout). @default true */
   enter?: boolean;
   /** Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. */
   className?: string;
@@ -129,7 +129,7 @@ export function WorkspaceHeader({
   return (
     <div data-semi="WorkspaceHeader" className="flex flex-col gap-3">
       {/* below md nothing is above the title (C-116) */}
-      {tabs ? <div ref={tabsRef} className="min-w-0 max-md:order-1">{tabs}</div> : null}
+      {tabs ? <div ref={tabsRef} data-page-turn="" className="min-w-0 max-md:order-1">{tabs}</div> : null}
       <div data-shell-mark={shell ? "" : undefined} className="flex items-center gap-2 min-w-0">
         {shell && !ownBack && <ShellBack />}
         {backHref ? (

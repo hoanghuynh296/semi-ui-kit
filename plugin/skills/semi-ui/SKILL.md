@@ -158,7 +158,7 @@ existing screen skip the draft, and the owner may skip it for a task: then build
 Each recipe names the components in order, then its phone form. Start from the block or example named; replace the
 sample data. Every page has its loading (`loading.tsx` → `PageSkeleton` of its shape; it pulses, never a shimmer
 sheen, also on a register / sign-up page), error (`error.tsx` →
-`ErrorState`) and empty states. Page enter (title, blocks and first rows rise in once per new page) is on by default in `Page` and `WorkspaceLayout`: write nothing for it, show a skeleton while a list loads so slow rows rise in once; only when the product owner wants no animation put `<PageEnter disabled>` once around the layout's `{children}`.
+`ErrorState`) and empty states. The page change animation is off until the person turns on "Hiệu ứng chuyển trang" (the shell adds that switch to the account menu and a phone's "Giao diện"); then a tab, nav item or `SubNav` switch fades the content in once: write nothing for it, show a skeleton while a list loads so slow rows rise in; only when the product owner wants it on for everybody put `<PageEnter defaultOn>` (or `<PageEnter disabled>` for none) once around the layout's `{children}`.
 
 | Page | Desktop (1280) | Phone (375) |
 |---|---|---|

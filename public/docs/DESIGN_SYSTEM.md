@@ -895,7 +895,7 @@ where that leaves too little. No display class (`flex`, `grid-cols-*`) in `class
 ## 4g. Motion (#151)
 
 Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion-nav`, `--motion-crumb-in` / `-out`,
-`--motion-enter`, `--motion-stagger`, `--motion-pulse`, `--motion-tooltip`, `--motion-disclosure` /
+`--motion-enter`, `--motion-page` / `-page-delay` / `-page-distance`, `--motion-title` / `-title-stagger` / `-title-travel`, `--motion-stagger`, `--motion-pulse`, `--motion-tooltip`, `--motion-disclosure` /
 `--motion-disclosure-close`, `--motion-slide`, and the utilities `transition-hover`, `transition-nav`,
 `transition-slide`, `animate-enter`, `animate-crumb-in`, `animate-tooltip-in`, `animate-pulse`) across components:
 
@@ -919,20 +919,30 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
   `CustomCombobox` triggers) do not shrink either. An app's own clickable tile or row on a link: `PRESSABLE`
   (`transition-hover hover:bg-item-hover active:bg-item-hover cursor-pointer` + `FOCUS_RING`). Never hand-write
   `active:scale-*` or `duration-*` on a control (lint `hand-press`, warning).
-- **Page enter (rule X5, `PageEnter`): on by default, a product writes nothing.** The title, the blocks under it and the
-  first ~10 rows / cards (`tbody > tr`, `[role="listitem"]`, `[data-page-grid] > *`, `[data-motion-item]`, `Item`) rise in
-  with `motion-enter` (400ms, opacity + 4px) and `motion-stagger` (35ms apart, done within 0.8s) so a page does not
-  appear dry. `Page` and `WorkspaceLayout` wrap themselves in it (`display: contents`: no layout box, fixed-height
-  chains and inner scrollers keep working); reduced motion: opacity only. It plays **once for every new page**: the
-  first open of the app and every page switch, i.e. a sidebar link, a bottom tab bar tab, a `SubNav` item (a route, or
-  `?sub=` and a phone's list → item screen) and a `WorkspaceHeader` tab. It does **not** play on Back / Forward (also
-  the iOS swipe), a filter, search, sort or `?tab=` change, or the same item chosen again, nor when the person answers
-  "Ở lại" to the unsaved-values question of a `SubNav` choice (the page does not change). "Rời đi" is a new page: dropping
-  the guard's own history entry is not a Back. The window starts when the
-  loading skeletons (`Skeleton`, `PageSkeleton`, `Loading`) are gone and lasts ~1s: slow data rises in once, rows that
-  arrive later (a chunk loaded by scrolling, a refetch) never animate, so show a skeleton while a list loads. Opt out:
-  `<Page enter={false}>` (or `<WorkspaceLayout enter={false}>`) for one page, also inside a layout-level `PageEnter`; an app that wants none (the product owner says so) puts
-  `<PageEnter disabled>` once around `{children}` in the layout. A `PageEnter` inside another does nothing.
+- **Page change animation (rule X5, `PageEnter`): off by default, a setting of the person, gentle, tab / nav / SubNav only.** A product
+  writes nothing. It is **off** until the person turns on **"Hiệu ứng chuyển trang"** (a switch kept in the browser like the
+  theme, `semi-page-motion`), which the shell adds by itself while a `Page` or `WorkspaceLayout` is on screen: in the account menu
+  on a wide screen (a checkable item next to the theme) and on a phone's "Giao diện" screen (`AppearanceScreen`). Only a
+  product owner who wants it on for everybody sets `<PageEnter defaultOn>` once around `{children}` in the layout (the person's
+  own choice still wins); reduced motion (`prefers-reduced-motion: reduce`) forces it off whatever the setting says. No
+  pre-paint script is needed: it never plays on a first load. When on, it plays **only for a switch the person made with a
+  tab (the phone tab bar, a `WorkspaceHeader` tab), the nav (the sidebar, the phone drawer) or a `SubNav` item** (a route, `?sub=`
+  or a phone's list → item screen; the answer "Rời đi" to the unsaved-values question still counts). **Not** the first open of
+  the app, Back / Forward (also the iOS swipe), another link, a filter, search, sort or `?tab=` change, the same item chosen
+  again, or "Ở lại" (the page does not change). One gentle choreography, no stepped selectors: the page content (`[data-page-body]`,
+  a Workspace's panes, the footer) is **one group**, a single fade with a 6px rise (`motion-page`, 450ms expo-out, starting
+  `motion-page-delay` 80ms after the title); the **title words lead it** (`motion-title` 500ms, `motion-title-stagger` 35ms per
+  word, rising `motion-title-travel` 60% of the line, no rotation) and **only when the title's text changed**, so switching
+  `SubNav` items on a wide screen leaves "Cài đặt" still while the content pane animates, and on a phone the sub-screen title
+  (‹ + the item's name) changes, so it rises. Blocks and rows inside the group do not fade again; only rows that **arrive after a
+  skeleton** rise (`motion-stagger` 30ms apart, at most 8, the delay stops at 150ms). Bars (the page header, tab rows, sticky
+  bars, the tab bar) do not blink: they are not animated. Nothing is at opacity 0 for more than ~150ms. `Page` and
+  `WorkspaceLayout` wrap themselves in it (`display: contents`: no layout box, fixed-height chains and inner scrollers keep
+  working). The window starts when the loading skeletons (`Skeleton`, `PageSkeleton`, `Loading`) are gone and lasts ~1s:
+  rows that arrive later (a chunk loaded by scrolling, a refetch) never animate, so show a skeleton while a list loads. Opt
+  out: `<Page enter={false}>` (or `<WorkspaceLayout enter={false}>`) is "never" for one page, also inside a layout-level
+  `PageEnter`; `<PageEnter disabled>` once around `{children}` removes it and the setting from the whole app. A `PageEnter`
+  inside another does nothing.
 - **Skeleton pulse:** `Skeleton` and `PageSkeleton` pulse quietly with `motion-pulse` (2.5s ease-in-out, opacity
   1 → 0.6 → 1), replacing Tailwind's default pulse; content replaces skeletons in place with no jump.
 - **Media card hover:** `MediaCard` scales its media to 1.05 in 300ms ease-out (`--motion-slide`) on devices that hover.
@@ -1612,7 +1622,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 |---|---|
 | `@semi/ui` → `AppShell.tsx`, `RouteHeader.tsx`, `RouteHeaderBanner.tsx`, `LargeTitleScope.tsx`, `MobileTabBar.tsx` | `AppShell` (1.0 frame: nav panel with main action, groups, pinned, bottom row of tools; 224px or the 72px rail; RouteHeader; content card; phone drawer; nav shortcuts), `useAppShell` (sub-items shown, rail, shortcuts), `navShortcutKeys`, `RouteHeader` (three slots: crumbs or `left`, middle, actions + account or `right`), `RouteHeaderBanner` (the centre slot's announcement, `localBannerStore`, types `RouteHeaderBannerProps`, `RouteHeaderBannerStore`), `AccountMenu` (the account avatar menu), `useRecordCrumb` (a detail page names its record), `LargeTitleScope` (a frame of your own whose `RouteHeader` takes a large title, §4a), `MobileTabBar`, `TAB_BAR_PAD` (opt-in `mobileNav="tabs"`) (§4) |
 | `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (optional short title left, one link + one primary right; under `AppShell` no Breadcrumb: the route header has the trail), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding soft pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
-| `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`, on by default), `PageEnter` (`display: contents` `motion-enter` + `motion-stagger` wrapper for the title, blocks and first ~10 rows / cards, once per new page; on by default in `Page` and `WorkspaceLayout`, `<PageEnter disabled>` once in the layout turns it off), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap, `hideList` 1.5.0+), type `PaneHideOptions` (`hideList`, `Page hideSubNav`: a pane people can hide), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
+| `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`, `false` = never), `PageEnter` (`display: contents` wrapper of the page change animation: the page content as one group and the title words that changed, for a tab, nav or SubNav switch only; off until the person turns it on in the shell's settings, `<PageEnter defaultOn>` / `<PageEnter disabled>` once in the layout), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap, `hideList` 1.5.0+), type `PaneHideOptions` (`hideList`, `Page hideSubNav`: a pane people can hide), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
 | `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (22/500 UI sans on the action row, plain text takes two lines then a toggle; `variant="reading"` 44/500 display title for one-column reading pages; `largeTitle` / `barTitle`: large on touch, collapsing into the route header), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
 | `SearchPill.tsx`, `FilterChipRow.tsx`, `oneRowBar.ts`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `FilterSheet.tsx`, `OptionSheet.tsx`, `CheckRow.tsx`, `matchText.tsx`, `historyLayer.ts`, `historyLayerCore.ts`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (sticky search + filter bar in the page's scroller, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned actions outside the pill: one round button, or one round `•••` menu), `SearchPill` (wide pill search, debounce, `/`, `trailing`, `config` the phone's round filters-and-sort button, `actions` the slot of BarActions), `SortDef`, `FilterChipRow` (one-line chips, fade + chevron overflow, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort / in-place selection bar; a page without a `SearchPill`), `FilterPanel` (full-screen / side-sheet filters; `search` slot, `history`), `FilterSheet` (the phone bottom sheet: a row per group and the sort), `OptionSheet` + `SheetOption` (check rows, search above 5), `CheckRow`, `MatchText` / `matchRange`; URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
 | `SplitButton.tsx`, `CardActions.tsx`, `DetailOverlay.tsx` | `SplitButton` (main action + ▾ `Menu` of its variants, one button on phones, G1), `CardActions` (hover / focus icon actions + ⋯ on cards, ⋯ only on touch), `DetailOverlay` (record over its list: ‹ › with n / N, side panel, scroll kept), `useDetailParam` (`?open=` in the URL, Back closes), `openDetail` (open one from anywhere on the route), types `CardAction`, `DetailParamState` (§4, §9) |
