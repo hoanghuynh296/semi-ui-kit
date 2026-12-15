@@ -10,10 +10,15 @@
 // - Filters written with `replace` go onto the entry on top (the layer's) and are kept when it is popped; a filter
 //   written with `push` adds an entry above the layer's: Back undoes that first, closing by hand pops them all.
 // - An overlay whose open state is already in the URL (`?open=`, useDetailParam) gets no second entry.
+// - A Back the browser has already animated (the back swipe slides the page itself) closes with no exit animation of ours:
+//   `closedByBrowser()` / the `instant` the callback gets (docs/DESIGN_SYSTEM.md §4a). The owner's close is committed at
+//   once (`flushSync`), so the layer is gone before the next paint and its answer is known when Back waits for it.
 // The work is in historyLayerCore.ts (one queue, so no push overtakes a traversal still on its way).
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { GUARD_STATE_KEY } from "./formGuard";
-import { createHistoryLayers } from "./historyLayerCore";
+import { scriptedStep } from "./browserBack";
+import { createHistoryLayers, type CloseInfo } from "./historyLayerCore";
 import { APPEARANCE_PARAM, isPopping, PUSH_EVENT, recordParams, subscribeUrl, URL_EVENT, writeSearch } from "./urlState";
 
 let layers: ReturnType<typeof createHistoryLayers> | undefined;
@@ -25,6 +30,7 @@ export const historyLayers = () =>
     pushEvent: PUSH_EVENT,
     notify: () => window.dispatchEvent(new Event(URL_EVENT)),
     blocked: isPopping,
+    scripted: scriptedStep,
     marks: [GUARD_STATE_KEY],
   }));
 
@@ -70,9 +76,9 @@ const closed = () => () => {};
 
 /**
  * While `open`, one history entry for the layer; a Back calls `onBack`, which should close it (or ask first). Closing by
- * hand pops the entry.
+ * hand pops the entry. `onBack` gets `{ instant }`: true when the browser already animated the Back, so the exit has none.
  */
-export function useHistoryLayer(open: boolean, onBack: () => void) {
+export function useHistoryLayer(open: boolean, onBack: (how: CloseInfo) => void) {
   const backRef = useRef(onBack);
   backRef.current = onBack;
   // a layer that stays open across a navigation gets an entry on the new page. Not usePathname: a dialog mounted in a
@@ -90,7 +96,9 @@ export function useHistoryLayer(open: boolean, onBack: () => void) {
   }, [open]);
   useEffect(() => {
     if (!open || inUrl.current) return;
-    return historyLayers().open(() => backRef.current());
+    return historyLayers().open((how) => {
+      flushSync(() => backRef.current(how));
+    });
   }, [open, pathname]);
 }
 

@@ -22,7 +22,7 @@ import { AIChat, ChatPanel, ChatView, useChatHistory, type ChatConversation, typ
 
 ### Assistant beside a workspace
 
-Type and press Enter: a fake assistant streams an answer. ‹ goes to the list of conversations (new one, old ones); it survives a reload, and the chat opens on a new conversation.
+Type and press Enter: a fake assistant streams an answer. ‹ goes to the list of conversations (a plain new-conversation row, the label "Lịch sử", the old ones with the time of their last message, a ⋯ to delete with undo); it survives a reload, and the chat opens on a new conversation.
 
 ```tsx
 "use client";
@@ -234,14 +234,14 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 ## Accessibility
 
 - The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; The floating window is a non-modal dialog: no focus trap, the page stays usable, Escape inside it closes only the chat.
-- The back button (named "Các cuộc trò chuyện") and every conversation are buttons; focus moves to the open conversation's row on the list, and back to the field (with a mouse) or the back button (touch) in a conversation.
+- The back button (named "Các cuộc trò chuyện"), "new conversation", every conversation and its ⋯ menu are buttons; the list is named by its visible label "Lịch sử" and each row's time is a <time>; focus moves to the open conversation's row on the list, and back to the field (with a mouse) or the back button (touch) in a conversation.
 
 ## Notes
 
 - The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
-- The app's chat: `const chats = useChatHistory(`assistant:${user.id}`, store)` and `history={chats}`; `store` is "local" (this browser) or `{ load: () => conversations (each { id, at, messages }; may be a Promise), save: (conversation) => add it or replace the one with that id }`. No `messages`, `busy` or `onNewChat` then. In `onSend` call `chats.send(userMessage, pendingAnswer)` first, then stream into `chats.update(id, …)` with the id it returned.
+- The app's chat: `const chats = useChatHistory(`assistant:${user.id}`, store)` and `history={chats}`; `store` is "local" (this browser) or `{ load: () => conversations (each { id, at, messages }; may be a Promise), save: (conversation) => add it or replace the one with that id, remove?: (id) => forget it }`. The list shows each conversation's first message and the time of its last (`ChatItem.at`, which `useChatHistory` sets; a product with its own items stores it): "14:05", "Hôm qua 14:05", "Hôm kia 09:12", the weekday within a week, "12/11 09:12" (with the year when not this one), newest first. With `remove` every row has a ⋯ menu with Delete and a toast "Hoàn tác"; mount `ToastHost`. No `messages`, `busy` or `onNewChat` then. In `onSend` call `chats.send(userMessage, pendingAnswer)` first, then stream into `chats.update(id, …)` with the id it returned.
 - Never persist which conversation is open, and never restore one after a reload: the hook keeps the place while the page lives.
-- A phone has × only; from md also minimise, to a title bar. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example).
+- A phone has × only, and a Back the browser already animated (the iPhone's back swipe) closes the chat with no slide of its own; from md also minimise, to a title bar. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example).
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
 - The composer takes `emptyAction` (in send's place while the field is empty) and `triggers` (/ snippets). On a phone the full-screen chat fits what the keyboard leaves visible: its header stays, the list scrolls, the box rides the keyboard.
 

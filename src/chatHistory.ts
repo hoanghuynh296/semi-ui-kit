@@ -10,7 +10,8 @@ import { useSemiLocale } from "./locale";
 /** One conversation of a chat with a history. Plain data: keep it as it is. */
 export interface ChatConversation<M extends ChatItem = ChatItem> {
   id: string;
-  /** When the person last sent in it (ms since 1970); the list is ordered by it, newest first. */
+  /** The last activity in it: when the person last sent, or an answer last ended (ms since 1970). The list is ordered by it,
+   *  newest first, and shows it when no message has an `at` of its own. */
   at: number;
   messages: M[];
 }
@@ -21,6 +22,9 @@ export interface ChatStore<M extends ChatItem = ChatItem> {
   load: () => ChatConversation<M>[] | Promise<ChatConversation<M>[]>;
   /** Keep this one conversation: add it, or replace the one with the same `id`. */
   save: (conversation: ChatConversation<M>) => unknown;
+  /** Forget the conversation with this `id`. Leave it out and the list offers no Delete. Also called for a conversation the
+   *  person deletes and then undoes: it is `save`d again. */
+  remove?: (id: string) => unknown;
 }
 
 /** What `useChatHistory` returns: pass it to `AIChat` / `ChatPanel` as `history`. */
@@ -52,6 +56,11 @@ export interface ChatHistory<M extends ChatItem = ChatItem> {
   open(id: string): void;
   /** Puts a new, empty conversation on screen. */
   start(): void;
+  /**
+   * Deletes conversation `id` (the list's ⋯ menu): at once, from the list and from the store. Returns what brings it back
+   * (the toast's "Hoàn tác"). `undefined` when the store has no `remove`: the list then has no Delete.
+   */
+  remove?: (id: string) => () => void;
   /** For the chat itself: changes when another conversation is put on screen. */
   view: number;
 }
@@ -94,7 +103,11 @@ function localStore(name: string): ChatStore {
       return [];
     }
   };
-  return { load: read, save: (c) => localStorage.setItem(key, JSON.stringify([c, ...read().filter((x) => x.id !== c.id)])) };
+  return {
+    load: read,
+    save: (c) => localStorage.setItem(key, JSON.stringify([c, ...read().filter((x) => x.id !== c.id)])),
+    remove: (id) => localStorage.setItem(key, JSON.stringify(read().filter((x) => x.id !== id))),
+  };
 }
 
 function createSession() {
@@ -154,7 +167,8 @@ function createSession() {
     },
     send: (...messages: ChatItem[]) => {
       const id = state.id ?? newId();
-      const next = { id, at: Date.now(), messages: [...(find(id)?.messages ?? []), ...messages] };
+      const at = Date.now();
+      const next = { id, at, messages: [...(find(id)?.messages ?? []), ...messages.map((m) => (m.at === undefined ? { ...m, at } : m))] };
       set({ all: [next, ...state.all.filter((c) => c.id !== id)], id, listOpen: false });
       write(id);
       return id;
@@ -162,10 +176,37 @@ function createSession() {
     update: (id: string, change: (messages: ChatItem[]) => ChatItem[]) => {
       const old = find(id);
       if (!old) return;
-      const next = { ...old, messages: change(old.messages) };
+      // an answer that ends is the conversation's last activity
+      const at = Date.now();
+      let ended = false;
+      const messages = change(old.messages).map((m, i) => {
+        const was = old.messages[i];
+        if (!was?.pending || m.pending || m.at !== was.at) return m;
+        ended = true;
+        return { ...m, at };
+      });
+      const next = { ...old, messages, at: ended ? at : old.at };
       set({ all: state.all.map((c) => (c.id === id ? next : c)) });
       if (!next.messages.some((m) => m.pending)) write(id);
       else if (!timers.has(id)) timers.set(id, setTimeout(() => write(id), SAVE_EVERY));
+    },
+    remove: (id: string) => {
+      const gone = find(id);
+      if (!gone) return () => {};
+      clearTimeout(timers.get(id));
+      timers.delete(id);
+      const shown = state.id === id;
+      set({ all: state.all.filter((c) => c.id !== id), ...(shown ? { id: null, view: state.view + 1 } : {}) });
+      try {
+        void Promise.resolve(store?.remove?.(id)).catch(report);
+      } catch (error) {
+        report(error);
+      }
+      return () => {
+        if (find(id)) return;
+        set({ all: [restore(gone, interrupted), ...state.all] }); // an answer that was on its way is not coming
+        write(id);
+      };
     },
     setDraft: (text: string) => set({ drafts: { ...state.drafts, [state.id ?? ""]: text } }),
     showList: () => {
@@ -202,6 +243,7 @@ export function useChatHistory<M extends ChatItem = ChatItem>(name: string, stor
   const state = useSyncExternalStore(session.subscribe, session.get, () => EMPTY);
   useEffect(() => session.load(t.chatInterrupted), [session, t.chatInterrupted]);
 
+  const removable = store === "local" || !!store.remove;
   return useMemo(() => {
     const messages = (state.all.find((c) => c.id === state.id)?.messages ?? []) as M[];
     return {
@@ -219,6 +261,7 @@ export function useChatHistory<M extends ChatItem = ChatItem>(name: string, stor
       showList: session.showList,
       open: session.open,
       start: session.start,
+      remove: removable ? session.remove : undefined,
     };
-  }, [session, state]);
+  }, [session, state, removable]);
 }

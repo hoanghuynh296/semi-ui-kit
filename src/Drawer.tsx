@@ -11,6 +11,7 @@ import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useDialog } from "./a11y";
 import { isTopDialog, overModalDialog, subscribeDialogs } from "./dialogStack";
+import { closedByBrowser } from "./browserBack";
 import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
 import { useSheetDrag, useSheetKeyboard, useSheetWidth, type DrawerDetent } from "./sheetDetents";
@@ -123,7 +124,7 @@ export function Drawer({
     if (open) {
       setShown(true);
       setOwn(null); // a new opening starts at its own detent again
-    }
+    } else if (closedByBrowser()) setShown(false); // the back swipe has slid it away already: no second exit
   }
   if (!open && shown && !sheet) setShown(false);
   const closing = !open && shown && sheet;

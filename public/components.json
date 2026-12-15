@@ -3962,6 +3962,20 @@
       "summary": "Tracks whether the latest focus came from a pointer (mouse / touch) vs the keyboard, so text-entry fields — where browsers always match `:focus-visible` even on mouse click — show the 2px focus outline only on keyboard focus. Safe to call multiple times; attaches once per document in the browser, never during SSR."
     },
     {
+      "name": "closedByBrowser",
+      "kind": "function",
+      "module": "src/browserBack.ts",
+      "client": true,
+      "summary": "True while an overlay is closing because of a Back the browser has already animated (`PopStateEvent.hasUAVisualTransition`; where the browser cannot tell, a touch screen): an overlay that animates its exit (a sheet, the chat) shows none then, or the person sees the page slide away and the overlay leave a second time. A desktop mouse's Back button keeps it."
+    },
+    {
+      "name": "scriptedStep",
+      "kind": "function",
+      "module": "src/browserBack.ts",
+      "client": true,
+      "summary": "A traversal now is a script's own (`history.back()`, `go()`, a router's back), not the person's."
+    },
+    {
       "name": "normalizeHex",
       "kind": "function",
       "module": "src/colorValue.ts",

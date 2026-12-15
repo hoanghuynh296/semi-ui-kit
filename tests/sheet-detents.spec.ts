@@ -190,6 +190,43 @@ test("Back closes; changing the detent adds no history", async ({ page }) => {
   await expect(page).toHaveURL(CLOSED);
 });
 
+// Round 113x X4: a Back the browser already animated (the iPhone's edge swipe) closes a sheet with no slide of ours, also when its
+// open state is in the URL. Chromium's goBack has no animation of its own: `hasUAVisualTransition` is set by hand. A real
+// iPhone is UNVERIFIED.
+for (const [visual, slides] of [[true, false], [false, true]] as const) {
+  test(`Back with hasUAVisualTransition ${visual}: the sheet ${slides ? "slides out" : "is gone with no exit"}`, async ({ page }) => {
+    await page.addInitScript(`for (const E of [PopStateEvent, window.NavigateEvent]) E && Object.defineProperty(E.prototype, "hasUAVisualTransition", { configurable: true, get: () => ${visual} });`);
+    await openCase(page, "filters");
+    await page.evaluate(() => {
+      const w = window as unknown as { __closing: boolean };
+      w.__closing = false;
+      new MutationObserver(() => void (document.querySelector('[data-semi="Drawer"] [data-closing]') && (w.__closing = true))).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-closing"] });
+    });
+    await page.goBack();
+    await expect(sheet(page)).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __closing: boolean }).__closing)).toBe(slides);
+  });
+}
+
+// where the browser cannot tell (no `hasUAVisualTransition`): a touch screen's Back swipe is instant, but a script's own
+// history.back() (a × that goes back through the history) has no browser animation, so the sheet slides out
+for (const [how, slides] of [["goBack", false], ["history.back()", true]] as const) {
+  test(`touch, the browser cannot tell: ${how} ${slides ? "slides the sheet out" : "closes it with no exit"}`, async ({ page }) => {
+    await page.addInitScript(`for (const E of [PopStateEvent, window.NavigateEvent]) E && Object.defineProperty(E.prototype, "hasUAVisualTransition", { configurable: true, get: () => undefined });`);
+    await openCase(page, "filters");
+    await page.evaluate(() => {
+      const w = window as unknown as { __closing: boolean };
+      w.__closing = false;
+      new MutationObserver(() => void (document.querySelector('[data-semi="Drawer"] [data-closing]') && (w.__closing = true))).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-closing"] });
+    });
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+    if (how === "goBack") await page.goBack();
+    else await page.evaluate(() => history.back());
+    await expect(sheet(page)).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __closing: boolean }).__closing)).toBe(slides);
+  });
+}
+
 test("keyboard (visualViewport emulated): the sheet sits on it, is as tall as what is left, and goes back", async ({ page }) => {
   await openCase(page, "form");
   const kb = (h: number) =>

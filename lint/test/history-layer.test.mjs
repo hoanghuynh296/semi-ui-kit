@@ -11,9 +11,11 @@ const decided = () => tick(90);
 function fake(entries = [{ state: null, path: "/list", search: "" }], start = 0) {
   let i = start;
   const listeners = [];
+  // what the browser says of its own animation of a popstate (`visual`; absent = it cannot tell) and the pointer
+  const ua = { visual: undefined, coarse: false };
   const emit = (type, detail) => {
     let stopped = false;
-    const event = { type, detail, stopImmediatePropagation: () => (stopped = true) };
+    const event = { type, detail, ...(type === "popstate" && ua.visual !== undefined ? { hasUAVisualTransition: ua.visual } : {}), stopImmediatePropagation: () => (stopped = true) };
     for (const capture of [true, false])
       for (const l of listeners)
         if (!stopped && l.type === type && l.capture === capture) l.f(event);
@@ -37,6 +39,7 @@ function fake(entries = [{ state: null, path: "/list", search: "" }], start = 0)
       go(n) { setTimeout(() => { const to = i + n; if (to < 0 || to >= entries.length) return; i = to; emit("popstate"); }, 0); },
       back() { win.history.go(-1); },
     },
+    matchMedia: (query) => ({ matches: query === "(pointer: coarse)" && ua.coarse }),
     addEventListener(type, f, capture = false) { listeners.push({ type, f, capture }); },
     navigation: { addEventListener: (_type, f) => told.push(f) },
   };
@@ -58,7 +61,7 @@ function fake(entries = [{ state: null, path: "/list", search: "" }], start = 0)
   // the same history, a new document: what a reload or a restored tab leaves
   const reload = () => fake(entries, i);
   const rewritten = () => told.forEach((f) => f({ navigationType: "replace" }));
-  return { entries, win, layers, filter, navigate, back: () => go(-1), forward: () => go(1), go, at: () => i, heard, router, reload, rewritten, path: () => entries[i].path };
+  return { ua, entries, win, layers, filter, navigate, back: () => go(-1), forward: () => go(1), go, at: () => i, heard, router, reload, rewritten, path: () => entries[i].path };
 }
 
 /** A layer whose owner closes it on Back, as a dialog does. */
@@ -528,4 +531,27 @@ test("an app's own rewrite of the layer's entry is noted again, so a reload stil
   r.layers.bind();
   await tick(20);
   assert.equal(r.at(), 0);
+});
+
+// X4: a Back the browser has already animated closes with no exit animation of ours
+async function closedAs(setup) {
+  const h = fake();
+  setup(h.ua);
+  const how = [];
+  h.layers.open((info) => how.push(info.instant));
+  await h.back();
+  return how;
+}
+
+test("Back with hasUAVisualTransition true is instant, whatever the pointer", async () => {
+  assert.deepEqual(await closedAs((ua) => ((ua.visual = true), (ua.coarse = false))), [true]);
+});
+
+test("Back with hasUAVisualTransition false animates, also on a touch screen", async () => {
+  assert.deepEqual(await closedAs((ua) => ((ua.visual = false), (ua.coarse = true))), [false]);
+});
+
+test("Back where the browser cannot tell: instant on a touch screen, animated with a mouse", async () => {
+  assert.deepEqual(await closedAs((ua) => (ua.coarse = true)), [true]);
+  assert.deepEqual(await closedAs((ua) => (ua.coarse = false)), [false]);
 });
