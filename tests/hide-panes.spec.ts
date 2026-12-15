@@ -602,11 +602,10 @@ test("Page enter: after a route change the hand-over on a resize still works, fo
   const resize = (width: number) => page.setViewportSize({ width, height: 900 });
   for (const at of ["first", "a", "b"]) {
     if (at !== "first") {
-      await page.evaluate((at) => {
-        (document.querySelector("[data-page-main]") as unknown as { old?: boolean }).old = true;
-        history.pushState(null, "", `/panes/late/${at}`);
-      }, at);
-      await page.waitForFunction(() => !(document.querySelector("[data-page-main]") as unknown as { old?: boolean }).old);
+      // the page enter turns the page without remounting it (the route is its key): wait for the route, then a beat
+      await page.evaluate((at) => history.pushState(null, "", `/panes/late/${at}`), at);
+      await page.waitForFunction((at) => location.pathname.endsWith(`/${at}`), at);
+      await page.waitForTimeout(100);
     }
     await toggle(page, "subnav").focus();
     await resize(1000);
