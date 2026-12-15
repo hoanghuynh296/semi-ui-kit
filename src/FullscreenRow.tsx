@@ -1,6 +1,6 @@
 "use client";
 // The "Toàn màn hình" switch of the "Giao diện" screen (AppearancePane): only where a browser can go fullscreen.
-import { CARD } from "../styles/surfaces";
+import { CARD, CARD_ROW } from "../styles/surfaces";
 import { cn } from "../styles/utils";
 import { Switch } from "./Choice";
 import { useSemiLocale } from "./locale";
@@ -16,7 +16,7 @@ export function FullscreenRow({ className }: { className?: string }) {
   if (!fs) return null;
   return (
     <section data-semi="FullscreenRow" className={cn("flex flex-col gap-2 min-w-0", className)}>
-      <div className={cn(CARD, "px-4")}>
+      <div className={cn(CARD, CARD_ROW)}>
         <Switch label={t.fullscreen} description={t.fullscreenHint} checked={fs.on} onChange={fs.set} />
       </div>
     </section>

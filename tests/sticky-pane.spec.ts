@@ -49,7 +49,7 @@ test("fixed two-pane page: opening a record keeps the stuck state of the list, a
   await overList(page);
   await page.mouse.wheel(0, 400);
   await expect(bar(page)).toHaveAttribute("data-stuck", "");
-  await page.getByRole("button", { name: /Thư trao đổi #5 / }).click();
+  await page.getByRole("button", { name: /Thư trao đổi #10 / }).click();
   await expect(page.locator("[data-reader-pane] [data-reader-header]")).toBeVisible();
   await expect(bar(page)).toHaveAttribute("data-stuck", "");
   // scrolling the list back to the top clears it; the reader is not what the bar follows

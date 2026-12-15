@@ -64,10 +64,11 @@ test("list + reader, one pane: an open record takes the page header's room, and 
   await page.goto("/demo/sticky-reader/?open=m-1");
   await expect(page.locator("[data-reader-pane]")).toBeVisible();
   await expect(page.locator("[data-sticky-bar]")).toBeHidden();
-  await expect(page.locator("[data-semi=PageTitle]")).toBeHidden();
+  // 114a (A7): the page's title is the route header's from md up, so no title row is left in the card to give back
+  await expect(page.locator("[data-semi=PageTitle]")).toHaveCount(0);
   await page.getByRole("button", { name: "Về danh sách" }).click();
   await expect(page.locator("[data-sticky-bar]")).toBeVisible();
-  await expect(page.locator("[data-semi=PageTitle]")).toBeVisible();
+  await expect(page.locator("header [data-header-title]")).toBeVisible();
 });
 
 for (const t of SCROLL_TARGETS) {
@@ -492,15 +493,22 @@ test("URL state (#129, #124, #139): legacy rewrite, patch single entry, ?sort= s
   await expect(page).not.toHaveURL(/[?&]old_q=/);
   const histAfterLegacy = await page.evaluate(() => history.length);
 
+  // 114a (A7): the page's actions are the route header's; this unstyled test app has no width to fit them, so they sit behind its ⋯
+  const act = async (id: string) => {
+    const button = page.getByTestId(id);
+    if (!(await button.isVisible())) await page.locator("header[data-semi=RouteHeader]").getByRole("button", { name: "Thao tác khác" }).click();
+    await button.click();
+  };
+
   // 2. patch() changes multiple filters in ONE history entry.
-  await page.getByTestId("patch-filters").click();
+  await act("patch-filters");
   await expect(page).toHaveURL(/f\.status=done/);
   await expect(page).toHaveURL(/f\.box=sales/);
   const histAfterPatch = await page.evaluate(() => history.length);
   expect(histAfterPatch).toBe(histAfterLegacy + 1);
 
   // External replaceFilters replaces without adding a history entry.
-  await page.getByTestId("replace-ext").click();
+  await act("replace-ext");
   await expect(page).toHaveURL(/f\.status=open/);
   expect(await page.evaluate(() => history.length)).toBe(histAfterPatch);
 
@@ -524,7 +532,7 @@ test("URL state (#129, #124, #139): legacy rewrite, patch single entry, ?sort= s
   await expect(emptyChip).toBeDisabled();
 
   // 5. #139: FilterPanel single radiogroup has accessible name (no extra wrapping role="group") and arrowing adds ZERO history entries.
-  await page.getByTestId("open-panel").click();
+  await act("open-panel");
   const dialog = page.getByRole("dialog", { name: "Bộ lọc" });
   await expect(dialog).toBeVisible();
   // "Hộp thư" is active (f.box=sales), so FilterPanel opens its accordion automatically.

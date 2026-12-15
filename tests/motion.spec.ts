@@ -140,13 +140,8 @@ test("Page change, setting on: the content is one group (450ms, 6px, expo out, a
   expect(now.groupTargets).toEqual([true]);
   expect(now.group).toMatchObject({ duration: 450, delay: 80, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fromOpacity: "0" });
   expect(now.group!.from).toContain("6px");
-  expect(now.words.length).toBe(2); // "Danh mục"
-  expect(now.words.map((w) => w.delay)).toEqual([0, 35]);
-  for (const w of now.words) {
-    expect(w.duration).toBe(500);
-    expect(w.from).toContain("60%");
-    expect(w.from).not.toContain("rotate");
-  }
+  // 114a (A7): the title is in the route header from md up (still, like the rest of the header), so no word of the card rises
+  expect(now.words.length).toBe(0);
   expect(now.header).toBe(0);
   expect(now.grid).toBe(0);
   expect(now.shell).toBe(0);
@@ -389,10 +384,10 @@ test("Page change, setting on: a Workspace tab plays, the same tab again does no
   await page.getByRole("radio", { name: "Phần B" }).click();
   expect(await enterCount(page)).toBe(0);
 
-  // the nav to a page with a new title: the title words rise too
+  // the nav to a page with a new title: the title is the route header's (114a, A7), which stays still
   await page.locator("aside").getByRole("link", { name: "Sub" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hộp thư" })).toBeVisible();
-  expect(await wordCount(page)).toBeGreaterThan(0);
+  expect(await wordCount(page)).toBe(0);
   await settled(page);
 
   // a SubNav item: "Hộp thư" does not change, so it stays still (apart from the chosen item's own `semi-select` reaction); the content pane animates
