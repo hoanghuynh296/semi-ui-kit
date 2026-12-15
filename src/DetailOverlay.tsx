@@ -23,6 +23,7 @@ import { cn } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
 import type { RecordState } from "./Badge";
 import { StateMark } from "./recordState";
+import { useOverlayPush } from "./pushScreen";
 
 /** What useDetailParam returns: the open id and the ways to change it (all write the URL). */
 export interface DetailParamState {
@@ -291,6 +292,8 @@ export function DetailOverlay({
     scrollRef.current?.querySelectorAll<HTMLElement>("[data-detail-scroll]").forEach((el) => el.scrollTo?.({ top: 0 }));
   }, [index, title]);
 
+  // a phone's record is a pushed screen: it slides in from the right and out again (pushScreen.ts)
+  const rootRef = useOverlayPush(shown);
   if (!shown) return null;
   const counted = index !== undefined && total !== undefined && total > 0;
   const stepper = Boolean(onPrev || onNext || counted);
@@ -319,7 +322,7 @@ export function DetailOverlay({
   );
   const phoneActions = phone && actions ? phoneOrder(actions) : null;
   return createPortal(
-    <div data-semi="DetailOverlay" data-control-size="regular" data-keeps-tab-bar={tabBar ? "" : undefined} className={cn("fixed inset-0 z-modal flex items-stretch justify-center max-md:bg-panel-3 md:p-4 lg:p-6", tabBar && "max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]")}>
+    <div ref={rootRef as React.RefObject<HTMLDivElement>} data-semi="DetailOverlay" data-control-size="regular" data-keeps-tab-bar={tabBar ? "" : undefined} className={cn("fixed inset-0 z-modal flex items-stretch justify-center max-md:bg-panel-3 md:p-4 lg:p-6", tabBar && "max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))]")}>
       <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         ref={ref}

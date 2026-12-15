@@ -253,6 +253,9 @@
   /* Easing (ease-out-soft for entering, ease-in-soft for leaving); the motion-* tokens are plain variables below */
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+  --push-parallax: 30%; /* How far the screen under a push moves to the left, of its own width, at the end of the push (0 at the start); linear with the new screen's progress */
+  --push-dim: 0.11; /* The black the screen under a push is dimmed by at the end of the push (brightness 1 - dim), linear with the progress */
+  --push-shadow: -4px 0 24px rgb(0 0 0 / 0.035); /* The soft shadow the leading edge of the pushed screen throws on the one under it */
 
   /* Global layers (utilities z-sticky … z-tooltip); local stacking inside a component keeps z-10 / z-20 */
   --z-sticky: 30;
@@ -307,6 +310,8 @@
   --motion-slide: 300ms ease-out; /* Sliding active pill of a segmented control / pill tabs */
   --motion-select: 160ms cubic-bezier(0.2, 0.8, 0.2, 1); /* A nav tab, SubNav item or tab bar item settling when pressed or chosen: its content scale(var(--motion-select-scale) → 1) and the selected mark popping once (base-global.css [data-nav-item], src/navSelect.ts); always on, no layout shift */
   --motion-select-scale: 0.96; /* Where the content of a pressed / newly chosen nav item starts (1 under reduced motion) */
+  --motion-push: 320ms cubic-bezier(0.02, 0.7, 0.28, 1); /* A pushed screen on a phone coming in (iOS push, measured on iOS Settings, 113z): the new screen slides in from the right edge; the one under it moves --push-parallax left and dims by --push-dim in step */
+  --motion-pop: 380ms cubic-bezier(0.27, 0.91, 0.35, 1); /* A pushed screen on a phone leaving (iOS pop, measured): it slides out to the right while the screen under it comes back and loses its dim */
   --motion-crumb-distance: -6px; /* Breadcrumb entrance offset (0 under reduced motion) */
   --motion-enter-distance: 4px; /* Content entrance offset (0 under reduced motion) */
   --motion-page-distance: 6px; /* Page change rise of the page content and of rows (0 under reduced motion) */

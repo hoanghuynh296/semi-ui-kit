@@ -540,6 +540,26 @@ export const FOUNDATIONS = {
       "value": "0.96"
     },
     {
+      "name": "motion-push",
+      "value": "320ms cubic-bezier(0.02, 0.7, 0.28, 1)"
+    },
+    {
+      "name": "motion-pop",
+      "value": "380ms cubic-bezier(0.27, 0.91, 0.35, 1)"
+    },
+    {
+      "name": "push-parallax",
+      "value": "30%"
+    },
+    {
+      "name": "push-dim",
+      "value": "0.11"
+    },
+    {
+      "name": "push-shadow",
+      "value": "-4px 0 24px rgb(0 0 0 / 0.035)"
+    },
+    {
       "name": "motion-crumb-distance",
       "value": "-6px"
     },

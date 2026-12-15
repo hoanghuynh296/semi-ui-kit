@@ -377,5 +377,10 @@ Each token is a duration and an easing, usable in a `transition` or `animation` 
 | `--motion-disclosure` / `--motion-disclosure-close` | 300ms ease-out / ease-in | disclosure open / close; a bottom sheet with `detents` opening / closing (1.5.0+) |
 | `--motion-select` / `--motion-select-scale` | 160ms cubic-bezier(0.2,0.8,0.2,1) / 0.96 (1 under reduced motion) | a nav tab, `SubNav` item or tab bar item settling: its content scale(0.96 → 1) when pressed and when chosen, and the selected mark popping once (`[data-nav-item]`); always on, never layout |
 | `--motion-slide` | 300ms ease-out | sliding active pill (`transition-slide`); a bottom sheet settling on a detent (1.5.0+) |
+| `--motion-push` | 320ms cubic-bezier(0.02,0.7,0.28,1) | a phone's pushed screen coming in (iOS push, measured on iOS Settings): it slides in from the right edge; the screen under it follows in step (`[data-push]`, `[data-push-under]`) |
+| `--motion-pop` | 380ms cubic-bezier(0.27,0.91,0.35,1) | the pushed screen leaving to the right, the screen under it coming back |
+| `--push-parallax` | 30% | how far the screen under a push moves left (of its own width) at the end; linear with the pushed screen's progress |
+| `--push-dim` | 0.11 | the black that screen is dimmed by at the end (`brightness(1 - dim)`), linear with the progress |
+| `--push-shadow` | -4px 0 24px rgb(0 0 0 / 0.035) | the soft shadow the pushed screen's leading edge throws on the one under it |
 
-Under `prefers-reduced-motion: reduce` every entrance is opacity only (no translate, no scale, no slide) and skeleton pulse stops.
+Under `prefers-reduced-motion: reduce` every entrance is opacity only (no translate, no scale, no slide) and skeleton pulse stops; a push or pop does not play at all.

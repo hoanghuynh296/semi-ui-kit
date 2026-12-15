@@ -18,6 +18,7 @@ import { Drawer } from "./Drawer";
 import { Icon, type IconName, type TileTone } from "./Icon";
 import { Tooltip } from "./Overlay";
 import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
+import { beginScreenPush, pushPlays } from "./pushScreen";
 import { PageTitle } from "./PageTitle";
 import type { RecordState } from "./Badge";
 import { AppearanceContext, AppearanceOpenContext, AppearancePickContext, AppearancePane, AppearanceRow, ShellAccountRow, ShellPhoneContext, useHostAppearance } from "./shellPhone";
@@ -440,14 +441,17 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       next = "item";
     }
     heldByView.current = next === "item" && here.get(SUB_PARAM) === null && contentViews().some((k) => here.has(k)) ? entryId() : null;
+    // a phone's list ↔ item switch is iOS's push / pop (pushScreen.ts): the old screen is copied before the attribute swaps it
+    const was = shown.current;
+    const play = was && was !== next ? beginScreenPush(page, next === "item" ? "in" : "out") : null;
     page.setAttribute("data-sub-screen", next);
     const inAppearance = appearanceOn && here.get(SUB_PARAM) === APPEARANCE_SUB;
     if (inAppearance) page.setAttribute("data-sub-appearance", "");
     else page.removeAttribute("data-sub-appearance");
     const wasIn = wasAppearance.current;
     wasAppearance.current = inAppearance;
-    const was = shown.current;
     shown.current = next;
+    play?.();
     setScreen(isPhone() ? next : null);
     if (next === "item" && tap && tap.to === null) tap.to = window.location.href;
     if (!isPhone()) return;
@@ -455,10 +459,11 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     const active = document.activeElement;
     const lost = !active || active === document.body || hiddenEl(active);
     if (next === "item" && (was === "list" || (was === null && tap?.to === window.location.href)) && lost) {
-      page.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus();
+      // preventScroll: the screen may still be off to the right (a push): scrolling to it would drag the page sideways
+      page.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus({ preventScroll: true });
     } else if (next === "list" && was === "item" && lost) {
       const nav = page.querySelector("[data-page-subnav]");
-      ((wasIn ? nav?.querySelector<HTMLElement>("[data-appearance-row]") : null) ?? nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus();
+      ((wasIn ? nav?.querySelector<HTMLElement>("[data-appearance-row]") : null) ?? nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus({ preventScroll: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, href, pathname, hrefKey, columnRef, appearanceOn]);
@@ -941,8 +946,8 @@ export function Page({
       <PageEnterAuto routeKey={typeof enter === "string" ? enter : undefined} path={pathname ?? ""}>
         {layout === "two-column" && (
           <>
-            <PageEnterTurn id={screens.subNav ? String(screens.subNav.props.activeId ?? "") : null} />
-            <PageEnterTurn id={screens.screen} />
+            <PageEnterTurn id={screens.subNav ? String(screens.subNav.props.activeId ?? "") : null} skip={pushPlays} />
+            <PageEnterTurn id={screens.screen} skip={pushPlays} />
           </>
         )}
         {node}

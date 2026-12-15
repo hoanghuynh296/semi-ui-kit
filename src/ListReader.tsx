@@ -29,6 +29,7 @@ import { flows } from "./stickyBar";
 import { OneLineRows, ReaderKey } from "./readerContext";
 import type { RecordState } from "./Badge";
 import { StateMark } from "./recordState";
+import { useScreenSwap } from "./pushScreen";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).
@@ -336,6 +337,8 @@ export function ListReaderLayout({
   // list comes back where it was. Before the focus effect below, so the row it focuses is already in view.
   const rootRef = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
+  // a phone's list ↔ record switch is iOS's push / pop (pushScreen.ts): the screen that holds both
+  useScreenSwap(open, () => rootRef.current?.closest<HTMLElement>("[data-page-column]") ?? null);
   const scrolledFor = useRef(open);
   const flowCard = () => (flows() && rootRef.current?.closest("[data-page-fixed]") ? rootRef.current.closest<HTMLElement>("[data-shell-card]") : null);
   useEffect(() => {
