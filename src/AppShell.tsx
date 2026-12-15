@@ -301,7 +301,7 @@ export interface AppShellProps {
    * With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions`
    * (or `right`; not `floatAction`, which floats on every screen) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they
    * do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and
-   * `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
+   * `account.preferences` are "Giao diện", an item of Settings on every device with a screen of its own (the avatar menu keeps account things only), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
    * shown there. From md, and with the drawer, the route header is as ever.
    */
   mobileNav?: "drawer" | "tabs";

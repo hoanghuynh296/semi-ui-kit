@@ -4,7 +4,7 @@ Light / dark / system: ThemeScript applies the stored theme before paint, ThemeP
 
 ## When to use
 
-- Once in every app's root layout. In an app the theme is chosen in the route header's account avatar menu; only an app with no avatar menu puts the segmented ThemeSwitcher in its settings page. useThemeUtility() in AppShell's `tools` only when the app has neither an avatar menu nor a settings page; variant="menu" and ThemeToggle are for screens outside an app (a docs or marketing header).
+- Once in every app's root layout. In an app the theme is chosen in "Giao diện", an item of Settings that AppShell draws from header.account (an app with no Settings item keeps one "Giao diện" item in the avatar menu, which opens a dialog); only an app with no avatar menu puts the segmented ThemeSwitcher in its settings page. useThemeUtility() in AppShell's `tools` only when the app has neither an avatar menu nor a settings page; variant="menu" and ThemeToggle are for screens outside an app (a docs or marketing header).
 
 ## Import
 
