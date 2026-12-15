@@ -288,7 +288,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - `buttons.ts` (1.0 variants): `BTN_SUBTLE` (default), `BTN_SURFACE`, `BTN_INVERSE` (a card's / list title row's main action), `BTN_OUTLINE`, `BTN_GHOST`, `BTN_PRIMARY` (the one main button of a page, dialog or nav: neutral, brand by opt-in), `BTN_BRAND` / `BTN_SECONDARY` (brand, opt-in), `BTN_DANGER` (solid red), `BTN_DANGER_SUBTLE` (the danger tint), `BTN_ICON`, `BTN_LG` (40px: the one CTA of a page header), `BTN_SM`, `BTN_XS`, `BTN_PILL` (24px pill), `MODAL_BTN_*` (`MODAL_BTN_SUBTLE` for cancel). Attention: `CountBadge` / Button `badge` (brand fill, 99+), `NewTag` ("Mới").
   - `appChrome.ts`: `HEADER_ICON_*`, `headerPrimary`, `HEADER_PILL`, `VIEWPORT_*`.
   - `utils.ts`: `cn`, `FOCUS_RING`, `PRESS` (the press of a button or control: `motion-safe:active:scale-[0.98]`), `HIT_AREA`, `SEGMENT_ON`, `OVERLAY`.
-- **Hover & press (§4g, #218):** hover in 150ms (`transition-hover`), shown on any device with a hovering pointer (`hover:` follows `any-hover` in `base.css`: an iPad with a trackpad gets hover). Buttons and controls press with `PRESS` (98%, none under reduced motion); rows, cards, list items and tiles never shrink, they keep their hover fill while pressed (`PRESSABLE` for an app's own tile on a link). Never hand-write `active:scale-*` or `duration-*` on a control (`hand-press`, warning).
+- **Hover & press (§4g, #218):** hover in 150ms (`transition-hover`), shown on any device with a hovering pointer (`hover:` follows `any-hover` in `base.css`: an iPad with a trackpad gets hover). Buttons and controls press with `PRESS` (98%, none under reduced motion); rows, cards, list items, options and field triggers never shrink, they keep their hover fill while pressed (`PRESSABLE` for an app's own tile on a link); a text link dims (`active:opacity-70 transition-hover`); a nav item, tab or tab bar item carries `data-nav-item` (`"tab"` for a tab) and settles to 96% and back. Every enabled pressable needs one of these (`tests/press-sweep.spec.ts`). Never hand-write `active:scale-*` or `duration-*` on a control (`hand-press`, warning).
 
 **Not the generic AI screen (§19):** one main block per screen (`KpiCard featured`, not four equal cards) · KPI icons
 neutral, colour only for a status (`decorative-icon-tones`) · no three feature cards with icons and vague promises: proof
@@ -1364,16 +1364,12 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
   elsewhere; some Android phones with stylus or mouse support report `any-hover: hover` while their primary input is
   touch, so a hover can stick after a tap there too (not tested on a real phone). Layout choices that hide a control behind hover (`CardActions`) keep `(hover: hover)`: touch must always
   reach the control, so an iPad shows the always-visible `⋯` even with a trackpad.
-- **Press (#218):** one press for buttons and controls (`Button` / `BTN_*` / `MODAL_BTN_*` of every variant, icon
-  buttons, `appChrome.ts`, chips, `Toggle`, `Checkbox`, `Switch`, `CardActions`): `PRESS` (`@semi/ui/styles`,
-  `motion-safe:active:scale-[0.98]`), 98% in the hover timing (`transition-hover` carries `scale`). **Never on rows,
-  cards, list items or tiles** (a large surface that shrinks looks broken): `TR` / `DataTable` rows, `Item`, menu
-  items, select and combobox options, `SubNav` and nav items keep their hover fill while pressed
-  (`active:bg-item-hover`; touch screens have no hover); `Card onClick` / `CARD_HOVER` keep the hover border. Tabs,
-  `PillTabs` and `SegmentedControl` do not shrink: their sliding indicator is the feedback. Fields (`CustomSelect` /
-  `CustomCombobox` triggers) do not shrink either. An app's own clickable tile or row on a link: `PRESSABLE`
-  (`transition-hover hover:bg-item-hover active:bg-item-hover cursor-pointer` + `FOCUS_RING`). Never hand-write
-  `active:scale-*` or `duration-*` on a control (lint `hand-press`, warning).
+- **Every pressable reacts while pressed (#218, round 113z Z3).** One vocabulary, three shapes, chosen by what is pressed; touch screens have no hover, so the pressed state is what a finger sees. A new component takes the one of its shape:
+  - **Control (scale):** `PRESS` (`@semi/ui/styles`, `motion-safe:active:scale-[0.98]`), 98% in the hover timing (`transition-hover` carries `scale`), none under reduced motion: `Button` / `BTN_*` / `MODAL_BTN_*` of every variant, icon buttons (`semi-icon-btn`), chips, `Toggle`, `Checkbox`, `Switch`, `SegmentedControl` options, `Pagination`, `Stepper`, `Calendar` header, `SearchInput` clear, `Carousel` arrows and dots, close / dismiss buttons, `ThemeSwitcher`, the float button and the toast action.
+  - **Surface (fill):** a row, card, list item or tile never shrinks (a large surface that shrinks looks broken): it keeps its hover fill while pressed (`active:bg-item-hover`; a clickable card `active:border-line-hover`): `TR` / `DataTable` rows, `Item`, menu items, select / combobox / `Command` options, sheet rows (`SHEET_ROW_PRESS`, `CheckRow`), `Disclosure` rows (`Accordion`, `Collapsible`, `Reasoning`, `Sources`, `ToolCall`), `OptionCards`, `FileDrop`, field triggers (`CustomSelect`, `MultiCombobox`, `DatePicker`), `Calendar` days, `Card onClick` / `CARD_HOVER`, an app's own tile on a link (`PRESSABLE`).
+  - **Text link (dim):** an inline or bare text link dims while pressed: `active:opacity-70 transition-hover` (`Breadcrumb`, `ExternalLink`, `Prose` and `Markdown` links, `RouteHeader` crumbs, `SECTION_LINK`, a `MinimalHeader` link).
+  - **Nav item (settle):** a nav tab, `SubNav` item, sidebar / drawer item, tab bar item or tab (`data-nav-item`; `Tabs`, `TextTabs`, `PillTabs` use `data-nav-item="tab"`) settles instead: pressed, its icon and label (never the row) go to `--motion-select-scale` (96%) and come back in `--motion-select` (160ms); when an item **becomes** the selected one (`data-nav-on`, `aria-selected`, `aria-current`) its content settles 96% → 100% once and the nav's selected mark pops once the same way (`src/navSelect.ts`, `data-nav-pop` / `data-mark-pop`, base-global.css). Always on: the page-animation setting does not turn it off; reduced motion does (the token is 1); a disabled item never plays; nothing changes size or colour, so no layout shift; an item mounted already selected (first paint, a new page) plays nothing. It never touches the mark's slide, `PageEnter` or the pushed-screen transition.
+  - **Guard:** `tests/press-sweep.spec.ts` sweeps the docs site and the AppShell demo for an enabled `button`, `a[href]`, `[role=button|tab|menuitem|option|switch|checkbox|radio|link]` or checkbox / radio label that no `:active` rule changes (`lint/press-audit.mjs`, also usable on an app: `page.evaluate(pressAudit, {})`). An element that must stay still opts out with `data-press="none"` (a splitter, a drag handle). Never hand-write `active:scale-*` or `duration-*` on a control (lint `hand-press`, warning); inside a nav write `data-nav-item`, not your own scale.
 - **Page change animation (rule X5, `PageEnter`): off by default, a setting of the person, gentle, tab / nav / SubNav only.** A product
   writes nothing. It is **off** until the person turns on **"Hiệu ứng chuyển trang"** (a switch kept in the browser like the
   theme, `semi-page-motion`), which the shell adds by itself while a `Page` or `WorkspaceLayout` is on screen: on the "Giao diện" item screen of Settings on every device
@@ -4342,6 +4338,7 @@ Each token is a duration and an easing, usable in a `transition` or `animation` 
 | `--motion-pulse` | 2.5s ease-in-out | skeleton opacity 1 → 0.6 → 1 (`animate-pulse`) |
 | `--motion-tooltip` | 200ms cubic-bezier(0.16,1,0.3,1) | opacity + scale(0.96 → 1) (`animate-tooltip-in`) |
 | `--motion-disclosure` / `--motion-disclosure-close` | 300ms ease-out / ease-in | disclosure open / close; a bottom sheet with `detents` opening / closing (1.5.0+) |
+| `--motion-select` / `--motion-select-scale` | 160ms cubic-bezier(0.2,0.8,0.2,1) / 0.96 (1 under reduced motion) | a nav tab, `SubNav` item or tab bar item settling: its content scale(0.96 → 1) when pressed and when chosen, and the selected mark popping once (`[data-nav-item]`); always on, never layout |
 | `--motion-slide` | 300ms ease-out | sliding active pill (`transition-slide`); a bottom sheet settling on a detent (1.5.0+) |
 
 Under `prefers-reduced-motion: reduce` every entrance is opacity only (no translate, no scale, no slide) and skeleton pulse stops.
@@ -10412,7 +10409,7 @@ export default function HoverCardUser() {
       Đơn được duyệt bởi{" "}
       <HoverCard
         trigger={
-          <a href="#minh-anh" className="font-medium text-strong underline-offset-2 hover:underline">
+          <a href="#minh-anh" className="font-medium text-strong underline-offset-2 hover:underline active:opacity-70 transition-hover">
             Minh Anh
           </a>
         }
@@ -13032,7 +13029,7 @@ import { Button, MinimalHeader } from "@semi/ui";
 export default function MinimalHeaderDetail() {
   return (
     <MinimalHeader
-      link={<a href="#" className="text-strong hover:underline">Xem lịch sử</a>}
+      link={<a href="#" className="text-strong hover:underline active:opacity-70 transition-hover">Xem lịch sử</a>}
       primary={
         <Button variant="primary" icon="check">
           Xác nhận đơn
@@ -21468,7 +21465,7 @@ const SPECS: (FilterSpec & { key: "channel" | "branch" | "big" })[] = [
 
 const COLUMNS: DataTableColumn<Order>[] = [
   // the way into a row by keyboard: a plain button (no padding, so it sits on the column's edge); the click reaches the row
-  { key: "id", header: "Mã đơn", sortable: true, cell: (o) => <button type="button" className={cn("rounded-chip font-medium text-strong", FOCUS_RING)}>{o.id}</button> },
+  { key: "id", header: "Mã đơn", sortable: true, cell: (o) => <button type="button" className={cn("rounded-chip font-medium text-strong motion-safe:active:scale-[0.98] transition-hover", FOCUS_RING)}>{o.id}</button> },
   { key: "customer", header: "Khách hàng", sortable: true },
   { key: "status", header: "Trạng thái", priority: 2, value: (o) => STATUS[o.status][1], cell: (o) => <Badge tone={STATUS[o.status][0]}>{STATUS[o.status][1]}</Badge> },
   { key: "date", header: "Ngày", priority: 3, sortable: true },

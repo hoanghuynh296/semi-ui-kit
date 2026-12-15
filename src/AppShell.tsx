@@ -622,7 +622,7 @@ export function AppShell({
   };
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
 
-  const navItemClass = cn("relative w-full h-control flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", RAIL_CENTER, NAV_HIT, FOCUS_RING);
+  const navItemClass = cn("relative w-full h-control flex items-center gap-2 active:bg-item-hover px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", RAIL_CENTER, NAV_HIT, FOCUS_RING);
   const navLabelClass = cn("flex-1 min-w-0 truncate semi-marks text-left", WRAP_TOUCH, RAIL_SR_ONLY);
   const badge = (id: string) => {
     const n = numberOf(id);
@@ -647,8 +647,8 @@ export function AppShell({
     // A parent whose sub-item is active reads as current but keeps the fill for the sub-item (rail: the parent is all there is).
     const active = activeId === item.id || (open && !submenuVisible) || megaId === item.id;
     // the selected item: `data-nav-on` is what the one sliding mark (slideMark.tsx) moves to; its own fill is the server HTML's
-    const on = active ? { "data-nav-on": "" } : {};
-    const stateClass = active ? "bg-item-selected text-strong" : open ? "text-strong hover:bg-item-hover" : "text-muted hover:text-strong hover:bg-item-hover";
+    const on = { "data-nav-item": "", ...(active ? { "data-nav-on": "" } : {}) };
+    const stateClass = active ? "bg-item-selected text-strong" : open ? "text-strong hover:bg-item-hover active:bg-item-hover" : "text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover";
     const expanded = hasChildren ? { "aria-expanded": open && submenuVisible } : {};
     const n = numberOf(item.id);
     const index = n ? { "data-nav-index": n } : {};
@@ -776,11 +776,11 @@ export function AppShell({
       <ul aria-label={item.label} className={cn("flex flex-col gap-1 ml-4 pl-2 border-l border-divider", `@max-[120px]/nav:hidden`)}>
         {item.children.map((child) => {
           const active = activeId === child.id;
-          const on = active ? { "data-nav-on": "" } : {};
+          const on = { "data-nav-item": "", ...(active ? { "data-nav-on": "" } : {}) };
           const cls = cn(
             "w-full h-control semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 px-2 rounded-control text-control transition-nav whitespace-nowrap cursor-pointer",
             FOCUS_RING,
-            active ? "bg-item-selected text-strong font-medium" : "text-muted hover:text-strong hover:bg-item-hover",
+            active ? "bg-item-selected text-strong font-medium" : "text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover",
           );
           return (
             <li key={child.id}>
@@ -828,7 +828,7 @@ export function AppShell({
           aria-controls={collapse.controlsId}
           onClick={collapse.onToggle}
           className={cn(
-            "flex-1 min-w-0 h-control semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 px-2 rounded-control text-nav-label hover:text-strong hover:bg-item-hover transition-hover cursor-pointer",
+            "flex-1 min-w-0 h-control semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 px-2 rounded-control text-nav-label hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
             FOCUS_RING,
           )}
         >
@@ -856,7 +856,7 @@ export function AppShell({
       <Icon name={logoIcon} size="md" />
     </span>
   );
-  const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control", NAV_HIT, FOCUS_RING);
+  const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control motion-safe:active:scale-[0.98] transition-hover", NAV_HIT, FOCUS_RING);
   const brandName = <span className={cn("truncate semi-marks text-control font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
@@ -905,7 +905,7 @@ export function AppShell({
   ) : null;
 
   const ctaClass = cn(
-    "semi-touch-rail-hit shrink-0 w-full h-control px-2 rounded-control bg-subtle-button hover:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
+    "semi-touch-rail-hit shrink-0 w-full h-control px-2 rounded-control bg-subtle-button hover:bg-item-hover active:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
     NAV_HIT,
     FOCUS_RING,
     `@max-[120px]/nav:px-0 @max-[120px]/nav:justify-center`,
@@ -919,7 +919,7 @@ export function AppShell({
 
   // ─── Bottom row ─────────────────────────────────────────────────────────────────────────────────────────────
   const toolSide = rail ? "right" : "top";
-  const toolClass = cn("semi-icon-btn relative w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
+  const toolClass = cn("semi-icon-btn motion-safe:active:scale-[0.98] relative w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
   const countBadge = (count?: number) =>
     count ? (
       <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-badge leading-4 tabular-nums text-center">
@@ -1091,7 +1091,7 @@ export function AppShell({
                     aria-controls={asideId}
                     title={t.collapseMenu}
                     className={cn(
-                      "w-control h-control semi-touch:size-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover shrink-0 cursor-pointer",
+                      "w-control h-control semi-touch:size-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover shrink-0 cursor-pointer",
                       FOCUS_RING,
                       `@max-[120px]/nav:hidden`,
                     )}
@@ -1218,7 +1218,7 @@ export function AppShell({
                   aria-label={t.openMenu}
                   aria-haspopup="dialog"
                   aria-expanded={drawerOpen}
-                  className={cn("w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
+                  className={cn("w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
                 >
                   <Icon name="menu" size="lg" />
                 </button>
@@ -1372,7 +1372,7 @@ export function AppShell({
                       type="button"
                       onClick={() => setMoreOpen(false)}
                       aria-label={t.close}
-                      className="w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-[0.98]"
+                      className="w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover active:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-[0.98]"
                     >
                       <Icon name="close" size="sm" className="icon-unset-4" />
                     </button>
@@ -1514,7 +1514,7 @@ function PhoneDrawer({
 
   const row = cn(
     // semi-lint-allow height-token: the drawer menu row is a 48px touch row (one size class above 44 on a phone)
-    "w-full flex items-center gap-3 min-h-12 semi-touch:min-h-[max(--spacing(12),var(--semi-touch-target))] px-3 rounded-control text-ui font-medium text-strong hover:bg-item-hover transition-hover cursor-pointer",
+    "w-full flex items-center gap-3 min-h-12 semi-touch:min-h-[max(--spacing(12),var(--semi-touch-target))] px-3 rounded-control text-ui font-medium text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
     FOCUS_RING,
   );
   // A parent with its own page keeps it reachable: "Tất cả <label>" is the first row of its level.
@@ -1708,7 +1708,7 @@ function PhoneDrawer({
                       aria-expanded={open}
                       aria-controls={open ? listId : undefined}
                       onClick={() => onToggleSection(s, idx)}
-                      className={cn("w-full flex items-center justify-between gap-2 semi-touch:min-h-(--semi-touch-target) px-3 py-2 rounded-control text-control font-medium text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
+                      className={cn("w-full flex items-center justify-between gap-2 semi-touch:min-h-(--semi-touch-target) px-3 py-2 rounded-control text-control font-medium text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         {s.icon && <Icon name={s.icon} size="md-control" className="shrink-0" />}
@@ -1752,7 +1752,7 @@ function PhoneDrawer({
           {(utilities.length > 0 || toolsMenu.length > 0) && (
             <ul className="grid grid-flow-col auto-cols-fr gap-1">
               {[...utilities, ...(toolsMenu.length ? [{ id: "__more", label: t.moreTools, icon: "more" as IconName, menu: toolsMenu }] : [])].map((u: ShellTool) => {
-                const cls = cn("relative w-full flex flex-col items-center gap-1 py-2 rounded-control text-control text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
+                const cls = cn("relative w-full flex flex-col items-center gap-1 py-2 rounded-control text-control text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
                 // the name is the label, then the visible count ("Thông báo 12"), in reading order
                 const body = (
                   <>

@@ -115,6 +115,7 @@ export function TextTabs<T extends string = string>({
               "data-idx": n,
               id: `${base}-tab-${n}`,
               role: "tab" as const,
+              "data-nav-item": "tab",
               "aria-selected": on,
               "aria-controls": on && hasPanel ? `${base}-panel` : undefined,
               "aria-disabled": it.disabled || undefined,

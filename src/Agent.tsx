@@ -16,7 +16,7 @@ import type { SemanticTone } from "../styles/surfaces";
 import { FOCUS_RING, cn } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
 
-const DISCLOSURE_ROW = cn("w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 text-left rounded-control transition-hover", FOCUS_RING);
+const DISCLOSURE_ROW = cn("w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 text-left active:bg-item-hover rounded-control transition-hover", FOCUS_RING);
 const chevron = (open: boolean) => <Icon name="chevronDown" size="sm" className={cn("text-muted shrink-0 semi-disclosure-chevron", !open && "-rotate-90")} />;
 
 // ─── Reasoning ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -212,7 +212,7 @@ export function Citation({ n, source }: { /** 1-based, matching the Sources list
       <ExternalLink
         href={source.href}
         aria-label={`${t.source(n)}: ${source.title}`}
-        className={cn("relative inline-flex items-center justify-center min-w-4 h-4 px-1 mx-1 align-[0.15em] rounded-chip bg-field border border-line text-chrome leading-none text-muted hover:text-strong tabular-nums no-underline", CITATION_HIT, FOCUS_RING)}
+        className={cn("relative inline-flex items-center justify-center min-w-4 h-4 motion-safe:active:scale-[0.98] transition-hover px-1 mx-1 align-[0.15em] rounded-chip bg-field border border-line text-chrome leading-none text-muted hover:text-strong tabular-nums no-underline", CITATION_HIT, FOCUS_RING)}
       >
         {n}
       </ExternalLink>
@@ -489,7 +489,7 @@ export function FileTree({
               activate(v);
             }}
             style={{ paddingLeft: `${(v.level - 1) * 16 + 8}px` }}
-            className={cn("flex items-center gap-1.5 h-7 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:py-1 pr-2 rounded-control cursor-pointer select-none", isSel ? "bg-item-selected text-strong font-medium" : "text-body hover:bg-item-hover", FOCUS_RING)}
+            className={cn("flex items-center gap-1.5 h-7 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:py-1 pr-2 rounded-control cursor-pointer select-none", isSel ? "bg-item-selected text-strong font-medium" : "text-body hover:bg-item-hover active:bg-item-hover", FOCUS_RING)}
           >
             {isFolder ? chevron(open) : <span className="w-3.5 shrink-0" />}
             <Icon name={isFolder ? (open ? "folderOpen" : "folder") : "file"} size="md" className="text-muted shrink-0" />
@@ -535,7 +535,7 @@ export function ContextMeter({ used, total, label, showValue = true, animate = t
         aria-valuetext={detail}
         className={cn("inline-flex items-center gap-1.5 rounded-control px-1 h-6 text-chrome text-muted tabular-nums", FOCUS_RING, className)}
       >
-        <svg viewBox="0 0 16 16" className={cn("w-4 h-4 -rotate-90 shrink-0", tone)} aria-hidden>
+        <svg viewBox="0 16" className={cn("w-4 h-4 -rotate-90 shrink-0", tone)} aria-hidden>
           <circle cx="8" cy="8" r={r} fill="none" stroke="var(--semi-line-fill, var(--color-line))" strokeWidth={2.5} />
           <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} className={animate ? "semi-chart-ring [transition:stroke-dasharray_var(--motion-slide)] motion-reduce:transition-none" : undefined} />
         </svg>

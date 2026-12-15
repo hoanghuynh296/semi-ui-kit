@@ -110,7 +110,7 @@ function useTabBarUnder(shown: boolean) {
 
 /** The round icon button of the header (close, copy link, ‹ ›). */
 const NAV =
-  "w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
+  "w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover active:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
 
 /** The header's copy of a phone's large title and subtitle (a component of its own: only it renders when the title
  * collapses). */

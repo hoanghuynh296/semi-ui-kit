@@ -65,7 +65,7 @@ export function MobileTabBar({
   };
   // no tab-change motion at all, as on iOS: the active tab paints its own pill at once (no sliding mark, no page animation)
   const itemClass = (on: boolean) =>
-    `relative flex-1 min-w-0 h-16 flex flex-col items-center justify-center gap-1 transition-hover motion-safe:active:scale-[0.98] cursor-pointer ${
+    `relative flex-1 min-w-0 h-16 flex flex-col items-center justify-center gap-1 transition-hover cursor-pointer ${
       on ? "text-strong" : "text-muted"
     }`;
 
@@ -105,7 +105,8 @@ export function MobileTabBar({
                   if (on) retap(e, e.currentTarget.href);
                 }}
                 aria-current={on ? "page" : undefined}
-                className={itemClass(on)}
+                data-nav-item=""
+              className={itemClass(on)}
               >
                 {renderInner(t.icon, label, on, navMark(t))}
               </Link>
@@ -120,6 +121,7 @@ export function MobileTabBar({
                 if (on) retap(e);
               }}
               aria-current={on ? "page" : undefined}
+              data-nav-item=""
               className={itemClass(on)}
             >
               {renderInner(t.icon, label, on, navMark(t))}
@@ -131,6 +133,7 @@ export function MobileTabBar({
             type="button"
             onClick={onToggleMore}
             aria-expanded={moreOpen}
+            data-nav-item=""
             className={itemClass(moreOpen)}
           >
             {renderInner(moreOpen ? "close" : "menu", moreLabel, moreOpen, navMark({ dot: moreDot }))}

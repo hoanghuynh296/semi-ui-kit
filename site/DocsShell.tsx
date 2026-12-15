@@ -100,7 +100,7 @@ function NavCommandTrigger({ onOpen, hotkeyEnabled }: { onOpen: () => void; hotk
         onClick={onOpen}
         aria-keyshortcuts={hotkeyEnabled ? "Meta+K Control+K" : undefined}
         className={cn(
-          "w-full h-control px-2.5 md:px-2 rounded-control bg-field border border-field-line text-muted hover:text-strong hover:bg-item-hover flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
+          "w-full h-control px-2.5 md:px-2 active:bg-item-hover rounded-control bg-field border border-field-line text-muted hover:text-strong hover:bg-item-hover flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
           FOCUS_RING,
           "@max-[120px]/nav:w-control @max-[120px]/nav:px-0 @max-[120px]/nav:justify-center",
         )}

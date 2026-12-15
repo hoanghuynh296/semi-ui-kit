@@ -43,10 +43,10 @@ export interface GuideTemplateGroup {
 }
 
 const NAV = cn(
-  "semi-icon-btn w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-tint",
+  "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint text-strong hover:bg-tint-hover active:bg-tint-hover flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-tint",
   FOCUS_RING,
 );
-const TILE = cn("flex items-start gap-3 p-card rounded-card bg-card text-left hover:bg-tint-hover transition-colors min-w-0", FOCUS_RING);
+const TILE = cn("flex items-start gap-3 p-card rounded-card bg-card text-left hover:bg-tint-hover active:bg-tint-hover transition-colors min-w-0", FOCUS_RING);
 
 export function GuidedEmptyState({
   title,
@@ -101,7 +101,7 @@ export function GuidedEmptyState({
         <div className="flex items-start gap-3">
           <H className="flex-1 min-w-0 text-lead font-title font-semibold text-strong">{title}</H>
           {tutorial && (
-            <Link href={tutorial.href} className={cn("max-sm:hidden shrink-0 semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 text-ui font-medium text-strong hover:underline rounded-chip", FOCUS_RING)}>
+            <Link href={tutorial.href} className={cn("max-sm:hidden shrink-0 semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 active:opacity-70 transition-hover text-ui font-medium text-strong hover:underline rounded-chip", FOCUS_RING)}>
               {tutorial.label}
               <Icon name="arrowRight" size="md" className="icon-unset-3.5" />
             </Link>
@@ -161,12 +161,12 @@ export function GuidedEmptyState({
             <H2 className="flex-1 min-w-0 text-ui font-medium text-strong">{g.category}</H2>
             {(g.seeAllHref || g.onSeeAll) &&
               (g.seeAllHref ? (
-                <Link href={g.seeAllHref} className={cn("text-ui font-medium text-muted hover:text-strong semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
+                <Link href={g.seeAllHref} className={cn("text-ui font-medium text-muted hover:text-strong active:opacity-70 transition-hover semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
                   {g.seeAllLabel ?? t.seeAll}
                   <Icon name="chevron" size="sm" />
                 </Link>
               ) : (
-                <button type="button" onClick={g.onSeeAll} className={cn("text-ui font-medium text-muted hover:text-strong semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
+                <button type="button" onClick={g.onSeeAll} className={cn("text-ui font-medium text-muted hover:text-strong active:opacity-70 transition-hover semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
                   {g.seeAllLabel ?? t.seeAll}
                   <Icon name="chevron" size="sm" />
                 </button>

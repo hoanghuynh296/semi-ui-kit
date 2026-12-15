@@ -139,6 +139,7 @@ export function PillTabs<T extends string = string>({
                 "data-idx": n,
                 id: tabId(it, n),
                 role: "tab" as const,
+                "data-nav-item": "tab",
                 "aria-selected": on,
                 "aria-controls": on && (hasOwnPanel || Boolean(idPrefix)) ? panelId : undefined,
                 "aria-disabled": it.disabled || undefined,

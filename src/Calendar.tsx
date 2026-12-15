@@ -188,7 +188,7 @@ export function Calendar(props: CalendarProps) {
   const monthLabel = view ? t.monthYear(view.m + 1, view.y) : "";
   const r = range ? props.value : null;
   const rangeEnd = r?.end ?? (r?.start && hover && hover > r.start ? hover : undefined);
-  const navBtn = cn("relative w-control h-control rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition", HIT_AREA, FOCUS_RING);
+  const navBtn = cn("relative w-control h-control rounded-control flex items-center motion-safe:active:scale-[0.98] justify-center text-muted hover:text-strong hover:bg-raised transition", HIT_AREA, FOCUS_RING);
 
   const yearStart = view ? Math.floor(view.y / 12) * 12 : 0;
   const todayDate = parseDay(today);
@@ -277,7 +277,7 @@ export function Calendar(props: CalendarProps) {
             disabled={!view}
             aria-label={view ? (mode === "day" ? t.chooseMonthYear(monthLabel) : t.chooseYear(view.y)) : undefined}
             onClick={() => show("year")}
-            className={cn("relative h-control px-2 rounded-control flex items-center gap-1 text-ui font-medium text-strong tabular-nums hover:bg-raised transition", HIT_AREA, FOCUS_RING)}
+            className={cn("relative h-control px-2 rounded-control flex items-center motion-safe:active:scale-[0.98] gap-1 text-ui font-medium text-strong tabular-nums hover:bg-raised transition", HIT_AREA, FOCUS_RING)}
           >
             <span aria-live="polite">{mode === "day" ? monthLabel : view?.y}</span>
             <Icon name="chevronDown" size="sm" className="icon-unset-4 text-muted" />
@@ -356,7 +356,7 @@ export function Calendar(props: CalendarProps) {
                       }}
                       onPointerEnter={() => setHover(key)}
                       className={cn(
-                        "w-full h-control semi-touch:h-(--semi-touch-target) rounded-control text-ui tabular-nums flex items-center justify-center transition disabled:opacity-30 disabled:pointer-events-none",
+                        "w-full h-control semi-touch:h-(--semi-touch-target) rounded-control text-ui tabular-nums active:bg-item-hover flex items-center justify-center transition disabled:opacity-30 disabled:pointer-events-none",
                         FOCUS_RING,
                         isSel
                           ? "bg-inverted text-on-inverted font-medium"
@@ -387,7 +387,7 @@ export function Calendar(props: CalendarProps) {
               setMode("day");
               pick(today);
             }}
-            className={cn("relative text-ui font-medium text-strong hover:text-strong disabled:opacity-30 disabled:pointer-events-none transition rounded-chip", HIT_AREA, FOCUS_RING)}
+            className={cn("relative text-ui font-medium text-strong hover:text-strong disabled:opacity-30 motion-safe:active:scale-[0.98] disabled:pointer-events-none transition rounded-chip", HIT_AREA, FOCUS_RING)}
           >
             {t.today}
           </button>

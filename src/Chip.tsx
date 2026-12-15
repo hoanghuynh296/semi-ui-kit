@@ -15,7 +15,7 @@ export const CHIP_BASE =
 
 const CHIP_ON = "bg-raised text-strong";
 
-const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover";
+const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover active:bg-tint-hover";
 
 /** Leading check of a selected chip (the non-colour cue). A hand-built chip (CHIP_BASE + chipClass) adds it itself:
  * `{active && <Icon name="check" className={CHIP_CHECK} />}`. */

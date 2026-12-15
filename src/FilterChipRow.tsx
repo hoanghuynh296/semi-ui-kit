@@ -126,12 +126,12 @@ const CHIP =
 const SEARCH_WIDTH = 320;
 const SEARCH_PANEL = "p-0 flex flex-col overflow-hidden w-80 sm:w-96 max-w-[calc(100vw-16px)]";
 const CHIP_ON = "bg-inverted text-on-inverted hover:bg-inverted-hover";
-const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover";
+const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover active:bg-tint-hover";
 const selectionKey = (selected: string[]) => [...selected].sort().join("\n");
 
 // "Xoá lọc", the text button of the row
 const CLEAR =
-  "shrink-0 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-control font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer max-sm:data-segmented:hidden";
+  "shrink-0 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) motion-safe:active:scale-[0.98] px-2 rounded-control text-control font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer max-sm:data-segmented:hidden";
 // in a StickyContextBar from lg (#429): a chip hugs its content up to 160px, a single-choice one up to 224px (its text is
 // "label: option", so "Ngày đặt: Mọi ngày" shows in full). No control is widened to hold a place: the row keeps what a
 // chip or the sort could still grow by as free space before the right group.
@@ -371,7 +371,7 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
       {(searchable ? shown : def.options)?.map((o) => menu ? (
         <label
           key={o.value}
-          className="relative shrink-0 flex items-start gap-1.5 min-h-control semi-touch:min-h-(--semi-touch-target) px-2 py-[calc((--spacing(8)-1lh)/2)] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
+          className="relative shrink-0 flex items-start gap-1.5 min-h-control semi-touch:min-h-(--semi-touch-target) px-2 py-[calc((--spacing(8)-1lh)/2)] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover active:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
         >
           <input
             type="checkbox"

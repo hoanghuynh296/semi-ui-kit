@@ -32,7 +32,7 @@ export default function TextSizePage() {
           <code className="text-body">dense</code>; muốn giữ cỡ 1.4.0 thì đặt <code className="text-body">legacy</code>, chỉ trên <code className="text-body">&lt;html&gt;</code> server
           render (đặt sau khi tải thì trang hiện dense trước). Cảm ứng là{" "}
           <code className="text-body">{touch}</code>. Về{" "}
-          <Link href="/foundations/" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
+          <Link href="/foundations/" className={`text-strong underline underline-offset-2 rounded-chip active:opacity-70 transition-hover ${FOCUS_RING}`}>
             Foundations
           </Link>
           .

@@ -84,7 +84,7 @@ const SPECS: (FilterSpec & { key: "channel" | "branch" | "big" })[] = [
 
 const COLUMNS: DataTableColumn<Order>[] = [
   // the way into a row by keyboard: a plain button (no padding, so it sits on the column's edge); the click reaches the row
-  { key: "id", header: "Mã đơn", sortable: true, cell: (o) => <button type="button" className={cn("rounded-chip font-medium text-strong", FOCUS_RING)}>{o.id}</button> },
+  { key: "id", header: "Mã đơn", sortable: true, cell: (o) => <button type="button" className={cn("rounded-chip font-medium text-strong motion-safe:active:scale-[0.98] transition-hover", FOCUS_RING)}>{o.id}</button> },
   { key: "customer", header: "Khách hàng", sortable: true },
   { key: "status", header: "Trạng thái", priority: 2, value: (o) => STATUS[o.status][1], cell: (o) => <Badge tone={STATUS[o.status][0]}>{STATUS[o.status][1]}</Badge> },
   { key: "date", header: "Ngày", priority: 3, sortable: true },

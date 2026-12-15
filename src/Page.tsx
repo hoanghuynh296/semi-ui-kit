@@ -151,7 +151,7 @@ export function SubNav({
                               aria-label={act.label}
                               onClick={act.onClick}
                               className={cn(
-                                "relative w-5 h-5 rounded-chip flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer",
+                                "relative w-5 h-5 rounded-chip flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
                                 HIT_AREA,
                                 FOCUS_RING,
                               )}
@@ -210,6 +210,7 @@ export function SubNav({
                       aria-current={current ? "page" : undefined}
                       data-subnav-active={active ? "" : undefined}
                       data-nav-on={current ? "" : undefined}
+                      data-nav-item=""
                       className={cn(itemBase, stateCls)}
                     >
                       {inner}
@@ -224,6 +225,7 @@ export function SubNav({
                     aria-current={current ? "true" : undefined}
                     data-subnav-active={active ? "" : undefined}
                     data-nav-on={current ? "" : undefined}
+                      data-nav-item=""
                     className={cn(itemBase, stateCls)}
                   >
                     {inner}
@@ -645,7 +647,7 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
         aria-expanded={open}
         onClick={() => setOpen(true)}
         className={cn(
-          "h-control max-w-full min-w-0 px-3 rounded-control bg-tint hover:bg-tint-hover text-strong text-control font-medium flex items-center gap-2 transition-hover cursor-pointer",
+          "h-control max-w-full min-w-0 px-3 rounded-control bg-tint hover:bg-tint-hover active:bg-tint-hover text-strong text-control font-medium flex items-center gap-2 transition-hover cursor-pointer",
           FOCUS_RING,
         )}
       >

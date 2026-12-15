@@ -7,9 +7,9 @@ import React from "react";
 
 export type ExternalLinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "target" | "rel"> & { href: string };
 
-export function ExternalLink({ href, children, ...rest }: ExternalLinkProps) {
+export function ExternalLink({ href, children, className, ...rest }: ExternalLinkProps) {
   return (
-    <a data-semi="ExternalLink" {...rest} href={href} target="_blank" rel="noopener noreferrer">
+    <a data-semi="ExternalLink" {...rest} className={`transition-hover active:opacity-70${className ? ` ${className}` : ""}`} href={href} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
   );

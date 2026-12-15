@@ -8,6 +8,7 @@ import { dialogStack, isTopDialog, notifyDialogs } from "./dialogStack";
 import { useHistoryLayer } from "./historyLayer";
 import { refreshInert } from "./inertBehind";
 import { hasPhysicalKeyboard } from "./keyboard";
+import { ensureNavSelect } from "./navSelect";
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[contenteditable="true"]';
@@ -86,7 +87,10 @@ export function ensureFocusModality() {
   }, true);
 }
 
-if (typeof document !== "undefined") ensureFocusModality();
+if (typeof document !== "undefined") {
+  ensureFocusModality();
+  ensureNavSelect();
+}
 
 let locks = 0;
 let saved = { overflow: "", paddingRight: "" };

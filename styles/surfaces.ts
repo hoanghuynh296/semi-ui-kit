@@ -68,7 +68,7 @@ export const COUNT_BADGE_CORNER = "absolute -top-1 -right-1 pointer-events-none"
 export const NEW_TAG = "inline-flex items-center h-4 px-1.5 rounded-full bg-new-tag text-on-new-tag text-tag leading-none shrink-0";
 
 /** Text link on the right of a section heading ("Quản lý ›"). */
-export const SECTION_LINK = "ml-auto inline-flex items-center gap-1 text-ui font-medium text-muted hover:text-strong transition-hover";
+export const SECTION_LINK = "ml-auto inline-flex items-center gap-1 text-ui font-medium active:opacity-70 text-muted hover:text-strong transition-hover";
 
 /** Empty state: dashed card, icon above one short line. Usually a <button> that adds the first item. */
 export const EMPTY =
@@ -83,13 +83,13 @@ export const EMPTY_PHONE_CAP = "max-sm:p-4 max-sm:gap-2 max-sm:max-h-[40svh] max
 
 /** Square icon-only action button in a card header (edit, delete, more): 28px, 44px on a touch width under a text size. */
 export const ICON_BTN =
-  "semi-icon-btn semi-icon-btn-sm w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong bg-tint hover:bg-tint-hover transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98]";
+  "semi-icon-btn semi-icon-btn-sm w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong bg-tint hover:bg-tint-hover active:bg-tint-hover transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98]";
 export const ICON_BTN_DANGER =
   "semi-icon-btn semi-icon-btn-sm w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-danger-fg bg-tint hover:bg-danger-bg active:bg-danger-border transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98]";
 
 /** Close button in modal headers: visible background pill with clear contrast, easily tappable on dark backgrounds; 44px on a touch phone (BTN_HIT). */
 export const MODAL_CLOSE =
-  "semi-icon-btn w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98] shrink-0";
+  "semi-icon-btn w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover active:bg-tint-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98] shrink-0";
 
 /** Status pill (device state, job result): coloured 15% fill + 300 text. */
 export const STATUS_PILL = "inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-chrome font-medium whitespace-nowrap";
@@ -298,5 +298,5 @@ export const ROW_PANEL =
 /** The ⋯ of a row (`Menu inRow`): no fill of its own, shown on the row's hover, focus or open menu on a pointer device, always
  * on touch, 44px hit on a phone. Needs `group/row` on the row (`ROW_PANEL`, `Item`). */
 export const ROW_MENU_TRIGGER =
-  "semi-icon-btn inline-flex items-center justify-center shrink-0 w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control bg-transparent text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer " +
+  "semi-icon-btn motion-safe:active:scale-[0.98] inline-flex items-center justify-center shrink-0 w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control bg-transparent text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer " +
   "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:hover)]:aria-expanded:opacity-100";

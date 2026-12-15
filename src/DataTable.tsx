@@ -403,7 +403,7 @@ export function DataTable<T>({
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
-                          className={cn("relative inline-flex items-center gap-1 align-top semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
+                          className={cn("relative inline-flex items-center gap-1 align-top semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] motion-safe:active:scale-[0.98] transition-hover rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
                         >
                           {c.header}
                           <Icon name={active && sort!.dir === "desc" ? "chevronDown" : "chevronUp"} size="sm" className={active ? "opacity-100" : "opacity-40"} />

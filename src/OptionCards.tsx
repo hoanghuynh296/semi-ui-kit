@@ -118,12 +118,12 @@ export function OptionCards<T extends string = string>({
             onClick={() => !isDisabled && onChange(o.value)}
             onKeyDown={onKeyDown(i)}
             className={cn(
-              "w-full min-w-0 min-h-11 semi-touch:min-h-(--semi-touch-target) text-left rounded-card border px-4 py-3 flex items-start gap-3 transition-hover cursor-pointer select-none",
+              "w-full min-w-0 min-h-11 semi-touch:min-h-(--semi-touch-target) text-left rounded-card active:bg-item-hover border px-4 py-3 flex items-start gap-3 transition-hover cursor-pointer select-none",
               "outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
               "disabled:opacity-40 disabled:cursor-not-allowed",
               selected
                 ? "bg-item-selected border-outline-line text-strong"
-                : "bg-transparent border-field-line text-body hover:bg-item-hover hover:text-strong",
+                : "bg-transparent border-field-line text-body hover:bg-item-hover active:bg-item-hover hover:text-strong",
             )}
           >
             {o.icon !== undefined && (

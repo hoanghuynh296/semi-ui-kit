@@ -38,7 +38,7 @@ import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 /** A tappable row in a chat (suggested request, follow-up choice, link): one look for all of them. */
 export const CHAT_ROW = cn(
-  "group w-full flex items-center gap-3 text-left text-ui text-body hover:text-strong rounded-card bg-field hover:bg-raised border border-line hover:border-outline-line px-3 py-2.5 transition disabled:opacity-40 disabled:pointer-events-none",
+  "group w-full flex items-center gap-3 text-left active:bg-item-hover text-ui text-body hover:text-strong rounded-card bg-field hover:bg-raised border border-line hover:border-outline-line px-3 py-2.5 transition disabled:opacity-40 disabled:pointer-events-none",
   FOCUS_RING,
 );
 /** A small label chip in a chat (events, tags the AI understands). */
@@ -57,7 +57,7 @@ const COMPOSER_BOX =
 /** The question field: grows with the text up to 45% of the screen, then scrolls inside. */
 const COMPOSER_FIELD =
   "flex-1 min-w-0 block resize-none max-h-[45dvh] overflow-y-auto bg-transparent px-1.5 py-1.5 pointer-coarse:max-sm:py-2.5 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none disabled:opacity-40";
-const SMALL_ACTION = cn("w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control text-muted hover:text-strong hover:bg-raised flex items-center justify-center transition shrink-0", FOCUS_RING);
+const SMALL_ACTION = cn("w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control text-muted hover:text-strong motion-safe:active:scale-[0.98] hover:bg-raised flex items-center justify-center transition shrink-0", FOCUS_RING);
 
 // ─── Messages ────────────────────────────────────────────────────────────────────────────────────────────────────
 

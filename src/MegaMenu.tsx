@@ -197,7 +197,7 @@ export function MegaMenu({
           <Link
             href={seeAll.href}
             onClick={onClose}
-            className={cn("inline-flex items-center gap-1 semi-touch:min-h-(--semi-touch-target) rounded-control px-2 py-1 text-ui font-medium text-strong hover:underline", FOCUS_RING)}
+            className={cn("inline-flex items-center gap-1 semi-touch:min-h-(--semi-touch-target) rounded-control px-2 py-1 text-ui font-medium text-strong hover:underline active:opacity-70 transition-hover", FOCUS_RING)}
           >
             {seeAll.label ?? t.seeAll}
             <Icon name="arrowRight" size="md" className="icon-unset-3.5" />

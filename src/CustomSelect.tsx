@@ -65,7 +65,7 @@ const TRIGGER: Record<NonNullable<CustomSelectProps["variant"]>, string> = {
   toolbar:
     "h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) px-3 bg-field border border-field-line rounded-control text-ui font-medium text-body hover:text-strong focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   field:
-    "w-full h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) px-3 bg-field border border-field-line rounded-control text-ui text-strong focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg aria-invalid:focus:border-danger-fg",
+    "w-full h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) active:bg-item-hover px-3 bg-field border border-field-line rounded-control text-ui text-strong focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg aria-invalid:focus:border-danger-fg",
   inline: "w-full h-7 px-0 bg-transparent text-ui font-medium text-body hover:text-strong rounded-chip focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   bare: "",
 };
@@ -223,7 +223,7 @@ export function CustomSelect({
           setActive(options.findIndex((o) => o.value === value));
         }}
         onKeyDown={onKey}
-        className={`flex items-center justify-between gap-2 outline-none cursor-pointer transition-hover select-none disabled:opacity-40 disabled:cursor-not-allowed ${TRIGGER[variant]} ${buttonClassName}`}
+        className={`flex items-center justify-between gap-2 outline-none cursor-pointer active:bg-item-hover transition-hover select-none disabled:opacity-40 disabled:cursor-not-allowed ${TRIGGER[variant]} ${buttonClassName}`}
       >
         <span className={`flex items-center gap-1.5 min-w-0 ${block ? "flex-1" : variant === "bare" ? "" : "max-w-[130px] sm:max-w-[180px]"}`}>
           {selected?.icon}

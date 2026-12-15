@@ -84,7 +84,7 @@ export function Attachment({ name, size, href, downloadHref, type, onOpen, onDow
             if (downloadHref || savable(href)) download();
           }}
           // the whole row opens it: a 44px target, the button stays above
-          className={cn("underline underline-offset-2 rounded-chip after:absolute after:inset-0", FOCUS_RING)}
+          className={cn("underline underline-offset-2 rounded-chip after:absolute active:opacity-70 transition-hover after:inset-0", FOCUS_RING)}
         >
           {name}
         </a>
