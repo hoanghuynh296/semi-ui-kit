@@ -23,8 +23,8 @@ export const viewParams = new Set(["open", "tab"]);
 export const recordParams = new Set(["open"]);
 /** A two-column Page's item (`?sub=`). */
 export const SUB_PARAM = "sub";
-/** A phone's "Giao diện" screen of Settings, under the tab bar (shellPhone.tsx). Not a view param: the page under it stays. */
-export const APPEARANCE_PARAM = "appearance";
+/** `?sub=` of a phone's "Giao diện" screen: an item of Settings that the shell adds to the page's own (shellPhone.tsx). */
+export const APPEARANCE_SUB = "appearance";
 
 // Marks in `history.state`, on the entries the kit pushed. A replace keeps them.
 /** An item's screen pushed over a phone's list (Page): Back only shows the list, which keeps the content mounted. */
@@ -113,7 +113,6 @@ export function entryId() {
 export function resultsSearch(search = currentSearch()) {
   const params = new URLSearchParams(search);
   for (const key of viewParams) params.delete(key);
-  params.delete(APPEARANCE_PARAM);
   params.sort();
   return params.toString();
 }

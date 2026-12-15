@@ -19,7 +19,7 @@ import { flushSync } from "react-dom";
 import { GUARD_STATE_KEY } from "./formGuard";
 import { scriptedStep } from "./browserBack";
 import { createHistoryLayers, type CloseInfo } from "./historyLayerCore";
-import { APPEARANCE_PARAM, isPopping, PUSH_EVENT, recordParams, subscribeUrl, URL_EVENT, writeSearch } from "./urlState";
+import { isPopping, PUSH_EVENT, recordParams, subscribeUrl, URL_EVENT, writeSearch } from "./urlState";
 
 let layers: ReturnType<typeof createHistoryLayers> | undefined;
 export const historyLayers = () =>
@@ -69,7 +69,7 @@ if (typeof window !== "undefined") {
 function claimUrl() {
   const now = new URLSearchParams(window.location.search);
   const before = [new URLSearchParams(atInput), new URLSearchParams(seen)];
-  const keys = [...recordParams, APPEARANCE_PARAM].filter((k) => now.has(k) && before.some((b) => now.get(k) !== b.get(k)) && !claimed.has(k));
+  const keys = [...recordParams].filter((k) => now.has(k) && before.some((b) => now.get(k) !== b.get(k)) && !claimed.has(k));
   if (!keys.length) return null;
   for (const k of keys) claimed.add(k);
   return () => keys.forEach((k) => claimed.delete(k));

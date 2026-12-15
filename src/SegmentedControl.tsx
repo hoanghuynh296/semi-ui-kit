@@ -16,6 +16,7 @@ import {
   type TabBeforeChange,
 } from "./tabUtils";
 import type { TabChangeMeta } from "./useTabParam";
+import { SlideMark } from "./slideMark";
 import { cn } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
 
@@ -89,12 +90,7 @@ export function SegmentedControl<T extends string = string>({
           className="relative inline-flex items-center gap-1 p-0.5 h-control pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-full border border-divider bg-item-hover"
         >
           {pill && (
-            <span
-              aria-hidden
-              data-pill=""
-              className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
-              style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
-            />
+            <SlideMark box={{ x: pill.left, w: pill.width }} animate data={{ "data-pill": "" }} className="top-0.5 bottom-0.5 rounded-full bg-item-hover" />
           )}
           {options.map((o, n) => {
             const on = o.key === value;

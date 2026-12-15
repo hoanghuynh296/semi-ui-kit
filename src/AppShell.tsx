@@ -25,7 +25,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
-import { AccountRow, AppearanceScreen, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
+import { AccountRow, AppearanceFlat, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
 import { subscribePhone } from "./phoneQuery";
 import { InlineScript } from "./inlineScript";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
@@ -42,6 +42,7 @@ import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } fro
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
 import { scrollFade } from "./scrollFade";
+import { useSlideMark } from "./slideMark";
 
 /** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu (§4); `count` / `dot` as an item's. */
 export interface ShellNavChild {
@@ -597,6 +598,12 @@ export function AppShell({
     return out;
   }, [header, sections, pinned, activeTopId, activeId, record]);
 
+  // the sidebar's one selected mark: it slides from the old item to the new one (slideMark.tsx); the scroller is its host
+  const selMark = useSlideMark({ shape: "rounded-control" });
+  const navScroller = useCallback((el: HTMLDivElement | null) => {
+    selMark.ref.current = el;
+    scrollFade(el);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // ─── Nav pieces ─────────────────────────────────────────────────────────────────────────────────────────────
   const tip = (label: string, id?: string) => {
     if (!rail) return null;
@@ -636,6 +643,8 @@ export function AppShell({
     const open = hasChildren && activeTopId === item.id;
     // A parent whose sub-item is active reads as current but keeps the fill for the sub-item (rail: the parent is all there is).
     const active = activeId === item.id || (open && !submenuVisible) || megaId === item.id;
+    // the selected item: `data-nav-on` is what the one sliding mark (slideMark.tsx) moves to; its own fill is the server HTML's
+    const on = active ? { "data-nav-on": "" } : {};
     const stateClass = active ? "bg-item-selected text-strong" : open ? "text-strong hover:bg-item-hover" : "text-muted hover:text-strong hover:bg-item-hover";
     const expanded = hasChildren ? { "aria-expanded": open && submenuVisible } : {};
     const n = numberOf(item.id);
@@ -671,6 +680,7 @@ export function AppShell({
           <button
             type="button"
             {...index}
+            {...on}
             aria-haspopup="dialog"
             aria-expanded={megaId === item.id}
             onClick={(e) => {
@@ -695,7 +705,7 @@ export function AppShell({
           items={item.menu}
           trigger={
             <Tooltip content={tip(item.label, item.id)} side="right">
-              <button type="button" {...index} title={title} className={cn(navItemClass, stateClass, "semi-touch-rail-hit")}>
+              <button type="button" {...index} {...on} title={title} className={cn(navItemClass, stateClass, "semi-touch-rail-hit")}>
                 {inner}
               </button>
             </Tooltip>
@@ -710,6 +720,7 @@ export function AppShell({
           <Link
             href={item.href}
             {...index}
+            {...on}
             onClick={() => onSelect?.(item.id)}
             target={item.external ? "_blank" : undefined}
             rel={item.external ? "noopener noreferrer" : undefined}
@@ -730,6 +741,7 @@ export function AppShell({
       <button
         type="button"
         {...index}
+        {...(item.right ? {} : on)}
         onClick={onClick}
         aria-current={item.onClick ? undefined : active ? "page" : undefined}
         {...expanded}
@@ -741,7 +753,7 @@ export function AppShell({
     );
     // a trailing control next to a button can not sit inside it: the row is a div with both (the same in the rail)
     return item.right ? (
-      <div key={item.id} className={cn(navItemClass, stateClass, "semi-touch:before:hidden group pr-1.5 @max-[120px]/nav:pr-2 focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-2 focus-within:outline-solid")}>
+      <div key={item.id} {...on} className={cn(navItemClass, stateClass, "semi-touch:before:hidden group pr-1.5 @max-[120px]/nav:pr-2 focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-2 focus-within:outline-solid")}>
         <Tooltip content={tip(item.label, item.id)} side="right">
           {button}
         </Tooltip>
@@ -761,6 +773,7 @@ export function AppShell({
       <ul aria-label={item.label} className={cn("flex flex-col gap-1 ml-4 pl-2 border-l border-divider", `@max-[120px]/nav:hidden`)}>
         {item.children.map((child) => {
           const active = activeId === child.id;
+          const on = active ? { "data-nav-on": "" } : {};
           const cls = cn(
             "w-full h-control semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 px-2 rounded-control text-control transition-nav whitespace-nowrap cursor-pointer",
             FOCUS_RING,
@@ -769,13 +782,13 @@ export function AppShell({
           return (
             <li key={child.id}>
               {child.href ? (
-                <Link href={child.href} onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
+                <Link href={child.href} onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} {...on} title={child.label} className={cls}>
                   {child.icon && <Icon name={child.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
                   <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{child.label}</span>
                   <NavMark mark={navMark(child)} className="ml-auto" />
                 </Link>
               ) : (
-                <button type="button" onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
+                <button type="button" onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} {...on} title={child.label} className={cls}>
                   {child.icon && <Icon name={child.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
                   <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{child.label}</span>
                   <NavMark mark={navMark(child)} className="ml-auto" />
@@ -999,7 +1012,10 @@ export function AppShell({
     const onSettings = !record && activeId === settingsItem?.id;
     const withAccount = hasAccount && !settingsItem;
     // the account row keeps account things: the theme and the app's preferences are "Giao diện" under it
-    const appearance = hasAccount && onSettings && isAccount(accountSlot) && Boolean((accountSlot.theme !== false && themed) || accountSlot.preferences?.length);
+    const appearance =
+      hasAccount && onSettings && isAccount(accountSlot) && Boolean((accountSlot.theme !== false && themed) || accountSlot.preferences?.length)
+        ? { theme: accountSlot.theme, preferences: accountSlot.preferences }
+        : null;
     const onHome = !record && activeId === homeItem?.id && (hasActions || withAccount);
     return {
       store: phoneStore,
@@ -1107,7 +1123,8 @@ export function AppShell({
               </div>
 
               {/* Scrollable nav: sections, then the pinned group; the padding keeps the rail's corner badges visible */}
-              <div ref={scrollFade} className="semi-touch-rail-top flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
+              <div ref={navScroller} {...selMark.hostProps} className="semi-touch-rail-top relative isolate flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
+                {selMark.mark}
                 {sections.map((section, idx) => {
                   if (!section.loading && (!section.items || section.items.length === 0)) return null;
                   const open = isSectionOpen(section, idx);
@@ -1282,6 +1299,7 @@ export function AppShell({
                       <DrawerAccountContext.Provider value={drawerAccount}>
                         <ShellFallback />
                         {children}
+                        <AppearanceFlat />
                       </DrawerAccountContext.Provider>
                     </ShellPhoneContext.Provider>
                   </BelowTitleContext.Provider>
@@ -1289,7 +1307,6 @@ export function AppShell({
               </main>
               <ShellPhoneContext.Provider value={phone}>
                 <ShellBar />
-                {phone?.appearance && isAccount(accountSlot) && <AppearanceScreen theme={accountSlot.theme} preferences={accountSlot.preferences} />}
               </ShellPhoneContext.Provider>
             </div>
 

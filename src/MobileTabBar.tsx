@@ -8,6 +8,7 @@ import { Icon, type IconName } from "./Icon";
 import { sheetCovers, subscribeSheetInset } from "./sheetInset";
 import { NavMark, navMark, type NavMarkData } from "./navMark";
 import { retapTab } from "./tabRetap";
+import { useSlideMark } from "./slideMark";
 
 export interface MobileTabItem {
   id: string;
@@ -63,6 +64,8 @@ export function MobileTabBar({
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (retapTab(link)) e.preventDefault();
   };
+  // one pill under the selected tab's icon, sliding from the old tab to the new one (slideMark.tsx)
+  const selMark = useSlideMark({ shape: "rounded-full" });
   const itemClass = (on: boolean) =>
     `relative flex-1 min-w-0 h-16 flex flex-col items-center justify-center gap-1 transition-hover motion-safe:active:scale-[0.98] cursor-pointer ${
       on ? "text-strong" : "text-muted"
@@ -71,7 +74,7 @@ export function MobileTabBar({
   // 11px under a text size (the table's tab bar label), as before (text-chrome) without one; leading-normal keeps stacked Vietnamese marks whole
   const renderInner = (icon: IconName, label: string, on: boolean, mark: NavMarkData | null = null) => (
     <>
-      <span className={`w-12 h-7 semi-touch:h-[2rem] rounded-full flex items-center justify-center transition ${on ? "bg-item-selected" : ""}`}>
+      <span data-nav-on={on ? "" : undefined} className={`w-12 h-7 semi-touch:h-[2rem] rounded-full flex items-center justify-center transition ${on ? "bg-item-selected" : ""}`}>
         <Icon name={icon} filled={on} size="lg" />
       </span>
       <span className={`text-chrome semi-touch:text-badge semi-touch:leading-normal font-medium truncate semi-marks max-w-full px-1 ${on ? "text-strong" : "text-muted"}`}>
@@ -90,7 +93,8 @@ export function MobileTabBar({
       aria-label={t.navigation}
       className="md:hidden fixed bottom-0 inset-x-0 z-drawer bg-app/95 backdrop-blur-xl border-t border-divider pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] select-none"
     >
-      <div className="flex items-stretch">
+      <div ref={selMark.ref as React.RefObject<HTMLDivElement>} {...selMark.hostProps} className="relative isolate flex items-stretch">
+        {selMark.mark}
         {tabs.map((t) => {
           const on = !moreOpen && active === t.id;
           const label = t.shortTitle ?? t.title;
