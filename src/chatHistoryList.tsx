@@ -58,7 +58,7 @@ export function ChatHistoryList({ history, onOpen, onStart }: { history: Listing
   return (
     <div ref={rootRef} data-chat-history="" className="absolute inset-0 flex flex-col gap-2 overflow-y-auto overscroll-contain px-2 py-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       {/* a plain row, lighter than a button: the list under it is what the person came for */}
-      <button type="button" data-chat-new="" onClick={onStart} className={cn(ROW, "shrink-0 flex-row items-center gap-3 font-medium text-strong")}>
+      <button type="button" data-chat-new="" onClick={onStart} className={cn(ROW, "shrink-0 flex-row items-center justify-start gap-3 font-medium text-strong")}>
         <Icon name="plus" size="sm" className="shrink-0" />
         {t.chatNewChat}
       </button>

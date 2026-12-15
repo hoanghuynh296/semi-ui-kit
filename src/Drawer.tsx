@@ -11,7 +11,7 @@ import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useDialog } from "./a11y";
 import { isTopDialog, overModalDialog, subscribeDialogs } from "./dialogStack";
-import { closedByBrowser } from "./historyLayer";
+import { closedByBrowser } from "./browserBack";
 import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
 import { useSheetDrag, useSheetKeyboard, useSheetWidth, type DrawerDetent } from "./sheetDetents";

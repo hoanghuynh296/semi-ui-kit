@@ -118,6 +118,6 @@ export * from "./MessageThread";
 export * from "./Attachment";
 export * from "./locale";
 export { focusFirstField, useDialog, useFocusTrap, useScrollLock } from "./a11y";
-export { closedByBrowser } from "./historyLayer";
+export { closedByBrowser } from "./browserBack";
 export { useAnchoredPosition } from "./floating";
 export * from "../styles";
