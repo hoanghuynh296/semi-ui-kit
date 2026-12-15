@@ -615,7 +615,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 | Open a record | pushes `?open=` | pushes `?open=`, also from the list (an action like compose); Back returns where it was opened |
 | `close()` of a record | goes back, and stays on the item shown even if the app changed `activeId` after opening | the same; a record opened from the list closes to the list |
 | A link to the page without `?sub=` (the app nav) | the default item (the first `activeId`) | the list |
-| `useUnsavedGuard`, dirty | another item and a link to the page do not ask; another route does | ‹ or Back to the list does not ask (the content stays mounted); Back out of the page or of a record does |
+| `useUnsavedGuard`, dirty | another item (a choice, the keyboard, a link) asks, and so does a link to the page with no `?sub=` that lands on another item; another route does | ‹ or Back to the list asks, so does Back out of the page or of a record (§9b X1: the same on both) |
 
   - **Back and overlays (C-131, C-132, C-136; no app code).** Whatever blocks the page closes on Back / the back swipe, and the page under it does not change: `Modal`, `Drawer` and bottom sheets (phone nav menu, `SubNav` drawer, option and filter sheets, a menu's sheet, the tab bar's "Menu" sheet), `FilterPanel`, the chat while it covers the screen (below `sm`, not minimised; the floating desktop window does not block), a confirm dialog (Back = cancel), the command palette, `DetailOverlay`, `FeatureIntro`, `TaskHost`, and an app's own dialog on `useDialog`.
     - Closing by hand leaves no step. Stacked layers close one at a time. A layer whose open state is in the URL (`?open=`, `useDetailParam`, `openDetail`) gets no second entry: Back takes the URL's.
@@ -1111,14 +1111,18 @@ it form by form; the four lint rules below are warnings until 1.0.
   above the on-screen keyboard (it follows `visualViewport`) and padded by the safe-area inset; buttons are `h-11` below
   `sm`. In a `Modal` pass `placement="modal"` and put it in `footer`; the primary is then `type="button"` with `onSubmit`
   (the footer sits outside the form). Inside a `<form>` leave `onSubmit` off: the primary submits, so Enter works.
-- **`useUnsavedGuard(dirty)`** warns when changes would be lost: not on a two-column page's own moves (another `?sub=` item, a phone's way back to the list, §4a **History**), so its values live in the page component. The browser's own prompt covers reload, tab close and the
+- **Unsaved values: where and when they ask (X1, X2; owner feedback, round 113x).**
+  - **X1, asked where they are.** Leaving the section or screen that holds unsaved values asks, the same on a phone and on a desktop: another sub-menu item (`SubNav`: a click, the keyboard, a link to it), a phone's ‹ / Back from the item to its list, a tab, a link, browser Back, reload. Each section guards its own values: a section's values never make another section ask, and nothing asks on the list or on an item with nothing typed.
+  - **X2, only for real work.** Ask only when losing the values costs real work: editing or creating a stored record, or text the person wrote (a message, a note, a description). Search, filters, view options and a one-field quick input (an invite-by-email box) are discarded silently: they never ask. The product says which is which by calling `useUnsavedGuard` for the first kind only; Semi's own search (`SearchPill`, `SearchInput`), `FilterPanel` / `FilterSheet`, `FilterChipRow` and `Pagination` never call it, so they never ask (lint `form-no-guard` skips a one-field form with no `FormActions`).
+- **`useUnsavedGuard(dirty)`** applies X1 and X2 to a form: it belongs to the `SubNav` item that was on screen when `dirty` turned true (no prop; a page with no two-column `SubNav` guards the whole page), asks while its values are on screen and sleeps while another item or the list shows. A choice in `Page`'s `SubNav` asks through it (one question for any number of guarded forms on the item), "Ở lại" keeps the item, "Rời đi" moves on. "Rời đi" does not reset the app's own state: a form inside the item unmounts with it, values kept above the `Page` stay and the guard asks again when the person is back on that item. The browser's own prompt covers reload, tab close and the
   address bar (`beforeunload`; its text cannot be changed). Inside the Next.js app router, which has no navigation event,
   a link click is caught in the capture phase, asked with `confirmDialog` (mount `<ConfirmHost />`: "Bạn có thay đổi chưa
   lưu…", `Rời đi` / `Ở lại`) and repeated on agreement, so `next/link`, `basePath` and prefetch are untouched; back /
   forward is asked through one history entry added while `dirty`, popped as soon as the form is clean (save, Huỷ, typed
   back), so no Back shows nothing; a `router.push` right after a save still lands. A form inside a dialog or sheet adds no
   entry: Back there is the dialog's × (§4a **Back and overlays**). A navigation the app starts in code is wrapped:
-  `confirmLeave(() => router.back())` (returned by the hook). Set `dirty` to false right after a successful save, before
+  `confirmLeave(() => router.back())` (returned by the hook), and a tab switch that would lose the values
+  (`onBeforeChange`) asks through `confirmLeave()`. Set `dirty` to false right after a successful save, before
   navigating on.
 - **`Field kind`** (`email`, `tel`, `number`, `money`, `url`, `search`, `password`) sets `type`, `inputMode`,
   `autoComplete` and `enterKeyHint` on its `Input` (table in `FIELD_KINDS`; `NumberInput` takes only `autoComplete` and
@@ -1148,7 +1152,7 @@ it form by form; the four lint rules below are warnings until 1.0.
   selectable radio-group cards (neutral `item-selected`, 8px grid gap). Validation runs on blur, then on every change (`useFormValidation`: `form.errors`, `onBlur={form.blur("x")}`,
   `form.validate()` on submit). With more than one error `FormErrorSummary` puts an `Alert` above `FormActions`; one error is
   shown only under its field. A problem inside a field is never a toast. Page forms are at most `max-w-2xl` (`FORM_PAGE`).
-- **Lint (warnings, they never fail):** `form-no-guard` (a page form without `useUnsavedGuard`), `action-order` (the primary
+- **Lint (warnings, they never fail):** `form-no-guard` (a page form that edits a record or holds written text, without `useUnsavedGuard`; a one-field quick input and a search box are exempt, X2), `action-order` (the primary
   before Huỷ), `toast-for-validation` (a toast about a missing or invalid field), `field-input-mode` (an email / phone / URL /
   password / money field without `kind`). `npx semi example form-actions`.
 
