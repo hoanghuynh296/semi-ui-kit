@@ -129,16 +129,15 @@ test("the active tab: closes a record over its list", async ({ browser }) => {
   await page.close();
 });
 
-test("the active tab leaves the Giao diện screen, which keeps the bar", async ({ browser }) => {
+test("the active tab leaves the Giao diện screen, an item screen that keeps the bar", async ({ browser }) => {
   const page = await phone(browser);
   await ready(page, `${APP}/settings`);
   await page.getByRole("button", { name: "Giao diện" }).click();
-  const overlay = page.getByRole("dialog", { name: "Giao diện" });
-  await expect(overlay).toBeVisible();
-  // its ground covers the screen under the status bar
-  expect(await overlay.evaluate((el) => getComputedStyle(el.parentElement!).backgroundColor)).toBe(await overlay.evaluate((el) => getComputedStyle(el).backgroundColor));
+  const screen = page.locator("[data-page-appearance]").filter({ visible: true });
+  await expect(screen).toBeVisible();
+  await expect(page).toHaveURL(/sub=appearance/);
   await tab(page, "Cài đặt").click();
-  await expect(overlay).toHaveCount(0);
+  await expect(screen).toHaveCount(0);
   await expect(page).toHaveURL(/\/phone\/data\/settings\/?$/);
   await page.close();
 });

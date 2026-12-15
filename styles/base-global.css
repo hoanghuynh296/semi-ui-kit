@@ -607,6 +607,10 @@ html[data-shell-screen] body {
     margin-bottom: 0;
     padding: calc(var(--semi-spacing) * 4) calc(var(--semi-spacing) * 4) 0;
   }
+  /* "Giao diện" on a screen with no two-column Page that lists it (AppearanceFlat): the screen of an item in place of the page */
+  [data-shell-container]:has(> [data-appearance-flat]) > :not([data-appearance-flat]) {
+    display: none;
+  }
   [data-shell-column]:has([data-reader-open]) > [data-shell-bar],
   [data-shell-column]:has([data-reader-open]) [data-shell-back] {
     display: none;

@@ -455,7 +455,7 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
       page.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus();
     } else if (next === "list" && was === "item" && lost) {
       const nav = page.querySelector("[data-page-subnav]");
-      (wasIn ? nav?.querySelector<HTMLElement>("[data-appearance-row]") : null) ?? (nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus();
+      ((wasIn ? nav?.querySelector<HTMLElement>("[data-appearance-row]") : null) ?? nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, href, pathname, hrefKey, columnRef, appearanceOn]);

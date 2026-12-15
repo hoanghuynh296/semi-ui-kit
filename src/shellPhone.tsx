@@ -346,7 +346,12 @@ export function AppearanceFlat() {
     ref.current?.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus();
     return () => {
       release?.();
-      document.querySelector<HTMLElement>('[data-appearance-row="card"]')?.focus();
+      // the row that opened it: back on screen once this is gone
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && active.getClientRects().length) return; // the focus is somewhere on screen
+        [...document.querySelectorAll<HTMLElement>('[data-appearance-row="card"]')].find((r) => r.getClientRects().length)?.focus();
+      });
     };
   }, [shown, store, back, t.appearance]);
   if (!shown) return null;

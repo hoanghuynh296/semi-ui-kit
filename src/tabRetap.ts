@@ -1,7 +1,7 @@
 // Internal (not exported from index.ts): a tap on the tab you are already on (MobileTabBar), as a native tab bar does it.
 // On a screen over the tab's first one it goes back there; on the first screen it scrolls the page to the top. In order:
-// a screen over the bar (DetailOverlay: a record, "Giao diện"), another route of the tab (the link goes to the tab's
-// own), a two-column Page's item screen (its own ‹), else the top of the page. A list's reader and a record route cover
+// a screen over the bar (DetailOverlay: a record), another route of the tab (the link goes to the tab's own), a
+// two-column Page's item screen ("Giao diện" is one: its own ‹), else the top of the page. A list's reader and a record route cover
 // the bar on a phone, so there is no tap to handle there.
 
 const screens: (() => void)[] = []; // top last
@@ -53,7 +53,7 @@ export function retapTab(link?: string): boolean {
     return true;
   }
   if (link && !isTabScreen(link, window.location.href)) return false;
-  const back = [...document.querySelectorAll<HTMLElement>('[data-page-column][data-sub-screen="item"] [data-page-subnav-back] button')].find((b) => b.getClientRects().length > 0);
+  const back = [...document.querySelectorAll<HTMLElement>(':is([data-page-column][data-sub-screen="item"], [data-appearance-flat]) [data-page-subnav-back] button')].find((b) => b.getClientRects().length > 0);
   if (back) back.click();
   else scrollToTop();
   return true;

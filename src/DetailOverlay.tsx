@@ -90,8 +90,8 @@ function subscribeWide(onChange: () => void) {
 }
 const useWide = () => useSyncExternalStore(subscribeWide, () => !!window.matchMedia?.(WIDE).matches, () => false);
 
-/** A record on a phone covers AppShell's tab bar. Not a screen of Settings ("Giao diện", shellPhone.tsx): that one stops
- * above the bar, which stays usable. */
+/** A record on a phone covers AppShell's tab bar. A screen that is not a record sets this: it stops above the bar, which
+ * stays usable (nothing of the kit does today: "Giao diện" is an item screen of Settings, shellPhone.tsx). */
 export const KeepTabBarContext = createContext(false);
 
 const PHONE = "(width < 48rem)";
