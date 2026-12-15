@@ -104,5 +104,6 @@ test("wide: a SubNav keeps its plain icons", async ({ page }) => {
   await page.goto("/demo/settings-list/");
   await expect(page.locator("[data-subnav] nav").first()).toBeVisible();
   await expect(page.locator("[data-subnav] [data-subnav-tile]:visible")).toHaveCount(0);
-  await expect(page.locator("[data-subnav] nav > [data-subnav-active]")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // the active item's fill is the SubNav's one sliding mark, under it (slideMark.tsx)
+  await expect(page.locator("[data-subnav] > [data-slide-mark]")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
