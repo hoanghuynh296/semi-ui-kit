@@ -123,8 +123,9 @@ function createSession() {
   const load = () => {
     if (!store || state.load === "loading" || state.load === "done") return;
     set({ load: "loading" });
-    const read = store.load;
-    void new Promise<ChatConversation[]>((resolve) => resolve(read())).then(
+    const from = store;
+    // `from.load()`, not the bare function: an app's store may be a class instance
+    void new Promise<ChatConversation[]>((resolve) => resolve(from.load())).then(
       (kept) => {
         const here = new Set(state.all.map((c) => c.id));
         set({ load: "done", all: [...state.all, ...(kept ?? []).filter((c) => !here.has(c.id)).map((c) => restore(c, interrupted))] });
