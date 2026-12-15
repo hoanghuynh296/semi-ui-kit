@@ -85,7 +85,9 @@ export default function SettingsPage() {
     { email: "linh@gommoc.example.com", name: "Vũ Khánh Linh", role: "staff" },
     { email: "tung@gommoc.example.com", name: "Đặng Thanh Tùng", role: "packer" },
   ]);
-  const [invite, setInvite] = useState<string | null>(null);
+  // the typed address outlives the dialog: closing it (×, Back) keeps it for the next time
+  const [invite, setInvite] = useState("");
+  const [inviting, setInviting] = useState(false);
 
   const dirty = shop.dirty || profile.dirty || sales.dirty;
   useUnsavedGuard(dirty);
@@ -119,10 +121,10 @@ export default function SettingsPage() {
     });
   };
 
-  const inviteOk = invite !== null && /^\S+@\S+\.\S+$/.test(invite);
+  const inviteOk = /^\S+@\S+\.\S+$/.test(invite);
   const [inviteTried, setInviteTried] = useState(false);
   const closeInvite = () => {
-    setInvite(null);
+    setInviting(false);
     setInviteTried(false);
   };
   const sendInvite = () => {
@@ -130,7 +132,12 @@ export default function SettingsPage() {
     // an email goes out: held while "Hoàn tác" shows, and undo brings the form back
     const to = invite;
     closeInvite();
-    toast.undo(`Đã gửi lời mời tới ${to}`, () => setInvite(to), { onCommit: () => {} /* send here */ });
+    setInvite("");
+    const reopen = () => {
+      setInvite(to);
+      setInviting(true);
+    };
+    toast.undo(`Đã gửi lời mời tới ${to}`, reopen, { onCommit: () => {} /* send here */ });
   };
 
   // inviting belongs to the staff section only
@@ -141,7 +148,7 @@ export default function SettingsPage() {
         ? {
             ...item,
             actions: (
-              <Button variant="inverse" icon="plus" onClick={() => setInvite("")}>
+              <Button variant="inverse" icon="plus" onClick={() => setInviting(true)}>
                 Mời người
               </Button>
             ),
@@ -291,7 +298,7 @@ export default function SettingsPage() {
       </div>
 
       <Modal
-        open={invite !== null}
+        open={inviting}
         onClose={closeInvite}
         title="Mời người vào cửa hàng"
         closeOnBackdrop={false}
@@ -305,7 +312,7 @@ export default function SettingsPage() {
           }}
         >
           <Field label="Email" kind="email" required error={inviteTried && !inviteOk ? "Email chưa đúng, ví dụ ten@cuahang.vn." : undefined}>
-            <Input data-autofocus value={invite ?? ""} onChange={(e) => setInvite(e.target.value)} onBlur={() => invite && setInviteTried(true)} />
+            <Input data-autofocus value={invite} onChange={(e) => setInvite(e.target.value)} onBlur={() => invite && setInviteTried(true)} />
           </Field>
         </form>
       </Modal>

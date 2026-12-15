@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   AIChat,
@@ -12,9 +12,10 @@ import {
   ChatSuggestions,
   ToolCall,
   normalizeSearch,
+  useChatHistory,
   type ChatItem,
 } from "@semi/ui";
-import { BASE, PAST_REVENUE, PRODUCTS, TODAY, money, total, waits } from "../_lib/data";
+import { BASE, PAST_REVENUE, PRODUCTS, TODAY, USER, money, total, waits } from "../_lib/data";
 import { useStore } from "../_lib/store";
 
 type Answer = ChatItem & {
@@ -38,15 +39,19 @@ type Props = { open: boolean; minimized: boolean; onMinimizedChange: (minimized:
 export function Assistant({ open, minimized, onMinimizedChange, onClose }: Props) {
   const store = useStore();
   const path = usePathname() ?? BASE;
-  const [messages, setMessages] = useState<Answer[]>([]);
-  const [busy, setBusy] = useState(false);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stop = () => {
-    if (timer.current) clearInterval(timer.current);
-    setBusy(false);
-    setMessages((ms) => ms.map((m) => (m.pending ? { ...m, pending: false } : m)));
+  // the conversations are kept in this browser, under the signed-in person's name
+  const chats = useChatHistory<Answer>(`assistant:${USER.email}`, "local");
+  // one stream per conversation: the person can go to the list, or start another one, while an answer comes
+  const timers = useRef(new Map<string, ReturnType<typeof setInterval>>());
+  const finish = (chat: string) => {
+    clearInterval(timers.current.get(chat));
+    timers.current.delete(chat);
+    chats.update(chat, (ms) => ms.map((m) => (m.pending ? { ...m, pending: false } : m)));
   };
-  useEffect(() => () => void (timer.current && clearInterval(timer.current)), []);
+  useEffect(() => {
+    const running = timers.current;
+    return () => running.forEach((t) => clearInterval(t));
+  }, []);
 
   const answer = (question: string): Omit<Answer, "id" | "role"> => {
     const q = normalizeSearch(question);
@@ -107,23 +112,61 @@ export function Assistant({ open, minimized, onMinimizedChange, onClose }: Props
     return { content: "Trong bản thử này mình trả lời được về việc hôm nay, doanh thu, tồn kho, đơn hàng và thư khách." };
   };
 
-  const send = (text: string) => {
-    const id = Date.now();
-    const { content, ...rest } = answer(text);
-    setMessages((ms) => [...ms, { id: `u${id}`, role: "user", content: text }, { id, role: "assistant", content: "", pending: true }]);
-    setBusy(true);
+  /** Writes the answer to `question` into the pending message `id` of that conversation. */
+  const stream = (chat: string, id: Answer["id"], question: string) => {
+    const { content, ...rest } = answer(question);
     let i = 0;
-    timer.current = setInterval(() => {
-      i = Math.min(content.length, i + 6);
-      const done = i >= content.length;
-      setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, ...(done ? rest : {}), content: content.slice(0, i), pending: !done } : m)));
-      if (done) stop();
-    }, 25);
+    timers.current.set(
+      chat,
+      setInterval(() => {
+        i = Math.min(content.length, i + 6);
+        const done = i >= content.length;
+        chats.update(chat, (ms) => ms.map((m) => (m.id === id ? { ...m, ...(done ? rest : {}), content: content.slice(0, i) } : m)));
+        if (done) finish(chat);
+      }, 25),
+    );
   };
 
+  const send = (text: string) => {
+    const id = Date.now();
+    const chat = chats.send({ id: `u${id}`, role: "user", content: text }, { id, role: "assistant", content: "", pending: true });
+    stream(chat, id, text);
+  };
+
+  /** An answer cut off (the page was reloaded while it came) is asked for again. */
+  const retry = (failed: Answer) => {
+    const chat = chats.id;
+    const at = chats.messages.findIndex((m) => m.id === failed.id);
+    const question = chats.messages.slice(0, at).reverse().find((m) => m.role === "user");
+    if (!chat || !question) return;
+    chats.update(chat, (ms) => ms.map((m) => (m.id === failed.id ? { id: m.id, role: "assistant", content: "", pending: true } : m)));
+    stream(chat, failed.id, question.content);
+  };
+
+  /* A kept conversation can be older than the orders: only those still waiting are confirmed. */
+  const stillNew = (ids: string[]) => ids.filter((id) => store.orders.some((o) => o.id === id && o.status === "new"));
+
   const decide = (id: Answer["id"], state: "approved" | "rejected", ids: string[]) => {
-    setMessages((ms) => ms.map((m) => (m.id === id && m.confirm ? { ...m, confirm: { ...m.confirm, state } } : m)));
+    if (!chats.id) return;
+    chats.update(chats.id, (ms) => ms.map((m) => (m.id === id && m.confirm ? { ...m, confirm: { ids, state } } : m)));
     if (state === "approved") store.move(ids, "packing");
+  };
+
+  const confirmation = (m: Answer) => {
+    if (!m.confirm) return null;
+    const { state } = m.confirm;
+    const ids = state === "pending" ? stillNew(m.confirm.ids) : m.confirm.ids;
+    if (!ids.length) return <p className="text-chrome text-muted">Các đơn này không còn chờ xác nhận.</p>;
+    return (
+      <ActionConfirmation
+        title={`Xác nhận ${ids.length} đơn và báo cho khách?`}
+        icon="send"
+        approveLabel="Xác nhận đơn"
+        state={state}
+        onApprove={() => decide(m.id, "approved", ids)}
+        onReject={() => decide(m.id, "rejected", ids)}
+      />
+    );
   };
 
   const suggestions = path.startsWith(`${BASE}mail`)
@@ -137,11 +180,10 @@ export function Assistant({ open, minimized, onMinimizedChange, onClose }: Props
       minimized={minimized}
       onMinimizedChange={onMinimizedChange}
       onClose={onClose}
-      messages={messages}
-      busy={busy}
+      history={chats}
       onSend={send}
-      onStop={stop}
-      onNewChat={() => setMessages([])}
+      onStop={() => chats.id && finish(chats.id)}
+      onRetry={retry}
       placeholder="Hỏi về đơn, khách, doanh thu…"
       empty={
         <>
@@ -158,17 +200,8 @@ export function Assistant({ open, minimized, onMinimizedChange, onClose }: Props
       renderAnswer={(m) => (
         <div key={m.id} className="flex flex-col gap-stack">
           {m.looked && <ToolCall name="lookup" title={`Đã xem: ${m.looked}`} icon="search" status="done" />}
-          <ChatAnswer msg={m} />
-          {m.confirm && (
-            <ActionConfirmation
-              title={`Xác nhận ${m.confirm.ids.length} đơn và báo cho khách?`}
-              icon="send"
-              approveLabel="Xác nhận đơn"
-              state={m.confirm.state}
-              onApprove={() => decide(m.id, "approved", m.confirm!.ids)}
-              onReject={() => decide(m.id, "rejected", m.confirm!.ids)}
-            />
-          )}
+          <ChatAnswer msg={m} onRetry={() => retry(m)} />
+          {confirmation(m)}
           {m.link && (
             <Button
               href={m.link.href}

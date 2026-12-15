@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppShell, Button, CommandPalette, Tooltip, openCommandPalette, openDetail, toast, type CommandItem, type ShellNavSection } from "@semi/ui";
-import { BASE, STATUS, money, total, waits } from "../_lib/data";
+import { BASE, STATUS, USER, money, total, waits } from "../_lib/data";
 import { MailboxProvider, useMailbox } from "../_lib/mailbox";
 import { StoreProvider, useStore } from "../_lib/store";
 import { Assistant } from "./Assistant";
@@ -87,7 +87,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           </Tooltip>
         ),
         account: {
-          name: "Nguyễn Hoài An",
+          name: USER.name,
           detail: "Chủ cửa hàng",
           items: [{ label: "Hồ sơ của tôi", icon: "user", href: `${BASE}settings/?sub=profile` }],
           onSignOut: () => toast.info("Bản thử nghiệm: chưa có đăng nhập"),

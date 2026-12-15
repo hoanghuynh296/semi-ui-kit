@@ -4,6 +4,8 @@ import type { IconName } from "@semi/ui";
 export const TODAY = "2026-12-14";
 export const NOW = "09:15";
 export const BASE = "/demo/showcase/";
+/** Who is signed in. */
+export const USER = { name: "Nguyễn Hoài An", email: "an@gommoc.example.com" };
 
 export type Status = "new" | "packing" | "shipping" | "done" | "cancelled";
 export type Channel = "web" | "shopee" | "facebook";
