@@ -327,6 +327,21 @@ test("a navigation with a filter written in the layer: the old query does not co
   assert.equal(h.win.location.search, "");
 });
 
+test("restoring a filter after our own traversal does not go through the router", async () => {
+  const h = fake();
+  const layer = owned(h, "a", []);
+  h.filter("?f.a=1", "replace");
+  // the router's patched replaceState lets a write that carries its state through, and takes any other as its own
+  const written = [];
+  const real = h.win.history.replaceState;
+  h.win.history.replaceState = (state, t, url) => (written.push(state), real(state, t, url));
+  h.entries[0].state = { __NA: true };
+  layer.release();
+  await tick(20);
+  assert.equal(h.win.location.search, "?f.a=1");
+  assert.deepEqual(written, [{ __NA: true }]);
+});
+
 test("something navigated over an open layer: its release pops nothing", async () => {
   const h = fake();
   const layer = owned(h, "a", []);

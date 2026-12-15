@@ -19,7 +19,7 @@ export interface LayerEnv {
       go(delta: number): void;
       back(): void;
     };
-    location: { pathname: string; search: string };
+    location: { pathname: string; search: string; hash?: string };
     addEventListener(type: string, listener: (event: any) => void, capture?: boolean): void;
   };
   /** Replace the search of the current URL (and tell the readers). */
@@ -140,13 +140,17 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
     if (writes.length) notify?.();
   }
 
-  function restore(s: string, again: boolean) {
+  /** `quiet`: the router did not hear the traversal, so it still holds the URL being restored and must not be told (a
+   *  write it hears discards a navigation it has on the way). Its own state on the entry makes it let the write through. */
+  function restore(s: string, again: boolean, quiet = false) {
     const at = path();
     const length = win.history.length;
     const seen = pops;
     const put = () => {
       // not once anything moved: a push, or a traversal (a close that goes back itself)
-      if (path() === at && win.history.length === length && pops === seen && search() !== s) write(s);
+      if (path() !== at || win.history.length !== length || pops !== seen || search() === s) return;
+      if (quiet) win.history.replaceState(win.history.state, "", `${at}${s}${win.location.hash ?? ""}`);
+      else write(s);
     };
     put();
     if (again) setTimeout(put, 150); // once the router has settled the URL
@@ -221,7 +225,7 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
     if (queue[0]?.kind !== "pop") {
       const writes = unhold();
       // a navigation is waiting to be written: the router has already moved on, the old query must not come back
-      if (s !== null && !writes.some((w) => w.push)) restore(s, false);
+      if (s !== null && !writes.some((w) => w.push)) restore(s, false, true);
       replay(writes);
       notify?.();
     }

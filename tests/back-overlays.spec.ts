@@ -257,3 +257,53 @@ test("two-column form, dirty: Back asks once; stay keeps the form, leave goes to
   await expect(page).toHaveURL(REPORT);
   await page.close();
 });
+
+const shellPage = async (browser: Browser, first: string, second: string) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}${first}`);
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}${second}`);
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined);
+  return page;
+};
+
+test("the phone nav drawer: Back closes it whole from a level inside, and its link lands with one step back", async ({ browser }) => {
+  const page = await shellPage(browser, "/shell/a", "/shell/b");
+  const menu = page.getByRole("button", { name: "Mở menu" });
+  const drawer = dialog(page, "Prerender");
+  await menu.click();
+  await drawer.getByRole("button", { name: /^Orders/ }).click(); // a level
+  await back(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/shell\/b\/?$/);
+  await menu.click();
+  await drawer.getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL(/\/shell\/a\/?$/);
+  await settle(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await back(page);
+  await expect(page).toHaveURL(/\/shell\/b\/?$/);
+  await back(page);
+  await expect(page).toHaveURL(/\/shell\/a\/?$/);
+  await page.close();
+});
+
+test("the tab bar's Menu sheet: Back closes it, and its link lands with one step back", async ({ browser }) => {
+  const page = await shellPage(browser, "/phone/flat/report", "/phone/flat/orders");
+  const tab = page.locator("nav[data-semi=MobileTabBar]").getByRole("button", { name: /^Menu/ });
+  const sheet = page.locator("[data-more-sheet]");
+  await tab.click();
+  await expect(sheet).toBeVisible();
+  await back(page);
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/\/orders\/?$/);
+  await tab.click();
+  await sheet.getByRole("link", { name: "Hộp thư" }).click();
+  await expect(page).toHaveURL(/\/inbox\/?$/);
+  await settle(page);
+  await expect(sheet).toHaveCount(0);
+  await back(page);
+  await expect(page).toHaveURL(/\/orders\/?$/);
+  await back(page);
+  await expect(page).toHaveURL(/\/report\/?$/);
+  await page.close();
+});
