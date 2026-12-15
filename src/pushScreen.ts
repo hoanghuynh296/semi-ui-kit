@@ -120,7 +120,7 @@ export function useOverlayPush(shown: boolean) {
   const root = useRef<HTMLElement | null>(null);
   const copy = useRef<HTMLElement | null>(null);
   const was = useRef(false);
-  if (!shown && was.current && root.current?.isConnected && !copy.current) copy.current = stillOf(root.current);
+  if (!shown && was.current && !copy.current && root.current?.isConnected && pushPlays()) copy.current = stillOf(root.current);
   useLayoutEffect(() => {
     if (shown) {
       was.current = true;
