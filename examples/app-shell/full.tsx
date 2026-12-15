@@ -8,7 +8,7 @@ import {
   Card,
   TextTabs,
   Tooltip,
-  type ChatItem,
+  useChatHistory,
   type ShellNavItem,
   type ShellNavSection,
 } from "@semi/ui";
@@ -98,7 +98,8 @@ export default function FullShell() {
   const [active, setActive] = useState("orders-open");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("open");
   const [chat, setChat] = useState({ open: false, minimized: false });
-  const [messages, setMessages] = useState<ChatItem[]>([]);
+  // the app's own chat keeps its conversations: here in this browser, in an app usually `{ load, save }` on its API
+  const chats = useChatHistory("docs:app-shell", "local");
 
   return (
     <>
@@ -173,9 +174,8 @@ export default function FullShell() {
           minimized={chat.minimized}
           onMinimizedChange={(minimized) => setChat((c) => ({ ...c, minimized }))}
           onClose={() => setChat({ open: false, minimized: false })}
-          messages={messages}
-          busy={false}
-          onSend={(text) => setMessages((m) => [...m, { role: "user", content: text }])}
+          history={chats}
+          onSend={(text) => chats.send({ id: Date.now(), role: "user", content: text })}
         />
       )}
     </>

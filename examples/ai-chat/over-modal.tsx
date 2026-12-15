@@ -18,7 +18,7 @@ export default function AIChatOverModal() {
           Hỏi AI về lỗi này
         </Button>
       </Modal>
-      {/* mounted once and only shown or hidden: the draft, the scroll and a streaming answer live on */}
+      {/* a chat about one thing: no history. Mounted once and only shown or hidden: the draft, the scroll and a streaming answer live on */}
       <AIChat
         title="Trợ lý AI"
         placement="screen"
@@ -29,7 +29,6 @@ export default function AIChatOverModal() {
         onSend={(text) => setMessages((ms) => [...ms, { id: Date.now(), role: "user", content: text }])}
         onStop={() => undefined}
         onRetry={() => undefined}
-        onNewChat={() => setMessages([])}
         widthKey={null}
       />
     </>
