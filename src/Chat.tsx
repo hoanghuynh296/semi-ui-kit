@@ -20,7 +20,7 @@ import { STATUS_ICON } from "./Toast";
 import { type SemiName } from "./a11y";
 import { useBottomClearance } from "./bottomClearance";
 import type { ChatHistory } from "./chatHistory";
-import { ChatHistoryList, type ChatListing } from "./chatHistoryList";
+import { ChatHistoryList } from "./chatHistoryList";
 import { dialogStack } from "./dialogStack";
 import { ChatFloat, focusChatFloat } from "./floatDock";
 import { MESSAGE_SENT, useFollowEnd } from "./followEnd";
@@ -862,7 +862,7 @@ export function ChatPanel({
   shown?: boolean;
   onClose: () => void;
   /** The app's chat: `useChatHistory()`. Adds the list of conversations and the back button to it. */
-  history?: ChatListing & Pick<ChatHistory, "listOpen" | "showList" | "open" | "start" | "view">;
+  history?: ChatHistory;
   /** A chat without `history` only: shows the "new chat" button (pass it only once there is a conversation). */
   onNewChat?: () => void;
   newChatDisabled?: boolean;

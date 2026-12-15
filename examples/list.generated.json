@@ -986,7 +986,7 @@
     "id": "ai-chat",
     "title": "AI chat",
     "group": "AI",
-    "description": "AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.",
+    "description": "AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). The app's own chat has two levels, a list of conversations and one of them (`useChatHistory`). UI only: the app keeps the conversations, streams the answer and calls the model.",
     "components": [
       "AIChat",
       "ChatPanel",

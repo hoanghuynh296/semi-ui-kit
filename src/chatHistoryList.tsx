@@ -9,15 +9,14 @@ import { useSemiLocale } from "./locale";
 import { Skeleton } from "./Skeleton";
 import { cn, FOCUS_RING } from "../styles/utils";
 
-/** What the list needs of a `ChatHistory`. */
-export type ChatListing = Pick<ChatHistory, "id" | "conversations" | "loading">;
+type Listing = Pick<ChatHistory, "id" | "conversations" | "loading">;
 
 const ROW = cn(
   "w-full min-h-11 flex flex-col justify-center items-start gap-0.5 text-left text-ui text-body hover:text-strong hover:bg-raised rounded-control px-3 py-2 transition-hover",
   FOCUS_RING,
 );
 
-export function ChatHistoryList({ history, onOpen, onStart }: { history: ChatListing; onOpen: (id: string) => void; onStart: () => void }) {
+export function ChatHistoryList({ history, onOpen, onStart }: { history: Listing; onOpen: (id: string) => void; onStart: () => void }) {
   const t = useSemiLocale();
   const { conversations } = history;
   // an answer that ends while the list is up is said here: the conversation's own log is out of sight

@@ -85,6 +85,7 @@ export function readApi(root, names) {
           prev.required = prev.required && !optional;
           const t = shown(ptype, pd);
           if (!prev.types.includes(t)) prev.types.push(t);
+          prev.description ||= ts.displayPartsToString(p.getDocumentationComment(checker)).trim().replace(/\s+/g, " ");
           continue;
         }
         // A default the signature cannot show (props read in the body, as Tooltip does) comes from a `@default` tag.
@@ -106,9 +107,11 @@ export function readApi(root, names) {
           const ps = checker.getPropertyOfType(m, p.name);
           return ps && !(ps.flags & ts.SymbolFlags.Optional);
         });
+    // `x?: never` in one member of a union ("not in this case") is no type of the prop
+    const real = (t) => (t.some((x) => x !== "never" && x !== "undefined") ? t.filter((x) => x !== "never" && x !== "undefined") : t);
     const props = [...seen.values()].map(({ types, ...p }) => ({
       ...p,
-      type: [...new Set(types.join(" | ").split(" | "))].join(" | ").replace(/\bfalse \| true\b|\btrue \| false\b/g, "boolean"),
+      type: [...new Set(real(types.join(" | ").split(" | ")))].join(" | ").replace(/\bfalse \| true\b|\btrue \| false\b/g, "boolean"),
     }));
     out[name] = { description, props: props.map(({ name: n, type: t, required, default: d, description: ds }) => ({ name: n, type: t, required, ...(d !== undefined ? { default: d } : {}), description: ds })) };
   }

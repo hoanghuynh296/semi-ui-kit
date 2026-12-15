@@ -27,7 +27,7 @@
   ],
   "notes": [
     "The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.",
-    "The app's chat: `const chats = useChatHistory(`assistant:${user.id}`, store)` and `history={chats}`; `store` is \"local\" or `{ load, save }`. No `messages`, `busy` or `onNewChat` then. In `onSend` call `chats.send(userMessage, pendingAnswer)` first, then stream into `chats.update(id, …)` with the id it returned.",
+    "The app's chat: `const chats = useChatHistory(`assistant:${user.id}`, store)` and `history={chats}`; `store` is \"local\" (this browser) or `{ load: () => conversations (each { id, at, messages }; may be a Promise), save: (conversation) => add it or replace the one with that id }`. No `messages`, `busy` or `onNewChat` then. In `onSend` call `chats.send(userMessage, pendingAnswer)` first, then stream into `chats.update(id, …)` with the id it returned.",
     "Never persist which conversation is open, and never restore one after a reload: the hook keeps the place while the page lives.",
     "A phone has × only; from md also minimise, to a title bar. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example).",
     "The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.",

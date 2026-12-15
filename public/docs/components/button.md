@@ -274,7 +274,7 @@ The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, `primary` f
 | `target` | `string` |  | With `href`: `"_blank"` opens a new tab (`rel` is then `noopener noreferrer` unless given). An `http(s)://` address always does: it is drawn with `ExternalLink`. |
 | `download` | `string \| boolean` |  | With `href`: download instead of navigating. |
 | `iconOnly` | `boolean` | `false` |  |
-| `children` | `React.ReactNode \| undefined` |  |  |
+| `children` | `React.ReactNode` |  |  |
 | `aria-label` | `string` |  | Defines a string value that labels the current element. |
 
 ### Spinner

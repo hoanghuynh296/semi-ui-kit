@@ -39,7 +39,11 @@ If neither works (`semi_status` answers, or `npx semi` is missing), the app has 
    their props and structure; change data, labels and handlers.
 5. **AI and agents:** also `FileTree`, `Citation` and `ContextMeter`; the *Agent workspace* block shows them together. A
    chat or assistant panel is a floating window that never blocks the page (`AIChat`, default `placement`): the app's
-   chat goes once in the shell and stays everywhere, a page's chat in that page (or `scope`) and leaves with it. A chat
+   chat goes once in the shell and stays everywhere, a page's chat in that page (or `scope`) and leaves with it. **The
+   app's chat takes `history={useChatHistory(`assistant:${user.id}`, { load, save })}`** (`"local"`: this browser),
+   never `messages` / `busy` / `onNewChat`: the list of conversations, "new conversation", ‹ back and where it reopens
+   are built in, so build none of them and never save which conversation is open. In `onSend` call
+   `send(userMessage, pendingAnswer)` first, then stream into `update(thatId, …)`. A chat
    between people (short messages back and forth) is `MessageThread` + `ThreadMessage` with `ChatComposer sticky` after
    it; give a message `status` / `onRetry` while it goes, and write no scroll code. Email, tickets written as documents
    and other long reading are not chats: the **Mail** recipe below.

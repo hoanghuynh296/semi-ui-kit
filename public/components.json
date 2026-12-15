@@ -1084,7 +1084,7 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The panel an AI conversation is in. `placement=\"screen\"` (default): a floating chat window at the bottom right, over no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be minimised and closed, and stands clear of bottom bars and toasts. `\"workspace\"`: docked inside the nearest positioned parent, beside the content (a tool's canvas). Phones get the full screen. Minimised: from md its title bar at the bottom right; below md a round float button with its `icon` (named by `title`), which brings it back. With AppShell's `header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`). Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it. Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on every page with its messages. A page's own panel is mounted by that page, or with `scope=\"/orders/\"` anywhere above it: it shows on that route and its child routes, and closes (`onClose`) when the app navigates elsewhere.",
+      "summary": "The panel an AI conversation is in. `placement=\"screen\"` (default): a floating chat window at the bottom right, over no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be closed, from md also minimised (a phone has × only), and stands clear of bottom bars and toasts. `\"workspace\"`: docked inside the nearest positioned parent, beside the content (a tool's canvas). Phones get the full screen. Minimised: its title bar at the bottom right; a window narrowed below md while minimised is a round float button with its `icon` (named by `title`) instead. With AppShell's `header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`). Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it. With `history` (`useChatHistory`, the app's own chat) it has two levels: the list of conversations, with \"new conversation\" at its top, and a conversation (`children`), with a back button before the title. The title stays the chat's name. Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on every page with its messages. A page's own panel is mounted by that page, or with `scope=\"/orders/\"` anywhere above it: it shows on that route and its child routes, and closes (`onClose`) when the app navigates elsewhere.",
       "props": [
         "title",
         "icon",
@@ -1094,6 +1094,7 @@
         "scope",
         "minimized",
         "onMinimizedChange",
+        "history",
         "onNewChat",
         "newChatDisabled",
         "actions",
@@ -1122,7 +1123,7 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "ChatPanel + ChatView + ChatComposer with the messages drawn the standard way. The app owns `messages` and `busy`; the composer text is kept here unless `value` / `onValueChange` are passed (to fill it from a suggestion).",
+      "summary": "ChatPanel + ChatView + ChatComposer with the messages drawn the standard way. The app's own chat passes `history` (`useChatHistory`): conversations, their list and the way back come with it. A chat without one (a page's panel) passes `messages` and `busy`. The composer text is kept unless `value` / `onValueChange` are passed (to fill it from a suggestion).",
       "props": [
         "title",
         "icon",
@@ -1134,6 +1135,7 @@
         "onMinimizedChange",
         "loading",
         "setup",
+        "history",
         "messages",
         "busy",
         "onSend",
@@ -3781,6 +3783,13 @@
       "module": "src/a11y.ts",
       "client": true,
       "summary": "Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby. `modal: false` (it may change while open) leaves the page usable: no trap and no lock, Escape only from inside, and closing gives focus back only when it was inside."
+    },
+    {
+      "name": "useChatHistory",
+      "kind": "hook",
+      "module": "src/chatHistory.ts",
+      "client": true,
+      "summary": "The conversations of an app-wide chat: `const history = useChatHistory(`assistant:${user.id}`, store)`, then `<AIChat history={history} onSend={…} />`. The chat gets a list of the old conversations and a way back to it. `name` says which chat of whom: put the signed-in user in it, so another account never sees these. `store` is where they stay after a reload: `\"local\"` (this browser) or the app's own `{ load, save }`."
     },
     {
       "name": "useAnchoredPosition",

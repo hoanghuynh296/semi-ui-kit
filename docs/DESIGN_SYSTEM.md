@@ -520,7 +520,8 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     create / edit screen, a modal, drawer, bottom sheet, menu, the More sheet or phone nav, an open chat, and while the
     on-screen keyboard is up. It stays wherever the tab bar stays (a settings sub-screen, "Giao diện"). Give an edit
     route its `FormActions` so the shell knows it is one.
-  - **A minimised chat on a phone is the same kind of button** (the chat's `icon`, named by its `title`; no bar, no ×:
+  - **A phone's chat has × only.** A chat still minimised when the window narrows to a phone (a tablet turned, or
+    `minimized` set by the app) is the same kind of button (the chat's `icon`, named by its `title`; no bar, no ×:
     closing is done from the open chat). With `opensChat: true` the main action's button stands for the app's chat (the
     `ChatPanel` without `scope`): one button, and pressing it brings the chat back. Any other minimised chat has a button
     of its own above it, or in its place when the app has no `floatAction`. Never draw a float button yourself.
@@ -1384,12 +1385,47 @@ with a delay it can cancel. Where neither is possible the confirm stands alone, 
 ## 14b. AI chat
 
 Every AI conversation (assistant panel, error diagnosis, "explain this setting") is built from `Chat.tsx`. It is
-**UI only**: the app keeps the messages, streams the answer and talks to the model (provider, model picker, settings
-are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `onNewChat`.
+**UI only**: the app keeps the conversations, streams the answer and talks to the model (provider, model picker,
+settings are the app's); the parts draw them and report `onSend` / `onStop` / `onRetry`.
 
-- **Ready-made:** `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar … />` with `ChatItem`
+- **Ready-made:** `<AIChat history={chats} onSend onStop onRetry empty toolbar … />` for the app's own chat, `messages`
+  + `busy` (and `onNewChat`) instead of `history` for a page's panel about one thing; with `ChatItem`
   (`role`, `content` = Markdown for answers, `pending`, `error`, `failed`). Custom bubbles via `renderUser` /
   `renderAnswer`; content under the last message via `listEnd`; model / attachment controls via `toolbar`.
+- **Conversations: the app's chat has two levels** (on phones and desktop alike), a list and a conversation. The list
+  holds "Cuộc trò chuyện mới" and the old ones, each titled by the person's first message (two lines at most), newest
+  first; a conversation has a back button before the title, which stays the chat's name ("Trợ lý"), never the
+  conversation's. No "+" in the head. It is not browser history: no URL, and browser Back does not step through it.
+
+  ```tsx
+  const chats = useChatHistory(`assistant:${user.id}`, {
+    load: () => api.conversations(), // ChatConversation[] = { id, at, messages }; called once per page load
+    save: (conversation) => api.put(conversation), // add it, or replace the one with that id
+  }); // or "local" instead of { load, save }: this browser
+
+  function ask(text: string) {
+    const id = Date.now();
+    const chat = chats.send({ id, role: "user", content: text }, { id: id + 1, role: "assistant", content: "", pending: true });
+    stream(text, (content, done) => chats.update(chat, (ms) => ms.map((m) => (m.id === id + 1 ? { ...m, content, pending: !done } : m))));
+  }
+
+  <AIChat title="Trợ lý" history={chats} shown={open} onClose={close} onSend={ask} />
+  ```
+
+  - `name` (the first argument) says which chat of whom: **put the signed-in user in it**, so another account never sees
+    these conversations.
+  - `send` adds to the conversation on screen and returns its id; the first send of a new one makes it a list item. Call
+    it first in `onSend`, before any `await`, with the person's message and the `pending` answer together. Everything
+    later goes to `update(thatId, …)`: the person may be on the list or in another conversation by then, and each
+    answers on its own (`busy` = a `pending` message in the one on screen; `onStop` stops `chats.id`; `onRetry` puts
+    that message back to `pending` with `update(chats.id, …)`).
+  - **Where it opens** is the hook's, not the app's: the first time a new, empty conversation; after closing (or
+    unmounting) the chat, the same place, conversation or list, with the unsent text; after a page reload a new, empty
+    conversation, with the old ones in the list. Never save or restore which one is open.
+  - A reload during an answer: the hook ends it (no text yet: "Câu trả lời bị gián đoạn" with retry).
+  - "Ask about this" from a page: `chats.start()`, then `ask(…)`, then open the chat.
+  - With your own parts: `<ChatPanel history={chats}>` around a `ChatView` of `chats.messages`, its `ChatComposer` on
+    `chats.draft` / `chats.setDraft`.
 - **Model picker:** `toolbar={<ChatModelPicker … />}`: chips under the field, left to right = provider (its logo,
   name as tooltip; shown only when more than one is ready) → model → thinking effort (only when the model takes one).
   The app supplies the ready providers, their models and logos and remembers the pick; switching provider resets the
@@ -1397,15 +1433,17 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   question). `CHAT_PICK_CHIP` for any other chip there (attachments).
 - **Panel:** `ChatPanel`. A chat / assistant panel is a **floating window that never blocks the page** (no dimmer, no
   focus trap; the page stays scrollable and clickable): `placement="screen"` (default), at the bottom right, opening from
-  the bottom, minimisable, clear of bottom bars and toasts; Escape inside closes it. It is full screen on phones (below
-  `sm`), lifted above the iOS keyboard. **Minimised:** from `md` its title bar at the bottom right; below `md` a round
-  float button with its `icon` (§14, "The main header action floats on phones"), the draft, scroll and streaming answer
-  living on behind it. `placement="workspace"` docks it beside a
+  the bottom, clear of bottom bars and toasts; Escape inside closes it. It is full screen on phones (below
+  `sm`), lifted above the iOS keyboard. **One way out on a phone: ×** (below `md` minimising would do the same, so the
+  button is not there). **Minimised** (from `md`): its title bar at the bottom right; a window narrowed below `md` while
+  minimised shows a round float button with its `icon` instead (§14, "The main header action floats on phones"), the
+  draft, scroll and streaming answer living on behind it. `placement="workspace"` docks it beside a
   tool's canvas instead. **Whose chat it is:** the app's chat is mounted once in the shell or root layout and stays
   everywhere; a page's chat is mounted by that page (or given `scope="/orders/"`) and leaves with the page, child routes
   keeping it. Resizable from `sm` by dragging or ←/→ on the edge (320–900px, double click = 380px, remembered per
-  `widthKey`). The head is the `Drawer` head: title (optional `icon`), "new chat" (only once there is a message),
-  minimise, close. Mount it once and pass `shown={open}`: the draft, the scroll and a streaming answer live on, and a
+  `widthKey`). The head is the `Drawer` head: back (a conversation of a chat with a history) or the optional `icon`,
+  title, "new chat" (only without a history, once there is a message), minimise (from `md`), close. Mount it once and
+  pass `shown={open}`: the draft, the scroll and a streaming answer live on, and a
   hidden chat is out of sight, of the tab order and of assistive tech; opened over a modal, it rises above it each
   time. Mounting it only while open also works for its own close button and Escape (they slide out before `onClose`),
   and loses the draft.
@@ -1520,6 +1558,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `TaskHost.tsx` | `startTask()`, `TaskHost`, `TaskOptions`, `TaskHandle` (blocking task overlay, §13b) |
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
+| `chatHistory.ts` | `useChatHistory`, `ChatHistory`, `ChatConversation`, `ChatStore` (§14b) |
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
 | `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a chat between people in the scroller around it (not email); opens at the newest message, never past its start, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
