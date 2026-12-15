@@ -1,5 +1,5 @@
-// Internal: the words of a page title, each in an overflow mask (`data-title-word`) the page enter lifts it out of
-// (styles/base-global.css). The words stay real text with the spaces between them: one heading for assistive technology.
+// Internal: the words of a page title, each in an overflow mask (`data-title-word`, `data-title-of` the whole title) the page enter
+// lifts it out of (styles/base-global.css), only when the title's text changed (`data-title-still`, pageEnterCore.tsx). The words stay real text with the spaces between them: one heading for assistive technology.
 // A title that is not a plain string is one piece (`data-title-piece`).
 import React from "react";
 
@@ -19,7 +19,7 @@ export function TitleWords({ title }: { title: React.ReactNode }) {
         part === "" ? null : /^\s+$/.test(part) ? (
           part
         ) : (
-          <span key={i} data-title-word="" style={{ "--w": w++ } as React.CSSProperties}>
+          <span key={i} data-title-word="" data-title-of={title} style={{ "--w": w++ } as React.CSSProperties}>
             <span>{part}</span>
           </span>
         ),

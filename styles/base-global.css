@@ -74,34 +74,30 @@
   animation: semi-pulse var(--motion-pulse) infinite;
 }
 
-/* Page enter (PageEnter, on by default in Page and WorkspaceLayout): top blocks and first ~10 rows / cards rise in once per new page (#151).
+/* Page change animation (PageEnter; off until the person turns it on, and only for a tab, nav or SubNav switch).
+   The page content is ONE group: the body (a Workspace: its panes; a custom page: what the wrapper holds) fades in
+   with a small rise, a moment after the title words started. Headers, tab rows and sticky bars are not animated: they
+   never blink. Rows that arrive after a skeleton rise on their own (data-row-in, set by pageEnterCore.tsx).
    No layout box (display: contents on [data-motion-enter]), so fixed-height chains and inner scrollers keep working. */
 @keyframes semi-enter {
   from { opacity: 0; transform: translateY(var(--motion-enter-distance)); }
   to { opacity: 1; transform: none; }
 }
+@keyframes semi-page-in {
+  from { opacity: 0; transform: translateY(var(--motion-page-distance)); }
+  to { opacity: 1; transform: none; }
+}
 [data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]),
-[data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer], [data-workspace-panes] > *),
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(-n + 10) {
-  animation: semi-enter var(--motion-page) both;
+[data-motion-enter="active"] :is([data-page-body], [data-page-footer], [data-workspace-panes]) {
+  animation: semi-page-in var(--motion-page) var(--motion-page-delay) both;
 }
-[data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]):nth-child(2),
-[data-motion-enter="active"] [data-page-body] > :nth-child(1) {
-  animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger));
+[data-motion-enter="active"] [data-row-in] {
+  animation: semi-page-in var(--motion-page) calc(var(--r, 0) * var(--motion-stagger)) both;
 }
-[data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]):nth-child(3),
-[data-motion-enter="active"] [data-page-body] > :nth-child(2) {
-  animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 2);
-}
-[data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]):nth-child(n + 4),
-[data-motion-enter="active"] [data-page-body] > :nth-child(n + 3),
-[data-motion-enter="active"] [data-page-footer] {
-  animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 3);
-}
-/* Page title (TitleWords): each word sits in an overflow mask and rises out of it; a title that is not a plain string is one piece.
-   Plays only where the page enter plays; under reduced motion the header's own fade is all there is. */
+/* Page title (TitleWords): each word sits in an overflow mask and rises out of it, 35ms after the one before; a title that is not a
+   plain string is one piece. A title whose text did not change (data-title-still) stays where it is. */
 @keyframes semi-word-up {
-  from { transform: translateY(115%) rotate(4deg); }
+  from { transform: translateY(var(--motion-title-travel)); }
 }
 [data-title-word] {
   display: inline-block;
@@ -113,26 +109,15 @@
 [data-title-word] > span { display: inline-block; }
 [data-title-piece] { display: block; overflow: hidden; margin-bottom: -0.14em; padding-bottom: 0.14em; }
 [data-title-piece] > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
-[data-motion-enter="active"] :is([data-title-word], [data-title-piece]) > span {
-  animation: semi-word-up var(--motion-title) calc(var(--w, 0) * var(--motion-title-stagger) + 80ms) both;
+[data-motion-enter="active"] :is([data-title-word], [data-title-piece]):not([data-title-still]) > span {
+  animation: semi-word-up var(--motion-title) calc(var(--w, 0) * var(--motion-title-stagger)) both;
 }
+/* Reduced motion: no page change animation at all (the setting is forced off too; this covers a change while the window is open). */
 @media (prefers-reduced-motion: reduce) {
-  [data-motion-enter="active"] :is([data-title-word], [data-title-piece]) > span { animation: none; }
+  [data-motion-enter="active"] :is([data-title-word], [data-title-piece]) > span,
+  [data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]),
+  [data-motion-enter="active"] :is([data-page-body], [data-page-footer], [data-workspace-panes], [data-row-in]) { animation: none; }
 }
-/* WorkspaceLayout: the panel, then the result (its rows follow the generic row rule). */
-[data-motion-enter="active"] [data-workspace-panes] > :nth-child(2) {
-  animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger));
-}
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(1) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 2); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(2) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 3); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(3) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 4); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(4) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 5); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(5) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 6); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(6) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 7); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(7) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 8); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(8) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 9); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(9) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 10); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(10) { animation-delay: calc(var(--motion-page-delay) + var(--motion-stagger) * 11); }
 
 /* Disclosure panel (Accordion, Collapsible): 300ms ease-out open, 300ms ease-in close (#151). */
 .semi-disclosure {
@@ -247,10 +232,7 @@
   .animate-crumb-in,
   .animate-tooltip-in,
   .slide-panel-in,
-  .semi-chat-in,
-  [data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]),
-  [data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer], [data-workspace-panes] > *),
-  [data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(-n + 10) {
+  .semi-chat-in {
     animation-name: semi-fade-in;
   }
   .semi-chart-grow-y,
@@ -278,11 +260,8 @@
   }
 }
 /* `enter={false}` on a Page / WorkspaceLayout inside a layout-level PageEnter: this page opts out (after the reduced-motion block, so it wins there too). */
-[data-motion-off] :is([data-page-header], [data-page-body] > *, [data-page-footer], [data-workspace-panes] > *),
+[data-motion-off] :is([data-page-body], [data-page-footer], [data-workspace-panes], [data-row-in]),
 [data-motion-off] :is([data-title-word], [data-title-piece]) > span { animation: none; }
-[data-motion-off] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(n) {
-  animation: none;
-}
 
 /* Visually hidden text (sr-only) is absolutely positioned: with no positioned ancestor its static position deep in a
    scrolling panel would stretch the document and let the whole page scroll past the shell. Pin it to the corner of

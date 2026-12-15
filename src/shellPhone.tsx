@@ -17,13 +17,14 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSy
 import Link from "next/link";
 import { useAccountMenu } from "./accountMenu";
 import { DetailOverlay, KeepTabBarContext } from "./DetailOverlay";
-import { RadioGroup } from "./Choice";
+import { RadioGroup, Switch } from "./Choice";
 import { LetterAvatar } from "./Feedback";
 import { Icon } from "./Icon";
 import { Menu } from "./Overlay";
 import type { ShellAccount } from "./RouteHeader";
 import { BarTitle, LargeTitleContext, useHasStickyRow, useLargeTitleBar } from "./largeTitle";
 import { useSemiLocale } from "./locale";
+import { usePageMotionSetting } from "./pageMotion";
 import { isPhone, PHONE, subscribePhone } from "./phoneQuery";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import type { Theme } from "./ThemeScript";
@@ -262,6 +263,8 @@ export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellA
   const search = useSyncExternalStore(subscribeUrl, currentSearch, () => "");
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const mode = theme && ctx ? themeChoices(ctx, t) : null;
+  // the page change animation: one switch, shown while a page uses it (pageMotion.ts)
+  const pageMotion = usePageMotionSetting();
   const groups = [
     ...(mode
       ? [
@@ -299,6 +302,13 @@ export function AppearanceScreen({ theme = true, preferences = [] }: Pick<ShellA
           />
         </section>
       ))}
+      {pageMotion && (
+        <section className="flex flex-col gap-2 min-w-0">
+          <div className={cn(CARD, "px-4")}>
+            <Switch label={t.pageMotion} description={t.pageMotionHint} checked={pageMotion.on} onChange={pageMotion.set} />
+          </div>
+        </section>
+      )}
     </DetailOverlay>
     </KeepTabBarContext.Provider>
   );
@@ -315,7 +325,7 @@ export function AccountRow({ settingsHref, ...props }: ShellAccount & { settings
   const here = settingsHref === undefined ? null : pathOf(settingsHref);
   const items = props.items?.filter((i) => !i.href || here === null || pathOf(i.href) !== here && !(here && pathOf(i.href).startsWith(`${here}/`)));
   // the theme and the preferences have their own screen (AppearanceScreen): the row keeps account things only
-  const menu = useAccountMenu({ ...props, items, theme: false, preferences: [] });
+  const menu = useAccountMenu({ ...props, items, theme: false, preferences: [] }, { motion: false });
   const { name, detail, avatarSrc } = props;
   // the name holds every word the row shows (WCAG 2.5.3, label in name)
   const label = detail ? `${menu.label}, ${detail}` : menu.label;

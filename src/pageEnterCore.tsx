@@ -1,18 +1,21 @@
 "use client";
 
-// Internal (not exported from the package): the engine of `PageEnter`. Page enter animation (docs/DESIGN_SYSTEM.md "Page enter", docs/TOKENS.md), on by default: `Page` and `WorkspaceLayout`
-// wrap themselves in it. It runs `motion-enter` + `motion-stagger` on the page's title, its blocks and its first ~10
-// rows / cards, once for every NEW page: the first open of the app and every page switch (nav link, tab bar tab,
-// Workspace tab, SubNav item). It never runs for Back / Forward (traverse), a filter, search, sort or `?tab=` change.
-// The window of about a second starts when the loading skeletons are gone, so slow data still rises in once; rows that
-// arrive after it (a chunk loaded by scrolling, a refetch) never animate. `display: contents`: no layout box, so
-// fixed-height chains and inner scrollers keep working. The attribute is driven imperatively (never remounts the page).
+// Internal (not exported from the package): the engine of `PageEnter`. Page change animation (docs/DESIGN_SYSTEM.md "Page enter", docs/TOKENS.md).
+// OFF unless the person turned it on (`pageMotion.ts`; a product may make it on by default). When on, it plays only for
+// a switch the person made with a tab (phone tab bar, Workspace tabs), the nav (sidebar, phone drawer) or a SubNav
+// item: a click or key in one of those areas is the "intent" a page change needs. Never for the first open of the app,
+// Back / Forward, another link, a filter, search, sort or `?tab=` change. The page content (`[data-page-body]`, a
+// Workspace's panes) is ONE group that fades and rises together; the title words lead it, and only when the title's
+// text changed; rows that arrive after a loading skeleton rise (at most 8). The window of about a second starts when
+// the skeletons are gone. `display: contents`: no layout box, so fixed-height chains and inner scrollers keep working.
+// The attribute is driven imperatively (never remounts the page).
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SemiName } from "./a11y";
 import { ownTraversal } from "./historyLayer";
+import { pageMotionActive, registerPageMotionUser, setPageMotionDefault } from "./pageMotion";
 import { SUB_PARAM, subscribeUrl, URL_EVENT } from "./urlState";
 
-/** Default window (ms) the enter class stays on once the page has no loading skeleton (max stagger 11 × 35ms + 400ms enter = 785ms). */
+/** Default window (ms) the enter class stays on once the page has no loading skeleton (80ms + 450ms group; rows 150ms + 450ms). */
 const DEFAULT_ENTER_WINDOW_MS = 1000;
 /** A page that never stops loading: the window closes after this anyway. */
 const MAX_WAIT_MS = 10_000;
@@ -22,6 +25,28 @@ const ATTR = "data-motion-enter";
 /** What says a list is still loading: the skeleton blocks (`.shimmer`) and `Loading` (role status, busy). */
 const LOADING = '.shimmer, [role="status"][aria-busy="true"]';
 const SELECTED = ["aria-checked", "aria-selected", "aria-pressed"];
+/** The rows / cards that rise when they arrive after a skeleton (the page content as a whole is one group already). */
+const ROW = 'tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]';
+const MAX_ROWS = 8;
+/** A row's delay stops growing here (index × `motion-stagger`): nothing waits invisible for much longer than 150ms. */
+const MAX_ROW_STEP = 5;
+const ROW_ATTR = "data-row-in";
+
+/** The title texts of the page that was on screen before (module-wide: a new page mounts a new wrapper). */
+let lastTitles = new Set<string>();
+const titleOf = (n: Element) => n.getAttribute("data-title-of") ?? n.textContent ?? "";
+/** A title whose text did not change stays still (`data-title-still`): switching a SubNav item leaves "Cài đặt" alone. */
+function markTitles(el: HTMLElement) {
+  const nodes = el.querySelectorAll("[data-title-word], [data-title-piece]");
+  const now = new Set<string>();
+  nodes.forEach((n) => {
+    const text = titleOf(n);
+    // a title that is not shown (the other width's copy, a kept-alive page that was left) is not "what was there"
+    if (n.getClientRects().length) now.add(text);
+    n.toggleAttribute("data-title-still", lastTitles.has(text));
+  });
+  if (now.size) lastTitles = now;
+}
 
 // Back / Forward (also the iOS edge swipe) fire `popstate` with the destination already in `location`. A page that
 // mounts, or a route that changes, to that destination is a traverse: it does not play. The history layers' own
@@ -29,7 +54,7 @@ const SELECTED = ["aria-checked", "aria-selected", "aria-pressed"];
 // (a SubNav item after "Rời đi") is still a new page.
 let pop: { path: string; at: number; hit?: number } | null = null;
 if (typeof window !== "undefined") {
-  const mark = (path: string) => void (!ownTraversal() && (pop = { path, at: performance.now() }));
+  const mark = (path: string) => void (!ownTraversal() && ((pop = { path, at: performance.now() }), (intent = null)));
   // The Navigation API tells before the page changes (Chromium, Safari 26+); `popstate` is all the other browsers have.
   const nav = (window as unknown as { navigation?: { addEventListener(type: "navigate", cb: (e: { navigationType?: string; destination?: { url?: string } }) => void): void } }).navigation;
   nav?.addEventListener("navigate", (e) => {
@@ -37,7 +62,13 @@ if (typeof window !== "undefined") {
     else if (e.navigationType === "push") pop = null; // a new page: whatever Back came before is over (a replace is Next restoring its state)
   });
   // a link is a push that the browser may not announce (no Navigation API): it renders before the URL changes, and must not look like the Back before it
-  document.addEventListener("click", (e) => void ((e.target as Element | null)?.closest?.("a[href]") && (pop = null)), true);
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element | null;
+    if (t?.closest?.("a[href]")) pop = null;
+    noteIntent(t, true);
+  }, true);
+  // a tab chosen with the arrow keys, an item with Enter / Space: the same intent as a click
+  document.addEventListener("keydown", (e) => void (INTENT_KEYS.has(e.key) && noteIntent(e.target as Element | null, false)), true);
   window.addEventListener("popstate", () => mark(window.location.pathname), true);
 }
 const popped = (path: string, maxAge: number) => {
@@ -52,6 +83,34 @@ function takeTraverse(path: string, maxAge = 8000) {
   else if (hit && pop) pop.hit ??= performance.now();
   return hit;
 }
+// What the person did to ask for another page: chose a tab (the phone tab bar, a Workspace's tabs), a nav item (the
+// sidebar, the phone drawer) or a SubNav item. Only that plays the animation; any other click clears it.
+const INTENT_AREA = "[data-semi-nav-panel], [data-tab-bar], [data-subnav], [data-page-turn]";
+const INTENT_TARGET = 'a[href], button:not([aria-controls]), [role="tab"], [role="radio"], [role="link"]';
+const INTENT_KEYS = new Set(["Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
+/** How long after the click a page change still counts as its answer (a slow route). */
+const INTENT_MS = 2500;
+let intent: { at: number; hit?: number } | null = null;
+function noteIntent(target: Element | null, clears: boolean) {
+  const hit = target?.closest?.(INTENT_TARGET) && target.closest(INTENT_AREA);
+  if (hit) intent = { at: performance.now() };
+  else if (clears) intent = null;
+}
+/** Is there a tab / nav / SubNav choice to answer? Without using it up (a render may run twice). */
+const intended = () => intent !== null && performance.now() - intent.at < INTENT_MS;
+/** The same, using it up: every wrapper of one page change within a moment shares it. */
+function takeIntent() {
+  const now = performance.now();
+  if (!intended() || (intent!.hit !== undefined && now - intent!.hit > 300)) {
+    intent = null;
+    return false;
+  }
+  intent!.hit ??= now;
+  return true;
+}
+/** Will a page change play now: the setting is on (and no reduced motion) and the person asked with a tab, nav or SubNav item. */
+const playable = () => pageMotionActive() && intended();
+
 /** A page's address for "is this the same page": its path and query, without the SubNav item (`?sub=`). */
 const addressOf = (url: URL) => {
   const q = new URLSearchParams(url.search);
@@ -75,6 +134,30 @@ function createEnter(el: HTMLElement, windowMs: number) {
   let where = "";
   const nav = (window as unknown as { navigation?: NavigationLike }).navigation;
   const loading = () => el.querySelector(LOADING) !== null;
+  let sawLoading = false;
+  let rows = 0;
+  const clearRows = () => {
+    el.querySelectorAll(`[${ROW_ATTR}]`).forEach((r) => {
+      r.removeAttribute(ROW_ATTR);
+      (r as HTMLElement).style.removeProperty("--r");
+    });
+  };
+  /** Rows that arrive once the skeleton is gone rise one after the other (the page group has faded in by then). */
+  const rise = (nodes: Iterable<Element>) => {
+    for (const r of nodes) {
+      if (rows >= MAX_ROWS) return;
+      if (r.hasAttribute(ROW_ATTR)) continue;
+      (r as HTMLElement).style.setProperty("--r", String(Math.min(rows++, MAX_ROW_STEP)));
+      r.setAttribute(ROW_ATTR, "");
+    }
+  };
+  /** A new window starts: the titles that changed, no rows yet. */
+  const prepare = () => {
+    clearRows();
+    rows = 0;
+    sawLoading = loading();
+    markTitles(el);
+  };
 
   // A filter, search, sort or `?tab=` change on this page: its new rows are not a new page.
   const queryChanged = (url: URL) => url.pathname === window.location.pathname && addressOf(url) !== where;
@@ -100,22 +183,34 @@ function createEnter(el: HTMLElement, windowMs: number) {
   function finish() {
     stop();
     el.setAttribute(ATTR, "done");
+    clearRows();
   }
   /** Watch an active window: it closes `windowMs` after the last loading skeleton is gone (rows arrived). */
   function watch(first = false) {
     stop();
-    if (first) opened.set(el, performance.now());
+    if (first) {
+      opened.set(el, performance.now());
+      prepare();
+    }
     where = addressOf(new URL(window.location.href));
     const arm = () => {
       clearTimeout(timer);
       timer = setTimeout(finish, windowMs);
     };
     if (!loading()) arm();
-    observer = new MutationObserver(() => {
+    observer = new MutationObserver((records) => {
       if (loading()) {
+        sawLoading = true;
         clearTimeout(timer);
         timer = undefined;
-      } else if (timer === undefined) arm();
+        return;
+      }
+      if (timer === undefined) arm();
+      if (!sawLoading) return;
+      for (const r of records)
+        r.addedNodes.forEach((n) => {
+          if (n instanceof Element) rise(n.matches(ROW) ? [n, ...n.querySelectorAll(ROW)] : n.querySelectorAll(ROW));
+        });
     });
     observer.observe(el, { childList: true, subtree: true });
     cap = setTimeout(finish, MAX_WAIT_MS);
@@ -130,6 +225,7 @@ function createEnter(el: HTMLElement, windowMs: number) {
       void el.getBoundingClientRect(); // flush the style, so the animations cancel and start again
     }
     opened.set(el, performance.now());
+    prepare();
     el.setAttribute(ATTR, "active");
     watch();
   }
@@ -139,6 +235,11 @@ function createEnter(el: HTMLElement, windowMs: number) {
     turn(maxAge: number) {
       if (takeTraverse(window.location.pathname, maxAge)) return finish();
       if (performance.now() - (opened.get(el) ?? -Infinity) < QUIET_MS) return;
+      // not asked with a tab, the nav or a SubNav item (a link, a redirect), or the setting is off: no animation
+      if (!pageMotionActive() || !takeIntent()) {
+        markTitles(el);
+        return finish();
+      }
       open();
     },
     dispose: stop,
@@ -187,12 +288,14 @@ function PageEnterRoot({
   routeKey,
   path,
   disabled,
+  defaultOn,
   windowMs,
   children,
 }: {
   routeKey?: string;
   path?: string;
   disabled: boolean;
+  defaultOn: boolean;
   windowMs: number;
   children: React.ReactNode;
 } & SemiName) {
@@ -201,8 +304,17 @@ function PageEnterRoot({
   const key = routeKey ?? path ?? urlPath;
   const ref = useRef<HTMLDivElement>(null);
   const enter = useRef<ReturnType<typeof createEnter> | null>(null);
-  // a page that mounts for a Back / Forward does not play (the server render, and a first load, always do)
-  const [initial] = useState(() => !disabled && !(typeof window !== "undefined" && popped(window.location.pathname, 8000)));
+  // A page that mounts because of a tab, nav or SubNav choice plays (the setting on, not Back / Forward). The server
+  // render, a first load and a hydration never do: the person has not chosen anything yet, so both renders agree.
+  const [initial] = useState(() => !disabled && typeof window !== "undefined" && playable() && !popped(window.location.pathname, 8000));
+
+  // the shell offers the setting while a page uses page enter; `defaultOn` is what a person who never chose gets
+  useLayoutEffect(() => (disabled ? undefined : registerPageMotionUser()), [disabled]);
+  useLayoutEffect(() => {
+    if (disabled || !defaultOn) return;
+    setPageMotionDefault(true);
+    return () => setPageMotionDefault(false);
+  }, [disabled, defaultOn]);
 
   // A kept-alive page (Next's cacheComponents, React Activity) stays mounted, hidden, when people leave it, and its
   // effects run again when it is shown: that is a new page (unless it is Back / Forward), not the first open.
@@ -218,7 +330,10 @@ function PageEnterRoot({
     if (!mounted.current) {
       mounted.current = true;
       takeTraverse(window.location.pathname);
-      if (el.getAttribute(ATTR) === "active") e.watch(true);
+      if (el.getAttribute(ATTR) === "active") {
+        takeIntent();
+        e.watch(true);
+      } else markTitles(el);
     } else e.turn(8000);
     return () => {
       e.dispose();
@@ -252,19 +367,21 @@ export function PageEnterAuto({
   routeKey,
   path,
   disabled = false,
+  defaultOn = false,
   windowMs = DEFAULT_ENTER_WINDOW_MS,
   children,
 }: {
   routeKey?: string;
   path?: string;
   disabled?: boolean;
+  defaultOn?: boolean;
   windowMs?: number;
   children: React.ReactNode;
 } & SemiName) {
   const outer = useContext(TurnContext);
   if (outer) return <>{children}</>;
   return (
-    <PageEnterRoot data-semi={semi} routeKey={routeKey} path={path} disabled={disabled} windowMs={windowMs}>
+    <PageEnterRoot data-semi={semi} routeKey={routeKey} path={path} disabled={disabled} defaultOn={defaultOn} windowMs={windowMs}>
       {children}
     </PageEnterRoot>
   );
