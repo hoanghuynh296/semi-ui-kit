@@ -9,6 +9,7 @@
 // fixed-height chains and inner scrollers keep working. The attribute is driven imperatively (never remounts the page).
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SemiName } from "./a11y";
+import { ownTraversal } from "./historyLayer";
 import { SUB_PARAM, subscribeUrl, URL_EVENT } from "./urlState";
 
 /** Default window (ms) the enter class stays on once the page has no loading skeleton (max stagger 11 × 35ms + 400ms enter = 785ms). */
@@ -23,10 +24,12 @@ const LOADING = '.shimmer, [role="status"][aria-busy="true"]';
 const SELECTED = ["aria-checked", "aria-selected", "aria-pressed"];
 
 // Back / Forward (also the iOS edge swipe) fire `popstate` with the destination already in `location`. A page that
-// mounts, or a route that changes, to that destination is a traverse: it does not play.
+// mounts, or a route that changes, to that destination is a traverse: it does not play. The history layers' own
+// traversals (a dropped overlay or unsaved-form guard entry, `ownTraversal()`) are not a Back: the choice that follows
+// (a SubNav item after "Rời đi") is still a new page.
 let pop: { path: string; at: number; hit?: number } | null = null;
 if (typeof window !== "undefined") {
-  const mark = (path: string) => void (pop = { path, at: performance.now() });
+  const mark = (path: string) => void (!ownTraversal() && (pop = { path, at: performance.now() }));
   // The Navigation API tells before the page changes (Chromium, Safari 26+); `popstate` is all the other browsers have.
   const nav = (window as unknown as { navigation?: { addEventListener(type: "navigate", cb: (e: { navigationType?: string; destination?: { url?: string } }) => void): void } }).navigation;
   nav?.addEventListener("navigate", (e) => {

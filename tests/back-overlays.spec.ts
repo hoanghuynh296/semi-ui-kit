@@ -503,3 +503,34 @@ test("the tab bar's Menu sheet: Back closes it, and its link lands with one step
   await expect(page).toHaveURL(/\/report\/?$/);
   await page.close();
 });
+
+// Page enter x the guard (X1 x X5): answering "Ở lại" stays on the page, so nothing rises in again.
+const entering = (page: Page) => page.evaluate(() => document.querySelectorAll('[data-motion-enter="active"]').length + document.getAnimations().filter((a) => "animationName" in a && (a as CSSAnimation).animationName === "semi-enter").length);
+const enterDone = (page: Page) => page.waitForFunction(() => document.querySelectorAll('[data-motion-enter="active"]').length === 0, undefined, { timeout: 5000 });
+
+test("page enter and the guard: Ở lại plays nothing (a SubNav choice on a desktop, Back on a phone), Rời đi is a new page", async ({ browser }) => {
+  const wide = await openWide(browser, "Hồ sơ");
+  await wide.getByRole("textbox", { name: "Họ tên" }).fill("An");
+  await enterDone(wide);
+  await nav(wide, "Lớp phủ").click();
+  await ask(wide, "Rời khỏi trang?").getByRole("button", { name: "Ở lại" }).click();
+  await settle(wide);
+  await expect(wide).toHaveURL(FORM);
+  expect(await entering(wide)).toBe(0);
+  // the control: agreeing to leave is a new page, and the check sees it
+  await nav(wide, "Lớp phủ").click();
+  await ask(wide, "Rời khỏi trang?").getByRole("button", { name: "Rời đi" }).click();
+  await expect(wide).toHaveURL(OVER);
+  await expect.poll(() => entering(wide)).toBeGreaterThan(0);
+  await wide.close();
+
+  const page = await open(browser, "Hồ sơ");
+  await page.getByRole("textbox", { name: "Họ tên" }).fill("An");
+  await enterDone(page);
+  await back(page);
+  await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Ở lại" }).click();
+  await settle(page);
+  await expect(page).toHaveURL(FORM);
+  expect(await entering(page)).toBe(0);
+  await page.close();
+});

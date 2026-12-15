@@ -34,6 +34,9 @@ export const historyLayers = () =>
     marks: [GUARD_STATE_KEY],
   }));
 
+/** A traversal of the history layers' own (an entry of a layer or of the unsaved-form guard being dropped) is on its way. */
+export const ownTraversal = () => layers?.traversing() ?? false;
+
 /**
  * Listen for popstate before the router does (listeners run in the order they are added, and the router adds its own in
  * an effect): a module every app loads at once calls this while it is evaluated.

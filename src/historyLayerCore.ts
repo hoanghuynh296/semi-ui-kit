@@ -435,6 +435,8 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
       if (!busy && !queue.length) fn();
       else settled.push(fn);
     },
+    /** A traversal of ours (a layer's or the unsaved-form guard's own entry popped) is on its way: it is not the person's Back. */
+    traversing: () => busy !== null,
     /** An overlay (a layer without marks of its own) is open. */
     hasOverlay: () => [...stack, ...pending, ...queue.flatMap((o) => (o.kind === "pop" ? [] : [o.layer]))].some((l) => !l.state),
     /** Hears layers come and go. */

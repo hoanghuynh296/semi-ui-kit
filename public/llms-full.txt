@@ -1369,7 +1369,9 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
   chains and inner scrollers keep working); reduced motion: opacity only. It plays **once for every new page**: the
   first open of the app and every page switch, i.e. a sidebar link, a bottom tab bar tab, a `SubNav` item (a route, or
   `?sub=` and a phone's list → item screen) and a `WorkspaceHeader` tab. It does **not** play on Back / Forward (also
-  the iOS swipe), a filter, search, sort or `?tab=` change, or the same item chosen again. The window starts when the
+  the iOS swipe), a filter, search, sort or `?tab=` change, or the same item chosen again, nor when the person answers
+  "Ở lại" to the unsaved-values question of a `SubNav` choice (the page does not change). "Rời đi" is a new page: dropping
+  the guard's own history entry is not a Back. The window starts when the
   loading skeletons (`Skeleton`, `PageSkeleton`, `Loading`) are gone and lasts ~1s: slow data rises in once, rows that
   arrive later (a chunk loaded by scrolling, a refetch) never animate, so show a skeleton while a list loads. Opt out:
   `<Page enter={false}>` (or `<WorkspaceLayout enter={false}>`) for one page, also inside a layout-level `PageEnter`; an app that wants none (the product owner says so) puts
