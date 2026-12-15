@@ -493,7 +493,7 @@ test("Setting on, a SubNav item: the selected mark slides to it AND the content 
   expect(await wordCount(page)).toBe(0);
   // the mark is the same element and ends on the chosen item (the click did not break it, nor the intent that starts the animation)
   await expect(mark).toHaveCount(1);
-  await expect(sent).toHaveAttribute("aria-current", "page");
+  await expect(sent).toHaveAttribute("data-subnav-active", "");
   await expect
     .poll(async () => {
       const m = await mark.evaluate((el) => el.getBoundingClientRect());
@@ -512,6 +512,6 @@ test("Setting 'Hiệu ứng chuyển trang' is in the 'Giao diện' item pane of
   await expect(pane).toBeVisible();
   await expect(pane.getByRole("switch", { name: "Hiệu ứng chuyển trang" })).toHaveAttribute("aria-checked", "false");
   // it sits in the pane under the tab bar, not in an overlay
-  await expect(page.locator("nav[data-semi=MobileTabBar]")).toBeVisible();
+  await expect(page.locator("nav[data-semi=MobileTabBar]").filter({ visible: true })).toHaveCount(1);
   await expect(page.getByRole("dialog", { name: "Giao diện" })).toHaveCount(0);
 });
