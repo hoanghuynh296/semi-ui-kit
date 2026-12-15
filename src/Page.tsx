@@ -32,7 +32,6 @@ import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 import { BADGE_SURFACE, SHELL_CONTAINER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 import { useSlideMark } from "./slideMark";
-import { useCollapsingHeader } from "./collapsingHeader";
 import { StickyBackContext, StickyStrip } from "./stickyRow";
 import { LIST_SECTION, NO_SECTION, leaveSection, setSectionLanding, setSectionOnScreen } from "./guardSection";
 import { entryId, hasStep, isPopping, isStep, APPEARANCE_SUB, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
@@ -709,7 +708,8 @@ function SubNavSheet({ subNav, className: place }: { subNav: React.ReactElement<
 export function Page({
   layout = "work",
   fixed = false,
-  collapseHeader = false,
+  // deprecated, no effect: kept so existing code compiles
+  collapseHeader: _collapseHeader,
   enter = true,
   subNav,
   hideSubNav,
@@ -739,13 +739,8 @@ export function Page({
    */
   fixed?: boolean;
   /**
-   * Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body
-   * (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys,
-   * scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the
-   * freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the
-   * top does not open it) from a panel at its top or from anywhere no panel scrolls, by Shift+Tab from the first control of the
-   * body, and by itself when no panel scrolls any more (content fits). Hidden, it is `inert`. Without a scrolling panel nothing
-   * collapses.
+   * @deprecated Does nothing (round 114b, B2). The title and the page's actions are in the route header, which never scrolls,
+   * so there is nothing left to collapse; a bar of search or tabs sticks natively (`StickyContextBar`). Delete the prop.
    * @default false
    */
   collapseHeader?: boolean;
@@ -823,9 +818,7 @@ export function Page({
   const subNavRef = useRef<HTMLDivElement>(null);
   // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
   const columnRef = useRef<HTMLDivElement>(null);
-  const collapses = fixed && collapseHeader;
   const t = useSemiLocale();
-  useCollapsingHeader(columnRef, collapses);
   const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
   // by its props, not its type: a <SubNav> written in a server page arrives as a lazy reference with the same props
   const isSubNav = layout === "two-column" && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && Array.isArray(subNav.props.sections) && typeof subNav.props.activeId === "string";
@@ -917,21 +910,8 @@ export function Page({
     </header>
   ) : null;
 
-  // hidden until the header collapses (the hook shows it): the way back for a keyboard or screen reader user
-  const reveal = collapses && hasHeader && (
-    <button
-      type="button"
-      data-page-reveal=""
-      hidden
-      aria-expanded="false"
-      className={cn("sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-sticky focus:h-control focus:px-3 rounded-control bg-card text-strong text-control font-medium focus:shadow-float cursor-pointer", FOCUS_RING)}
-    >
-      {t.showHeader}
-    </button>
-  );
   const bodyNode = fixed ? (
     <div data-page-body="" className="flex-1 min-h-0 min-w-0 flex flex-col">
-      {layout !== "two-column" && reveal}
       {children}
     </div>
   ) : (
@@ -1014,7 +994,6 @@ export function Page({
           {liftedTabs}
           {toolbar}
           <div data-page-columns="" className={cn("flex-1 min-w-0 flex flex-col md:flex-row gap-4", fixed && "min-h-0")}>
-            {reveal}
             {subNav && (
               <div
                 data-page-subnav=""

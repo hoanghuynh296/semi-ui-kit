@@ -12,7 +12,7 @@ import { useSemiLocale } from "./locale";
 import { isPhone, subscribePhone } from "./phoneQuery";
 import { ShellPhoneContext } from "./shellPhone";
 import type { SubTitle } from "./subTitle";
-import { findScroller, stickEdge } from "./stickyBar";
+import { findScroller, isStuck } from "./stickyBar";
 import { STICKY_TABS } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
@@ -107,13 +107,7 @@ function useStuck(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const mark = () => {
-      const scroller = findScroller(el);
-      const edge = scroller ? stickEdge(scroller) : 0;
-      const scrolled = scroller ? scroller.scrollTop : window.scrollY;
-      const top = parseFloat(getComputedStyle(el).top) || 0;
-      el.toggleAttribute("data-stuck", el.getClientRects().length > 0 && scrolled > 0 && el.getBoundingClientRect().top - edge <= top + 0.5);
-    };
+    const mark = () => el.toggleAttribute("data-stuck", isStuck(el, findScroller(el)));
     mark();
     // capture: whichever box scrolls, a scroll does not bubble
     document.addEventListener("scroll", mark, { capture: true, passive: true });

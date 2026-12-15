@@ -2,6 +2,7 @@
 // mask on the scrolled content and not a node beside it. Geometry on the static demo pages (app/demo/scroll-fade,
 // app/demo/sticky-reader); the prerender app has no CSS, so it only checks SSR and hydration.
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { pinReady, stickAt } from "./sticky";
 
 const FADE = "[data-scroll-fade]";
 
@@ -118,7 +119,7 @@ test("right to left: the fade spans the whole width; reduced motion changes noth
 test("a reader panel beside a list sticks with the bar and ends at the bottom of the view", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-reader/?open=m-1");
-  await page.waitForFunction(() => !!document.getElementById("main")?.style.getPropertyValue("--sticky-pin"));
+  await pinReady(page);
   const read = () =>
     page.evaluate(() => {
       const main = document.getElementById("main")!;
@@ -126,7 +127,7 @@ test("a reader panel beside a list sticks with the bar and ends at the bottom of
       const bar = document.querySelector<HTMLElement>("[data-sticky-bar]")!;
       const m = main.getBoundingClientRect();
       const r = pane.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom, view: m.top + main.clientTop + main.clientHeight, barBottom: bar.getBoundingClientRect().bottom, stuck: bar.hasAttribute("data-stuck"), scroll: main.scrollTop, pin: parseFloat(main.style.getPropertyValue("--sticky-pin")), gap: parseFloat(main.style.getPropertyValue("--sticky-gap")) || 0 };
+      return { top: r.top, bottom: r.bottom, view: m.top + main.clientTop + main.clientHeight, barBottom: bar.getBoundingClientRect().bottom, stuck: bar.hasAttribute("data-stuck"), scroll: main.scrollTop, gap: parseFloat(main.style.getPropertyValue("--sticky-gap")) || 0 };
     });
   const at = async (y: number) => {
     await page.evaluate((v) => { document.getElementById("main")!.scrollTop = v; }, y);
@@ -136,7 +137,7 @@ test("a reader panel beside a list sticks with the bar and ends at the bottom of
   const start = await at(0);
   expect(start.bottom, "at the top").toBeLessThanOrEqual(start.view + 1);
   expect(start.view - start.bottom, "at the top: down to the bottom of the view").toBeLessThanOrEqual(1);
-  const pin = start.pin;
+  const pin = await stickAt(page);
   const stuck = await at(pin + 1);
   expect(stuck.stuck).toBe(true);
   const stuck2 = await at(pin + 250);
@@ -211,7 +212,7 @@ test("the reader room is the same under reduced motion (the JS fallback --sticky
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-reader/?open=m-1");
-  await page.waitForFunction(() => !!document.getElementById("main")?.style.getPropertyValue("--sticky-pin"));
+  await pinReady(page);
   await page.evaluate(() => { document.getElementById("main")!.scrollTop = 60; });
   await page.waitForTimeout(150);
   const gap = await page.evaluate(() => {
@@ -247,7 +248,7 @@ for (const dir of ["ltr", "rtl"] as const) {
   test(`a fade beside the reader pane covers the list column only (${dir})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 700 });
     await page.goto("/demo/sticky-reader/?open=m-1");
-    await page.waitForFunction(() => !!document.getElementById("main")?.style.getPropertyValue("--sticky-pin"));
+    await pinReady(page);
     await page.evaluate((d) => { document.documentElement.dir = d; document.getElementById("main")!.scrollTop = 5; }, dir);
     await page.setViewportSize({ width: 1430, height: 700 });
     await page.waitForFunction(() => document.getElementById("main")!.hasAttribute("data-scroll-fade"), null, { timeout: 5000 });
@@ -362,7 +363,7 @@ test("without scroll-driven animations --sticky-room follows the scroll: the roo
   await page.goto("/demo/sticky-reader/?open=m-1");
   await page.waitForFunction(() => !!document.getElementById("main")?.style.getPropertyValue("--sticky-room"));
   await page.addStyleTag({ content: "[data-reader-pane] { animation: none !important; }" });
-  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
+  const pin = await stickAt(page);
   const off = () =>
     page.evaluate(() => {
       const main = document.getElementById("main")!;

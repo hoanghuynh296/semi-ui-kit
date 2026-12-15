@@ -49,7 +49,8 @@ export const STATUS_DOT = {
 
 /** Sub-page toolbar row (filters left, actions right) that sticks to the top of the scrolling content panel.
  * Bleeds to the panel's side padding so cards scroll under an opaque strip; the negative y margin keeps the layout
- * gap unchanged. On phones it sits below the safe area, which `before:` paints over. */
+ * gap unchanged. On phones it sits below the safe area, which `before:` paints over. On a `Page fixed` (nothing scrolls under
+ * it, from 664px) it is `relative` (styles/base-global.css): its offset does not depend on its scroller. */
 export const STICKY_TOOLBAR =
   "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-[var(--semi-page-x,--spacing(6))] px-4 sm:px-[var(--semi-page-x,--spacing(6))] -my-2.5 py-2.5 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
 

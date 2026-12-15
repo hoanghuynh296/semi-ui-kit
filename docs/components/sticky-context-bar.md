@@ -1,6 +1,6 @@
 # Sticky context bar
 
-The top of a list page that pins on scroll or search focus (250ms ease-out) and shows the page actions (BarActions, outside the pill at its right) while pinned. The browser scrolls natively on every input (the bar never writes the scroll position), an upward scroll unpins it at once. On a fixed page (a mail or ticket screen: the card stays, a list pane scrolls) it is stuck while that pane is scrolled, at every width; nothing to write.
+The top of a list page that sticks while the rows scroll under it (native `position: sticky`: Semi never moves the page, there is no snap or pin on search focus) and shows the page actions (BarActions, outside the pill at its right) while stuck. An upward scroll unsticks it at once. On a fixed page (a mail or ticket screen: the card stays, a list pane scrolls) it is stuck while that pane is scrolled, at every width; nothing to write.
 
 ## When to use
 
@@ -133,25 +133,26 @@ export default function StickyContextBarListPage() {
 
 The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it.
 
-Pin behaviour (#150):
+Sticky behaviour (#150, round 114b B2): native, nothing else.
 - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
-  its reader sticks beside it): the browser sticks and scrolls it natively on every input; the bar never writes the scroll
-  position or listens to the wheel while a person scrolls (no jitter at the pin), and reads `data-stuck` with a little
-  hysteresis. A reader beside a list scrolls on its own and never changes the sticky state.
+  its reader sticks beside it): the browser sticks and scrolls it on every input. Semi never writes the scroll position,
+  never snaps the page (no pin on focus, no hold after new results, no page-height floor) and has no wheel listener. A
+  reader beside a list scrolls on its own and never changes the sticky state.
+- `data-stuck` on the bar while it is held at the top (the shadow, the compact `BarActions`), read from its position.
 - On a `Page fixed` (the card stays, a pane scrolls: a mail or ticket screen) the bar is stuck while that pane (the list of a
-  `ListReaderLayout`) is scrolled, at every width; nothing to write.
-- Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
-  works on short lists too; chips/sort/view buttons do not pin).
-- Stays stuck across new results (filter, sort, search): the results start right under the bar.
+  `ListReaderLayout`) is scrolled, at every width from 664px; nothing to write.
+- Filter, sort and search changes touch nothing: the page keeps its scroll position (the browser's), and a result list
+  shorter than the view just ends sooner.
 - Wide screens (1024px and up): the filter slot sits beside the search while all of it shows (#380, #429), else under it.
-- Exposes `data-stuck` (and `data-stuck-pane` on a fixed page) and `data-searching` on the bar and `--sticky-pin` /
-  `--sticky-view` on the scroller, clearing them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).
+- Exposes `data-stuck` (and `data-stuck-pane` on a fixed page) and `data-searching` (the search field has focus) on the
+  bar, `data-sticky-host` on the scroller and `--semi-sticky-head` (the bar's height, where a `DataTable` header sticks)
+  on it, clearing them on unmount.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `children` * | `React.ReactNode` |  | The search (SearchPill), then the filters slot: FilterChipRow, or for a page with one filter of few options its choices inline (SegmentedControl, a chip row, #385), or a select. From 1024px (lg) the two share one row while everything in a 16rem search and the FilterChipRow is fully visible; when something would be cut the filters drop to their own row and the search fills the first. The row keeps one width filtered, idle or selecting (see FilterChipRow), so these never change the number of rows. Any other slot sits beside the search when it has 16rem. Below 1024px they stack (the pill has `config`, the filters slot is `max-sm:hidden`, except a `FilterChipRow inline`). The list sits 16px under the bar. |
 | `label` | `string` |  | Accessible name of the region ("Tìm và lọc khách hàng"); leave it out when the bar holds only a search. |
-| `pin` | `boolean` | `true` | Enable the sticky position, focus-pin and `data-stuck` / `data-searching` state (default `true`). |
+| `pin` | `boolean` | `true` | Enable the sticky position and its `data-stuck` / `data-searching` state (default `true`). |
 | `className` | `string` |  |  |
 
 ### BarActions
@@ -173,11 +174,12 @@ One action (and no `menu`) is its own round button; more than one are all in a s
 ## Accessibility
 
 - With label it is a search landmark (role=search) named for the page, so screen-reader users jump to it.
-- BarActions hides its buttons out of flow and out of the accessibility tree while unpinned or while the search field has focus.
+- BarActions hides its buttons out of flow and out of the accessibility tree while the bar is in its place or while the search field has focus.
 
 ## Notes
 
-- On a fixed page (`AppShell page="fixed"` + `Page fixed` + `ListReaderLayout`, a mail or ticket screen) the card does not scroll: the bar is stuck (`data-stuck`, shadow, compact look) while the list pane is scrolled, at every width, with no work by the product; the page's actions stay on its title row, so `BarActions` do not show there. Do not add a scroll listener of your own, and never write `scrollTop` while a person scrolls.
+- On a fixed page (`AppShell page="fixed"` + `Page fixed` + `ListReaderLayout`, a mail or ticket screen) the card does not scroll: the bar is stuck (`data-stuck`, shadow, compact look) while the list pane is scrolled, at every width, with no work by the product; the page's actions stay on its title row, so `BarActions` do not show there. Do not add a scroll listener of your own, and never write `scrollTop`.
+- **Native sticky only (round 114b, B2).** The bar is `position: sticky`; Semi reads its state (`data-stuck`, `data-searching`) and never moves the page: focusing the search does not scroll to it, new results (filter, sort, search) do not hold or reset the scroll position (the browser keeps it, and clamps it when the list gets shorter), and the page has no minimum height for it. A product that wants the results back at the top scrolls there itself, on purpose.
 - On a phone (below `md`) the stuck bar stands alone: no title bar or route header above it, no `BarActions` beside it, and Semi puts a back button at its start where the screen has a parent. Draw no title, back or action of your own in it.
 - **Same row on wide screens (#380, #429; product-agnostic).** From 1024px (`lg`) the filter slot sits beside the search, which is then 16rem, exactly while everything on both is fully visible; as soon as something would be cut the slot takes its own row and the search fills the first. A `FilterChipRow` needs the same width filtered, idle and selecting, so none of these changes the number of rows: every control hugs its content (a `multi` or `single` chip up to 160px, a longer value ends in "…", in full in its `title`) and reserved room is free space of the row, never a widened control; "Xoá lọc" is an icon button; the bulk action shows its `icon` alone (name and `title` kept; give it one, without it the action keeps its text) and the selection bar lies over the end of the row, adding no width. Options that load late change no width. What the app puts on the row counts as it is: `leading` views, `switch` and `action` chip labels, and every choice of an `inline` filter (its row count settles when those options arrive). On its own row and still too narrow, the chips scroll. Any other slot (a select, a `SegmentedControl`) sits beside the search when it has 16rem. CSS only: nothing is measured, nothing jumps on load. `StickyContextBar` does it for its children (the search first, then one filters slot: `FilterChipRow`, a select, or the inline choices of a one-filter page, #385); the stuck bar keeps the same layout, and the pinned actions share the search's 16rem, so the filters do not move. Below 1024px they stack; below 640px the pill has `config` (one round filters-and-sort button), the filter slot is `max-sm:hidden` (except a `FilterChipRow` with `inline` in effect, which stays, §4d). A search alone stays full width. Test: `tests/same-row.spec.ts`.
 - One per page, right under the page heading: PageTitle with `actions` (the page's one `inverse` or `primary` action + `•••` / RefreshButton) or TextTabs. Pass `<BarActions actions={…} menu={…} />` in SearchPill's `actions` prop so the page actions appear at the right of the pill, outside it, when the title row scrolls out of view: one action is a round button, several are one round `•••` menu (primary first). On phones give SearchPill `config` (one round filters-and-sort button in the pill that opens FilterSheet, badge = filter groups with a selection + 1 when the sort is not the default) instead of a PhoneFilterBar row.
