@@ -1128,6 +1128,19 @@
     ]
   },
   {
+    "id": "app-install",
+    "title": "Install as an app",
+    "group": "Setup",
+    "description": "What a product adds so that it opens as its own app from a home screen, with no browser bar on any route: appManifest (app/manifest.ts: name, colours, icons, scope = the app root), appMetadata (the Apple meta tags) and appViewport (viewport-fit=cover) in the root layout; useFullscreen is the Fullscreen API as a setting, and FullscreenRow is the \"Toàn màn hình\" switch of \"Giao diện\" (browser tabs only).",
+    "components": [
+      "appManifest",
+      "appMetadata",
+      "appViewport",
+      "useFullscreen",
+      "FullscreenRow"
+    ]
+  },
+  {
     "id": "locale",
     "title": "Locale",
     "group": "Setup",

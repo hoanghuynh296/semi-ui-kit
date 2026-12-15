@@ -8,7 +8,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ## Machine-readable
 
-- [components.json](./components.json): all 194 components, hooks and constants with props, summaries and their doc page
+- [components.json](./components.json): all 195 components, hooks and constants with props, summaries and their doc page
 - [docs/components/README.md](./docs/components/README.md): every component doc by group, with when to use it
 - [QUICK_REF.md](./docs/QUICK_REF.md): Quick reference: the rules and imports to read before any UI change
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md): Full design system rules (layout, colour, components, accessibility, anti-patterns)
@@ -175,5 +175,6 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ### Setup
 
+- [Install as an app](./components/app-install/) ([markdown](./docs/components/app-install.md)): What a product adds so that it opens as its own app from a home screen, with no browser bar on any route: appManifest (app/manifest.ts: name, colours, icons, scope = the app root), appMetadata (the Apple meta tags) and appViewport (viewport-fit=cover) in the root layout; useFullscreen is the Fullscreen API as a setting, and FullscreenRow is the "Toàn màn hình" switch of "Giao diện" (browser tabs only). Components: appManifest, appMetadata, appViewport, useFullscreen, FullscreenRow.
 - [Locale](./components/locale/) ([markdown](./docs/components/locale.md)): SemiLocaleProvider sets the UI strings of every Semi component (Vietnamese by default, English shipped, override any string). Components: SemiLocaleProvider.
 - [Theme](./components/theme/) ([markdown](./docs/components/theme.md)): Light / dark / system: ThemeScript applies the stored theme before paint, ThemeProvider keeps it, ThemeSwitcher (three-way: segmented, or variant="menu" as one icon button) and ThemeToggle switch it, useThemeUtility() is an AppShell `tools` item for an app without an account menu (which already holds the theme). data-theme on any element re-scopes every token inside it. Components: ThemeProvider, ThemeScript, ThemeSwitcher, ThemeToggle.

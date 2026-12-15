@@ -295,6 +295,38 @@ and the fonts (`fonts.sans`, optional `fonts.display`). Surfaces, text, lines, f
 brand. With `"brand"` in `semi-lint.json` the app may not set any of them (`brand-override`). An app without a kit uses
 Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and reaches products with `/semi-sync`.
 
+## 2c. Install as an app (standalone)
+
+A product built on `AppShell` is a product people add to a home screen, so every product ships the set-up; Semi gives the pieces and
+`semi-lint` warns (`no-manifest`) when an `AppShell` app has no manifest. Installed, the product opens in its own window: **no browser bar,
+on every route**, and the status bar takes the theme's colour. What a product must add (four files; `/semi-new-app` writes them):
+
+1. **`app/manifest.ts`**: `appManifest({ name, brand, root })` (`@semi/ui`). `name` (and `shortName`, about 12 characters, what fits under the
+   icon) default to the brand kit's; `brand` is the kit's `dist/brand.json`; `theme` is the product's default theme (its splash colour);
+   `icons` are PNG files in `public/` (default `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`: the brand's mark on its own background,
+   the maskable one with the mark inside the middle 80%). Name, colours and icons all come from the brand kit, never typed again.
+2. **The root layout's `metadata` and `viewport`**: `metadata = { title, ...appMetadata({ name }) }` writes `apple-mobile-web-app-capable`,
+   `mobile-web-app-capable`, the app title and the status bar style (`default`: the page starts below the bar and the bar takes the
+   `theme-color`); `viewport = appViewport()` writes `width=device-width, initial-scale=1, viewport-fit=cover` (no zoom lock).
+3. **`app/apple-icon.png`** (180 x 180): iOS draws its home-screen icon from it first.
+4. **The scope is the app root.** `appManifest`'s `root` (default `/`; with a base path, `${basePath}/`) is both `scope` and `start_url`
+   (`id` too): every route of the product sits under it. **A link that leaves the scope opens iOS's browser bar** (a Safari sheet over the app; measured
+   on iOS 26) and so does a product with no manifest, where iOS takes the scope from the page that was added: a shortcut added on one screen leaves
+   the scope at every other route. External links are `ExternalLink` and are expected to open the browser; an own route is never outside the scope.
+
+`AppShell` handles the safe areas: from `md` its frame pads the top (the status bar), the sides (a landscape notch) and the bottom (the home
+indicator) by at least its own 8px (`max(0.5rem, env(safe-area-inset-*))`); below `md` the pieces pad themselves (the route header and the column at the top, the
+tab bar at the bottom), so nothing is padded twice. In a browser tab the insets are 0 and nothing changes. A product's own full-screen layer pads itself with
+`env(safe-area-inset-*)` as the sheets do. **The status bar follows the theme:** in an installed app `ThemeProvider` keeps
+`<meta name="theme-color">` on the theme's panel colour (the person's Light / Dark, not the OS's), unless the product set its own (`appViewport({ themeColor })`), so the bar
+never clashes with the screen; the manifest's `theme_color` only colours the bar before the page has loaded and on Android / desktop. iOS ignores
+`background_color` (its splash is white): do not rely on it. Test as installed: Safari, Share, Add to Home Screen, open it, go through the nav.
+
+**Full screen in a browser tab.** Where the browser has the Fullscreen API (desktop browsers, Safari on iPad; not iPhone Safari) and the product is not installed (`display-mode`
+standalone / fullscreen, `navigator.standalone`), "Giao diện" shows a "Toàn màn hình" switch (`FullscreenRow`, the `useFullscreen()` hook) that takes the page
+fullscreen and back (Escape also leaves). It is hidden in an installed app and where unsupported, so a product adds nothing. A product that wants its own control uses
+`useFullscreen()` (`null` = nothing to offer; `set(true)` only from a press or key handler).
+
 ## 3. Colour meaning
 
 - **Brand:** the brand colour rule (§0). `BTN_PRIMARY` is `bg-main-button hover:bg-main-button-hover text-on-main-button` (neutral unless
@@ -556,7 +588,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     `data-page-subnav-back`, the same as any item's), the tab bar kept, the content in the page's item pane, `?sub=appearance`
     for its URL (a deep link opens it; `‹` and Back return to the list; a tap on the active tab does too). A two-column
     `Page` does it (the row, the pane, the title); a Settings page without a `SubNav` gets the same screen from `AppShell`
-    in place of the page. The content is the theme, `account.preferences` and the shell's own "Hiệu ứng chuyển trang" switch (page change animation, below), nothing else: **a choice of the app's goes
+    in place of the page. The content is the theme, `account.preferences`, the shell's own "Toàn màn hình" switch (a browser tab only, §2c) and "Hiệu ứng chuyển trang" switch (page change animation, below), nothing else: **a choice of the app's goes
     in `preferences`**, never in markup beside it. `AppShell` draws it: nothing to build, and no theme or language row of
     your own in Settings. **The avatar menu keeps account things only**, on every device: no theme, preferences or switch in it (an app with no
     Settings nav item keeps one item "Giao diện" in it, opening the same screen in a dialog; a standalone `AccountMenu` outside `AppShell` lists them itself). On a wide screen
@@ -2018,6 +2050,7 @@ catches and what it must not:
   - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-label`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
   - **`page-narrowed`** (§4a): warns on a `max-w-*` on Semi's `<Page>` (its `className`, a selector onto its body, a `div` / `main` / `section` / `article` around it) or on `AppShell` `containerClassName`; `max-w-full` / `max-w-none`, a form column and a section inside the page are fine. Not seen: a box in a layout file above the page.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
+  - **`no-manifest` (round 114a, C-160):** warns once per app, at the layout that renders `AppShell`, when the app has no web app manifest (`app/manifest.ts` / `public/manifest.webmanifest`, or `manifest` in the root layout's metadata or a `rel="manifest"` link). Fix: §2c. An app that is never installed skips it in `semi-lint.json` with a reason, or `// semi-lint-allow no-manifest: <reason>` at the `<AppShell`. Semi's own package root is exempt.
   - **`own-blur` (round 113z, C-154):** warns on `backdrop-blur-*`, `backdrop-saturate-*` and `backdrop-filter` in an app's markup or CSS: the flat rule (§0) has one blurred material, the phone toast banner that `ToastHost` draws. Semi's own package root is exempt. Use `bg-app` / `bg-overlay` without blur for a header or scrim.
   - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600; a `text-lead` title is 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, which Semi draws at 700). `text-overline` headings are exempt.
   - **Opt-in allowance (with a reason):** for what the app's user asked for instead of a rule (every rule, at any tier; also a false warning), add `// semi-lint-allow <rule-id>: <reason>` on the same or immediately preceding line, or name the file with a reason under `skip` in `semi-lint.json` (`"skip": { "one-brand-button": { "app/checkout/page.tsx": "owner: dual CTA" } }`). An allowance without a reason is ignored.

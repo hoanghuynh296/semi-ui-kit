@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // /semi-new-app: scaffolds a NEW Semi app (Next.js + Tailwind 4 + @semi/ui + starter pages). An existing app is not
 // touched: it adopts Semi with /semi-check (the foundation step there installs @semi/ui).
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { discoverFrontendApps } from "../../semi-check/scripts/audit.mjs";
 import {
@@ -13,6 +13,7 @@ import {
   runTool,
   installPackage,
   nextFontCode,
+  manifestSource,
   semiFonts,
   wireAgentsMd,
   wireGlobalsCss,
@@ -81,11 +82,13 @@ function writeNewProjectStarter(webDir, { appName, fontSet, guide = null, kind =
   const logoFile = g.logo?.fullDist && brandPkg ? `${brandPkg}/${g.logo.fullDist}` : null;
   const markFile = g.logo?.markDist && brandPkg ? `${brandPkg}/${g.logo.markDist}` : null;
   const initial = theme === "light" ? "light" : "dark"; // "system" is resolved by ThemeScript before paint
+  // A product on AppShell is installed on home screens: its manifest, Apple meta tags and viewport (DESIGN_SYSTEM.md §2c).
+  const installable = KINDS[kind].frame === "shell";
   writeFileSync(
     join(webDir, "app", "layout.tsx"),
-    `import type { Metadata } from "next";
+    `import type { Metadata${installable ? ", Viewport" : ""} } from "next";
 ${fonts.importLine}
-import { ConfirmHost, TaskHost, ThemeProvider, ThemeScript, ToastHost } from "@semi/ui";
+import { ${installable ? "appMetadata, appViewport, " : ""}ConfirmHost, TaskHost, ThemeProvider, ThemeScript, ToastHost } from "@semi/ui";
 import "./globals.css";
 
 // Fonts (${fontSet.name})
@@ -93,8 +96,12 @@ ${fonts.decls}
 
 export const metadata: Metadata = {
   title: ${JSON.stringify(appName)},
-  description: ${JSON.stringify(g.brief?.product ?? g.brief?.tagline ?? appName)},
-};
+  description: ${JSON.stringify(g.brief?.product ?? g.brief?.tagline ?? appName)},${installable ? `
+  ...appMetadata({ name: ${JSON.stringify(appName)} }),` : ""}
+};${installable ? `
+
+// viewport-fit=cover: AppShell pads the safe areas itself when the app is installed
+export const viewport: Viewport = appViewport();` : ""}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -115,6 +122,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 `,
   );
+
+  if (installable) {
+    // the brand's SVG mark is the app icon where iOS reads it; Android needs PNGs (said in manifest.ts)
+    const markPath = g.logo?.markDist && brandPkg ? join(webDir, "node_modules", ...brandPkg.split("/"), g.logo.markDist) : null;
+    const hasIcon = Boolean(markPath && /\.svg$/i.test(markPath) && existsSync(markPath));
+    if (hasIcon) {
+      mkdirSync(join(webDir, "public"), { recursive: true });
+      copyFileSync(markPath, join(webDir, "public", "icon.svg"));
+    }
+    writeFileSync(join(webDir, "app", "manifest.ts"), manifestSource({ appName, theme: initial, icon: hasIcon ? "/icon.svg" : null }));
+  }
 
   const copy = {
     title: g.brief?.tagline ?? `Chào mừng đến với ${appName}`,

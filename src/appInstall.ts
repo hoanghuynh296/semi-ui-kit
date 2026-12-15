@@ -3,7 +3,7 @@
 // `Metadata` and `Viewport`, so they type-check without this package depending on Next's types. Rules: docs/DESIGN_SYSTEM.md
 // "Install as an app".
 
-import tokens from "../tokens/tokens.json";
+import tokens from "../tokens/tokens.json" with { type: "json" };
 
 /** Semi's page background (`color-canvas`) and panel (`color-panel`, the top of a phone's screen) in dark and light (tokens.json): the manifest's colours follow the product's default theme. */
 const CANVAS = tokens.semantic["color-canvas"];
