@@ -7,7 +7,7 @@ import { Button, MinimalHeader } from "@semi/ui";
 export default function MinimalHeaderDetail() {
   return (
     <MinimalHeader
-      link={<a href="#" className="text-strong hover:underline">Xem lịch sử</a>}
+      link={<a href="#" className="text-strong hover:underline active:opacity-70 transition-hover">Xem lịch sử</a>}
       primary={
         <Button variant="primary" icon="check">
           Xác nhận đơn

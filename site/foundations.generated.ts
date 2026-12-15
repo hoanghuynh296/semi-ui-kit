@@ -532,6 +532,14 @@ export const FOUNDATIONS = {
       "value": "300ms ease-out"
     },
     {
+      "name": "motion-select",
+      "value": "160ms cubic-bezier(0.2, 0.8, 0.2, 1)"
+    },
+    {
+      "name": "motion-select-scale",
+      "value": "0.96"
+    },
+    {
       "name": "motion-crumb-distance",
       "value": "-6px"
     },

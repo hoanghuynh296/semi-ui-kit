@@ -1593,7 +1593,8 @@
       "summary": "Links to other sites (docs, shops): always a new tab with rel=\"noopener noreferrer\" (docs/DESIGN_SYSTEM.md §14).",
       "props": [
         "href",
-        "children"
+        "children",
+        "className"
       ],
       "doc": "docs/components/external-link.md"
     },
