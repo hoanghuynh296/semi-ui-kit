@@ -4,8 +4,7 @@ import { PRERENDER_PORT } from "../playwright.config";
 
 const PRERENDER_BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
 
-// The hold at the pin ends after 120ms without a wheel event, so a gap between two notches of one gesture is part of
-// what is tested. Measured by the runner it grows with the machine's load and a held gesture becomes two (#398): the
+// Timers (the focus pin's 250ms, the 1s guard after new results) must not depend on the runner's load (#398): the
 // page's clock is paused instead, and only `pause` moves it on. Native scrolling is not on that clock.
 async function pauseClock(page: Page) {
   // a minute ahead: the clock runs on between the read and the pause, and a time already past is refused
@@ -44,8 +43,9 @@ async function readMetrics(page: Page, innerSelector: string) {
   }, innerSelector);
 }
 
-// The page is the one scroller (#353) and the bar sticks natively without a stall. An upward scroll is held at the pin
-// until it stops; only the next upward scroll releases the bar (owner rules 2 and 3, hybrid hold; no wheel takeover).
+// The page is the one scroller (#353) and the bar sticks natively without a stall. Nothing writes the scroll position in
+// answer to the person's scrolling (round 114a, A2): an upward scroll is native from its first notch and the bar unsticks
+// once it is above the pin; the old hold at the pin (a wheel takeover, a clamp) is gone.
 const SCROLL_TARGETS = [
   { name: "list page", url: "/demo/sticky-list/", width: 1440, over: "[data-page-body]" },
   { name: "list page on a tablet", url: "/demo/sticky-list/", width: 834, over: "[data-page-body]" },
@@ -71,13 +71,14 @@ test("list + reader, one pane: an open record takes the page header's room, and 
 });
 
 for (const t of SCROLL_TARGETS) {
-  test(`${t.name}: sticks without a stall, holds at the pin on a hard upward scroll, then releases on the next`, async ({ page }) => {
+  test(`${t.name}: sticks without a stall; an upward scroll is native, never held or pushed back, and unsticks the bar`, async ({ page }) => {
     await page.setViewportSize({ width: t.width, height: 700 });
-    await page.clock.install();
     await page.goto(t.url);
     await pinReady(page);
     const box = (await page.locator(t.over).first().boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, Math.min(600, box.y + Math.min(200, box.height / 2)));
+    const cx = box.x + box.width / 2;
+    const cy = Math.min(600, box.y + Math.min(200, box.height / 2));
+    await page.mouse.move(cx, cy);
     const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
     const { pin, range } = await page.evaluate(() => {
       const m = document.getElementById("main")!;
@@ -96,91 +97,64 @@ for (const t of SCROLL_TARGETS) {
     }
     await expect(page.locator("[data-sticky-bar]")).toHaveAttribute("data-stuck", "");
 
-    // One hard upward gesture, no pause: it is held at the pin and the bar stays stuck.
-    await pauseClock(page);
-    const cx = box.x + box.width / 2;
-    const cy = Math.min(600, box.y + Math.min(200, box.height / 2));
-    await trackpadWheel(page, cx, cy, Array(Math.ceil(at / step) + 4).fill(-step));
-    await expect.poll(top).toBeGreaterThanOrEqual(pin - 1);
-    await pause(page, 400);
-    expect(await top(), "held at the pin").toBeLessThanOrEqual(pin + 1);
-    await expect(page.locator("[data-sticky-bar]")).toHaveAttribute("data-stuck", "");
-
-    // A new upward scroll after it stopped releases the bar.
-    await trackpadWheel(page, cx, cy, Array(Math.ceil(pin / step) + 2).fill(-step));
+    // Up, one hard gesture with no pause: native from the first notch, so it runs through the pin to the top, never
+    // stopped at the pin and never put back (the position only ever goes up the page, step by step).
+    let last = await top();
+    for (let i = 0; i < Math.ceil(at / step) + 4; i++) {
+      await page.mouse.wheel(0, -step);
+      await page.waitForTimeout(20);
+      const now = await top();
+      expect(now, "an upward scroll never moves the page down").toBeLessThanOrEqual(last + 0.5);
+      last = now;
+    }
     await expect.poll(top).toBe(0);
     await expect(page.locator("[data-sticky-bar]")).not.toHaveAttribute("data-stuck", "");
   });
 }
 
-test("discrete wheel ticks with pauses: the pause ends the hold, the next tick up releases", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto("/demo/sticky-list/");
-  await pinReady(page);
-  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
-  const box = (await page.locator("[data-page-body]").first().boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + 100);
-  const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
-  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 300);
-  await page.mouse.wheel(0, -400); // a tick that would cross the pin
-  await expect.poll(top).toBeGreaterThanOrEqual(pin - 1);
-  await page.waitForTimeout(300); // the quiet period: scrollend or not, the hold is over
-  expect(await top()).toBeLessThanOrEqual(pin + 1);
-  await page.mouse.wheel(0, -30);
-  await expect.poll(top).toBeLessThan(pin - 10);
-});
-
-test("a wheel the browser will not let us cancel is clamped back at the pin, not dropped", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto("/demo/sticky-list/");
-  await pinReady(page);
-  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
-  const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
-  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 300);
-  // Chrome mid-fling: the wheel is not cancelable and the browser scrolls natively (simulated by the scrollTop write after it)
-  await page.evaluate((y) => {
-    const m = document.getElementById("main")!;
-    const target = document.querySelector("[data-page-body]") ?? m;
-    target.dispatchEvent(new WheelEvent("wheel", { deltaY: -400, bubbles: true, cancelable: false }));
-    m.scrollTop = y;
-  }, pin - 200);
-  await expect.poll(top, { message: "clamped at the pin" }).toBeGreaterThanOrEqual(pin - 1);
-  expect(await top()).toBeLessThanOrEqual(pin + 1);
-  await expect(page.locator("[data-sticky-bar]")).toHaveAttribute("data-stuck", "");
-  // after the quiet period the next upward scroll is native and releases
-  await page.waitForTimeout(300);
-  const box = (await page.locator("[data-page-body]").first().boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + 100);
-  await page.mouse.wheel(0, -30);
-  await expect.poll(top).toBeLessThan(pin - 10);
-});
-
-test("a run of notches that is native at first and reaches the pin later ends at the pin", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 700 });
-  await page.clock.install();
-  await page.goto("/demo/sticky-list/");
-  await pinReady(page);
-  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
-  const box = (await page.locator("[data-page-body]").first().boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + 100);
-  const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
-  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 216);
-  await pauseClock(page);
-  await page.evaluate(() => {
-    const w = window as unknown as { wheels: number };
-    w.wheels = 0;
-    addEventListener("wheel", () => w.wheels++, { capture: true, passive: true });
+// Round 114a, A2 (guard): the page's scroll position is written by the page only when it answers something other than the
+// person's scrolling (a focus pin, new results). No wheel listener that can cancel is on the scroller either (a handler of
+// that kind keeps the browser from scrolling until it has run, and was how the old hold wrote against a trackpad's momentum).
+for (const t of SCROLL_TARGETS) {
+  test(`${t.name}: no scroll-position write and no cancelable wheel listener while a person scrolls`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __writes: string[]; __wheelHandlers: string[]; __scrolling: number };
+      w.__writes = [];
+      w.__wheelHandlers = [];
+      w.__scrolling = 0;
+      addEventListener("wheel", () => (w.__scrolling = performance.now()), { capture: true, passive: true });
+      const note = (what: string) => {
+        if (performance.now() - w.__scrolling < 600) w.__writes.push(what);
+      };
+      const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!;
+      Object.defineProperty(Element.prototype, "scrollTop", { ...d, set(v: number) { note(`scrollTop=${v}`); d.set!.call(this, v); } });
+      for (const m of ["scrollTo", "scrollBy", "scroll"] as const) {
+        const f = Element.prototype[m] as (...a: unknown[]) => void;
+        (Element.prototype as unknown as Record<string, unknown>)[m] = function (this: Element, ...a: unknown[]) { note(m); return f.apply(this, a); };
+      }
+      const add = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) {
+        const passive = typeof opts === "object" && opts !== null ? opts.passive : undefined;
+        if (type === "wheel" && passive === false && this instanceof Element) w.__wheelHandlers.push((this as Element).id || this.constructor.name);
+        return add.call(this, type, fn, opts);
+      } as typeof add;
+    });
+    await page.setViewportSize({ width: t.width, height: 700 });
+    await page.goto(t.url);
+    await pinReady(page);
+    const box = (await page.locator(t.over).first().boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, Math.min(600, box.y + Math.min(200, box.height / 2)));
+    const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
+    // down across the pin to the middle of the page, then a long way up, notch after notch, as a trackpad's tail would
+    for (let i = 0; i < 30; i++) { await page.mouse.wheel(0, 40); await page.waitForTimeout(8); }
+    await expect.poll(top).toBeGreaterThan(300);
+    for (let i = 0; i < 60; i++) { await page.mouse.wheel(0, -30); await page.waitForTimeout(8); }
+    await page.waitForTimeout(300);
+    const w = await page.evaluate(() => window as unknown as { __writes: string[]; __wheelHandlers: string[] });
+    expect(w.__writes, "scroll position written while the person scrolled").toEqual([]);
+    expect(w.__wheelHandlers, "wheel listeners that can cancel").toEqual([]);
   });
-  for (let i = 0; i < 4; i++) {
-    await page.mouse.wheel(0, -100);
-    await expect.poll(() => page.evaluate(() => (window as unknown as { wheels: number }).wheels)).toBe(i + 1);
-    await pause(page, 50);
-    expect(await top(), "never above the pin").toBeGreaterThanOrEqual(pin - 1);
-  }
-  await expect.poll(top).toBeGreaterThanOrEqual(pin - 1);
-  await pause(page, 400);
-  expect(await top()).toBeLessThanOrEqual(pin + 1);
-});
+}
 
 test("scroll down to the pin, stop, scroll up: the first upward scroll releases (not held)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });

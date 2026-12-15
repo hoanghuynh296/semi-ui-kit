@@ -804,8 +804,9 @@ html[data-shell-screen] body {
 }
 /* StickyContextBar (#150, SPEC §6): one scroller, the content card. The bar is position: sticky in it, so the content
    keeps moving under it in one continuous scroll (wheel, trackpad, touch), and a DataTable's header sticks below it
-   (--semi-sticky-head, set on the scroller). An upward mouse-wheel scroll is held at the pin by src/stickyBar.ts; the
-   browser does the rest. */
+   (--semi-sticky-head, set on the scroller). src/stickyBar.ts only reads the position (data-stuck, with hysteresis) and
+   never writes it while a person scrolls: the browser does the rest. On a fixed page (a pane scrolls under the bar, which is
+   outside it) data-stuck follows that pane, and data-stuck-pane says so. */
 [data-sticky-bar] {
   transition: box-shadow var(--motion-hover, 150ms ease-in-out);
 }
@@ -894,7 +895,8 @@ html[data-shell-screen] body {
   }
 }
 /* BarActions, outside SearchPill (its `actions`): hidden (out of flow and a11y tree) until StickyContextBar is stuck and
-   not searching. The cap gives max-width a number to animate to: a button with a label (showLabel) is cut at it (max-w-[24rem]). */
+   not searching. The cap bounds the width: a button with a label (showLabel) is cut at it (max-w-[24rem]). The width itself is
+   not animated (a transition there relays the bar out on every frame, right at the pin, while a person scrolls); only the fade is. */
 .semi-bar-actions {
   position: absolute;
   display: flex;
@@ -907,12 +909,12 @@ html[data-shell-screen] body {
   pointer-events: none;
   transition:
     opacity var(--motion-hover, 150ms ease-in-out),
-    max-width var(--motion-hover, 150ms ease-in-out),
     visibility 0s linear 150ms;
 }
-/* Not on a phone: a stuck row there has no action buttons (the page's are on its title row). */
+/* Not on a phone: a stuck row there has no action buttons (the page's are on its title row). Not on a fixed page either
+   (data-stuck-pane): its title row, with the page's actions, never scrolls away. */
 @media (width >= 48rem) {
-  [data-sticky-bar][data-stuck]:not([data-searching]) .semi-bar-actions {
+  [data-sticky-bar][data-stuck]:not([data-searching], [data-stuck-pane]) .semi-bar-actions {
     position: static;
     max-width: 24rem;
     overflow: visible;
@@ -921,7 +923,6 @@ html[data-shell-screen] body {
     pointer-events: auto;
     transition:
       opacity var(--motion-hover, 150ms ease-in-out),
-      max-width var(--motion-hover, 150ms ease-in-out),
       visibility 0s;
   }
 }
