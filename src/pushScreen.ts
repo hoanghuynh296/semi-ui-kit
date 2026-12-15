@@ -74,7 +74,7 @@ export function stillOf(el: HTMLElement): HTMLElement {
  * what a screen looked like when it is about to be replaced. It is the underlay of a push (the old screen) or the leaving
  * top of a pop. Remove it when the run is done.
  */
-export function ghostOf(el: HTMLElement): HTMLElement {
+export function ghostOf(el: HTMLElement, insert = true): HTMLElement {
   const ghost = stillOf(el);
   Object.assign(ghost.style, {
     position: "absolute",
@@ -84,7 +84,7 @@ export function ghostOf(el: HTMLElement): HTMLElement {
     height: `${el.offsetHeight}px`,
     margin: "0",
   });
-  el.after(ghost);
+  if (insert) el.after(ghost);
   return ghost;
 }
 
@@ -137,4 +137,32 @@ export function useOverlayPush(shown: boolean) {
     runPush("out", picture, screenUnder(), () => picture.remove());
   }, [shown]);
   return root;
+}
+
+/**
+ * The push and pop between two screens that one element shows by turns (the list and the reader of `ListReaderLayout` on a
+ * phone): `open` turning true is a push, false a pop. `screen()` is the element that holds both. It must be called in the
+ * component that renders the change: the old screen is copied during the render that brings the new one (the document still
+ * shows the old), and put under or over the real one in the layout effect that follows.
+ */
+export function useScreenSwap(open: boolean, screen: () => HTMLElement | null) {
+  const prev = useRef(open);
+  const snap = useRef<HTMLElement | null>(null);
+  if (prev.current !== open && !snap.current) {
+    const el = screen();
+    if (el && pushPlays() && (el.closest("main")?.scrollTop ?? 0) < 1) snap.current = ghostOf(el, false);
+  }
+  useLayoutEffect(() => {
+    const was = prev.current;
+    prev.current = open;
+    const copy = snap.current;
+    snap.current = null;
+    const el = screen();
+    if (!copy || was === open || !el) return;
+    el.after(copy);
+    const clean = () => copy.remove();
+    if (open) runPush("in", el, copy, clean);
+    else runPush("out", copy, el, clean);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 }
