@@ -16,6 +16,7 @@ import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { BelowTitle, MovesBelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellDeeper, useShellTitle } from "./shellPhone";
 import { PAGE_HEADING_GIVES_WAY, SubHeading, SubTitleContext, useNavFit } from "./subTitle";
 import { WorkTitle } from "./workTitle";
+import { TitleWords } from "./titleWords";
 import { cn, TOUCH_ROW } from "../styles/utils";
 
 /**
@@ -90,11 +91,11 @@ export function PageTitle({
       <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} state={state} row />
     ) : state ? (
       <div data-work-title="" className={cn("flex items-start gap-2 min-w-0", layout)}>
-        <h1 ref={reading} className={cn("min-w-0", PAGE_TITLE_READING_TEXT)}>{title}</h1>
+        <h1 ref={reading} className={cn("min-w-0", PAGE_TITLE_READING_TEXT)}><TitleWords title={title} /></h1>
         <StateMark state={state} size="lg" className="text-title-xl" />
       </div>
     ) : (
-      <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>
+      <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}><TitleWords title={title} /></h1>
     );
   if (!actions) {
     return (

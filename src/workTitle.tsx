@@ -11,6 +11,7 @@ import { isPlainText } from "./buttonText";
 import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT } from "./pageTitleText";
 import type { RecordState } from "./Badge";
 import { StateMark } from "./recordState";
+import { TitleWords } from "./titleWords";
 import { cn } from "../styles/utils";
 
 /**
@@ -61,7 +62,7 @@ export function WorkTitle(props: WorkTitleProps) {
 
 function NodeTitle({ title, className, large = false, barTitle, row = false, state }: WorkTitleProps) {
   const ref = useLargeTitle(true, barTitle, undefined, large, state);
-  const h1 = <h1 ref={ref} className={cn(state ? "min-w-0" : className, PAGE_TITLE_LINE, row && "page-title-line", large && LARGE_TITLE_TEXT)}>{title}</h1>;
+  const h1 = <h1 ref={ref} className={cn(state ? "min-w-0" : className, PAGE_TITLE_LINE, row && "page-title-line", large && LARGE_TITLE_TEXT)}><TitleWords title={title} /></h1>;
   if (!state) return h1;
   return (
     <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>
@@ -100,7 +101,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle, 
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid rounded-control",
         )}
       >
-        {title}
+        <TitleWords title={title} />
       </h1>
       {state && <TitleState state={state} large={large} row={row} />}
       {clamp.cut && (
