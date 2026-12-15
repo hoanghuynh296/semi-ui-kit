@@ -90,7 +90,7 @@ export function Drawer({
    * it owns one history entry, and closing by hand pops it. Filters written to the URL meanwhile (`useFilterParams`) are
    * kept, stacked sheets close one at a time, and a sheet whose open state is in the URL (`useDetailParam`) gets no second
    * entry. `false`: no entry (the app handles Back itself). `true`: also while a `nonModalAtMedium` sheet is at medium.
-   * @default unset: an entry while the sheet is modal
+   * Unset: an entry while the sheet is modal.
    */
   history?: boolean;
   /** The body (the scrolling part between the head and the footer) scrolled: `OptionSheet` grows a long list to large by it. */
