@@ -2,6 +2,7 @@
 
 import { BarChart, Button, Card, EmptyState, ErrorState, Item, ItemGroup, KpiCard, Page, SkeletonCard, SkeletonRows, Sparkline } from "@semi/ui";
 import { ChannelMark } from "./_components/ChannelMark";
+import { useNoticeCenter } from "./_components/Notifications";
 import { BASE, PAST_REVENUE, PRODUCTS, TODAY, money, shortMoney, summary, total, waits } from "./_lib/data";
 import { useDemoState, useStore } from "./_lib/store";
 
@@ -11,6 +12,7 @@ const DAYS = Array.from({ length: 14 }, (_, i) => `${i + 1}/12`);
 export default function TodayPage() {
   const { orders, threads, move } = useStore();
   const [demo, leaveDemo] = useDemoState();
+  const bell = useNoticeCenter();
 
   const live = orders.filter((o) => o.status !== "cancelled");
   const todays = live.filter((o) => o.date === TODAY);
@@ -32,10 +34,22 @@ export default function TodayPage() {
 
   const data = [...PAST_REVENUE, revenue].map((v, i) => ({ day: DAYS[i], revenue: v }));
 
+  // phones with the tab bar draw no `tools`: the home screen carries the bell in its title row (from md it is in the nav's strip)
   const actions = (
-    <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus" className="md:hidden">
-      Tạo đơn
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        iconOnly
+        icon="bell"
+        badge={bell.count}
+        aria-label={bell.count ? `Thông báo, ${bell.count} đang chờ` : "Thông báo"}
+        onClick={bell.show}
+        className="md:hidden"
+      />
+      <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus" className="md:hidden">
+        Tạo đơn
+      </Button>
+    </>
   );
 
   if (demo === "loading")

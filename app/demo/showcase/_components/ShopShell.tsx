@@ -8,13 +8,15 @@ import { MailboxProvider, useMailbox } from "../_lib/mailbox";
 import { StoreProvider, useStore } from "../_lib/store";
 import { Assistant } from "./Assistant";
 import { Composer } from "./Composer";
-import { NotificationsDrawer, useNotices } from "./Notifications";
+import { NoticeCenter, useNoticeCenter } from "./Notifications";
 
 export function ShopShell({ children }: { children: React.ReactNode }) {
   return (
     <StoreProvider>
       <MailboxProvider>
-        <Frame>{children}</Frame>
+        <NoticeCenter>
+          <Frame>{children}</Frame>
+        </NoticeCenter>
       </MailboxProvider>
     </StoreProvider>
   );
@@ -26,8 +28,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const { orders, threads } = useStore();
   const { unreadInbox, compose } = useMailbox();
   const [assistant, setAssistant] = useState({ open: false, minimized: false });
-  const [bell, setBell] = useState(false);
-  const notices = useNotices();
+  const notices = useNoticeCenter();
   // every way in also brings a minimised chat back
   const openAssistant = () => setAssistant({ open: true, minimized: false });
 
@@ -81,7 +82,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       mobileTabIds={["today", "orders", "mail", "email", "settings"]}
       mainAction={{ label: "Tạo đơn", icon: "plus", href: `${BASE}orders/new/` }}
       // the bell: the count of what waits, the list in a sheet
-      tools={[{ id: "notifications", label: "Thông báo", icon: "bell", count: notices.length, onClick: () => setBell(true) }]}
+      tools={[{ id: "notifications", label: "Thông báo", icon: "bell", count: notices.count, onClick: notices.show }]}
       header={{
         // needed on every screen: a header button from md, a float button on phones
         floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true },
@@ -107,7 +108,6 @@ function Frame({ children }: { children: React.ReactNode }) {
         onClose={() => setAssistant({ open: false, minimized: false })}
       />
       <Composer />
-      <NotificationsDrawer open={bell} onClose={() => setBell(false)} notices={notices} />
     </AppShell>
   );
 }

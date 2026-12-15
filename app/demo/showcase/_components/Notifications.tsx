@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Drawer, EmptyState, Item, ItemGroup, openDetail, type IconName } from "@semi/ui";
 import { BASE, STATUS, money, short, total, waits } from "../_lib/data";
@@ -11,7 +11,7 @@ import { useStore } from "../_lib/store";
 type Notice = { id: string; icon: IconName; title: string; description: string; meta?: string; area: "orders" | "mail" | "email"; openId: string };
 
 /** What is waiting for the shop's staff, from the same data the nav's dots read: it goes away when it is done. */
-export function useNotices(): Notice[] {
+function useNotices(): Notice[] {
   const { orders, threads } = useStore();
   const { conversations } = useMailbox();
   return useMemo(
@@ -30,8 +30,25 @@ export function useNotices(): Notice[] {
   );
 }
 
+type Center = { count: number; show: () => void };
+const Ctx = createContext<Center>({ count: 0, show: () => {} });
+/** The bell of the nav's strip (md and up) and the bell of the home screen's title row (phones) share this count and this sheet. */
+export const useNoticeCenter = () => useContext(Ctx);
+
+export function NoticeCenter({ children }: { children: React.ReactNode }) {
+  const notices = useNotices();
+  const [open, setOpen] = useState(false);
+  const value = useMemo(() => ({ count: notices.length, show: () => setOpen(true) }), [notices.length]);
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      <NotificationsDrawer open={open} onClose={() => setOpen(false)} notices={notices} />
+    </Ctx.Provider>
+  );
+}
+
 /** The bell's list: a sheet from the right; a row opens its record on its page and closes the sheet. */
-export function NotificationsDrawer({ open, onClose, notices }: { open: boolean; onClose: () => void; notices: Notice[] }) {
+function NotificationsDrawer({ open, onClose, notices }: { open: boolean; onClose: () => void; notices: Notice[] }) {
   const path = usePathname() ?? BASE;
   const router = useRouter();
   const go = (n: Notice) => {
