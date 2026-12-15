@@ -170,6 +170,7 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 | `variant` | `'work' \| 'reading'` | `"work"` | `"work"` (default): 22 / 500 UI sans (`text-page-title`), for lists, workspaces and two-column pages. `"reading"`: 44 / 500 display face (`text-title-xl`, lh 1.2, −0.01em), for one-column reading pages only. |
 | `largeTitle` | `boolean` | `false` | Below 640px the title is large (`text-hero`) at rest, and the route header shows the same text on one line once it has scrolled away (1.5.0+). A long title of plain text takes three lines, with the toggle past that. The header's copy is hidden from assistive technology: this `h1` stays the one heading. `variant="reading"` keeps its size and only collapses. Elsewhere nothing changes. Needs a `RouteHeader` in the same `AppShell` or `LargeTitleScope`. |
 | `barTitle` | `string` |  | The text in the route header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
+| `inHeader` | `boolean` | `false` |  |
 | `className` | `string` | `""` |  |
 
 ### LargeTitleScope

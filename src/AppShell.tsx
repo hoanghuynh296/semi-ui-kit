@@ -282,7 +282,7 @@ export interface AppShellProps {
   tools?: ShellTool[];
   /** The rest of the bottom row, in a ••• Menu after the tools. */
   toolsMenu?: MenuItem[];
-  /** The route header (crumbs, middle, actions, account). Default: shown with the default crumbs. `false`: none. */
+  /** The route header (crumbs, middle, actions, account). Default: shown with the default crumbs; from `md` it also holds the page's title and `actions` (`Page`). `false`: none. */
   header?: ShellHeader | false;
   /**
    * `scroll` (default): the content card scrolls. `fixed`: the card fills the column and does not scroll; the page's

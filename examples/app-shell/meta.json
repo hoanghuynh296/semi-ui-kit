@@ -58,7 +58,9 @@
     "The nav's stored choice is set on <html> (data-semi-nav) by an inline script before paint: give <html> suppressHydrationWarning, as ThemeScript already asks. A slot main action is not repeated in the phone drawer (one instance): give phones its action elsewhere, or pass the data form.",
     "Nav marks: `dot` for something new or waiting, else nothing; a number (`count`) only when the app's owner asks for one. Semi draws them in the nav, rail, tab bar and drawer and names them; never a number of your own in `right`. In tab-bar mode the shell draws no mainAction on phones: the page carries it as its title-row action.",
     "Two levels at most in the nav: an area and its sub-items (children have no children). What is deeper belongs to the page: a list page when people look for one of many records, a SubNav (Page layout=\"two-column\") for a fixed set of places. One area has either sub-items or a SubNav, not both.",
-    "A page with `largeTitle` (1.5.0+, touch) collapses into the route header: the title takes the current crumb's place; actions, your own `left` and the banner keep theirs (see Page title)."
+    "A page with `largeTitle` (1.5.0+, touch) collapses into the route header: the title takes the current crumb's place; actions, your own `left` and the banner keep theirs (see Page title).",
+    "System items (1.13.0+): from md the item `settingsId` names (default \"settings\") is drawn in a group pinned at the bottom of the nav, under a divider, apart from the main items; `systemIds` names others (help, an account-level page), `systemIds={[]}` keeps all in their sections. Phones are unchanged, so keep the item in `sections`. Do not hand-draw a bottom item in `navFooter` (no active state, no link).",
+    "From md the page's title and actions (`Page title` / `actions`) are in the route header: muted parents as the prefix (none: nothing), then the title (one line, ellipsis), the page's actions, then the app-wide tools and the account; actions that do not fit fold into a ⋯. The card has no title row. Pages change nothing."
   ],
   "examples": [
     {

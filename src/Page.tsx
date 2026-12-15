@@ -780,7 +780,11 @@ export function Page({
    * @default false
    */
   hideSubNav?: boolean | PaneHideOptions;
-  /** Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. */
+  /**
+   * Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`.
+   * Under `AppShell` from `md` it is drawn in the route header (one line, an ellipsis when long; the header's trail then shows only the
+   * parents), not in the card; a phone keeps the title row.
+   */
   title?: React.ReactNode;
   /** A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. */
   state?: RecordState;
@@ -796,6 +800,7 @@ export function Page({
   barTitle?: string;
   /**
    * Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`).
+   * Under `AppShell` from `md` they are in the route header, before the app-wide tools, and fold into a ⋯ when they do not fit beside the title.
    * Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`).
    */
   actions?: React.ReactNode;
