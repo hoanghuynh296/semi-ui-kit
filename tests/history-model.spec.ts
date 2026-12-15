@@ -178,7 +178,7 @@ test("phone: Rời đi with onDiscard drops the draft (‹ to the list); the ite
   await page.close();
 });
 
-test("wide: Rời đi with onDiscard drops the draft on another item, on a link and on the browser's Back", async ({ page }) => {
+test("wide: Rời đi with onDiscard drops the draft on another item and on a link; the browser's Back asks too", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "?app=discard");
   const field = col(page).getByRole("textbox", { name: "Họ tên" });
@@ -190,18 +190,21 @@ test("wide: Rời đi with onDiscard drops the draft on another item, on a link 
   await press(page, "Hồ sơ");
   await expect(field).toHaveValue("Hoài An");
   await expect(dialog(page)).toHaveCount(0);
+  // the browser's Back out of the page asks, and leaves on "Rời đi"
+  await field.fill("Chi");
+  await page.goBack();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await expect(page).toHaveURL(/\/report\/?$/);
   // a link to the page
+  await page.goForward();
+  await press(page, "Hồ sơ");
   await field.fill("Bình");
   await col(page).getByRole("link", { name: "Trang này" }).click();
   await dialog(page).getByRole("button", { name: "Rời đi" }).click();
-  await settled(page, "?app=discard");
+  await settled(page, ""); // the link has no ?app
   await press(page, "Hồ sơ");
   await expect(field).toHaveValue("Hoài An");
-  // Back out of the page (the form unmounts there anyway: only the question and the way out are checked)
-  await field.fill("Chi");
-  await page.goBack();
-  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
-  await expect(page).toHaveURL(/\/report\/?$/);
 });
 
 test("wide: a dirty form asks on another item, by keyboard too, and on a link to the page; other items ask nothing", async ({ page }) => {

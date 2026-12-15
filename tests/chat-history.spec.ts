@@ -535,8 +535,9 @@ test.describe("history list", () => {
     expect(await fill(more)).toBe("rgba(0, 0, 0, 0)");
     expect(await more.evaluate((n) => getComputedStyle(n).opacity)).toBe("0");
     await more.hover(); // on the ⋯ itself the whole row takes the hover fill
+    await expect.poll(() => fill(li)).not.toBe(rest); // the fill fades in (150ms)
+    await page.waitForTimeout(300);
     const hovered = await fill(li);
-    expect(hovered).not.toBe(rest);
     expect(await fill(more)).toBe("rgba(0, 0, 0, 0)");
     await expect.poll(() => more.evaluate((n) => getComputedStyle(n).opacity)).toBe("1");
     const [a, b] = await Promise.all([li.boundingBox(), more.boundingBox()]);
@@ -547,7 +548,7 @@ test.describe("history list", () => {
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     await expect(row(page, "Hôm kia")).toBeFocused();
-    expect(await fill(row(page, "Hôm kia").locator("xpath=.."))).toBe(hovered);
+    await expect.poll(() => fill(row(page, "Hôm kia").locator("xpath=.."))).toBe(hovered);
     await expect.poll(() => chat(page).getByRole("button", { name: /Hôm kia"$/ }).evaluate((n) => getComputedStyle(n).opacity)).toBe("1");
   });
 
