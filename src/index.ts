@@ -75,6 +75,7 @@ export * from "./FileDrop";
 export * from "./Table";
 export * from "./Drawer";
 export * from "./Chat";
+export * from "./chatHistory";
 export * from "./Agent";
 export * from "./Terminal";
 export * from "./Separator";

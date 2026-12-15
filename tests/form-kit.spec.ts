@@ -264,7 +264,7 @@ test("useUnsavedGuard · a plain <a> (hard navigation) asks once, then leaves wi
   expect(browserPrompts).toEqual([]);
 });
 
-test("useUnsavedGuard · save: the entry is spent, confirmLeave(router.push) goes on without a question and Back is one press", async ({ page }) => {
+test("useUnsavedGuard · save: the entry is popped, confirmLeave(router.push) goes on without a question and Back is one press", async ({ page }) => {
   await page.goto("/components/button/");
   await clickNav(page, "Forms", "/components/form-actions/");
   await expect(page).toHaveURL(/\/components\/form-actions\/$/);
@@ -286,21 +286,21 @@ test("useUnsavedGuard · save: the entry is spent, confirmLeave(router.push) goe
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 
-test("useUnsavedGuard · saved but staying: the entry is spent, not a marker, and the browser no longer prompts", async ({ page }) => {
+test("useUnsavedGuard · saved but staying: the entry is popped and the browser no longer prompts", async ({ page }) => {
   await page.goto(PAGE);
   const state = () => page.evaluate(() => (history.state as Record<string, unknown> | null)?.__semiUnsavedGuard);
   const d = page.locator('[data-example="form-actions/destructive"] form');
   await d.getByLabel("Tên máy in").fill("Bambu P1S đổi tên");
   await expect.poll(state).toBe(true);
   await d.evaluate((el) => (el as HTMLFormElement).requestSubmit()); // saves: clean again, stays on the page
-  await expect.poll(state).toBe("spent");
+  await expect.poll(state).toBeUndefined();
   const prevented = await page.evaluate(() => {
     const e = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(e);
     return e.defaultPrevented;
   });
   expect(prevented).toBe(false);
-  // dirty again re-uses the spent entry instead of stacking another one
+  // dirty again takes the same place in the history instead of stacking another entry
   const n = await historyLength(page);
   await d.getByLabel("Tên máy in").fill("lại");
   await expect.poll(state).toBe(true);

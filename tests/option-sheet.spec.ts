@@ -64,10 +64,11 @@ test("\"Xong\" on a pushed page closes the whole sheet; it opens at the list aga
   const at = await entry(page);
   await page.getByTestId("open-config").click();
   await dlg(page, "Bộ lọc").getByRole("button", { name: /Trạng thái/ }).click();
-  await expect.poll(() => entry(page)).toBe(at + 2);
+  await expect(dlg(page, "Trạng thái")).toBeVisible();
+  expect(await entry(page)).toBe(at + 1); // a pushed page is a level inside the sheet, not a history entry
   await dlg(page, "Trạng thái").getByRole("button", { name: "Xong" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect.poll(() => entry(page)).toBe(at); // both entries popped
+  await expect.poll(() => entry(page)).toBe(at);
   await page.getByTestId("open-config").click();
   await expect(dlg(page, "Bộ lọc")).toBeVisible();
 });
@@ -95,7 +96,7 @@ test("more than 5 options: search, suggestions and highlight; Escape clears the 
   await expect(dlg(page, "Bộ lọc")).toBeVisible();
 });
 
-test("Back returns to the list, then closes the sheet, and keeps the filters in the URL", async ({ page }) => {
+test("Back closes the whole sheet from a pushed page, and keeps the filters in the URL", async ({ page }) => {
   await start(page);
   const before = page.url();
   await page.getByTestId("open-config").click();
@@ -103,12 +104,9 @@ test("Back returns to the list, then closes the sheet, and keeps the filters in 
   await main.getByRole("button", { name: /Trạng thái/ }).click();
   const status = dlg(page, "Trạng thái");
   await status.getByRole("checkbox", { name: "Đang xử lý" }).click();
-  await page.goBack();
-  await expect(status).toBeHidden();
-  await expect(main).toBeVisible();
   await expect(page.getByTestId("url-state")).toContainText("f.status=open");
   await page.goBack();
-  await expect(main).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => page.url()).toContain("f.status=open");
   expect(page.url()).not.toBe(before);
   // the page itself was not left
@@ -243,8 +241,7 @@ test("closed by Back with a page pushed, it opens at the list next time", async 
   const main = dlg(page, "Bộ lọc");
   await main.getByRole("button", { name: /Trạng thái/ }).click();
   await expect(dlg(page, "Trạng thái")).toBeVisible();
-  await page.goBack(); // the page
-  await page.goBack(); // the sheet
+  await page.goBack(); // the sheet, page and all
   await expect(main).toBeHidden();
   await page.getByTestId("open-config").click();
   await expect(main).toBeVisible();

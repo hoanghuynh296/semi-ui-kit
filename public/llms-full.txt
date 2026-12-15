@@ -154,7 +154,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 ### AI
 
 - [Action confirmation](./components/action-confirmation/) ([markdown](./docs/components/action-confirmation.md)): An action the agent wants to take that needs a person's OK (send, delete, pay, run a command): what it will do, then Cho phép / Từ chối; the outcome replaces the buttons once decided. Components: ActionConfirmation.
-- [AI chat](./components/ai-chat/) ([markdown](./docs/components/ai-chat.md)): AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model. Components: AIChat, ChatPanel, ChatView.
+- [AI chat](./components/ai-chat/) ([markdown](./docs/components/ai-chat.md)): AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). The app's own chat has two levels, a list of conversations and one of them (`useChatHistory`). UI only: the app keeps the conversations, streams the answer and calls the model. Components: AIChat, ChatPanel, ChatView.
 - [Chat messages](./components/chat-messages/) ([markdown](./docs/components/chat-messages.md)): The parts of a conversation, to compose your own chat: UserMessage, AssistantMessage (+ ChatAnswer for a ChatItem), ChatThinking, ChatError, ChatCopyButton, ChatAvatar, ChatIntro, ChatSuggestion(s), ChatList and ChatComposer. Components: UserMessage, AssistantMessage, ChatAnswer, ChatAvatar, ChatCopyButton, ChatError, ChatThinking, ChatIntro, ChatSuggestion, ChatSuggestions, ChatList, ChatComposer.
 - [Chat model picker](./components/chat-model-picker/) ([markdown](./docs/components/chat-model-picker.md)): Provider → model → effort chips, for the toolbar of a chat composer. The lists are app data. Components: ChatModelPicker.
 - [Context meter](./components/context-meter/) ([markdown](./docs/components/context-meter.md)): How full the model's context window is: a small ring with the percent, token counts in a tooltip; amber from 80%, red from 95%. Components: ContextMeter.
@@ -281,7 +281,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (every destructive action: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; a dangerous one asks first, `confirmDelete({ name })` (names the object, red Xoá, Huỷ), then still offers the undo (§14c); a toast only when the result is not in front of the user, or the action is dangerous or serious (an email sent: `toast.undo` holding the send), never after a save or switch the screen shows, never for a chat message, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
   - Replies (§14b): every reply or chat box is `ChatComposer` (send inside; `emptyAction` in its place while empty, `triggers` for / snippets, `sticky` under a thread). On a phone only the composer rises over the keyboard (built in; `Modal` too). A chat between people (short messages): `MessageThread` + `ThreadMessage` (opens at the newest, never past its start; follows your own send, else "jump to latest"; `status` sending / failed + `onRetry`, else `time`), the composer after it. **Email and other long reading are not chats** (mail recipe): sender, recipients, time, attachments; "Trả lời" in the header; reply / new mail open the composer form; send holds behind `toast.undo`. Long unbroken text wraps; one-line rows cut it (`Item truncate`).
   - Pickers on phones (§9b): a form field's list sits beside the field, never over it (no sheet; sheets are for filters); option `icon` = the chosen mark; a chosen option has a check.
-  - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (minimised: a title bar from `md`, a float button on phones; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
+  - AI chat (§14b): the app's chat `<AIChat history={useChatHistory(`assistant:${user.id}`, { load, save } | "local")} onSend onStop onRetry empty toolbar />` (a list of conversations and one of them, ‹ back, no "+"; `onSend` calls `send(message, pendingAnswer)` first and streams into `update(id, …)`), a page's panel `<AIChat messages busy onSend onNewChat />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). The panel is a floating window that never blocks the page and opens from the bottom (a phone has × only, from `md` also minimise; give the shell's `header.floatAction` `opensChat: true` so there is one button) (`placement="workspace"` docks it in a tool); the app's chat is mounted once in the shell and stays everywhere, a page's chat leaves with the page (child routes keep it: `scope`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
   - `surfaces.ts`: `SHELL_OUTER`, `SHELL_ASIDE`, `SHELL_MAIN`, `SHELL_CONTAINER`, `CARD`, `PRESSABLE` (an app's own clickable tile / row on a link), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN*`, `STATUS_PILL`, `STATUS_DOT`, `TONAL_SURFACE`, `TONAL_CONTAINER`, `TONAL_HOVER`, `BADGE_BASE`, `BADGE_OVERLAY`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`.
   - `buttons.ts` (1.0 variants): `BTN_SUBTLE` (default), `BTN_SURFACE`, `BTN_INVERSE` (a card's / list title row's main action), `BTN_OUTLINE`, `BTN_GHOST`, `BTN_PRIMARY` (the one main button of a page, dialog or nav: neutral, brand by opt-in), `BTN_BRAND` / `BTN_SECONDARY` (brand, opt-in), `BTN_DANGER` (solid red), `BTN_DANGER_SUBTLE` (the danger tint), `BTN_ICON`, `BTN_LG` (40px: the one CTA of a page header), `BTN_SM`, `BTN_XS`, `BTN_PILL` (24px pill), `MODAL_BTN_*` (`MODAL_BTN_SUBTLE` for cancel). Attention: `CountBadge` / Button `badge` (brand fill, 99+), `NewTag` ("Mới").
@@ -438,7 +438,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `logos/Logo`: `Logo`
 - `matchText`: `MatchText`
 
-**Hooks:** `useAppShell`, `useHotkey`, `useRegisterCommands`, `useDetailParam`, `useField`, `useListSelection`, `useFilterParams`, `useCoarsePointer`, `useSubScreen`, `useRecordCrumb`, `useTheme`, `useOptionalTheme`, `useThemeChoices`, `useThemeUtility`, `useScrollLock`, `useBackdropClose`, `useFocusTrap`, `useDialog`, `useAnchoredPosition`, `useFormValidation`, `useSemiLocale`, `useScrollEdges`, `usePagedList`, `useTabParam`, `useUnsavedGuard` · **Functions:** `navScript`, `isoDay`, `parseDay`, `chipClass`, `chipIconClass`, `filterCommands`, `openCommandPalette`, `openDetail`, `isSelecting`, `pageWindow`, `startTask`, `themeChoices`, `themeScript`, `updateToast`, `dismissToast`, `focusFirstField`, `ensureFocusModality`, `normalizeHex`, `hexToHsl`, `hslToHex`, `confirmDialog`, `confirmDelete`, `kindAttrs`, `readFilterValues`, `readFilters`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `parseSort`, `formatSort`, `readSort`, `writeSort`, `composeRefs`, `cloneTrigger`, `normalizeSearch`, `searchRows`, `sortRows`, `isLogoName`, `logoSrc`, `matchRange`, `currentSearch`, `hasStep`, `isStep`, `isPopping`, `popEntry`, `entryId`, `resultsSearch`, `navigationApi`, `subscribeUrl`, `holdPending`, `flushPending`, `writeSearch`, `patchSearch`, `replaceFilters`, `cn`
+**Hooks:** `useAppShell`, `useHotkey`, `useRegisterCommands`, `useDetailParam`, `useField`, `useListSelection`, `useFilterParams`, `useCoarsePointer`, `useSubScreen`, `useRecordCrumb`, `useTheme`, `useOptionalTheme`, `useThemeChoices`, `useThemeUtility`, `useScrollLock`, `useBackdropClose`, `useFocusTrap`, `useDialog`, `useChatHistory`, `useAnchoredPosition`, `useFormValidation`, `useSemiLocale`, `useScrollEdges`, `usePagedList`, `useTabParam`, `useUnsavedGuard` · **Functions:** `navScript`, `isoDay`, `parseDay`, `chipClass`, `chipIconClass`, `filterCommands`, `openCommandPalette`, `openDetail`, `isSelecting`, `pageWindow`, `startTask`, `themeChoices`, `themeScript`, `updateToast`, `dismissToast`, `focusFirstField`, `ensureFocusModality`, `normalizeHex`, `hexToHsl`, `hslToHex`, `confirmDialog`, `confirmDelete`, `kindAttrs`, `readFilterValues`, `readFilters`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `parseSort`, `formatSort`, `readSort`, `writeSort`, `composeRefs`, `cloneTrigger`, `normalizeSearch`, `searchRows`, `sortRows`, `isLogoName`, `logoSrc`, `matchRange`, `currentSearch`, `hasStep`, `isStep`, `isPopping`, `popEntry`, `entryId`, `resultsSearch`, `navigationApi`, `subscribeUrl`, `holdPending`, `flushPending`, `writeSearch`, `patchSearch`, `replaceFilters`, `cn`
 <!-- generated:components:end -->
 
 
@@ -968,7 +968,8 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
     create / edit screen, a modal, drawer, bottom sheet, menu, the More sheet or phone nav, an open chat, and while the
     on-screen keyboard is up. It stays wherever the tab bar stays (a settings sub-screen, "Giao diện"). Give an edit
     route its `FormActions` so the shell knows it is one.
-  - **A minimised chat on a phone is the same kind of button** (the chat's `icon`, named by its `title`; no bar, no ×:
+  - **A chat still minimised on a phone** (a phone's chat has no minimise, §14b **Panel**: a tablet turned, or
+    `minimized` set by the app) is the same kind of button (the chat's `icon`, named by its `title`; no bar, no ×:
     closing is done from the open chat). With `opensChat: true` the main action's button stands for the app's chat (the
     `ChatPanel` without `scope`): one button, and pressing it brings the chat back. Any other minimised chat has a button
     of its own above it, or in its place when the app has no `floatAction`. Never draw a float button yourself.
@@ -1053,7 +1054,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
   item's screen. Give every item an `icon`. Leave `SubNavItem.tone` unset unless the product's owner asks for coloured
   icons; it draws the icon on a coloured tile there, with one of `green`, `emerald`, `orange`, `rose`, `pink`, `sky`,
   `blue`, `indigo`, `violet`, `purple`, `cyan`, `teal`, `amber`, `gray`. Wide screens show the plain card: unchanged.
-  - **History (one model for `Page`, `useDetailParam` / `DetailOverlay` and `useUnsavedGuard`).** *Push* is something on top: an open record (`?open=`), an item's screen over a phone's list (`?sub=` or the item's route), the guard entry of a dirty form. *Replace* is a sibling: another item of the `SubNav`, ‹ ›, a filter, a tab. *Back* takes the top one off, then leaves the page. So:
+  - **History (one model for `Page`, `useDetailParam` / `DetailOverlay` and `useUnsavedGuard`).** *Push* is something on top: an open record (`?open=`), an item's screen over a phone's list (`?sub=` or the item's route), the guard entry of a dirty form, anything that blocks the page (**Back and overlays** below). *Replace* is a sibling: another item of the `SubNav`, ‹ ›, a filter, a tab. *Back* takes the top one off, then leaves the page. So:
 
 | Move | Wide | Phone |
 |---|---|---|
@@ -1063,6 +1064,14 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 | `close()` of a record | goes back, and stays on the item shown even if the app changed `activeId` after opening | the same; a record opened from the list closes to the list |
 | A link to the page without `?sub=` (the app nav) | the default item (the first `activeId`) | the list |
 | `useUnsavedGuard`, dirty | another item and a link to the page do not ask; another route does | ‹ or Back to the list does not ask (the content stays mounted); Back out of the page or of a record does |
+
+  - **Back and overlays (C-131, C-132, C-136; no app code).** Whatever blocks the page closes on Back / the back swipe, and the page under it does not change: `Modal`, `Drawer` and bottom sheets (phone nav menu, `SubNav` drawer, option and filter sheets, a menu's sheet, the tab bar's "Menu" sheet), `FilterPanel`, the chat while it covers the screen (below `sm`, not minimised; the floating desktop window does not block), a confirm dialog (Back = cancel), the command palette, `DetailOverlay`, `FeatureIntro`, `TaskHost`, and an app's own dialog on `useDialog`.
+    - Closing by hand leaves no step. Stacked layers close one at a time. A layer whose open state is in the URL (`?open=`, `useDetailParam`, `openDetail`) gets no second entry: Back takes the URL's.
+    - A form being typed: Back is the same as its ×: its `onClose` keeps the draft or asks. A layer that stays open (it asks, it is `busy`, a task with no cancel) keeps its entry. `useUnsavedGuard` inside a layer adds none of its own.
+    - A link or `router.push` from inside a layer that closes it lands, with no step back into the closed layer.
+    - **Every Back shows a change.** An entry the kit added for itself is popped or stepped over: save, Huỷ or typing back to the saved value pops the guard's entry.
+    - Levels inside a layer (a `FilterSheet` group page, a drill-down in the phone menu, a chat's list and conversation) are not history: the header's `‹` goes up a level, never Back; Back closes the whole layer.
+    - An app removes its own Back handling for these (`popstate`, a `?modal=1` pushed only so Back closes it): it would take a second step. `history={false}` (`Drawer`, `useDialog`) is for the rare layer whose open state the app keeps in the history itself.
 
     A new or revisited entry leads (the selection follows its `?sub=`); a rewrite of the same entry does not (the Page writes `?sub=` back). While `close()` is on its way back, URL writes of the kit wait and land on the list's entry. Keep a form's values in the page component: a section that unmounts them on a switch loses them without a question.
 - **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes); **only what the person picked is open**, never a preselected first item (on a phone it would open straight on the reader), and side by side the reader shows `empty` until then. It and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button, and takes the screen: with the layout a direct child of a `Page`'s body, the page's title and actions, intro and toolbar (search, filters) leave with the list and come back with it (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); **on a phone the open record is a screen** (below 41.5rem, the layout a direct child of the `Page` body): the whole screen, over the tab bar, no card around it, `ReaderHeader`'s `‹` and actions on top; the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). A **chat** in the reader is `MessageThread` with `ChatComposer sticky` as the reader's last child, and its header has no "Trả lời" action. **Email and other long reading** take the mail recipe instead: "Trả lời" in the header, no box under the text (§14b, "Chat or mail"). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes". **Its search and filters** sit where every list page has them: `Page toolbar` with a
@@ -1298,7 +1307,7 @@ action: `inverse`, or `primary` when it is the page's commit action; a ⋯ `Menu
 - **Under a sticky `RouteHeader` in the document scroller (1.5.0+, #246).** The bar sticks at the top of the scroller, so there it goes under the header: the frame sets the header's height in its style attribute. The header is 56px, 60 from `lg`, so the value is a variable of the frame's own: `style={{ "--semi-bar-top": "var(--bar)" }} className="[--bar:3.5rem] lg:[--bar:3.75rem]"` (`--semi-bar-top` itself in an inline style, not a class; on the frame, not on `<html>`, or the bars of other scrollers move too). Then every `StickyContextBar` inside sticks under it, except in a `Page fixed`. Unset: at the top, as before. `AppShell` needs none: its header is outside the scroller.
 - **Actions when pinned (`BarActions`).** Pass `<BarActions actions={…} menu={…} />` in `SearchPill`'s `actions` prop (outside the pill, at its right; the pill and the actions are one row). While pinned and not searching (`[data-stuck]:not([data-searching])`) the title row's actions appear there: **one action is its own round button, more than one are all in one round `•••` menu button** (filled dots; the `primary` first, then the others in order, then `menu`; the menu is a bottom sheet on phones). The buttons are 44px, as high as the pill (#355: they no longer fill the pill and overflow its border); the lone button is `inverse` for the `primary` (or `primary` only if the title row itself uses the brand button), `surface` otherwise, and icon-only: the label is its accessible name and tooltip, kept visible only with `showLabel`, where the icon alone is unclear, could be mistaken for another or several buttons look alike. Hidden while unpinned or while the search field has focus (150ms fade, opacity-only under reduced motion, out of flow and out of the accessibility tree: the pill takes the whole row, `"/"` never shifts). BarActions left in `trailing` (inside the pill, before 1.13.0) still renders there, but its 44px buttons overflow the pill's border (#355) and it logs a development warning: move it to `actions`. A `showLabel` button is at most 24rem wide: a longer label is cut with an ellipsis, the tooltip and the accessible name have it all.
 - **Phone config button (`SearchPill config`).** Below 640px the filter row is replaced by ONE round button at the right end of the pill (`config={{ onClick, badge, open }}`; a 36px round button inside the pill, sliders icon, `aria-haspopup="dialog"`, its touch area an invisible 44px): filters and sort in one panel (`FilterSheet`, a bottom sheet, which `config={{ filters, onChange, onClear, sort, views, resultCount }}` owns, or a panel of the page's own; no search field in the panel: the pill is the search). The badge is the number of filter groups with a selection, plus 1 when the sort is not the default (0 hides it); its accessible name says the count. The page keeps `FilterChipRow` (`max-sm:hidden`) for 640px and up. Views and selection change nothing: views are the sheet's first row, and the selection bar lies over the search while rows are ticked. Exception: with `FilterChipRow inline` (§4d) the row stays on phones, with its selection, and `config` holds only the sort.
-- **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379; Apple's sheets, owner feedback).** On a phone the config button opens `FilterSheet`: one bottom sheet (`Drawer side="bottom" grouped`, detents medium and large) in iOS's inset grouped look: the surface is `bg-canvas`, rows sit in rounded `bg-panel` groups (`rounded-card`) with space between groups, and a row's separator is inset to where its text starts (never edge to edge). The head has "Đặt lại" at the leading side (clears the filters, disabled while none is set; views stay), the title centred and "Xong" (primary) at the trailing side; there is no X and no footer. The first group holds the page's views and the sort, the next the filters (a filter row shows the current value + a chevron, a switch is a toggle in its row); the number of results is a footnote under the last group ("12 kết quả", `role="status"`). **Icons:** every row of a group carries one or none does (a switch row too): one row without an icon drops them all. A row **pushes** that group's options inside the same sheet (no second sheet on top): the head becomes a round back button, the group's name and "Xong" (which closes the whole sheet); focus moves onto the options and back to the row on return. Options are check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default) in the same rounded groups (one group per `group` heading); a `multi` page ends with a "Bỏ chọn" row. A `single` pick returns to the list; a `multi` pick stays. Back (the back swipe, Escape, the back button) returns to the list; the next Back closes the sheet. `OptionSheet` on its own (a form's `CustomSelect` sheet, a sort-only sheet) has the same look and head: "Bỏ chọn" at the leading side (disabled while nothing is chosen; none with `clearable={false}`), "Xong" at the trailing side; a `single` pick closes it. Only above 5 options the options get a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); options with a search open (or raise the sheet) at large, except a list of more than 12 options (it always has a search): that one stays at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at the height the sheet has. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. The sheet owns one history entry (`Drawer history`) and a pushed page one more: the back swipe returns to the list, then closes the sheet, and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet has `history` on too, so on a phone Back closes it; a sheet whose open state is in the URL (`useDetailParam`) must not use it. A sheet must not be opened at a route that is left while it is open without being closed: its entry is then stepped over by Back. A toolbar or filter `CustomSelect` follows: below 640px it is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. A form field's `CustomSelect` (`variant="field"` or inside a `Field`) is the anchored list at every width (§9b; `sheet` forces the sheet). All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
+- **Phone bottom sheets (`FilterSheet`, `OptionSheet`, 1.13.0+, #379; Apple's sheets, owner feedback).** On a phone the config button opens `FilterSheet`: one bottom sheet (`Drawer side="bottom" grouped`, detents medium and large) in iOS's inset grouped look: the surface is `bg-canvas`, rows sit in rounded `bg-panel` groups (`rounded-card`) with space between groups, and a row's separator is inset to where its text starts (never edge to edge). The head has "Đặt lại" at the leading side (clears the filters, disabled while none is set; views stay), the title centred and "Xong" (primary) at the trailing side; there is no X and no footer. The first group holds the page's views and the sort, the next the filters (a filter row shows the current value + a chevron, a switch is a toggle in its row); the number of results is a footnote under the last group ("12 kết quả", `role="status"`). **Icons:** every row of a group carries one or none does (a switch row too): one row without an icon drops them all. A row **pushes** that group's options inside the same sheet (no second sheet on top): the head becomes a round back button, the group's name and "Xong" (which closes the whole sheet); focus moves onto the options and back to the row on return. Options are check rows (`CheckRow`: a radio for a `single` group, a checkbox for a `multi` one; the group's `kind` decides, there is no product default) in the same rounded groups (one group per `group` heading); a `multi` page ends with a "Bỏ chọn" row. A `single` pick returns to the list; a `multi` pick stays. The back button and Escape return to the list; the browser's Back / back swipe closes the whole sheet (§4a: levels are not history). `OptionSheet` on its own (a form's `CustomSelect` sheet, a sort-only sheet) has the same look and head: "Bỏ chọn" at the leading side (disabled while nothing is chosen; none with `clearable={false}`), "Xong" at the trailing side; a `single` pick closes it. Only above 5 options the options get a search field (marks ignored, the match in bold) and "Gợi ý" (the options flagged `suggested`); options with a search open (or raise the sheet) at large, except a list of more than 12 options (it always has a search): that one stays at medium and grows to large when its body scrolls (`Drawer onBodyScroll`); a short list stays at the height the sheet has. The rows are one tab stop (roving tabindex): ↓ ↑ Home End move between them, ↓ in the search field enters the list, and the number of matches is spoken after a search. The sheet owns one history entry: the back swipe closes it, and the filters changed meanwhile stay in the URL (`FilterSheet` writes them with `replace`; a filter an app writes with `push` while a sheet is open is undone by one Back before the sheet closes and Forward puts it back, and closing by hand pops it all). A `CustomSelect` sheet closes on Back the same way, alone when it is open over a dialog. A toolbar or filter `CustomSelect` follows: below 640px it is the same `OptionSheet` (`sheet={false}` keeps the popover); from 640px up the popover. A form field's `CustomSelect` (`variant="field"` or inside a `Field`) is the anchored list at every width (§9b; `sheet` forces the sheet). All options are rendered: a windowed list is a follow-up for lists above about 200 options. iPhone behaviour (keyboard, back swipe, touch) is unverified until tested on a device.
 - **URL state (`useFilterParams`, `filterParams`, `urlState`).** `useFilterParams(specs, { prefix, legacy, sort })` supports `legacy` (rewritten once after hydration via `replaceState`, zero extra history entries), `patch(values, mode)` (change several filters in one history entry), and URL-backed `?sort=key.dir` (`sort`, `setSort`, `sortDef` shared by `FilterChipRow`, `PhoneFilterBar`, `FilterPanel` and `DataTable`, plus pure helpers `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`). Outside the hook, use `replaceFilters` and `writeSearch`. `DataTable` reports its searched + sorted rows via `onResultsChange` (alongside pure `sortRows` / `searchRows`) so a `DetailOverlay`'s ‹ › walks the table's exact order. In `FilterPanel`, `single` radio groups have an accessible name directly on `role="radiogroup"` and write with `"replace"` so arrowing adds no history entries; a `single` `FilterChip` with no options is disabled.
 
 ## 4f. Workspace pages
@@ -1554,7 +1563,9 @@ it form by form; the four lint rules below are warnings until 1.0.
   address bar (`beforeunload`; its text cannot be changed). Inside the Next.js app router, which has no navigation event,
   a link click is caught in the capture phase, asked with `confirmDialog` (mount `<ConfirmHost />`: "Bạn có thay đổi chưa
   lưu…", `Rời đi` / `Ở lại`) and repeated on agreement, so `next/link`, `basePath` and prefetch are untouched; back /
-  forward is asked through one history entry added while `dirty` (dropped before an agreed navigation; a "spent" marker after a save: go on with `confirmLeave(() => router.push(x))`, which pops it first). A navigation the app starts in code is wrapped:
+  forward is asked through one history entry added while `dirty`, popped as soon as the form is clean (save, Huỷ, typed
+  back), so no Back shows nothing; a `router.push` right after a save still lands. A form inside a dialog or sheet adds no
+  entry: Back there is the dialog's × (§4a **Back and overlays**). A navigation the app starts in code is wrapped:
   `confirmLeave(() => router.back())` (returned by the hook). Set `dirty` to false right after a successful save, before
   navigating on.
 - **`Field kind`** (`email`, `tel`, `number`, `money`, `url`, `search`, `password`) sets `type`, `inputMode`,
@@ -1696,7 +1707,7 @@ The panel caps itself at `92dvh` and scrolls; pass only a width (`max-w-md`…) 
 `FormActions` footer becomes the header's ⋯ and Submit); footer buttons right-aligned, stretched on a phone. Buttons are `MODAL_BTN_*`.
 **Titles wrap, never cut** (#222): `MODAL_TITLE` breaks long words and wraps; `Modal` and `Drawer` clamp it to 3 lines
 with the expand chevron of `DetailOverlay` (it works on touch, where `title=` never shows), and the close button stays
-at the top of a wrapped title. **Scroll edge effect** (C-022): the body of `Modal` and `Drawer` and the message of
+at the top of a wrapped title. Back / the back swipe closes it as its × does (§4a **Back and overlays**). **Scroll edge effect** (C-022): the body of `Modal` and `Drawer` and the message of
 `confirmDialog` show a soft fade on the edge where more content continues, only on that side and only while it does
 (a short body shows none, the end of the scroll hides it). It fades with opacity in 150ms (`transition-hover`, none under
 reduced motion), from the panel colour to transparent (right in dark and light, no token of its own), never takes a
@@ -1724,8 +1735,9 @@ screen or nearly all of it below `sm`; from `sm` up (tablets too) and without th
 button (96×44, locale `expandSheet`, `aria-expanded`): click, Enter or Space toggles, ArrowUp / ArrowDown raise and lower.
 The grabber and the head drag (not the X or the title's toggle): the sheet follows the finger, settles on the nearest
 height, a flick goes one step, below the lowest it closes; the content only scrolls. `detent` / `defaultDetent` /
-`onDetentChange` control it; one detent alone is a fixed height. Escape closes from any detent; Back closes when `open` is
-in the URL (`useDetailParam`). A modal sheet makes the page behind `inert` (excepted: `ToastHost`, visually hidden (1px) live
+`onDetentChange` control it; one detent alone is a fixed height. Escape closes from any detent, and so does Back while the
+sheet is modal (§4a **Back and overlays**; changing the detent adds no history entry, except that a `nonModalAtMedium`
+sheet has one only while it is modal, unless `history` is set). A modal sheet makes the page behind `inert` (excepted: `ToastHost`, visually hidden (1px) live
 regions, floating layers, the dialogs on top with their backdrops, and nodes put on `body` after the sheet rendered, such
 as a widget of its content; any other live region, a chat's log say, is content). A node of the app that was on the page
 before and must stay usable over a modal sheet takes the attribute `data-semi-floating`: it is not inert, and focus in it
@@ -1832,12 +1844,47 @@ with a delay it can cancel. Where neither is possible the confirm stands alone, 
 ## 14b. AI chat
 
 Every AI conversation (assistant panel, error diagnosis, "explain this setting") is built from `Chat.tsx`. It is
-**UI only**: the app keeps the messages, streams the answer and talks to the model (provider, model picker, settings
-are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `onNewChat`.
+**UI only**: the app keeps the conversations, streams the answer and talks to the model (provider, model picker,
+settings are the app's); the parts draw them and report `onSend` / `onStop` / `onRetry`.
 
-- **Ready-made:** `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar … />` with `ChatItem`
+- **Ready-made:** `<AIChat history={chats} onSend onStop onRetry empty toolbar … />` for the app's own chat, `messages`
+  + `busy` (and `onNewChat`) instead of `history` for a page's panel about one thing; with `ChatItem`
   (`role`, `content` = Markdown for answers, `pending`, `error`, `failed`). Custom bubbles via `renderUser` /
   `renderAnswer`; content under the last message via `listEnd`; model / attachment controls via `toolbar`.
+- **Conversations: the app's chat has two levels** (on phones and desktop alike), a list and a conversation. The list
+  holds "Cuộc trò chuyện mới" and the old ones, each titled by the person's first message (two lines at most), newest
+  first; a conversation has a back button before the title, which stays the chat's name ("Trợ lý"), never the
+  conversation's. No "+" in the head. The two levels are not history (§4a **Back and overlays**): no URL.
+
+  ```tsx
+  const chats = useChatHistory(`assistant:${user.id}`, {
+    load: () => api.conversations(), // ChatConversation[] = { id, at, messages }; called once per page load
+    save: (conversation) => api.put(conversation), // add it, or replace the one with that id
+  }); // or "local" instead of { load, save }: this browser
+
+  function ask(text: string) {
+    const id = Date.now();
+    const chat = chats.send({ id, role: "user", content: text }, { id: id + 1, role: "assistant", content: "", pending: true });
+    stream(text, (content, done) => chats.update(chat, (ms) => ms.map((m) => (m.id === id + 1 ? { ...m, content, pending: !done } : m))));
+  }
+
+  <AIChat title="Trợ lý" history={chats} shown={open} onClose={close} onSend={ask} />
+  ```
+
+  - `name` (the first argument) says which chat of whom: **put the signed-in user in it**, so another account never sees
+    these conversations.
+  - `send` adds to the conversation on screen and returns its id; the first send of a new one makes it a list item. Call
+    it first in `onSend`, before any `await`, with the person's message and the `pending` answer together. Everything
+    later goes to `update(thatId, …)`: the person may be on the list or in another conversation by then, and each
+    answers on its own (`busy` = a `pending` message in the one on screen; `onStop` stops `chats.id`; `onRetry` puts
+    that message back to `pending` with `update(chats.id, …)`).
+  - **Where it opens** is the hook's, not the app's: the first time a new, empty conversation; after closing (or
+    unmounting) the chat, the same place, conversation or list, with the unsent text; after a page reload a new, empty
+    conversation, with the old ones in the list. Never save or restore which one is open.
+  - A reload during an answer: the hook ends it (no text yet: "Câu trả lời bị gián đoạn" with retry).
+  - "Ask about this" from a page: `chats.start()`, then `ask(…)`, then open the chat.
+  - With your own parts: `<ChatPanel history={chats}>` around a `ChatView` of `chats.messages`, its `ChatComposer` on
+    `chats.draft` / `chats.setDraft`.
 - **Model picker:** `toolbar={<ChatModelPicker … />}`: chips under the field, left to right = provider (its logo,
   name as tooltip; shown only when more than one is ready) → model → thinking effort (only when the model takes one).
   The app supplies the ready providers, their models and logos and remembers the pick; switching provider resets the
@@ -1845,15 +1892,18 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   question). `CHAT_PICK_CHIP` for any other chip there (attachments).
 - **Panel:** `ChatPanel`. A chat / assistant panel is a **floating window that never blocks the page** (no dimmer, no
   focus trap; the page stays scrollable and clickable): `placement="screen"` (default), at the bottom right, opening from
-  the bottom, minimisable, clear of bottom bars and toasts; Escape inside closes it. It is full screen on phones (below
-  `sm`), lifted above the iOS keyboard. **Minimised:** from `md` its title bar at the bottom right; below `md` a round
-  float button with its `icon` (§14, "The main header action floats on phones"), the draft, scroll and streaming answer
-  living on behind it. `placement="workspace"` docks it beside a
+  the bottom, clear of bottom bars and toasts; Escape inside closes it, and while it covers the screen so does Back
+  (§4a **Back and overlays**). It is full screen on phones (below `sm`), lifted above the iOS keyboard. **One button out
+  on a phone: ×** (below `md` minimising would do the same, so that button is not there). **Minimised** (from `md`): its
+  title bar at the bottom right; a window narrowed below `md` while minimised shows a round float button with its `icon`
+  instead (§14, "The main header action floats on phones"), the draft, scroll and streaming answer living on behind it.
+  `placement="workspace"` docks it beside a
   tool's canvas instead. **Whose chat it is:** the app's chat is mounted once in the shell or root layout and stays
   everywhere; a page's chat is mounted by that page (or given `scope="/orders/"`) and leaves with the page, child routes
   keeping it. Resizable from `sm` by dragging or ←/→ on the edge (320–900px, double click = 380px, remembered per
-  `widthKey`). The head is the `Drawer` head: title (optional `icon`), "new chat" (only once there is a message),
-  minimise, close. Mount it once and pass `shown={open}`: the draft, the scroll and a streaming answer live on, and a
+  `widthKey`). The head is the `Drawer` head: back (a conversation of a chat with a history) or the optional `icon`,
+  title, "new chat" (only without a history, once there is a message), minimise (from `md`), close. Mount it once and
+  pass `shown={open}`: the draft, the scroll and a streaming answer live on, and a
   hidden chat is out of sight, of the tab order and of assistive tech; opened over a modal, it rises above it each
   time. Mounting it only while open also works for its own close button and Escape (they slide out before `onClose`),
   and loses the draft.
@@ -1968,6 +2018,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `TaskHost.tsx` | `startTask()`, `TaskHost`, `TaskOptions`, `TaskHandle` (blocking task overlay, §13b) |
 | `ThemeProvider.tsx` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `ThemeSwitcher` (segmented, or `variant="menu"`), `useThemeUtility` (§2) |
 | `Markdown.tsx` | `Markdown` (AI answers) |
+| `chatHistory.ts` | `useChatHistory`, `ChatHistory`, `ChatConversation`, `ChatStore` (§14b) |
 | `Chat.tsx` | `AIChat`, `ChatPanel`, `ChatView`, `ChatList`, `ChatComposer`, `UserMessage`, `AssistantMessage`, `ChatAnswer`, `ChatError`, `ChatThinking`, `ChatIntro`, `ChatSuggestion(s)`, `ChatAvatar`, `ChatCopyButton`, `ChatModelPicker`, `CHAT_ROW`, `CHAT_CHIP`, `CHAT_PICK_CHIP`, `ChatItem`, `ChatComposerAction` (§14b) |
 | `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a chat between people in the scroller around it (not email); opens at the newest message, never past its start, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
@@ -1976,7 +2027,7 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
-| Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape for a modal-like surface; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `useCoarsePointer`, `useTheme` |
+| Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape + Back for a modal-like surface; `history: false` adds no history entry; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `useCoarsePointer`, `useTheme` |
 | `@semi/ui/styles` → `surfaces.ts` | `SHELL_*`, `CARD`, `PRESSABLE` (an app's own clickable tile or row on a link: hover fill, the same fill pressed, focus ring, no shrink; §4g), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN` / `ICON_BTN_DANGER`, `STATUS_PILL`, `STATUS_DOT`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`, `FORM_PAGE`, `FORM_ACTIONS`, `FORM_ACTIONS_STICKY` |
 | `buttons.ts` | `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_OUTLINE`, `BTN_DANGER`, `BTN_DANGER_SUBTLE`, `BTN_ICON`, `BTN_LG`, `BTN_PILL`, `MODAL_BTN_*` (incl. `MODAL_BTN_OUTLINE`, `MODAL_BTN_DANGER_SUBTLE`) |
 | `appChrome.ts` | `HEADER_ICON_*`, `headerPrimary`, `HEADER_PILL`, `VIEWPORT_*` |
@@ -4544,7 +4595,7 @@ The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, `primary` f
 | `target` | `string` |  | With `href`: `"_blank"` opens a new tab (`rel` is then `noopener noreferrer` unless given). An `http(s)://` address always does: it is drawn with `ExternalLink`. |
 | `download` | `string \| boolean` |  | With `href`: download instead of navigating. |
 | `iconOnly` | `boolean` | `false` |  |
-| `children` | `React.ReactNode \| undefined` |  |  |
+| `children` | `React.ReactNode` |  |  |
 | `aria-label` | `string` |  | Defines a string value that labels the current element. |
 
 ### Spinner
@@ -6963,7 +7014,7 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 | `resultCount` | `number` |  | Rows matching now, on the bottom button ("Xem 12 kết quả"); without it the button says "Đóng". |
 | `title` | `string` |  | Heading (default "Bộ lọc"). |
 | `search` | `React.ReactNode` |  | Pinned under the heading, above the filters (the page's search field; 1.13.0+). Its own Escape handling stays with it. |
-| `history` | `boolean` | `false` | The panel owns one history entry while open: the back swipe closes it, filters changed meanwhile stay in the URL (Drawer `history`). |
+| `history` | `boolean` |  | The back swipe / Back closes the panel and filters changed meanwhile stay in the URL (`useDialog`); `false`: no history entry. |
 | `children` | `React.ReactNode` |  | More settings under the filters (a ViewSwitch, a date range). |
 
 ### FilterSheet
@@ -6990,12 +7041,12 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 
 ## Notes
 
-- Changes apply at once (the list behind updates); “Xem N kết quả” only closes. Keep the open state in the URL (?filters=1) when Back should close it.
+- Changes apply at once (the list behind updates); “Xem N kết quả” only closes. Back / the back swipe closes it with no code.
 - The accordions of filters that are on start open (at most two).
 - A page with a SearchPill has no PhoneFilterBar: the pill's `config` button holds filters, sort and views.
 - The type menu (typeItems) lists the page's views: give its items radio: true and checked, so they are menuitemradio and the menu opens on the current one.
-- FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props, in iOS's inset grouped look: "Đặt lại" (disabled while no filter is set) · the title · "Xong" in the head, no footer; the views and the sort in one rounded group, the filters in the next (every row of a group has an icon or none does, a switch row too); the number of results is a footnote under the last group. A row pushes its options inside the same sheet (check rows; a search and "Gợi ý" above 5 options; a single pick returns to the list; a multi page ends with "Bỏ chọn"). A group's kind (single or multi) decides it. The sheet owns one history entry and a pushed page one more: the back swipe returns to the list, then closes the sheet; the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.
-- FilterPanel `search` pins a node (the page's search field) under the heading; `history` makes the back swipe close it (1.13.0+).
+- FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props, in iOS's inset grouped look: "Đặt lại" (disabled while no filter is set) · the title · "Xong" in the head, no footer; the views and the sort in one rounded group, the filters in the next (every row of a group has an icon or none does, a switch row too); the number of results is a footnote under the last group. A row pushes its options inside the same sheet (check rows; a search and "Gợi ý" above 5 options; a single pick returns to the list; a multi page ends with "Bỏ chọn"). A group's kind (single or multi) decides it. The back swipe closes the whole sheet, from a pushed page too (only its back button returns to the list); the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.
+- FilterPanel `search` pins a node (the page's search field) under the heading.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/filter-panel/ and the types in src/ -->
 
@@ -7062,7 +7113,7 @@ export default function FormActionsPageForm() {
   const { confirmLeave } = useUnsavedGuard(dirty);
   const router = useRouter();
 
-  // after a save, go on with confirmLeave: the form is clean, so it only drops the guard's history entry (Back stays one press)
+  // the form is clean after a save (the guard popped its history entry itself), so confirmLeave goes straight on
   useEffect(() => {
     if (saved !== EMPTY) void confirmLeave(() => router.push("/components/button/"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -7372,7 +7423,7 @@ under its field (the summary renders nothing), so a form never says the same thi
 - Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. "Tạo" (`create`) when the form makes something new, "Lưu" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).
 - Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement="modal"` as the footer.
 - Validation timing: nothing while a field is first filled, its error on blur, then on every change (it clears the moment it is fixed). On submit `form.validate()` touches every field. One error shows only under its field; two or more also show a FormErrorSummary above FormActions.
-- Guard: `dirty` must be false right after a successful save, before you navigate on. It covers reload and tab close (beforeunload), link clicks and back / forward; for a navigation your own code starts (router.push after a button, a Huỷ that goes back) wrap it: `confirmLeave(() => router.back())`. While dirty one history entry is added so back can be asked about; an agreed leave drops it first (Back stays one press, nothing asks twice), and after a save it is a spent marker: navigate on with `confirmLeave(() => router.push(x))` (clean form, no question; the spent entry is popped first so Back is one press).
+- Guard: `dirty` must be false right after a successful save, before you navigate on. It covers reload and tab close (beforeunload), link clicks and back / forward; for a navigation your own code starts (router.push after a button, a Huỷ that goes back) wrap it: `confirmLeave(() => router.back())`. While dirty one history entry is added so back can be asked about, popped once the form is clean (save, Huỷ, typed back), so no Back shows nothing; an agreed leave drops it first (nothing asks twice). A form inside a Modal or sheet adds none: Back there is the dialog's ×, so give its onClose the same question.
 - Moves inside a two-column Page do not ask: another `?sub=` item, a phone's way back to the list. Keep the values in the page component, not in a section that unmounts on a switch.
 - Texts (Huỷ, Lưu, Tạo, "Bạn có thay đổi chưa lưu…", Rời đi, Ở lại, "Có n mục cần sửa") are Vietnamese by default and come from SemiLocaleProvider. Mount ConfirmHost once in the root layout (useUnsavedGuard asks through it).
 
@@ -10071,7 +10122,7 @@ export default function DrawerNonModal() {
 | `onDetentChange` | `(detent: DrawerDetent) => void` |  | A drag or the grabber chose another detent. Not called when the on-screen keyboard raises the sheet. |
 | `nonModalAtMedium` | `boolean` | `false` | At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. Meanwhile `--semi-sheet-inset` on the root element holds the covered height: AppShell makes room by it, another page pads its end. |
 | `closeButton` | `boolean` | `true` | The X in the head. `false` for a sheet that has its own "Xong" (Escape, the scrim and a drag down still close it). |
-| `history` | `boolean` | `false` | The sheet owns one history entry while it is open: the back swipe / Back button closes it (calls `onClose`) instead of leaving the page; closing by hand pops the entry. Filters written to the URL meanwhile (`useFilterParams`) are kept. Stacked sheets close one at a time. Not for a sheet whose open state is already in the URL (`useDetailParam`). |
+| `history` | `boolean` |  | The back swipe / Back button closes the sheet (calls `onClose`) instead of leaving the page: while it blocks the page it owns one history entry, and closing by hand pops it. Filters written to the URL meanwhile (`useFilterParams`) are kept, stacked sheets close one at a time, and a sheet whose open state is in the URL (`useDetailParam`) gets no second entry. `false`: no entry (the app handles Back itself). `true`: also while a `nonModalAtMedium` sheet is at medium. Unset: an entry while the sheet is modal. |
 | `onBodyScroll` | `(scrollTop: number) => void` |  | The body (the scrolling part between the head and the footer) scrolled: `OptionSheet` grows a long list to large by it. |
 | `headStart` | `React.ReactNode` |  | The leading side of the head (iOS style): "Đặt lại", a back button. With `headStart` or `headEnd` the title is centred between them and there is no X (`closeButton` is ignored). |
 | `headEnd` | `React.ReactNode` |  | The trailing side of the head: "Xong". See `headStart`. |
@@ -10095,10 +10146,10 @@ export default function DrawerNonModal() {
 - detents apply below sm (640px) and only to side="bottom"; from sm up the sheet is as without them. Medium is half the screen (at least 20rem, on a very short screen 5rem less than large), large all of it but the safe area and 12px.
 - Drag the grabber or the head: it follows the finger and settles on the nearest height; below the lowest it closes; a flick goes one step. The content only scrolls. If onClose keeps the sheet open (a question first), it comes back up.
 - While a field of the sheet has the on-screen keyboard, the sheet takes the space left above it and goes back afterwards; onDetentChange is not called.
-- Back closes it only when open is in the URL (useDetailParam); a detent never adds a history entry.
+- Back / the back swipe closes it, as Escape does, while it is modal; a detent is never a Back step.
 - With nonModalAtMedium, --semi-sheet-inset on the root element is the covered height while it is open. AppShell uses it by itself (1.5.0+); a page without AppShell gives its scroller pb-(--semi-sheet-inset) and scroll-pb-(--semi-sheet-inset).
 - Limits of inert with detents: page or Suspense content mounted as a new child of body while a sheet is open stays usable; a new sibling inside a container the inert walk went into is not inert until the next walk; a library that saves and restores inert itself can leave a node inert.
-- closeButton={false} (1.13.0+) hides the X for a sheet that has its own "Xong"; history (1.13.0+) gives the open sheet one history entry so the back swipe closes it, filters written to the URL meanwhile stay (stacked sheets close one at a time). Not for a sheet whose open state is already in the URL (useDetailParam).
+- closeButton={false} (1.13.0+) hides the X for a sheet that has its own "Xong"; Back needs no code: the sheet owns one history entry while it blocks the page (filters written to the URL meanwhile stay, stacked sheets close one at a time, a sheet whose open state is in the URL gets no second one). history={false} only when the app handles Back itself.
 - headStart / headEnd (1.13.0+) put actions at the two sides of the head, iOS style ("Đặt lại" or a back button, "Xong"): the title is centred between them and there is no X. grouped (1.13.0+) is the inset grouped look of the phone sheets (FilterSheet, OptionSheet): a bg-canvas surface and fades, no line under the head, content in rounded bg-panel groups.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/drawer/ and the types in src/ -->
@@ -10687,6 +10738,7 @@ export default function ModalLongContent() {
 
 - role="dialog" (or "alertdialog") + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.
 - Autofocuses the first field on devices with a physical keyboard ((hover: hover) and (pointer: fine)) unless autoFocusFirstField={false}; touch phones keep the on-screen keyboard closed.
+- Back / the back swipe does what × does (onClose) and the page under it stays: write no popstate handling. A form with typed work keeps the draft or asks in onClose; while it stays open it keeps that history entry.
 - Layers inside it (CustomSelect, Popover, Menu, DatePicker, Tooltip) handle Escape first: Escape closes the open layer, a second Escape closes the Modal. Tab in a portaled layer stays with that layer; focus that leaves the Modal comes back.
 - On a phone (below md) the close button is at the left, where Back is, first in the tab order; a `FormActions` footer becomes the header's ⋯ and Submit.
 - A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.
@@ -10830,7 +10882,7 @@ matching part of the label. At least 44px high.
 ## Accessibility
 
 - The sheet is a modal dialog named by its centred title; the rows are a radiogroup (single) or a group of checkboxes (multi) with the same name. A row is one button of at least 44px; the check mark is decoration (aria-checked says it).
-- The back swipe or Back closes the sheet (it owns one history entry), Escape clears a non-empty search first and then closes. The search field does not take focus on touch (no keyboard opens until it is tapped).
+- The back swipe or Back closes the sheet, Escape clears a non-empty search first and then closes. The search field does not take focus on touch (no keyboard opens until it is tapped).
 - There is no X: "Xong" at the trailing side of the head closes, and so do Escape, the backdrop and a drag down. "Bỏ chọn" at the leading side is disabled while nothing is chosen.
 
 ## Notes
@@ -11299,7 +11351,7 @@ import {
   Card,
   TextTabs,
   Tooltip,
-  type ChatItem,
+  useChatHistory,
   type ShellNavItem,
   type ShellNavSection,
 } from "@semi/ui";
@@ -11389,7 +11441,8 @@ export default function FullShell() {
   const [active, setActive] = useState("orders-open");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("open");
   const [chat, setChat] = useState({ open: false, minimized: false });
-  const [messages, setMessages] = useState<ChatItem[]>([]);
+  // the app's own chat keeps its conversations: here in this browser, in an app usually `{ load, save }` on its API
+  const chats = useChatHistory("docs:app-shell", "local");
 
   return (
     <>
@@ -11464,9 +11517,8 @@ export default function FullShell() {
           minimized={chat.minimized}
           onMinimizedChange={(minimized) => setChat((c) => ({ ...c, minimized }))}
           onClose={() => setChat({ open: false, minimized: false })}
-          messages={messages}
-          busy={false}
-          onSend={(text) => setMessages((m) => [...m, { role: "user", content: text }])}
+          history={chats}
+          onSend={(text) => chats.send({ id: Date.now(), role: "user", content: text })}
         />
       )}
     </>
@@ -11804,7 +11856,7 @@ first screen scrolls the page to the top; `onSelect` still runs.
 - Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.
 - With mobileNav="tabs" a phone has no header bar (C-105): header.actions (not floatAction) sit on the title row of the home screen (homeId, default the first item; false: Settings; before the page's action; what does not fit goes under the title, nothing is above it), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), theme and account.preferences (language…) are its "Giao diện" item with a screen of its own, the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
 - Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).
-- header.floatAction: { label, icon, onClick | href, opensChat } is the app's one main header action (the AI assistant): a header button from md, on phones a round float button at the bottom right on every screen (tabs or drawer), hidden on records, create / edit screens, dialogs, sheets, menus, the open chat and with the on-screen keyboard up. opensChat: true when it opens the app-wide AIChat: a minimised chat then has this one button and pressing it brings it back. Do not repeat it in header.actions and never build a float button yourself.
+- header.floatAction: { label, icon, onClick | href, opensChat } is the app's one main header action (the AI assistant): a header button from md, on phones a round float button at the bottom right on every screen (tabs or drawer), hidden on records, create / edit screens, dialogs, sheets, menus, the open chat and with the on-screen keyboard up. opensChat: true when it opens the app-wide AIChat: then this one button stands for the chat (a chat left minimised gets no second one; pressing it brings it back). Do not repeat it in header.actions and never build a float button yourself.
 - Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).
 - Top to bottom: logo + collapse, mainAction (the nav's one main button, neutral; `brand: true` for the signature action: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).
 - header: crumbs (default from the active item; useRecordCrumb(label) in a detail page adds its record), middle (search field; hidden below md), banner (a RouteHeaderBanner announcement: the header's centre from md, under the title in the content below md), actions (control-size ghost icon buttons) and account ({ name, detail, items, onSignOut }: the theme is in that menu, from ThemeProvider; an app that owns its theme passes theme: false and its own radio items in items, and then needs no ThemeProvider); left / right replace the trail / actions + account. The three slot containers are always rendered, so closing a banner never moves the right group. header={false} drops the row.
@@ -18217,8 +18269,8 @@ opens it (Space too for the button form); slot buttons follow it in the tab orde
 | `ratio` | `number` | `16 / 9` | Width / height of the media frame. |
 | `label` | `string` |  | Accessible name of the card's link or button when the caption alone is not enough (default: the caption). |
 | `className` | `string` |  |  |
-| `href` | `string \| undefined` |  |  |
-| `onClick` | `undefined \| () => void` |  |  |
+| `href` | `string` |  |  |
+| `onClick` | `() => void` |  |  |
 
 ## Accessibility
 
@@ -19733,7 +19785,7 @@ it will do, then Cho phép / Từ chối; once decided, the outcome replaces the
 
 # AI chat
 
-AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.
+AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). The app's own chat has two levels, a list of conversations and one of them (`useChatHistory`). UI only: the app keeps the conversations, streams the answer and calls the model.
 
 ## When to use
 
@@ -19748,20 +19800,20 @@ AIChat is the ready-made assistant panel: ChatPanel (a floating window that neve
 ## Import
 
 ```tsx
-import { AIChat, ChatPanel, ChatView, type ChatItem } from "@semi/ui";
+import { AIChat, ChatPanel, ChatView, useChatHistory, type ChatConversation, type ChatItem } from "@semi/ui";
 ```
 
 ## Examples
 
 ### Assistant beside a workspace
 
-Type and press Enter: a fake assistant streams an answer; Stop, retry and new chat work.
+Type and press Enter: a fake assistant streams an answer. ‹ goes to the list of conversations (new one, old ones); it survives a reload, and the chat opens on a new conversation.
 
 ```tsx
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AIChat, ChatIntro, ChatSuggestion, ChatSuggestions, type ChatItem } from "@semi/ui";
+import { useEffect, useRef } from "react";
+import { AIChat, ChatIntro, ChatSuggestion, ChatSuggestions, useChatHistory } from "@semi/ui";
 
 const ANSWER = `Với **PETG**, thử các bước sau:
 
@@ -19773,26 +19825,28 @@ const ANSWER = `Với **PETG**, thử các bước sau:
 Nếu vẫn kéo sợi, sấy cuộn nhựa 65°C trong 4 giờ: PETG hút ẩm nhanh.`;
 
 export default function AIChatWorkspace() {
-  const [messages, setMessages] = useState<ChatItem[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState("");
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stop = () => {
-    if (timer.current) clearInterval(timer.current);
-    setBusy(false);
-    setMessages((ms) => ms.map((m) => (m.pending ? { ...m, pending: false } : m)));
+  // In an app: `assistant:${user.id}`, and `{ load, save }` against its API to keep them on every device.
+  const chats = useChatHistory("docs:ai-chat", "local");
+  // one stream per conversation: the person can go to the list, or start another one, while an answer comes
+  const timers = useRef(new Map<string, ReturnType<typeof setInterval>>());
+  const finish = (chat: string) => {
+    clearInterval(timers.current.get(chat));
+    timers.current.delete(chat);
+    chats.update(chat, (ms) => ms.map((m) => (m.pending ? { ...m, pending: false } : m)));
   };
-  useEffect(() => stop, []);
+  useEffect(() => () => [...timers.current.keys()].forEach(finish), []);
   const send = (text: string) => {
     const id = Date.now();
-    setMessages((ms) => [...ms, { id: `u${id}`, role: "user", content: text }, { id, role: "assistant", content: "", pending: true }]);
-    setBusy(true);
+    const chat = chats.send({ id: `u${id}`, role: "user", content: text }, { id, role: "assistant", content: "", pending: true });
     let i = 0;
-    timer.current = setInterval(() => {
-      i = Math.min(ANSWER.length, i + 4);
-      setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, content: ANSWER.slice(0, i), pending: i < ANSWER.length } : m)));
-      if (i >= ANSWER.length) stop();
-    }, 30);
+    timers.current.set(
+      chat,
+      setInterval(() => {
+        i = Math.min(ANSWER.length, i + 4);
+        chats.update(chat, (ms) => ms.map((m) => (m.id === id ? { ...m, content: ANSWER.slice(0, i) } : m)));
+        if (i >= ANSWER.length) finish(chat);
+      }, 30),
+    );
   };
   return (
     <div className="relative h-[480px] rounded-card bg-canvas border border-line overflow-hidden">
@@ -19802,14 +19856,10 @@ export default function AIChatWorkspace() {
         placement="workspace"
         shown
         onClose={() => undefined}
-        messages={messages}
-        busy={busy}
+        history={chats}
         onSend={send}
-        onStop={stop}
+        onStop={() => chats.id && finish(chats.id)}
         onRetry={() => send("Thử lại")}
-        onNewChat={() => setMessages([])}
-        value={draft}
-        onValueChange={setDraft}
         placeholder="Hỏi về cài đặt in…"
         widthKey={null}
         empty={
@@ -19830,7 +19880,7 @@ export default function AIChatWorkspace() {
 
 ### Over a modal
 
-The floating window rises from the bottom, over the modal it was opened from; Escape closes only the chat.
+The floating window rises from the bottom, over the modal it was opened from; Escape closes only the chat. A chat about one thing has no history.
 
 ```tsx
 "use client";
@@ -19853,7 +19903,7 @@ export default function AIChatOverModal() {
           Hỏi AI về lỗi này
         </Button>
       </Modal>
-      {/* mounted once and only shown or hidden: the draft, the scroll and a streaming answer live on */}
+      {/* a chat about one thing: no history. Mounted once and only shown or hidden: the draft, the scroll and a streaming answer live on */}
       <AIChat
         title="Trợ lý AI"
         placement="screen"
@@ -19864,7 +19914,6 @@ export default function AIChatOverModal() {
         onSend={(text) => setMessages((ms) => [...ms, { id: Date.now(), role: "user", content: text }])}
         onStop={() => undefined}
         onRetry={() => undefined}
-        onNewChat={() => setMessages([])}
         widthKey={null}
       />
     </>
@@ -19876,8 +19925,10 @@ export default function AIChatOverModal() {
 
 ### AIChat
 
-ChatPanel + ChatView + ChatComposer with the messages drawn the standard way. The app owns `messages` and `busy`;
-the composer text is kept here unless `value` / `onValueChange` are passed (to fill it from a suggestion).
+ChatPanel + ChatView + ChatComposer with the messages drawn the standard way. The app's own chat passes `history`
+(`useChatHistory`): conversations, their list and the way back come with it. A chat without one (a page's panel)
+passes `messages` and `busy`. The composer text is kept unless `value` / `onValueChange` are passed (to fill it from a
+suggestion).
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -19891,12 +19942,9 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 | `onMinimizedChange` | `(minimized: boolean) => void` |  |  |
 | `loading` | `boolean` | `false` |  |
 | `setup` | `React.ReactNode` |  |  |
-| `messages` * | `M[]` |  |  |
-| `busy` * | `boolean` |  |  |
 | `onSend` * | `(text: string) => void` |  |  |
 | `onStop` | `() => void` |  |  |
 | `onRetry` | `(m: M) => void` |  | Retry for a failed answer or a message that did not go (gets that message). |
-| `onNewChat` | `() => void` |  | Clears the conversation; the button shows once there is a message. |
 | `placeholder` | `string` |  |  |
 | `empty` | `React.ReactNode` |  | Shown while there is no message (ChatIntro, ChatSuggestions). |
 | `listEnd` | `React.ReactNode` |  | Under the last message (follow-up choices, a note). |
@@ -19910,16 +19958,25 @@ the composer text is kept here unless `value` / `onValueChange` are passed (to f
 | `value` | `string` |  |  |
 | `onValueChange` | `(text: string) => void` |  |  |
 | `widthKey` | `null \| string` |  |  |
+| `history` | `ChatHistory<M>` |  | The app's chat: `useChatHistory()`. The messages and `busy` come from it; there is no "new chat" button. |
+| `messages` | `M[]` |  | A chat without a history: its messages. |
+| `busy` | `boolean` |  | A chat without a history: an answer is coming. |
+| `onNewChat` | `() => void` |  | Clears the conversation; the button shows once there is a message. |
 
 ### ChatPanel
 
 The panel an AI conversation is in. `placement="screen"` (default): a floating chat window at the bottom right, over
 no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be
-minimised and closed, and stands clear of bottom bars and toasts. `"workspace"`: docked inside the nearest positioned
-parent, beside the content (a tool's canvas). Phones get the full screen. Minimised: from md its title bar at the
-bottom right; below md a round float button with its `icon` (named by `title`), which brings it back. With AppShell's
-`header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`).
+closed, from md also minimised (a phone has × only), and stands clear of bottom bars and toasts. `"workspace"`:
+docked inside the nearest positioned parent, beside the content (a tool's canvas). Phones get the full screen.
+Minimised: its title bar at the bottom right; a window narrowed below md while minimised is a round float button with
+its `icon` (named by `title`) instead.
+With AppShell's `header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`).
 Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it.
+
+With `history` (`useChatHistory`, the app's own chat) it has two levels: the list of conversations, with "new
+conversation" at its top, and a conversation (`children`), with a back button before the title. The title stays the
+chat's name.
 
 Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on
 every page with its messages. A page's own panel is mounted by that page, or with `scope="/orders/"` anywhere above
@@ -19931,11 +19988,12 @@ it: it shows on that route and its child routes, and closes (`onClose`) when the
 | `icon` | `IconName` |  |  |
 | `placement` | `'workspace' \| 'screen'` | `"screen"` |  |
 | `scope` | `string` |  | The route this panel belongs to (e.g. `"/orders/"`): shown there and on its child routes, closed on leaving. |
-| `minimized` | `boolean` |  | Floating window only: minimised, to its title bar or (below md) a float button (controlled; leave out to let the panel keep it). |
+| `minimized` | `boolean` |  | Floating window only: minimised, to its title bar (controlled; leave out to let the panel keep it). |
 | `onMinimizedChange` | `(minimized: boolean) => void` |  |  |
 | `shown` | `boolean` | `true` | false while the panel animates out. |
 | `onClose` * | `() => void` |  |  |
-| `onNewChat` | `() => void` |  | Shows the "new chat" button (pass it only once there is a conversation). |
+| `history` | `ChatHistory<ChatItem>` |  | The app's chat: `useChatHistory()`. Adds the list of conversations and the back button to it. |
+| `onNewChat` | `() => void` |  | A chat without `history` only: shows the "new chat" button (pass it only once there is a conversation). |
 | `newChatDisabled` | `boolean` | `false` |  |
 | `actions` | `React.ReactNode` |  | Extra header buttons, before "new chat" and close. |
 | `resizable` | `boolean` | `true` |  |
@@ -19961,11 +20019,14 @@ Loading skeleton, `setup` (e.g. "AI is not set up" + a settings button) in place
 ## Accessibility
 
 - The list announces one message per finished answer; Enter sends, Shift+Enter breaks the line, IME composition is safe; The floating window is a non-modal dialog: no focus trap, the page stays usable, Escape inside it closes only the chat.
+- The back button (named "Các cuộc trò chuyện") and every conversation are buttons; focus moves to the open conversation's row on the list, and back to the field (with a mouse) or the back button (touch) in a conversation.
 
 ## Notes
 
 - The app's chat is mounted once in the shell and stays everywhere; a page's chat is mounted by the page (or `scope`) and leaves with it, child routes keeping it.
-- Minimised: a title bar from md, a round float button on phones. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example): one button on phones, on every screen.
+- The app's chat: `const chats = useChatHistory(`assistant:${user.id}`, store)` and `history={chats}`; `store` is "local" (this browser) or `{ load: () => conversations (each { id, at, messages }; may be a Promise), save: (conversation) => add it or replace the one with that id }`. No `messages`, `busy` or `onNewChat` then. In `onSend` call `chats.send(userMessage, pendingAnswer)` first, then stream into `chats.update(id, …)` with the id it returned.
+- Never persist which conversation is open, and never restore one after a reload: the hook keeps the place while the page lives.
+- A phone has × only; from md also minimise, to a title bar. In an AppShell open the app's chat from header.floatAction with opensChat: true (the app-shell full example).
 - The model picker goes in toolbar (ChatModelPicker); provider and model lists are app data.
 - The composer takes `emptyAction` (in send's place while the field is empty) and `triggers` (/ snippets). On a phone the full-screen chat fits what the keyboard leaves visible: its header stays, the list scrolls, the box rides the keyboard.
 

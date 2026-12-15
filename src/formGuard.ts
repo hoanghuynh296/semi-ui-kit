@@ -49,5 +49,5 @@ export function keyboardInset(vv: { height: number; offsetTop: number; scale: nu
   return inset > 80 ? inset : 0;
 }
 
-/** The marker `useUnsavedGuard` puts on the history entry it adds, so back / forward can be told apart: `true` while the form is dirty, `"spent"` after a save. */
+/** The marker `useUnsavedGuard` puts on the history entry it adds while the form is dirty (popped when it is clean again). */
 export const GUARD_STATE_KEY = "__semiUnsavedGuard";

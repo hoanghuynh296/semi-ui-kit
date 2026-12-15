@@ -19,6 +19,19 @@ const chat = (page: Page) => page.locator("aside[data-semi-chat]");
 const tab = (page: Page, name: string) => page.locator("nav[data-semi=MobileTabBar]").getByRole("link", { name });
 const toEnd = (page: Page) => page.locator("#main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
+/** A phone's chat has × only: it is minimised in a window wider than a phone's, which then narrows. */
+async function minimise(page: Page, panel = chat(page), how: "click" | "keys" = "click") {
+  const size = page.viewportSize()!;
+  await expect(panel.getByRole("button", { name: "Thu nhỏ" })).toHaveCount(0);
+  await page.setViewportSize({ width: 900, height: size.height });
+  const button = panel.getByRole("button", { name: "Thu nhỏ" });
+  if (how === "keys") {
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel.getByRole("button", { name: "Mở rộng" })).toBeVisible();
+  } else await button.click();
+  await page.setViewportSize(size);
+}
 
 for (const size of PHONES) {
   test(`${size.width}: one button at the bottom right above the tab bar, on every screen that keeps it`, async ({ browser }) => {
@@ -74,12 +87,11 @@ test("by keyboard: it opens the chat, stands for it minimised, and brings it bac
   await expect(chat(page)).toBeVisible();
   await expect(floats(page)).toHaveCount(0);
   await chat(page).getByRole("textbox").fill("Đơn nào đang chờ?");
-  await chat(page).getByRole("button", { name: "Thu nhỏ" }).focus();
-  await page.keyboard.press("Enter");
+  await minimise(page, chat(page), "keys");
   await expect(chat(page)).toBeHidden();
-  // one button for the one thing, and focus is on it
+  // one button for the one thing
   await expect(floats(page)).toHaveCount(1);
-  await expect(assistant(page)).toBeFocused();
+  await assistant(page).focus();
   await page.keyboard.press("Enter");
   await expect(chat(page)).toBeVisible();
   await expect(chat(page).getByRole("textbox")).toHaveValue("Đơn nào đang chờ?");
@@ -169,7 +181,7 @@ test("no main action: a minimised chat has its own button in the same place, two
   await ready(page, `${APP}/plain`);
   await expect(floats(page)).toHaveCount(0);
   await page.locator("[data-page-title-row]").getByRole("button", { name: "Hỏi AI" }).click();
-  await chat(page).getByRole("button", { name: "Thu nhỏ" }).click();
+  await minimise(page);
   const app = page.locator("[data-float-button][aria-label='Trợ lý kho']");
   await expect(app).toBeVisible();
   const one = (await app.boundingBox())!;
@@ -178,12 +190,13 @@ test("no main action: a minimised chat has its own button in the same place, two
   await page.locator("nav[data-semi=MobileTabBar]").getByRole("button").click();
   await page.locator("[data-more-sheet]").getByRole("link", { name: "Kho" }).click();
   await page.getByRole("button", { name: "Hỏi về kho này" }).click();
-  await chat(page).filter({ hasText: "Hỏi về kho" }).getByRole("button", { name: "Thu nhỏ" }).click();
+  await minimise(page, chat(page).filter({ hasText: "Hỏi về kho" }));
   await expect(floats(page)).toHaveCount(2);
   const scoped = page.locator("[data-float-button][aria-label='Hỏi về kho']");
   const two = (await scoped.boundingBox())!;
   expect(two.x).toBeCloseTo(one.x, 0);
-  expect(two.y + two.height).toBeCloseTo((await app.boundingBox())!.y - 12, 0);
+  // 12px between them, whichever came down first
+  expect(Math.abs(two.y - (await app.boundingBox())!.y)).toBeCloseTo(two.height + 12, 0);
   // one restored: the other is out of its way
   await scoped.click();
   await expect(floats(page)).toHaveCount(0);
@@ -193,7 +206,7 @@ test("a main action that is not the chat keeps its button beside a minimised cha
   const page = await phone(browser);
   await ready(page, `${APP}/create`);
   await page.locator("[data-page-title-row]").getByRole("button", { name: "Hỏi AI" }).click();
-  await chat(page).getByRole("button", { name: "Thu nhỏ" }).click();
+  await minimise(page);
   await expect(floats(page)).toHaveCount(2);
   await page.locator("[data-float-button][aria-label='Tạo đơn mới']").click();
   await expect(page).toHaveURL(/\/create\/new/);

@@ -32,7 +32,6 @@ import { scrollFade } from "./scrollFade";
 import { useCollapsingHeader } from "./collapsingHeader";
 import { StickyBackContext, StickyStrip } from "./stickyRow";
 import { entryId, hasStep, isPopping, isStep, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
-import { GUARD_STATE_KEY } from "./formGuard";
 
 /** One destination or filter item inside a `SubNavSection`. */
 export interface SubNavItem {
@@ -525,8 +524,8 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
   }, [on, href, activeId]);
 
   const back = useCallback(() => {
-    // the list's entry is under this one (after a save, under the guard's spent entry too)
-    if (hasStep(LIST_STEP)) return popEntry(undefined, (window.history.state as Record<string, unknown> | null)?.[GUARD_STATE_KEY] === "spent" ? -2 : -1);
+    // the list's entry is under this one (a dirty form's guard entry pops like it: useUnsavedGuard goes on to the list)
+    if (hasStep(LIST_STEP)) return popEntry();
     if (tap && tap.to === window.location.href) {
       tap = null;
       window.history.back();

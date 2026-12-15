@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AIChat, ChatIntro, ChatSuggestion, ChatSuggestions, type ChatItem } from "@semi/ui";
+import { useEffect, useRef } from "react";
+import { AIChat, ChatIntro, ChatSuggestion, ChatSuggestions, useChatHistory } from "@semi/ui";
 
 const ANSWER = `Với **PETG**, thử các bước sau:
 
@@ -13,26 +13,28 @@ const ANSWER = `Với **PETG**, thử các bước sau:
 Nếu vẫn kéo sợi, sấy cuộn nhựa 65°C trong 4 giờ: PETG hút ẩm nhanh.`;
 
 export default function AIChatWorkspace() {
-  const [messages, setMessages] = useState<ChatItem[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState("");
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stop = () => {
-    if (timer.current) clearInterval(timer.current);
-    setBusy(false);
-    setMessages((ms) => ms.map((m) => (m.pending ? { ...m, pending: false } : m)));
+  // In an app: `assistant:${user.id}`, and `{ load, save }` against its API to keep them on every device.
+  const chats = useChatHistory("docs:ai-chat", "local");
+  // one stream per conversation: the person can go to the list, or start another one, while an answer comes
+  const timers = useRef(new Map<string, ReturnType<typeof setInterval>>());
+  const finish = (chat: string) => {
+    clearInterval(timers.current.get(chat));
+    timers.current.delete(chat);
+    chats.update(chat, (ms) => ms.map((m) => (m.pending ? { ...m, pending: false } : m)));
   };
-  useEffect(() => stop, []);
+  useEffect(() => () => [...timers.current.keys()].forEach(finish), []);
   const send = (text: string) => {
     const id = Date.now();
-    setMessages((ms) => [...ms, { id: `u${id}`, role: "user", content: text }, { id, role: "assistant", content: "", pending: true }]);
-    setBusy(true);
+    const chat = chats.send({ id: `u${id}`, role: "user", content: text }, { id, role: "assistant", content: "", pending: true });
     let i = 0;
-    timer.current = setInterval(() => {
-      i = Math.min(ANSWER.length, i + 4);
-      setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, content: ANSWER.slice(0, i), pending: i < ANSWER.length } : m)));
-      if (i >= ANSWER.length) stop();
-    }, 30);
+    timers.current.set(
+      chat,
+      setInterval(() => {
+        i = Math.min(ANSWER.length, i + 4);
+        chats.update(chat, (ms) => ms.map((m) => (m.id === id ? { ...m, content: ANSWER.slice(0, i) } : m)));
+        if (i >= ANSWER.length) finish(chat);
+      }, 30),
+    );
   };
   return (
     <div className="relative h-[480px] rounded-card bg-canvas border border-line overflow-hidden">
@@ -42,14 +44,10 @@ export default function AIChatWorkspace() {
         placement="workspace"
         shown
         onClose={() => undefined}
-        messages={messages}
-        busy={busy}
+        history={chats}
         onSend={send}
-        onStop={stop}
+        onStop={() => chats.id && finish(chats.id)}
         onRetry={() => send("Thử lại")}
-        onNewChat={() => setMessages([])}
-        value={draft}
-        onValueChange={setDraft}
         placeholder="Hỏi về cài đặt in…"
         widthKey={null}
         empty={

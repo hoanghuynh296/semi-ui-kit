@@ -56,7 +56,7 @@ export default function FormActionsPageForm() {
   const { confirmLeave } = useUnsavedGuard(dirty);
   const router = useRouter();
 
-  // after a save, go on with confirmLeave: the form is clean, so it only drops the guard's history entry (Back stays one press)
+  // the form is clean after a save (the guard popped its history entry itself), so confirmLeave goes straight on
   useEffect(() => {
     if (saved !== EMPTY) void confirmLeave(() => router.push("/components/button/"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -366,7 +366,7 @@ under its field (the summary renders nothing), so a form never says the same thi
 - Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. "Tạo" (`create`) when the form makes something new, "Lưu" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).
 - Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement="modal"` as the footer.
 - Validation timing: nothing while a field is first filled, its error on blur, then on every change (it clears the moment it is fixed). On submit `form.validate()` touches every field. One error shows only under its field; two or more also show a FormErrorSummary above FormActions.
-- Guard: `dirty` must be false right after a successful save, before you navigate on. It covers reload and tab close (beforeunload), link clicks and back / forward; for a navigation your own code starts (router.push after a button, a Huỷ that goes back) wrap it: `confirmLeave(() => router.back())`. While dirty one history entry is added so back can be asked about; an agreed leave drops it first (Back stays one press, nothing asks twice), and after a save it is a spent marker: navigate on with `confirmLeave(() => router.push(x))` (clean form, no question; the spent entry is popped first so Back is one press).
+- Guard: `dirty` must be false right after a successful save, before you navigate on. It covers reload and tab close (beforeunload), link clicks and back / forward; for a navigation your own code starts (router.push after a button, a Huỷ that goes back) wrap it: `confirmLeave(() => router.back())`. While dirty one history entry is added so back can be asked about, popped once the form is clean (save, Huỷ, typed back), so no Back shows nothing; an agreed leave drops it first (nothing asks twice). A form inside a Modal or sheet adds none: Back there is the dialog's ×, so give its onClose the same question.
 - Moves inside a two-column Page do not ask: another `?sub=` item, a phone's way back to the list. Keep the values in the page component, not in a section that unmounts on a switch.
 - Texts (Huỷ, Lưu, Tạo, "Bạn có thay đổi chưa lưu…", Rời đi, Ở lại, "Có n mục cần sửa") are Vietnamese by default and come from SemiLocaleProvider. Mount ConfirmHost once in the root layout (useUnsavedGuard asks through it).
 

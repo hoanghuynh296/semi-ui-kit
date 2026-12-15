@@ -1,0 +1,309 @@
+// Back and the edge swipe at phone width (docs/DESIGN_SYSTEM.md §4a History): whatever blocks the page closes and the page
+// under it does not change; a step the kit added for itself is never a Back that shows nothing. tests/prerender-app
+// /phone/data/back. Playwright's goBack is the browser's Back; iPhone's swipe itself is not tested here.
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { PRERENDER_PORT } from "../playwright.config";
+
+const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone/data`;
+const REPORT = /\/report\/?$/;
+const LIST = /\/back\/?$/;
+const OVER = /\/back\/?\?sub=over$/;
+const FORM = /\/back\/?\?sub=form$/;
+
+const col = (page: Page) => page.locator("[data-page-column]").filter({ visible: true });
+const button = (page: Page, name: string) => col(page).getByRole("button", { name, exact: true });
+const dialog = (page: Page, name: string) => page.getByRole("dialog", { name });
+const ask = (page: Page, name: string | RegExp) => page.getByRole("alertdialog", { name });
+
+/** Report, then the two-column page's list, then one item's screen: every Back has somewhere to go. */
+async function open(browser: Browser, item = "Lớp phủ") {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await page.goto(`${APP}/report`);
+  await page.goto(`${APP}/back`);
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
+  await col(page).locator("[data-page-subnav]").getByRole("button", { name: item }).click();
+  await expect(page).toHaveURL(item === "Hồ sơ" ? FORM : OVER);
+  return page;
+}
+/** Wait out the kit's own traversal and the moment an owner has to close. */
+const settle = (page: Page) => page.waitForTimeout(300);
+const back = async (page: Page) => {
+  await page.goBack();
+  await settle(page);
+};
+/** From the item's screen: one Back shows the list, the next one leaves. */
+async function twoSteps(page: Page) {
+  await back(page);
+  await expect(page).toHaveURL(LIST);
+  await back(page);
+  await expect(page).toHaveURL(REPORT);
+  await page.close();
+}
+
+for (const [trigger, name] of [["Mở hộp", "Hộp thư mới"], ["Mở sheet", "Bảng dưới"], ["Mở chat", "Trợ lý"]] as const) {
+  test(`${name}: Back closes it and the page stays; closing by hand leaves no step`, async ({ browser }) => {
+    const page = await open(browser);
+    await button(page, trigger).click();
+    await expect(dialog(page, name)).toBeVisible();
+    await back(page);
+    await expect(dialog(page, name)).toBeHidden();
+    await expect(page).toHaveURL(OVER);
+
+    await button(page, trigger).click();
+    await dialog(page, name).getByRole("button", { name: "Đóng", exact: true }).click();
+    await expect(dialog(page, name)).toBeHidden();
+    await settle(page);
+    await expect(page).toHaveURL(OVER);
+    await twoSteps(page);
+  });
+}
+
+test("confirm dialog: Back is its cancel", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Xoá mục").click();
+  await expect(ask(page, /^Xoá "mục"/)).toBeVisible();
+  await back(page);
+  await expect(ask(page, /^Xoá "mục"/)).toHaveCount(0);
+  await expect(col(page).locator("[data-log]")).toHaveText("giữ lại");
+  await expect(page).toHaveURL(OVER);
+  await twoSteps(page);
+});
+
+test("stacked: a form that asks keeps its entry, one Back one layer", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở hộp").click();
+  await page.getByRole("textbox", { name: "Nội dung" }).fill("Chào");
+  const asking = ask(page, "Bỏ nháp?");
+  await back(page); // the same as its ×: it asks
+  await expect(asking).toBeVisible();
+  await expect(dialog(page, "Hộp thư mới")).toBeVisible();
+  await back(page); // the question only
+  await expect(asking).toHaveCount(0);
+  await expect(dialog(page, "Hộp thư mới")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Nội dung" })).toHaveValue("Chào");
+  await back(page);
+  await asking.getByRole("button", { name: "Bỏ" }).click();
+  await expect(dialog(page, "Hộp thư mới")).toBeHidden();
+  await settle(page);
+  await expect(page).toHaveURL(OVER);
+  await twoSteps(page);
+});
+
+test("a busy dialog declines: it stays, the page stays, and closes on Back once free", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở hộp").click();
+  await dialog(page, "Hộp thư mới").getByRole("button", { name: "Gửi" }).click();
+  await back(page);
+  await back(page);
+  await expect(dialog(page, "Hộp thư mới")).toBeVisible();
+  await expect(page).toHaveURL(OVER);
+  await page.waitForTimeout(2500);
+  await back(page);
+  await expect(dialog(page, "Hộp thư mới")).toBeHidden();
+  await twoSteps(page);
+});
+
+test("filter sheet: a level inside it is not history, Back closes the whole sheet", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở lọc").click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: /^Trạng thái/ }).click();
+  await expect(dialog(page, "Trạng thái")).toBeVisible();
+  await back(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(OVER);
+  await twoSteps(page);
+});
+
+test("a record in the URL gets no second entry; a dialog over it closes alone", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở bản ghi").click();
+  await expect(dialog(page, "Bản ghi 7")).toBeVisible();
+  await dialog(page, "Bản ghi 7").getByRole("button", { name: "Sửa", exact: true }).click();
+  await expect(dialog(page, "Sửa bản ghi")).toBeVisible();
+  await back(page);
+  await expect(dialog(page, "Sửa bản ghi")).toBeHidden();
+  await expect(dialog(page, "Bản ghi 7")).toBeVisible();
+  await back(page);
+  await expect(dialog(page, "Bản ghi 7")).toBeHidden();
+  await expect(page).toHaveURL(OVER);
+  await twoSteps(page);
+});
+
+test("closing a dialog and the record under it in one handler leaves no step", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Mở bản ghi").click();
+  await dialog(page, "Bản ghi 7").getByRole("button", { name: "Sửa", exact: true }).click();
+  await dialog(page, "Sửa bản ghi").getByRole("button", { name: "Xong cả hai" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await settle(page);
+  await expect(page).toHaveURL(OVER);
+  await twoSteps(page);
+});
+
+/** A navigation from inside an overlay that closes it: it lands, and one Back returns to the item's screen. */
+const navigations: [string, (page: Page) => Promise<void>][] = [
+  ["a link in a dialog", async (page) => {
+    await button(page, "Mở hộp").click();
+    await page.getByRole("link", { name: "Đóng và sang báo cáo" }).click();
+  }],
+  ["router.push from a dialog", async (page) => {
+    await button(page, "Mở hộp").click();
+    await page.getByRole("button", { name: "Đóng rồi đẩy" }).click();
+  }],
+  ["a link in a sheet", async (page) => {
+    await button(page, "Mở sheet").click();
+    await page.getByRole("link", { name: "Liên kết trong sheet" }).click();
+  }],
+  ["router.push from a sheet", async (page) => {
+    await button(page, "Mở sheet").click();
+    await page.getByRole("button", { name: "Đẩy từ sheet" }).click();
+  }],
+  ["router.push from a menu sheet", async (page) => {
+    await button(page, "Thêm").click();
+    await page.getByRole("menuitem", { name: "Sang báo cáo" }).click();
+  }],
+  ["router.push after a confirm", async (page) => {
+    await button(page, "Xoá rồi đi").click();
+    await ask(page, /^Xoá "mục"/).getByRole("button", { name: "Xoá" }).click();
+  }],
+  ["a link that leaves the dialog to unmount with the page", async (page) => {
+    await button(page, "Mở hộp").click();
+    await page.getByRole("link", { name: "Sang báo cáo, không đóng" }).click();
+  }],
+  ["a full page load from a dialog", async (page) => {
+    await button(page, "Mở hộp").click();
+    await page.getByRole("link", { name: "Tải trang khác" }).click();
+  }],
+];
+for (const [name, go] of navigations) {
+  test(`navigation: ${name} lands and Back is one press`, async ({ browser }) => {
+    const page = await open(browser);
+    await go(page);
+    await expect(page).toHaveURL(/\/report\/?(\?full=1)?$/);
+    await settle(page);
+    await expect(page).toHaveURL(/\/report\/?(\?full=1)?$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await back(page);
+    await expect(page).toHaveURL(OVER);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await twoSteps(page);
+  });
+}
+
+test("a menu sheet: Back closes it; a dialog and a record opened from it have one entry each", async ({ browser }) => {
+  const page = await open(browser);
+  await button(page, "Thêm").click();
+  await back(page);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page).toHaveURL(OVER);
+  await button(page, "Thêm").click();
+  await page.getByRole("menuitem", { name: "Mở hộp từ menu" }).click();
+  await settle(page);
+  await back(page);
+  await expect(dialog(page, "Hộp thư mới")).toBeHidden();
+  await expect(page).toHaveURL(OVER);
+  await button(page, "Thêm").click();
+  await page.getByRole("menuitem", { name: "Mở bản ghi từ menu" }).click();
+  await expect(dialog(page, "Bản ghi 8")).toBeVisible();
+  await back(page);
+  await expect(dialog(page, "Bản ghi 8")).toBeHidden();
+  await expect(page).toHaveURL(OVER);
+  await twoSteps(page);
+});
+
+for (const [name, finish] of [["save", "Lưu"], ["cancel", "Huỷ"], ["typing back", ""]] as const) {
+  test(`two-column form: after ${name}, one Back shows the list`, async ({ browser }) => {
+    const page = await open(browser, "Hồ sơ");
+    const field = page.getByRole("textbox", { name: "Họ tên" });
+    await field.fill("An");
+    await expect.poll(() => page.evaluate(() => (history.state as Record<string, unknown>).__semiUnsavedGuard)).toBe(true);
+    if (finish) await button(page, finish).click();
+    else await field.fill("Hoài An");
+    await settle(page);
+    await expect(page).toHaveURL(FORM);
+    expect(await page.evaluate(() => (history.state as Record<string, unknown>).__semiUnsavedGuard)).toBeUndefined();
+    await twoSteps(page);
+  });
+}
+
+test("two-column form: a save that navigates in the same handler lands, Back is one press", async ({ browser }) => {
+  const page = await open(browser, "Hồ sơ");
+  await page.getByRole("textbox", { name: "Họ tên" }).fill("An");
+  await button(page, "Lưu rồi đi").click();
+  await expect(page).toHaveURL(REPORT);
+  await settle(page);
+  await expect(page).toHaveURL(REPORT);
+  await back(page);
+  await expect(page).toHaveURL(FORM);
+  await twoSteps(page);
+});
+
+test("two-column form, dirty: Back asks once; stay keeps the form, leave goes to the list", async ({ browser }) => {
+  const page = await open(browser, "Hồ sơ");
+  const field = page.getByRole("textbox", { name: "Họ tên" });
+  await field.fill("An");
+  // the item's screen to the list is not leaving (the history model): no question
+  await back(page);
+  await expect(page).toHaveURL(LIST);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await back(page);
+  await expect(ask(page, "Rời khỏi trang?")).toBeVisible();
+  await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Ở lại" }).click();
+  await settle(page);
+  await expect(page).toHaveURL(LIST);
+  await back(page);
+  await ask(page, "Rời khỏi trang?").getByRole("button", { name: "Rời đi" }).click();
+  await expect(page).toHaveURL(REPORT);
+  await page.close();
+});
+
+const shellPage = async (browser: Browser, first: string, second: string) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}${first}`);
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}${second}`);
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined);
+  return page;
+};
+
+test("the phone nav drawer: Back closes it whole from a level inside, and its link lands with one step back", async ({ browser }) => {
+  const page = await shellPage(browser, "/shell/a", "/shell/b");
+  const menu = page.getByRole("button", { name: "Mở menu" });
+  const drawer = dialog(page, "Prerender");
+  await menu.click();
+  await drawer.getByRole("button", { name: /^Orders/ }).click(); // a level
+  await back(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/shell\/b\/?$/);
+  await menu.click();
+  await drawer.getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL(/\/shell\/a\/?$/);
+  await settle(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await back(page);
+  await expect(page).toHaveURL(/\/shell\/b\/?$/);
+  await back(page);
+  await expect(page).toHaveURL(/\/shell\/a\/?$/);
+  await page.close();
+});
+
+test("the tab bar's Menu sheet: Back closes it, and its link lands with one step back", async ({ browser }) => {
+  const page = await shellPage(browser, "/phone/flat/report", "/phone/flat/orders");
+  const tab = page.locator("nav[data-semi=MobileTabBar]").getByRole("button", { name: /^Menu/ });
+  const sheet = page.locator("[data-more-sheet]");
+  await tab.click();
+  await expect(sheet).toBeVisible();
+  await back(page);
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/\/orders\/?$/);
+  await tab.click();
+  await sheet.getByRole("link", { name: "Hộp thư" }).click();
+  await expect(page).toHaveURL(/\/inbox\/?$/);
+  await settle(page);
+  await expect(sheet).toHaveCount(0);
+  await back(page);
+  await expect(page).toHaveURL(/\/orders\/?$/);
+  await back(page);
+  await expect(page).toHaveURL(/\/report\/?$/);
+  await page.close();
+});

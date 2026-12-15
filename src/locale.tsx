@@ -116,6 +116,12 @@ export const vi = {
   chatSend: "Gửi",
   chatStop: "Dừng",
   chatNewChat: "Cuộc trò chuyện mới",
+  /** The list of a chat with a history, and the back button that leads to it. */
+  chatHistory: "Các cuộc trò chuyện",
+  chatNoHistory: "Chưa có cuộc trò chuyện nào",
+  chatAnswering: "Đang trả lời…",
+  /** An answer the page was closed on before any text came. */
+  chatInterrupted: "Câu trả lời bị gián đoạn",
   chatMinimize: "Thu nhỏ",
   chatExpand: "Mở rộng",
   chatThinking: "Đang suy nghĩ",
@@ -356,6 +362,10 @@ export const en: SemiStrings = {
   chatSend: "Send",
   chatStop: "Stop",
   chatNewChat: "New chat",
+  chatHistory: "Conversations",
+  chatNoHistory: "No conversations yet",
+  chatAnswering: "Answering…",
+  chatInterrupted: "The answer was interrupted",
   chatMinimize: "Minimize",
   chatExpand: "Expand",
   chatThinking: "Thinking",

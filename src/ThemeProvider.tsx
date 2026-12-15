@@ -2,12 +2,16 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useSemiLocale } from "./locale";
+import { bindHistory } from "./historyLayer";
 import { Icon, type IconName } from "./Icon";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
 import { cn, FOCUS_RING } from "../styles/utils";
 import type { Theme, ThemeOptions } from "./ThemeScript";
 import type { ShellNavItem } from "./AppShell";
+
+// every app loads this module before the router's effects: Back's listener has to be in place first
+bindHistory();
 
 export type ResolvedTheme = "dark" | "light";
 
