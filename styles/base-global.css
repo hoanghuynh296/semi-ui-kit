@@ -1100,3 +1100,48 @@ html[data-shell-screen] body {
   background-color: transparent;
   transition-property: none;
 }
+
+/* Phone toast (src/Toast.tsx, DESIGN_SYSTEM §14c): an iOS-style banner below sm. It slides down from the top edge, leaves
+   upward (`[data-leaving]`, TOAST_EXIT_MS in Toast.tsx), follows a swipe up (the card writes its own transform) and has the
+   one blurred material Semi allows on a floating card (decision of round 113z, C-154; docs/DECISIONS.md): the panel colour
+   at 88% over a 20px backdrop blur. 88% keeps text-muted at 4.5:1 in both themes on the worst background behind it (black
+   in light, white in dark; tests/toast-phone.spec.ts), so the blur adds feel, not legibility. Opaque panel colour where
+   `backdrop-filter` is unsupported and under `prefers-reduced-transparency` / `prefers-contrast: more`. Desktop (sm and up)
+   is the plain card. A re-keyed card (`updateToast`, data-rev above 0) appears in place, without the slide. */
+@media (width < 40rem) {
+  .semi-toast {
+    touch-action: none;
+    --semi-toast-away: translateY(calc(-100% - 2rem - env(safe-area-inset-top, 0px)));
+  }
+  .semi-toast[data-rev="0"] {
+    animation: semi-toast-in 340ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards; /* backwards, not both: a kept end frame would beat the swipe's own transform */
+  }
+  .semi-toast[data-leaving] {
+    pointer-events: none;
+    transform: var(--semi-toast-away);
+    transition: transform 220ms cubic-bezier(0.4, 0, 1, 1);
+  }
+}
+@keyframes semi-toast-in {
+  from { transform: translateY(calc(-100% - 2rem - env(safe-area-inset-top, 0px))); }
+  to { transform: none; }
+}
+@media (width < 40rem) and (prefers-reduced-motion: reduce) {
+  .semi-toast[data-rev="0"] { animation: none; }
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media (width < 40rem) {
+    .semi-toast {
+      background-color: color-mix(in srgb, var(--semi-panel) 88%, transparent);
+      -webkit-backdrop-filter: blur(20px) saturate(1.8);
+      backdrop-filter: blur(20px) saturate(1.8);
+    }
+  }
+}
+@media (width < 40rem) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
+  .semi-toast {
+    background-color: var(--semi-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
