@@ -39,6 +39,8 @@ export interface LayerEnv {
   notify?: () => void;
   /** Another traversal of the kit is on its way (`popEntry`): wait for its URL event. */
   blocked?: () => boolean;
+  /** A script (`history.back()`, a link's `router.back()`) started the traversal that is on its way: the browser animated nothing. */
+  scripted?: () => boolean;
   /** Marks a layer may carry (`open(…, marks)`): an earlier load's must not be copied to another entry. */
   marks?: string[];
 }
@@ -58,11 +60,12 @@ export interface CloseInfo {
 
 /**
  * The browser's own animation of a popstate: `PopStateEvent.hasUAVisualTransition` says it. Where the browser cannot tell
- * (the property is absent) a touch screen is assumed to have played it (the edge swipe), a mouse is not.
+ * (the property is absent) a touch screen is assumed to have played it (the edge swipe), unless a script started the
+ * step (`scripted`: a × that goes back through the history); a mouse is not.
  */
-export function animatedByBrowser(event: { hasUAVisualTransition?: boolean } | undefined, win: Pick<LayerEnv["win"], "matchMedia">) {
+export function animatedByBrowser(event: { hasUAVisualTransition?: boolean } | undefined, win: Pick<LayerEnv["win"], "matchMedia">, scripted = false) {
   if (typeof event?.hasUAVisualTransition === "boolean") return event.hasUAVisualTransition;
-  return win.matchMedia?.("(pointer: coarse)").matches === true;
+  return !scripted && win.matchMedia?.("(pointer: coarse)").matches === true;
 }
 
 /** How long after the user's Back a layer's owner has to close it, before it counts as declined. */
@@ -85,7 +88,7 @@ type Sweep = { search: string; path: string; hash: string; steps: number; restor
 type Op = { kind: "push"; layer: Layer } | { kind: "forward"; layer: Layer } | { kind: "pop"; n: number; search: string; restoration: Restoration };
 type Held = { push: boolean; run: () => void };
 
-export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, blocked, marks: kinds = [] }: LayerEnv) {
+export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, blocked, scripted, marks: kinds = [] }: LayerEnv) {
   const stack: Layer[] = [];
   /** Taken by the user's Back; kept here until the owner releases it, or does not. */
   const pending: Layer[] = [];
@@ -332,7 +335,7 @@ export function createHistoryLayers({ win, write, urlEvent, pushEvent, notify, b
       if (top.restoration) win.history.scrollRestoration = top.restoration;
       restore(top.search, true);
       const at = path();
-      top.close({ instant: animatedByBrowser(event, win) });
+      top.close({ instant: animatedByBrowser(event, win, scripted?.()) });
       setTimeout(() => decide(top, at), DECIDE_MS);
       return;
     }

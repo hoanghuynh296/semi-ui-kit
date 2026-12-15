@@ -25,7 +25,7 @@ test("yesterday and the day before are calendar days, not 24 hours", () => {
   assert.equal(chatTime(at(1, 14, 5), now, t), "Hôm qua 14:05");
   assert.equal(chatTime(at(1, 23, 59), now, t), "Hôm qua 23:59");
   assert.equal(chatTime(at(2, 9, 12), now, t), "Hôm kia 09:12");
-  assert.equal(chatTime(new Date(2026, 10, 20, 0, 10), new Date(2026, 10, 21, 0, 5), t), "Hôm qua 00:10");
+  assert.equal(chatTime(new Date(2026, 10, 20, 0, 10).getTime(), new Date(2026, 10, 21, 0, 5), t), "Hôm qua 00:10");
 });
 
 test("the weekday for the days 3 to 6, then the date", () => {
