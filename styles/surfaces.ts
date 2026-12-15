@@ -263,9 +263,13 @@ export const FIELD_INPUT =
 export const FIELD_TEXTAREA =
   "w-full bg-field border border-field-line rounded-control px-3 py-2 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted focus:border-field-line-focus focus:bg-field-focus outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover disabled:opacity-40";
 
-/** The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones. */
+/**
+ * The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones. From md the
+ * padding is at least the safe area (an installed app with `viewport-fit=cover`: the status bar, the home indicator, a
+ * landscape notch; 0 in a browser tab); below md the phone's own pieces pad the top (header, column) and the bottom (tab bar).
+ */
 export const SHELL_OUTER =
-  "h-dvh overflow-hidden flex flex-col md:flex-row sm:p-2 sm:gap-2 bg-canvas text-body";
+  "h-dvh overflow-hidden flex flex-col md:flex-row sm:p-2 sm:gap-2 md:pt-[max(0.5rem,env(safe-area-inset-top))] md:pr-[max(0.5rem,env(safe-area-inset-right))] md:pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pl-[max(0.5rem,env(safe-area-inset-left))] bg-canvas text-body";
 /** The nav panel: `panel`, radius 16, a container (`@container/nav`) so the rail hides labels with a container query. Width: AppShell. */
 export const SHELL_NAV =
   "@container/nav max-md:hidden shrink-0 rounded-panel bg-panel flex flex-col overflow-hidden select-none motion-safe:[transition:width_var(--motion-slide)]";
