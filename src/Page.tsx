@@ -17,7 +17,7 @@ import Link from "next/link";
 import { Drawer } from "./Drawer";
 import { Icon, type IconName, type TileTone } from "./Icon";
 import { Tooltip } from "./Overlay";
-import { PageEnter, PageEnterTurn } from "./PageEnter";
+import { PageEnterAuto, PageEnterTurn } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
 import type { RecordState } from "./Badge";
 import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";
@@ -763,6 +763,7 @@ export function Page({
   const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
   // by its props, not its type: a <SubNav> written in a server page arrives as a lazy reference with the same props
   const isSubNav = layout === "two-column" && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && Array.isArray(subNav.props.sections) && typeof subNav.props.activeId === "string";
+  const pathname = usePathname();
   const screens = useSubScreens(columnRef, isSubNav ? (subNav as React.ReactElement<React.ComponentProps<typeof SubNav>>) : null);
   // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
   const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
@@ -879,7 +880,7 @@ export function Page({
   // a SubNav item or a phone screen that replaces the page's content is a new page (its own route is the pathname)
   const wrap = (node: React.ReactElement) =>
     enter ? (
-      <PageEnter routeKey={typeof enter === "string" ? enter : undefined}>
+      <PageEnterAuto routeKey={typeof enter === "string" ? enter : undefined} path={pathname ?? ""}>
         {layout === "two-column" && (
           <>
             <PageEnterTurn id={screens.subNav ? String(screens.subNav.props.activeId ?? "") : null} />
@@ -887,7 +888,7 @@ export function Page({
           </>
         )}
         {node}
-      </PageEnter>
+      </PageEnterAuto>
     ) : (
       node
     );

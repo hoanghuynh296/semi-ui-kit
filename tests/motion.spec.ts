@@ -5,10 +5,12 @@ import { PRERENDER_PORT } from "../playwright.config";
 
 const BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
 
+/** The page on screen (a page that was left stays mounted, hidden: Next keeps it alive). */
+const PAGE = '[data-motion-enter]:not([style*="display: none"])';
 /** How many page-enter animations run right now. */
 const enterCount = (page: import("@playwright/test").Page) =>
   page.evaluate(() => document.getAnimations().filter((a) => "animationName" in a && (a as CSSAnimation).animationName === "semi-enter").length);
-const settled = (page: import("@playwright/test").Page) => expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done", { timeout: 4000 });
+const settled = (page: import("@playwright/test").Page) => expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "done", { timeout: 4000 });
 
 test("PageEnter & stagger on client navigation: top blocks + at most 10 items animate with token values; filter, ?tab=, and late rows do not; shell stays still (#151)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -16,7 +18,7 @@ test("PageEnter & stagger on client navigation: top blocks + at most 10 items an
   await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
 
   // Wait for initial enter window to close before navigating to /motion/catalog
-  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done", { timeout: 3000 });
+  await expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "done", { timeout: 3000 });
 
   // Client navigation to Catalog (14 cards in PageGrid)
   await page.locator("aside").getByRole("link", { name: "Catalog" }).click();
@@ -59,7 +61,7 @@ test("PageEnter & stagger on client navigation: top blocks + at most 10 items an
   });
 
   if (shotDir) {
-    await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done", { timeout: 3000 });
+    await expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "done", { timeout: 3000 });
     await page.screenshot({ path: `${shotDir}/page-enter-settled.png` });
   }
 
@@ -89,10 +91,10 @@ test("PageEnter & stagger on client navigation: top blocks + at most 10 items an
   expect(rowAnims.animated).toBe(10);
 
   // Early-cancel path: a ?tab= change DURING the 1000ms enter window cancels data-motion-enter immediately and runs no enter animation
-  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "active");
+  await expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "active");
   await page.getByRole("tab", { name: "Đang mở" }).click();
   await expect(page).toHaveURL(/\/motion\/orders\?tab=open$/);
-  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done");
+  await expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "done");
   const duringWindowTab = await page.evaluate(() =>
     document.getAnimations().filter((a) => "animationName" in a && (a as CSSAnimation).animationName === "semi-enter").length,
   );
@@ -261,7 +263,7 @@ test("Page enter is on by default (no prop, no wrapper in the layout) and plays 
   await page.goto(`${BASE}/motion/orders`);
   await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
   // the first open of the app plays
-  await expect(page.locator("[data-motion-enter]")).toHaveCount(1);
+  await expect(page.locator(PAGE)).toHaveCount(1);
   expect(await enterCount(page)).toBeGreaterThan(0);
   await settled(page);
 
@@ -279,14 +281,15 @@ test("Page enter is on by default (no prop, no wrapper in the layout) and plays 
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
   expect(await enterCount(page)).toBe(0);
-  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done");
+  await expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "done");
   await page.goForward();
   await expect(page.getByRole("heading", { level: 1, name: "Đơn hàng" })).toBeVisible();
   expect(await enterCount(page)).toBe(0);
-  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "done");
+  await expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "done");
 
   // and a link after a Back is a new page again
   await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
   await page.locator("aside").getByRole("link", { name: "Fixed" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Cuộn nội bộ" })).toBeVisible();
   expect(await enterCount(page)).toBeGreaterThan(0);
@@ -298,7 +301,7 @@ test("Page enter: the window starts when the skeleton is replaced by rows; rows 
   await expect(page.getByTestId("motion-skeleton")).toBeVisible();
   // slower than the 1s window: the window waits for the rows
   await page.waitForTimeout(1600);
-  await expect(page.locator("[data-motion-enter]")).toHaveAttribute("data-motion-enter", "active");
+  await expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "active");
 
   await page.getByRole("button", { name: "Tải dữ liệu" }).click();
   await expect(page.locator("tbody > tr")).toHaveCount(15);
@@ -321,7 +324,7 @@ test("Page enter: a Workspace tab and a SubNav item are a new page; the same ite
   expect(await enterCount(page)).toBeGreaterThan(0);
   await settled(page);
   await page.getByRole("radio", { name: "Phần B" }).click();
-  await expect(page.getByText("b dòng 1")).toBeVisible();
+  await expect(page.getByText("b dòng 1", { exact: true })).toBeVisible();
   expect(await enterCount(page)).toBeGreaterThan(0);
   await settled(page);
   await page.getByRole("radio", { name: "Phần B" }).click();
@@ -331,7 +334,7 @@ test("Page enter: a Workspace tab and a SubNav item are a new page; the same ite
   await expect(page.getByRole("heading", { level: 1, name: "Hộp thư" })).toBeVisible();
   await settled(page);
   await page.locator("[data-page-subnav]").getByRole("button", { name: "Đã gửi" }).click();
-  await expect(page.getByText("sent thư 1")).toBeVisible();
+  await expect(page.getByText("sent thư 1", { exact: true })).toBeVisible();
   expect(await enterCount(page)).toBeGreaterThan(0);
   await settled(page);
 
@@ -350,9 +353,10 @@ test("Page enter on a 375x667 phone: a tab bar tab is a new page, Back is not, a
 
   const geometry = () =>
     page.evaluate(() => {
-      const h = document.querySelector("h1")!;
+      // the page box and the card never move; only the blocks inside rise by a transform, which takes no room
+      const box = document.querySelector('[data-page-layout]:not([style*="display: none"])')!.getBoundingClientRect();
       const scroller = document.querySelector("[data-shell-card]") as HTMLElement | null;
-      return { top: Math.round(h.offsetTop), left: Math.round(h.offsetLeft), scrollWidth: document.documentElement.scrollWidth, scrolled: scroller?.scrollTop ?? 0, winY: window.scrollY };
+      return { box: [box.x, box.y, box.width, box.height].map(Math.round), content: scroller?.scrollHeight ?? 0, scrollWidth: document.documentElement.scrollWidth, scrolled: scroller?.scrollTop ?? 0, winY: window.scrollY };
     });
   await page.locator('[data-semi="MobileTabBar"]').getByRole("link", { name: "Catalog" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
