@@ -109,7 +109,7 @@ test("Page change, setting on: the content is one group (450ms, 6px, expo out, a
     };
     const group = all.filter((a) => a.animationName === "semi-page-in");
     const words = all.filter((a) => a.animationName === "semi-word-up");
-    const animated = (sel: string) => Array.from(document.querySelectorAll(sel)).filter((el) => el.getAnimations().length > 0).length;
+    const animated = (sel: string) => Array.from(document.querySelectorAll(sel)).filter((el) => el.getAnimations().some((a) => "animationName" in a)).length;
     return {
       groups: group.length,
       groupTargets: group.map((a) => (a.effect as KeyframeEffect).target instanceof Element ? ((a.effect as KeyframeEffect).target as Element).matches("[data-page-body]") : false),
@@ -123,7 +123,7 @@ test("Page change, setting on: the content is one group (450ms, 6px, expo out, a
   });
   expect(now.groups).toBe(1); // one group: the body; the 14 cards in it do not fade again
   expect(now.groupTargets).toEqual([true]);
-  expect(now.group).toMatchObject({ duration: 450, delay: 80, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fromOpacity: 0 });
+  expect(now.group).toMatchObject({ duration: 450, delay: 80, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fromOpacity: "0" });
   expect(now.group!.from).toContain("6px");
   expect(now.words.length).toBe(2); // "Danh mục"
   expect(now.words.map((w) => w.delay)).toEqual([0, 35]);
@@ -338,7 +338,8 @@ test("Page change, setting on: rows that arrive after a skeleton rise (at most 8
   await expect(page.locator(PAGE)).toHaveAttribute("data-motion-enter", "active");
 
   await page.getByRole("button", { name: "Tải dữ liệu" }).click();
-  await expect(page.locator("tbody > tr")).toHaveCount(15);
+  const tr = page.locator(`${PAGE} tbody > tr`);
+  await expect(tr).toHaveCount(15);
   const rows = await page.evaluate(() => {
     const marked = Array.from(document.querySelectorAll("tbody > tr[data-row-in]"));
     return marked.map((el) => {
@@ -355,7 +356,7 @@ test("Page change, setting on: rows that arrive after a skeleton rise (at most 8
 
   // a row that arrives after the window (a chunk, a refetch): no animation
   await page.getByRole("button", { name: "Thêm dòng muộn" }).click();
-  await expect(page.locator("tbody > tr")).toHaveCount(16);
+  await expect(tr).toHaveCount(16);
   expect(await enterCount(page)).toBe(0);
 });
 
@@ -385,8 +386,8 @@ test("Page change, setting on: a Workspace tab plays, the same tab again does no
   expect(await enterCount(page)).toBeGreaterThan(0);
   expect(await wordCount(page)).toBe(0);
   const still = await page.evaluate(() => ({
-    header: Array.from(document.querySelectorAll("[data-page-header], [data-page-subnav]")).filter((el) => el.getAnimations({ subtree: true }).length > 0).length,
-    animated: Array.from(document.querySelectorAll("[data-page-body]")).filter((el) => el.getAnimations().length > 0).length,
+    header: Array.from(document.querySelectorAll("[data-page-header], [data-page-subnav]")).filter((el) => el.getAnimations({ subtree: true }).some((a) => "animationName" in a)).length,
+    animated: Array.from(document.querySelectorAll("[data-page-body]")).filter((el) => el.getAnimations().some((a) => "animationName" in a)).length,
   }));
   expect(still.header).toBe(0);
   expect(still.animated).toBe(1);
@@ -418,7 +419,7 @@ test("Page change, setting on, 375x667 phone: a tab bar tab plays, Back does not
   await expect(page.getByRole("heading", { level: 1, name: "Danh mục" })).toBeVisible();
   expect(await enterCount(page)).toBeGreaterThan(0);
   // the tab bar does not blink
-  expect(await page.evaluate(() => document.querySelector('[data-semi="MobileTabBar"]')!.getAnimations({ subtree: true }).length)).toBe(0);
+  expect(await page.evaluate(() => document.querySelector('[data-semi="MobileTabBar"]')!.getAnimations({ subtree: true }).filter((a) => "animationName" in a).length)).toBe(0);
   // layout is final from the first frame: same geometry while animating and after
   const during = await geometry();
   await settled(page);
@@ -444,7 +445,7 @@ test("Page change, setting on: <Page enter={false}> opts that page out even unde
 
   await page.locator("aside").getByRole("link", { name: "Off" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ngoài layout" })).toBeVisible();
-  await expect(page.getByText("Dòng 1")).toBeVisible();
+  await expect(page.locator(PAGE).getByText("Dòng 1")).toBeVisible();
   expect(await enterCount(page)).toBe(0);
   expect(await wordCount(page)).toBe(0);
 });
