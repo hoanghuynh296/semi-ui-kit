@@ -640,6 +640,18 @@ html[data-shell-screen] body {
   }
 }
 
+/* Wide layouts (A7): a page's title and actions are drawn in the route header (shellTitle.tsx). The server's title row is
+   not shown from md, and a page header with nothing else in it takes no room, so the content does not move when the
+   title lands in the header. */
+@media (width >= 48rem) {
+  [data-shell-title] [data-title-up] {
+    display: none;
+  }
+  [data-shell-title] [data-page-header]:not(:has(> :not([data-title-up]))) {
+    display: none;
+  }
+}
+
 /* A phone, a page with a back button (deeper than a nav item): ‹ and the page's actions on top, the title large under
    them. A main page keeps its title on top (C-116). */
 @media (width < 48rem) {

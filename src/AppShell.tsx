@@ -25,6 +25,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { Modal } from "./Modal";
 import { AppearanceHomeContext } from "./accountMenu";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
+import { ShellTitleContext, useShellTitleBridge } from "./shellTitle";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { AccountRow, AppearanceContext, AppearanceFlat, AppearancePane, type AppearanceConfig, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
@@ -467,6 +468,8 @@ export function AppShell({
   const [mounted, setMounted] = useState(false);
   const [record, setRecord] = useState<string | null>(null);
   const recordValue = useMemo(() => ({ label: record, set: setRecord }), [record]);
+  // the page's title and actions in the route header on a wide layout (shellTitle.tsx)
+  const titleBridge = useShellTitleBridge();
   const asideRef = useRef<HTMLElement>(null);
   const megaTrigger = useRef<HTMLElement | null>(null);
   const asideId = useId();
@@ -1064,6 +1067,7 @@ export function AppShell({
   return (
     <AppShellContext.Provider value={{ submenuVisible, rail, shortcuts: shortcutMap }}>
       <RecordCrumbContext.Provider value={recordValue}>
+        <ShellTitleContext.Provider value={header === false ? null : titleBridge}>
         <LargeTitleScope>
         <ShellScreen ground={phone ? "panel" : "app"} />
         <PageActionsProvider>
@@ -1263,7 +1267,7 @@ export function AppShell({
             {/* The content column: the route header, then the content card */}
             {/* data-density-view: the column is the screen, so the density audit counts the content card as the page
                 panel (page panel › card › tile), not as a frame inside the column */}
-            <div data-density-view="" data-shell-column="" data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
+            <div data-density-view="" data-shell-column="" data-shell-title={headerOn ? "" : undefined} data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
               {headerOn && (
                 <AppearanceHomeContext.Provider value={appearanceHome}>
                 <ShellHeaderContext.Provider value={tabs ? phoneStore : null}>
@@ -1458,6 +1462,7 @@ export function AppShell({
           </div>
         </PageActionsProvider>
         </LargeTitleScope>
+        </ShellTitleContext.Provider>
       </RecordCrumbContext.Provider>
     </AppShellContext.Provider>
   );

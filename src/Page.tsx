@@ -20,6 +20,7 @@ import { Tooltip } from "./Overlay";
 import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
 import { beginScreenPush, pushPlays } from "./pushScreen";
 import { PageTitle } from "./PageTitle";
+import { ShellTitleContext, useWideShell } from "./shellTitle";
 import type { RecordState } from "./Badge";
 import { AppearanceContext, AppearanceOpenContext, AppearancePickContext, AppearancePane, AppearanceRow, ShellAccountRow, ShellPhoneContext, useHostAppearance } from "./shellPhone";
 import { SubHeading, SubTitleContext } from "./subTitle";
@@ -866,7 +867,12 @@ export function Page({
   // sticky layer at a time: not with a toolbar (StickyContextBar), not over an intro, not on a fixed page
   const stickyAsked = React.isValidElement<{ sticky?: boolean }>(tabs) && Boolean(tabs.props.sticky);
   const liftTabs = stickyAsked && !hasToolbar && !hasIntro && !fixed;
-  const hasHeader = hasTitle || (hasTabs && !liftTabs) || hasIntro || Boolean(headActions);
+  // a wide layout under AppShell's route header: the title and the page's actions are drawn there (shellTitle.tsx), not in the card
+  const titleBridge = useContext(ShellTitleContext);
+  const wide = useWideShell();
+  const titleUp = Boolean(titleBridge?.titleEl && wide);
+  const titleRow = hasTitle || Boolean(titleEnd);
+  const hasHeader = (titleRow && !titleUp) || (hasTabs && !liftTabs) || hasIntro;
   const resolvedVariant = layout === "reading" ? titleVariant : "work";
 
   const large = { largeTitle: largeTitle && !fixed, barTitle };
@@ -891,13 +897,14 @@ export function Page({
   const sheet = screens.subNav ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
   const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 
+  const titleNode = subInTitle && (
+    <SubTitleContext.Provider value={sub}>
+      <PageTitle title={title ?? ""} state={state} actions={titleEnd} variant={resolvedVariant} {...large} inHeader className="!mb-0" />
+    </SubTitleContext.Provider>
+  );
   const headerNode = hasHeader ? (
     <header data-page-header="" className={cn("shrink-0 flex flex-col gap-7 min-w-0", hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8")}>
-      {subInTitle && (
-        <SubTitleContext.Provider value={sub}>
-          <PageTitle title={title ?? ""} state={state} actions={titleEnd} variant={resolvedVariant} {...large} className="!mb-0" />
-        </SubTitleContext.Provider>
-      )}
+      {!titleUp && titleNode}
       {headTabs && tabsInHeader}
       {sheet}
       {!headTabs && tabsInHeader}
@@ -933,6 +940,7 @@ export function Page({
   const liftedTabs = liftTabs && <StickyStrip className="mb-6 min-w-0 *:!mb-0">{tabsNode}</StickyStrip>;
   const above = (
     <>
+      {titleUp && titleNode}
       {headerNode}
       <ShellAccountRow where="page" />
       {liftedTabs}
@@ -994,6 +1002,7 @@ export function Page({
           {screens.script && <InlineScript code={screens.script} />}
           {!hasHeader && sheet}
           {looseToggle ? <div data-page-toggle="" className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div> : null}
+          {titleUp && titleNode}
           {headerNode}
           <ShellAccountRow where="page" list={Boolean(screens.subNav)} />
           {sub && !subInTitle && <SubHeading {...sub} largeTitle={large.largeTitle} className="shrink-0 mb-4" />}

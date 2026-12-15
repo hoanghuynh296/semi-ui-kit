@@ -6,7 +6,8 @@
 // The title's line takes at least the control height (`page-title-line`, base-layers.css), so a page with actions and one
 // without put it at the same place.
 // One-column reading pages can opt into `variant="reading"` (display face 44 / 500, text-title-xl).
-import React, { useContext } from "react";
+import React, { useContext, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { FormHeaderSlot } from "./formHeader";
 import { useLargeTitle } from "./largeTitle";
 import type { RecordState } from "./Badge";
@@ -16,6 +17,7 @@ import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { BelowTitle, MovesBelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellDeeper, useShellTitle } from "./shellPhone";
 import { PAGE_HEADING_GIVES_WAY, SubHeading, SubTitleContext, useNavFit } from "./subTitle";
 import { WorkTitle } from "./workTitle";
+import { ShellTitleContext, useWideShell } from "./shellTitle";
 import { TitleWords } from "./titleWords";
 import { cn, TOUCH_ROW } from "../styles/utils";
 
@@ -36,6 +38,7 @@ export function PageTitle({
   variant = "work",
   largeTitle = false,
   barTitle,
+  inHeader = false,
   className = "",
 }: {
   /**
@@ -72,6 +75,12 @@ export function PageTitle({
   largeTitle?: boolean;
   /** The text in the route header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). */
   barTitle?: string;
+  /**
+   * @internal `Page` sets it: under `AppShell`'s route header from md up the title and the `actions` are drawn in the header's
+   * row (the large title, the page's actions before the app-wide tools) and this row is not in the card. A `PageTitle` of
+   * your own keeps its row.
+   */
+  inHeader?: boolean;
   className?: string;
 }) {
   const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle, state);
@@ -85,6 +94,24 @@ export function PageTitle({
   // a page with a back button (styles/base-global.css)
   const deeper = useShellDeeper() && variant === "work" && !sub ? (largeTitle ? "hero" : "large") : undefined;
   const navRow = useNavFit(Boolean(sub));
+  // the route header holds the title and the actions on a wide layout (shellTitle.tsx); the row below is the phone's and the server's
+  const bridge = useContext(ShellTitleContext);
+  const wide = useWideShell();
+  const up = Boolean(inHeader && bridge && wide && bridge.titleEl);
+  const hasHeading = title !== "" && title !== null && title !== undefined && title !== false;
+  const claim = bridge?.claim;
+  const hasActions = Boolean(actions);
+  useEffect(() => (up && claim ? claim({ title: hasHeading, actions: hasActions }) : undefined), [up, claim, hasHeading, hasActions]);
+  if (up && bridge) {
+    return (
+      <>
+        {hasHeading && bridge.titleEl && createPortal(<HeaderTitle title={title} state={state} />, bridge.titleEl)}
+        {hasActions && bridge.actionsEl && createPortal(<NavLabelContext.Provider value={false}>{actions}</NavLabelContext.Provider>, bridge.actionsEl)}
+      </>
+    );
+  }
+  // the server's row and a narrow screen's: it moves up to the header on a wide layout (base-global.css hides it before then)
+  const upMark = inHeader && bridge ? { "data-title-up": "" } : undefined;
   const item = sub && <SubHeading label={sub.label} back={sub.back} largeTitle={largeTitle} />;
   const heading = (layout?: string) =>
     variant !== "reading" ? (
@@ -99,7 +126,7 @@ export function PageTitle({
     );
   if (!actions) {
     return (
-      <div data-semi="PageTitle" data-page-title-row="" data-title-deeper={deeper} className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-2", className)}>
+      <div data-semi="PageTitle" data-page-title-row="" {...upMark} data-title-deeper={deeper} className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-2", className)}>
         {null}
         <FormHeaderSlot place="lead" />
         {shell && <ShellBack line={variant === "work"} />}
@@ -113,7 +140,7 @@ export function PageTitle({
     );
   }
   return (
-    <div ref={navRow} data-semi="PageTitle" data-page-title-row="" data-title-deeper={deeper} className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
+    <div ref={navRow} data-semi="PageTitle" data-page-title-row="" {...upMark} data-title-deeper={deeper} className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
       {null}
       <FormHeaderSlot place="lead" />
       {shell && <ShellBack />}
@@ -129,5 +156,23 @@ export function PageTitle({
       <FormHeaderSlot place="actions" />
       <BelowTitle />
     </div>
+  );
+}
+
+/** The title in the route header: one line, cut with an ellipsis (the full text is its tooltip), the large work size of the card's row. */
+function HeaderTitle({ title, state }: { title: React.ReactNode; state?: RecordState }) {
+  const plain = typeof title === "string" ? title : undefined;
+  const h1 = (
+    <h1 data-header-title="" title={plain} className={cn("min-w-0 font-sans text-page-title font-medium text-strong truncate semi-marks", !state && "flex-1")}>
+      {title}
+    </h1>
+  );
+  return state ? (
+    <div className="flex flex-1 items-center gap-1 min-w-0">
+      {h1}
+      <StateMark state={state} className="text-page-title shrink-0" />
+    </div>
+  ) : (
+    h1
   );
 }

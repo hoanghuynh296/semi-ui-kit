@@ -8,6 +8,9 @@ import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { LetterAvatar } from "./Feedback";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
+import { Popover } from "./Popover";
+import { Button } from "./Button";
+import { ShellTitleContext, type ShellTitleBridge } from "./shellTitle";
 import { BarTitle, useHasStickyRow, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { ShellHeaderContext } from "./shellPhone";
@@ -145,7 +148,7 @@ function SlotSkeleton() {
  * the title is on screen; its row reaches the slot's end, and the copy shows there once the title has scrolled away. In a slot under 28rem
  * the copy covers the whole trail, which stays in the accessibility tree and comes back on keyboard focus. Opacity only.
  */
-function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
+function Trail({ crumbs, className, label, hidden, large = null, prefix = false }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState; prefix?: boolean }) {
   const fade = large && "motion-safe:[transition:opacity_var(--motion-hover)]";
   // the page's title is on screen: the current page's crumb is not repeated above it
   const titled = !!large && !large.collapsed;
@@ -154,7 +157,8 @@ function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: Rou
   const body = (
     <ol className={cn("flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted", large && "group/trail")}>
       {crumbs.map((c, i) => {
-        const last = i === crumbs.length - 1;
+        // `prefix`: the page's title follows on the row, so every crumb here is a parent
+        const last = !prefix && i === crumbs.length - 1;
         const inner = (
           <>
             {c.icon && <Icon name={c.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
@@ -191,7 +195,7 @@ function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: Rou
                 {inner}
               </span>
             )}
-            {!last && <Icon name="chevron" size="sm" className={cn("semi-touch:-mx-px shrink-0", fade, i === crumbs.length - 2 && titled && "opacity-0")} />}
+            {!last && <Icon name="chevron" size="sm" className={cn("semi-touch:-mx-px shrink-0", fade, !prefix && i === crumbs.length - 2 && titled && "opacity-0")} />}
             {large && last && !hidden && <BarTitle large={large} className="absolute inset-x-0 top-1/2 -translate-y-1/2 @max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-0" />}
           </li>
         );
@@ -244,6 +248,10 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   const shell = useContext(ShellHeaderContext);
   const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.node("actions")(el), [shell]);
   const accountRef = useCallback((el: HTMLDivElement | null) => shell?.node("account")(el), [shell]);
+  // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
+  const bridge = useContext(ShellTitleContext);
+  const titled = Boolean(bridge?.claimed.title);
+  const narrow = useNarrow(headerRef);
   const actionsNode = right !== undefined ? right : actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>;
   const accountNode = right !== undefined ? null : account && (isAccount(account) ? <AccountMenu {...account} /> : account);
   // what the trail looked like until now: a crumb that a large title had replaced does not come back to fade out
@@ -288,8 +296,11 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           </>
         ) : (
           <>
-            <Trail key={key} crumbs={crumbs} label={t.breadcrumb} large={large} className={cn("min-w-0", large && "flex-1", animate && "animate-crumb-in")} />
-            {large && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0" />}
+            {(!titled || crumbs.length > 1) && (
+              <Trail key={key} crumbs={titled ? crumbs.slice(0, -1) : crumbs} prefix={titled} label={t.breadcrumb} large={titled ? null : large} className={cn("min-w-0", titled ? "shrink-[4]" : large && "flex-1", animate && "animate-crumb-in")} />
+            )}
+            {bridge && <div data-route-title="" ref={bridge.setTitleEl} className="min-w-0 flex-1 flex items-center empty:hidden" />}
+            {large && !titled && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0" />}
             {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
         )}
@@ -301,6 +312,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         data-route-slot="right"
         className={cn("flex shrink-0 min-w-fit items-center justify-end gap-1 md:group-has-[[data-route-slot=center]>*]/route-header:flex-[1_1_0%]", TOUCH_ROW)}
       >
+        {bridge && <PageActionsHolder bridge={bridge} narrow={narrow} label={t.moreActions} />}
         {shell ? (
           // each node alone in a holder of its own that stays here (shellPhone.tsx)
           <>
@@ -319,5 +331,35 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         )}
       </div>
     </header>
+  );
+}
+
+/** The header is narrower than the page's actions need beside the title: they move into a ⋯ (a column in a popover). */
+const NARROW = 640;
+function useNarrow(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = () => setNarrow(el.clientWidth < NARROW);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return narrow;
+}
+
+/**
+ * Where the page's own actions are drawn (from md): in the row, before the app-wide tools; when the header is narrow behind a
+ * ⋯ that opens them (shown only while the page has actions).
+ */
+function PageActionsHolder({ bridge, narrow, label }: { bridge: ShellTitleBridge; narrow: boolean; label: string }) {
+  if (!narrow) return <div data-route-page-actions="" ref={bridge.setActionsEl} className={cn("flex items-center gap-2 max-md:hidden empty:hidden", TOUCH_ROW)} />;
+  if (!bridge.claimed.actions) return null;
+  return (
+    <Popover label={label} align="right" width={200} trigger={<Button variant="ghost" iconOnly icon="more" aria-label={label} className="max-md:hidden" />}>
+      <div data-route-page-actions="" ref={bridge.setActionsEl} className={cn("flex flex-col items-stretch gap-2 p-1", TOUCH_ROW)} />
+    </Popover>
   );
 }
