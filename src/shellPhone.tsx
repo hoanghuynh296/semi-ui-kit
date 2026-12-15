@@ -31,7 +31,7 @@ import { SubHeading } from "./subTitle";
 import { APPEARANCE_STEP, APPEARANCE_SUB, currentSearch, isStep, LIST_STEP, patchSearch, popEntry, SUB_PARAM, subscribeUrl, viewParams } from "./urlState";
 
 viewParams.add(SUB_PARAM);
-import { CARD } from "../styles/surfaces";
+import { CARD, CARD_ROW } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
 export type ShellPart = "actions" | "account" | "record-actions" | BelowPart;
@@ -354,13 +354,13 @@ export function AppearancePane({ className, heading = true }: { className?: stri
                 </span>
               ),
             }))}
-            className={cn(CARD, "px-4 py-2")}
+            className={cn(CARD, CARD_ROW)}
           />
         </section>
       ))}
       {pageMotion && (
         <section className="flex flex-col gap-2 min-w-0">
-          <div className={cn(CARD, "px-4")}>
+          <div className={cn(CARD, CARD_ROW)}>
             <Switch label={t.pageMotion} description={t.pageMotionHint} checked={pageMotion.on} onChange={pageMotion.set} />
           </div>
         </section>

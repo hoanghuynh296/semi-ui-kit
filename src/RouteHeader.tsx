@@ -251,7 +251,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
   const bridge = useContext(ShellTitleContext);
   const titled = Boolean(bridge?.claimed.title);
-  const narrow = useNarrow(headerRef);
+  const narrow = useNarrow(headerRef, bridge);
   const actionsNode = right !== undefined ? right : actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>;
   const accountNode = right !== undefined ? null : account && (isAccount(account) ? <AccountMenu {...account} /> : account);
   // what the trail looked like until now: a crumb that a large title had replaced does not come back to fade out
@@ -334,19 +334,39 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   );
 }
 
-/** The header is narrower than the page's actions need beside the title: they move into a ⋯ (a column in a popover). */
-const NARROW = 640;
-function useNarrow(ref: React.RefObject<HTMLElement | null>): boolean {
+/**
+ * The header is narrower than the page's actions need: the right group (their natural width, measured while they are inline)
+ * plus the room a title must keep (12rem) and the row's padding do not fit. They then move into a ⋯ that opens them.
+ */
+const TITLE_ROOM = 192;
+const ROW_PAD = 56;
+function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleBridge | null): boolean {
   const [narrow, setNarrow] = useState(false);
+  // the right group's width with the actions inline: kept while they are behind the ⋯ (their natural width is not measurable then)
+  const needed = useRef(0);
+  const has = Boolean(bridge?.claimed.actions);
+  const actionsEl = bridge?.actionsEl ?? null;
+  useLayoutEffect(() => {
+    if (!has) {
+      needed.current = 0;
+      setNarrow(false);
+    }
+  }, [has]);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const read = () => setNarrow(el.clientWidth < NARROW);
+    if (!el || !has || typeof ResizeObserver === "undefined") return;
+    const read = () => {
+      const right = el.querySelector<HTMLElement>("[data-route-slot=right]");
+      const inline = el.querySelector<HTMLElement>("[data-route-page-actions]");
+      if (right && inline && inline.childElementCount) needed.current = right.getBoundingClientRect().width;
+      setNarrow(needed.current > 0 && el.clientWidth < needed.current + TITLE_ROOM + ROW_PAD);
+    };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
+    if (actionsEl && el.contains(actionsEl)) ro.observe(actionsEl);
     return () => ro.disconnect();
-  }, [ref]);
+  }, [ref, has, actionsEl]);
   return narrow;
 }
 
