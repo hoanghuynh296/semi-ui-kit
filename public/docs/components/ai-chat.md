@@ -182,9 +182,10 @@ suggestion).
 
 The panel an AI conversation is in. `placement="screen"` (default): a floating chat window at the bottom right, over
 no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be
-closed, from md also minimised (a phone has × only), and stands clear of bottom bars and toasts. `"workspace"`: docked inside the nearest positioned
-parent, beside the content (a tool's canvas). Phones get the full screen. Minimised: its title bar at the bottom
-right; a window narrowed below md while minimised is a round float button with its `icon` (named by `title`) instead.
+closed, from md also minimised (a phone has × only), and stands clear of bottom bars and toasts. `"workspace"`:
+docked inside the nearest positioned parent, beside the content (a tool's canvas). Phones get the full screen.
+Minimised: its title bar at the bottom right; a window narrowed below md while minimised is a round float button with
+its `icon` (named by `title`) instead.
 With AppShell's `header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`).
 Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it.
 
