@@ -683,7 +683,7 @@ Grids expand across wide screens (`sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 
 columns (`not-any-pointer-coarse:` for 5+). Card grids beside a sidebar size columns by `@container`
 (`@xl:grid-cols-…`), never by viewport breakpoints (`viewport-grid-cols`). No narrow `max-w-4xl/5xl/6xl` page
 containers (`narrow-container`). A filter sidebar beside long results scrolls on its own (two `overflow-y-auto
-overscroll-contain` columns). Long lists: numbered pages from `md`, chunks at the end on a phone (§4d).
+overscroll-contain` columns). Long lists: numbered pages with a fine pointer from `md`, chunks at the end on a touch device (any width) and below `md` (§4d).
 
 ## 4b. Stand-alone app header
 
@@ -779,7 +779,7 @@ action: `inverse`, or `primary` when it is the page's commit action; a ⋯ `Menu
   they cannot disagree; a header sort that is not a menu choice leaves the menu named "Sắp xếp", and on the default
   sort's own column (`defaultSort`) the header only reverses. **Every row is reachable** in every view of a list, on a
   phone too (`DataTable pageSize`, or `usePagedList` with `Pagination` under `Item` rows or cards), never a `slice` of
-  the first few; **a phone has no numbered pager** (below). **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
+  the first few; **a touch device has no numbered pager** (below). **A phone row** (`Item`) is a title, one `description` line and one short thing in `meta`: the amount
   or the time stays there and the status goes into the description as a `<Badge size="sm">` (it keeps its filled icon;
   never bare text), never a Badge beside an amount. A mark beside the name ("Mới", a count) is the `badge` prop, never
   part of `title`: it sits inline after the title's last word and wraps with it, the title keeping the full width. **A bulk action's
@@ -814,13 +814,31 @@ action: `inverse`, or `primary` when it is the page's commit action; a ⋯ `Menu
 - **Search on Enter** (a server-searched list): `SearchInput` (in a `SubpageToolbar`: `onSearchSubmit`, `onSearchClear`, `searchActive`, `searchDisabled`) gets the draft as `value`, plus `onSubmit` (Enter),
   `onClear` (the clear button, Escape) and `active` while a query is applied, so an empty box never folds away over a
   filter that is still on (#228).
-- **Long lists on a phone (below `md`, C-130):** no numbered pager: the list loads the next chunk when its end is
-  reached, never every row at once and then hidden. `LoadMore` draws it: a loading row, a failed chunk with a retry
-  (nothing loads by itself meanwhile), the count (`20 / 70`, stuck to the bottom of the view while rows are left) and an
-  end mark. Back from a record (a route, a `DetailOverlay`, a reload) shows the same chunks at the same scroll position;
-  a new visit starts at the first. From `md` the numbered pager stays. `DataTable pageSize` does it by itself; any other
-  list draws `usePagedList`'s `rows` (in memory, or a page at a time with `load`) and spreads its `pager` into
-  `Pagination`. A list with no page numbers (a cursor) uses `LoadMore` directly.
+- **Long lists: chunks on a touch device, a pager with a fine pointer (C-130, C-159).** **A touch device is one thing,
+  `useTouchDevice()`:** the primary pointer is coarse (`(pointer: coarse)`; a phone, an iPad; the CSS variants are
+  `touch:` and `not-touch:`). Width is another question (`md`, `sm`): a layout that does not fit; never write your own
+  `matchMedia`, `maxTouchPoints` or `ontouchstart` test for it (`tests`: `lint/test/touch.test.mjs`). A list that is
+  paged follows it: **on a touch device at any width (an iPad too) and below `md` with any pointer there is no numbered
+  pager**: the list loads the next chunk when its end is reached, never every row at once and then hidden. `LoadMore`
+  draws it: a loading row, a failed chunk with a retry (nothing loads by itself meanwhile), the count (`20 / 70`, stuck to
+  the bottom of the view while rows are left) and an end mark. Back from a record (a route, a `DetailOverlay`, a reload)
+  shows the same chunks at the same scroll position; a new visit starts at the first. **With a fine pointer from `md` the
+  numbered pager stays** (a laptop, a desktop, an iPad whose primary input is a trackpad). `DataTable pageSize` does it by
+  itself; any other list draws `usePagedList`'s `rows` (in memory, or a page at a time with `load`) and spreads its
+  `pager` into `Pagination`. A list with no page numbers (a cursor) uses `LoadMore` directly.
+  `usePagedList`, `DataTable` and `Pagination` share one answer (`useChunked`, internal), so they never disagree.
+  **Choose per list** with `paging` (`usePagedList` and `DataTable`; `PagingMode`):
+  - `"auto"` (default): the rule above. Right for most lists.
+  - `"chunks"`: chunks on every device. For a **feed, a stream, search results, a timeline, a list people skim and rarely
+    jump in**: a long page of a pager is a click for nothing, and chunks are what people expect there.
+  - `"pages"`: numbered pages on a touch device too, from `md` up (below `md` there is no room for numbers). For an
+    **admin data table that needs a total, a jump to page N, a selection per page or an export of "this page"**: a person
+    must be able to say "page 7" and come back to it.
+  **A footer or anything after the list must stay reachable:** an endless scroll keeps moving the end away, so a list whose
+  page ends in something people need (a footer, a form, "contact us") sets `loadMore="button"` (`LoadMoreMode`): the
+  next chunk then loads when "Tải thêm" is pressed, never by scrolling. Desktop with chunks has the same trade-off: a
+  scroll position is not a page number, a footer is hard to reach, a table cannot be sorted across what is not loaded;
+  that is why a fine pointer defaults to the pager.
 - **A record's state is beside its title (C-129):** a record with a state passes `state` (`RecordState`: `tone`, `label`,
   `icon?`) to `DetailOverlay`, `ReaderHeader`, `PageTitle` / `Page`: its filled icon sits beside the title, also in the
   header once the title has scrolled away, named by the word, which is not shown. The state row in the body stays, with
@@ -1426,8 +1444,12 @@ with a delay it can cancel. Where neither is possible the confirm stands alone, 
 - **Defaults:** 4 s, danger 6 s, a toast with an action or undo 8 s; hover, keyboard focus and a finger on the toast pause the timer; `pending` has no timer
   until it settles. A plain toast with the same text, tone and description already on screen is **replaced, not stacked**, so success
   appears once; a toast with `undo`, `action` or `onCommit` is never merged (each carries its own callback). At most four show.
-- **On a phone (below `sm`, 40rem) a toast is an iOS-style banner (round 113z, C-154); desktop is unchanged** (the plain opaque
-  card at the bottom right). Nothing for an app to do: the same `toast()` calls and `<ToastHost />`.
+- **On a touch device (the primary pointer is coarse, at any width: a phone, an iPad) and below `sm` (40rem) with any pointer, a
+  toast is an iOS-style banner (round 113z, C-154; round 114a, C-161); with a fine pointer from `sm` up it is unchanged** (the plain
+  opaque card at the bottom right, beside the chat or float dock). Nothing for an app to do: the same `toast()` calls and
+  `<ToastHost />`. Touch is `useTouchDevice()` (§ "Long lists"), the CSS variants are `touch:` / `not-touch:`. From `sm` up the banner
+  is centred at the top, at most `max-w-md` (28rem) wide; below it spans the screen as before. An iPad with a mouse or trackpad as
+  its primary pointer gets the desktop card.
   - *Motion:* it slides down from the top edge (340 ms, under the safe area: it rests `max(0.75rem, safe-area-inset-top)` from the
     top) and **leaves upward** (220 ms, `TOAST_EXIT_MS`) whichever way it closes (timer, ×, Hoàn tác, swipe, route change). While it
     leaves it is `inert`, `aria-hidden` and ignores touches; its `onCommit` / undo run at the moment of closing, not after the exit.
@@ -1686,11 +1708,11 @@ where the name is written beside it (a picker option, a filter, the record's own
 | `MessageThread.tsx` | `MessageThread`, `ThreadMessage`, `MessageStatus`: a chat between people in the scroller around it (not email); opens at the newest message, never past its start, follows the user's own send, "jump to latest" otherwise; each message says sending / failed + retry / its time (§14b) |
 | `ExternalLink.tsx` | `ExternalLink` |
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
-| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` (with `LoadMore` and `usePagedList`: chunks on phones) | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
-| `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
+| `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` (with `LoadMore` and `usePagedList`: chunks on a touch device and below `md`; `paging`, `loadMore`) | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap, a check on the chosen one below `md`; phone pickers: §9b) |
+| `NumberInput` (+ `NumPadPopup`, `useTouchDevice`) | every number field (app numpad on a touch device: the primary pointer is coarse; `useCoarsePointer` is its old name) |
 | `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
-| Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape + Back for a modal-like surface; `history: false` adds no history entry; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `closedByBrowser()` (true for 400 ms after a Back the browser already animated: an overlay with an exit animation of its own skips it, §4a), `useCoarsePointer`, `useTheme` |
+| Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape + Back for a modal-like surface; `history: false` adds no history entry; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `closedByBrowser()` (true for 400 ms after a Back the browser already animated: an overlay with an exit animation of its own skips it, §4a), `useTouchDevice()` (the one definition of a touch device: the primary pointer is coarse; `isTouchDevice()` outside React, `touch:` / `not-touch:` in a class; `useCoarsePointer` is the deprecated old name, now the same), `useTheme` |
 | `@semi/ui/styles` → `surfaces.ts` | `SHELL_*`, `CARD`, `PRESSABLE` (an app's own clickable tile or row on a link: hover fill, the same fill pressed, focus ring, no shrink; §4g), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN` / `ICON_BTN_DANGER`, `STATUS_PILL`, `STATUS_DOT`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`, `FORM_PAGE`, `FORM_ACTIONS`, `FORM_ACTIONS_STICKY` |
 | `buttons.ts` | `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_OUTLINE`, `BTN_DANGER`, `BTN_DANGER_SUBTLE`, `BTN_ICON`, `BTN_LG`, `BTN_PILL`, `MODAL_BTN_*` (incl. `MODAL_BTN_OUTLINE`, `MODAL_BTN_DANGER_SUBTLE`) |
 | `appChrome.ts` | `HEADER_ICON_*`, `headerPrimary`, `HEADER_PILL`, `VIEWPORT_*` |

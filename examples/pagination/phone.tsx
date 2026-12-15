@@ -16,7 +16,8 @@ async function fetchOrders(page: number) {
   return { rows: ORDERS.slice((page - 1) * SIZE, page * SIZE), total: ORDERS.length };
 }
 
-// Make the window narrow (below md): no page numbers, the next rows load as the end is reached.
+// A touch device (an iPad too) or a window below md: no page numbers, the next rows load as the end is reached. With a mouse from md
+// the numbered pager shows. A feed would pass paging="chunks", an admin table paging="pages", a list with a footer loadMore="button".
 export default function PaginationPhone() {
   const list = usePagedList({ pageSize: SIZE, load: fetchOrders });
   return (

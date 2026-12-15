@@ -540,7 +540,7 @@
     "id": "pagination",
     "title": "Pagination",
     "group": "Navigation & layout",
-    "description": "Page numbers with previous / next for a long list, from md. A phone has no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore).",
+    "description": "Page numbers with previous / next for a long list, with a fine pointer from md. A touch device (the primary pointer is coarse, any width: a phone, an iPad) and a phone width have no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore). paging and loadMore choose per list.",
     "components": [
       "Pagination",
       "LoadMore"
