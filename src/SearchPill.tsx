@@ -142,16 +142,17 @@ const SAME_ROW =
  *
  * Pin behaviour (#150):
  * - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
- *   its reader sticks beside it): the browser sticks it natively and an upward mouse-wheel or trackpad scroll over the page is applied by the bar
- *   and stops at the pin (a hard fling never unpins it; after 120ms without wheel events the next scroll up releases it). A
- *   reader beside a list scrolls on its own and never changes the sticky state. Keyboard, `scrollTo` and touch use native
- *   sticky only (the bar may unpin there; unverified on a device).
+ *   its reader sticks beside it): the browser sticks and scrolls it natively on every input; the bar never writes the scroll
+ *   position or listens to the wheel while a person scrolls (no jitter at the pin), and reads `data-stuck` with a little
+ *   hysteresis. A reader beside a list scrolls on its own and never changes the sticky state.
+ * - On a `Page fixed` (the card stays, a pane scrolls: a mail or ticket screen) the bar is stuck while that pane (the list of a
+ *   `ListReaderLayout`) is scrolled, at every width; nothing to write.
  * - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
  *   works on short lists too; chips/sort/view buttons do not pin).
  * - Stays stuck across new results (filter, sort, search): the results start right under the bar.
  * - Wide screens (1024px and up): the filter slot sits beside the search while all of it shows (#380, #429), else under it.
- * - Exposes `data-stuck` and `data-searching` on the bar and `--sticky-pin` / `--sticky-view` on the scroller, clearing
- *   them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).
+ * - Exposes `data-stuck` (and `data-stuck-pane` on a fixed page) and `data-searching` on the bar and `--sticky-pin` /
+ *   `--sticky-view` on the scroller, clearing them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).
  */
 export function StickyContextBar({
   children,

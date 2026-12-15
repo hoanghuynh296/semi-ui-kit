@@ -62,7 +62,11 @@ test("fixed two-pane page: rows appended while scrolling change nothing at the t
     const w = window as unknown as { __flips: number; __writes: string[]; __scrolling: number };
     w.__flips = 0;
     w.__writes = [];
-    w.__scrolling = 0;
+    // the page may render the bar again on hydration: count on the document, not on one element
+    new MutationObserver((m) => {
+      for (const r of m) if ((r.target as Element).hasAttribute?.("data-sticky-bar")) w.__flips++;
+    }).observe(document, { attributes: true, attributeFilter: ["data-stuck"], subtree: true });
+    w.__scrolling = -1e9;
     addEventListener("wheel", () => (w.__scrolling = performance.now()), { capture: true, passive: true });
     const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!;
     Object.defineProperty(Element.prototype, "scrollTop", {
@@ -75,10 +79,6 @@ test("fixed two-pane page: rows appended while scrolling change nothing at the t
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/demo/sticky-fixed/?lazy=1");
-  await page.evaluate(() => {
-    const w = window as unknown as { __flips: number };
-    new MutationObserver((m) => { w.__flips += m.length; }).observe(document.querySelector("[data-sticky-bar]")!, { attributes: true, attributeFilter: ["data-stuck"] });
-  });
   const rows = () => page.locator("[data-reader-list] [data-semi=Item], [data-reader-list] a, [data-reader-list] button").count();
   const before = await rows();
   await overList(page);
@@ -92,9 +92,12 @@ test("fixed two-pane page: rows appended while scrolling change nothing at the t
   }
   await expect.poll(rows, { message: "rows were appended while scrolling" }).toBeGreaterThan(before);
   await expect(bar(page)).toHaveAttribute("data-stuck", "");
-  const w = await page.evaluate(() => window as unknown as { __flips: number; __writes: string[] });
-  expect(w.__flips, "data-stuck changed once, on the way down").toBe(1);
-  expect(w.__writes, "no scroll position written while scrolling").toEqual([]);
+  const w = await page.evaluate(() => {
+    const x = window as unknown as { __flips: number; __writes: string[] };
+    return { flips: x.__flips, writes: x.__writes };
+  });
+  expect(w.flips, "data-stuck changed once, on the way down").toBe(1);
+  expect(w.writes, "no scroll position written while scrolling").toEqual([]);
 });
 
 test("fixed two-pane page, phone: the card is the one scroller and the bar sticks in it as before (375x667)", async ({ page }) => {

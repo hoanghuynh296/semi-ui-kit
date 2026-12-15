@@ -121,7 +121,7 @@ for (const t of SCROLL_TARGETS) {
       const w = window as unknown as { __writes: string[]; __wheelHandlers: string[]; __scrolling: number };
       w.__writes = [];
       w.__wheelHandlers = [];
-      w.__scrolling = 0;
+      w.__scrolling = -1e9;
       addEventListener("wheel", () => (w.__scrolling = performance.now()), { capture: true, passive: true });
       const note = (what: string) => {
         if (performance.now() - w.__scrolling < 600) w.__writes.push(what);
@@ -150,9 +150,12 @@ for (const t of SCROLL_TARGETS) {
     await expect.poll(top).toBeGreaterThan(300);
     for (let i = 0; i < 60; i++) { await page.mouse.wheel(0, -30); await page.waitForTimeout(8); }
     await page.waitForTimeout(300);
-    const w = await page.evaluate(() => window as unknown as { __writes: string[]; __wheelHandlers: string[] });
-    expect(w.__writes, "scroll position written while the person scrolled").toEqual([]);
-    expect(w.__wheelHandlers, "wheel listeners that can cancel").toEqual([]);
+    const w = await page.evaluate(() => {
+      const x = window as unknown as { __writes: string[]; __wheelHandlers: string[] };
+      return { writes: x.__writes, handlers: x.__wheelHandlers };
+    });
+    expect(w.writes, "scroll position written while the person scrolled").toEqual([]);
+    expect(w.handlers, "wheel listeners that can cancel").toEqual([]);
   });
 }
 
