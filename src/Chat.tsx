@@ -1207,6 +1207,12 @@ export interface ChatItem {
   status?: MessageStatus;
   /** When the user turn was sent, under it. */
   time?: string;
+  /**
+   * When it was written (ms since 1970). `useChatHistory` sets it on what `send` adds and on an answer that stops being
+   * `pending`; a product that keeps its own history items stores it too. The list of conversations shows the `at` of the
+   * last message of each (a conversation none of whose messages has one shows the conversation's own `at`).
+   */
+  at?: number;
 }
 
 /** An answer as most chats show it: the error (with retry), the Markdown text with copy, or "thinking" while empty. */
