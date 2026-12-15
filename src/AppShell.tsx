@@ -422,6 +422,7 @@ function navWidthCss(railBelow: number, railWidth: number) {
   const full = `${NAV_WIDTH}px`;
   return (
     `[data-semi-nav-panel]{width:${railWidth}px}` +
+    `[data-semi-nav-panel][data-semi-nav-layer]{width:${full}}` +
     `@media (min-width:${railBelow}px){:root:not([data-semi-nav=rail]) [data-semi-nav-panel]{width:${full}}}` +
     `@media (min-width:${LG}px){:root[data-semi-nav=full] [data-semi-nav-panel]{width:${full}}}`
   );

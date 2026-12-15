@@ -23,7 +23,15 @@ export function HeaderShell({ children }: { children: React.ReactNode }) {
         },
         { label: "Account", items: [{ id: "settings", label: "Settings", icon: "settings", href: "/hdr/settings", dot: true }] },
       ]}
+      // the app-wide tools of the nav's strip (B1): the product's own tools, the assistant, the search and the account
+      tools={[
+        { id: "bell", label: "Notifications", icon: "bell", count: 3, onClick: () => {} },
+        { id: "help", label: "Help", icon: "info", onClick: () => {} },
+        { id: "apps", label: "Apps", icon: "grid", onClick: () => {} },
+      ]}
+      toolsMenu={[{ label: "Keyboard shortcuts", onSelect: () => {} }]}
       header={{
+        floatAction: { label: "Assistant", icon: "sparkles", onClick: () => {} },
         actions: <Button variant="ghost" iconOnly icon="search" aria-label="Search" />,
         account: { name: "Ada Lovelace", detail: "Admin", onSignOut: () => {} },
       }}
