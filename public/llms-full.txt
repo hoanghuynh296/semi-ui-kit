@@ -1069,7 +1069,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
     - Closing by hand leaves no step. Stacked layers close one at a time. A layer whose open state is in the URL (`?open=`, `useDetailParam`, `openDetail`) gets no second entry: Back takes the URL's.
     - A form being typed: Back is the same as its ×: its `onClose` keeps the draft or asks. A layer that stays open (it asks, it is `busy`, a task with no cancel) keeps its entry. `useUnsavedGuard` inside a layer adds none of its own.
     - A link or `router.push` from inside a layer that closes it lands, with no step back into the closed layer.
-    - **Every Back shows a change.** An entry the kit added for itself is popped or stepped over: save, Huỷ or typing back to the saved value pops the guard's entry.
+    - **Every Back shows a change.** An entry the kit added for itself is popped or stepped over: save, Huỷ or typing back to the saved value pops the guard's entry, and a reload or a restored tab pops the one an open layer or the guard had pushed.
     - Levels inside a layer (a `FilterSheet` group page, a drill-down in the phone menu, a chat's list and conversation) are not history: the header's `‹` goes up a level, never Back; Back closes the whole layer.
     - An app removes its own Back handling for these (`popstate`, a `?modal=1` pushed only so Back closes it): it would take a second step. `history={false}` (`Drawer`, `useDialog`) is for the rare layer whose open state the app keeps in the history itself.
 
