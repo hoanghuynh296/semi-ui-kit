@@ -322,10 +322,10 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         {shell ? (
           // each node alone in a holder of its own that stays here (shellPhone.tsx)
           <>
-            <div className="contents">
+            <div className={cn("contents", !stays && "md:hidden")}>
               <div ref={actionsRef} className={cn("flex items-center gap-1 empty:hidden @max-[120px]/nav:flex-col", TOUCH_ROW)}>{actionsNode}</div>
             </div>
-            <div className="contents">
+            <div className="contents md:hidden">
               <div ref={accountRef} className="flex items-center min-w-0 empty:hidden @max-[120px]/nav:flex-col">{accountNode}</div>
             </div>
           </>

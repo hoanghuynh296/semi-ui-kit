@@ -61,8 +61,8 @@ export function NavStrip({ tools, toolsMenu, float, store, rail, asideRef, onSel
   const t = useSemiLocale();
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(tools.length);
-  // a tool's size on the strip's axis, kept while none is drawn
-  const size = useRef(0);
+  // a tool's size, kept while none is drawn
+  const size = useRef({ w: 0, h: 0 });
   const side = rail ? "right" : "top";
   const places = useMemo(() => ({ account: store.strip("account"), actions: store.strip("actions") }), [store]);
 
@@ -72,8 +72,8 @@ export function NavStrip({ tools, toolsMenu, float, store, rail, asideRef, onSel
     if (!el || !aside || !el.getClientRects().length) return; // the nav is hidden (a phone)
     const vertical = getComputedStyle(el).flexDirection === "column";
     const tool = el.querySelector<HTMLElement>("[data-nav-tool]");
-    if (tool) size.current = vertical ? tool.getBoundingClientRect().height : tool.getBoundingClientRect().width;
-    const s = size.current || 32;
+    if (tool) size.current = { w: tool.getBoundingClientRect().width, h: tool.getBoundingClientRect().height };
+    const s = (vertical ? size.current.h : size.current.w) || 32;
     const cs = getComputedStyle(el);
     const gap = parseFloat(vertical ? cs.rowGap : cs.columnGap) || 0;
     const fixed = flexItems(el).filter((k) => !k.hasAttribute("data-nav-tool") && !k.hasAttribute("data-nav-more"));

@@ -575,7 +575,7 @@ export function AppShell({
     const target = e.target as Element;
     if (!e.currentTarget.contains(target)) return; // a portal child bubbling through React
     if (layerOpen && target.closest("a[href]")) setLayer(false); // a navigation closes the layer
-    if (e.detail !== 1 || target.closest(NAV_KEEP)) return; // detail 0: a key; 2+: the rest of a double tap
+    if (e.detail > 1 || target.closest(NAV_KEEP)) return; // the second tap of a double tap
     lastToggle.current = Date.now();
     toggleCollapsed();
   };
