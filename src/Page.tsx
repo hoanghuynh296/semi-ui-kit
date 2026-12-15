@@ -17,7 +17,7 @@ import Link from "next/link";
 import { Drawer } from "./Drawer";
 import { Icon, type IconName, type TileTone } from "./Icon";
 import { Tooltip } from "./Overlay";
-import { PageEnterAuto, PageEnterTurn } from "./PageEnter";
+import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
 import { PageTitle } from "./PageTitle";
 import type { RecordState } from "./Badge";
 import { AppearanceRow, ShellAccountRow, ShellPhoneContext } from "./shellPhone";

@@ -14,7 +14,7 @@ import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { WORKSPACE_BOX, WORKSPACE_ROOM } from "./workspaceBox";
 import { scrollFade } from "./scrollFade";
-import { PageEnterAuto, useSelectionTurn } from "./PageEnter";
+import { PageEnterAuto, useSelectionTurn } from "./pageEnterCore";
 
 // Side by side from 52rem (832px at a 16px root) of the layout's own width: the 380px panel + a 16px gap + the result.
 // The threshold follows the root font size and the panel does not, so the result keeps its 436px at a root of 16px or

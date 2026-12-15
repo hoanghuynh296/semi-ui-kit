@@ -356,7 +356,7 @@ never a density fraction (no 28.8 / 25.2px):
 ## Motion
 
 Each token is a duration and an easing, usable in a `transition` or `animation` shorthand
-(`transition: background-color var(--motion-hover)`). Components wire these tokens across hover, page enter (`PageEnter` / `Page enter`), skeletons (`Skeleton` / `PageSkeleton`), `Tooltip`, `Accordion` / `Collapsible`, `RouteHeader`, and sliding tabs (#151).
+(`transition: background-color var(--motion-hover)`). Components wire these tokens across hover, page enter (on by default in `Page` and `WorkspaceLayout`; `PageEnter`, `enter={false}` opts out), skeletons (`Skeleton` / `PageSkeleton`), `Tooltip`, `Accordion` / `Collapsible`, `RouteHeader`, and sliding tabs (#151).
 
 | Token | Value | Use |
 |---|---|---|

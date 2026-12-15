@@ -287,6 +287,7 @@ export default function WorkspaceReadOnly() {
 | `result` * | `React.ReactNode` |  | What the controls produce: a preview, a comparison, a list. Its headings start at h2 (the tool name is the h1). |
 | `panelLabel` | `string` |  | Name of the panel region (default "Bảng điều khiển"). |
 | `resultLabel` | `string` |  | Name of the result region (default "Kết quả"). |
+| `enter` | `boolean` | `true` | The page enter animation (`PageEnter`): the panel, then the result and its first rows rise in once for every new page, and again when a tab of the header's `tabs` is chosen. `false` turns it off here (an app that wants none: `<PageEnter disabled>` once in the layout). |
 | `className` | `string` |  | Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. |
 
 ### WorkspaceHeader
@@ -324,6 +325,7 @@ A section of the workspace panel: a `text-overline` label, a counter ("3/8") and
 
 ## Notes
 
+- Page enter is on by default (rule X5): the panel, then the result and its first rows rise in once for every new page and again when a tab of the header's `tabs` is chosen (not when the same one is chosen again, on Back / Forward, or while the result updates). `enter={false}` opts out.
 - Side by side from 832px of the layout's own width (380px panel + 16px gap + a result of at least 436px): a container query, so the shell's menu, a SubNav or a narrow pane count, not the window (1.5.0+; before: from a 1024px window). The threshold is 52rem, so with a root font size under 16px the result gets less than 436px. The width inside the outer box's padding counts: an 850px box with `p-4` (818px) is stacked. `className` is the outer box's: size, placement and gap, no display class (the two regions sit two boxes further in); `items-*` aligns the regions where they are stacked. In a parent that shrinks to fit the layout takes the room there is, also with short content: a neighbour in a flex row moves to the far end, and in a `flex-wrap` row to the next line; limit the layout with `max-w-*`. A neighbour that may shrink keeps its text's width and the layout gives way, so in a flex row give the neighbour `shrink-0` and a width, and stack the row (`flex-col`) where that leaves too little. Lay out the result by its own width too (`@container` + `@min-…:` classes) instead of `md:` / `lg:`.
 - The panel is 380px wide side by side, sticky under the top of the scrolling area, and scrolls inside; the result scrolls with the page. On phones the action sticks at `bottom: var(--semi-bottom-bar, 0px)`: AppShell sets it to the tab bar's height in tabs mode, so the action sits above MobileTabBar.
 - One primary in the action bar (`fullWidth` on `Button` or `SplitButton`), a secondary beside it at most (Lưu nháp). Omit `action` for a read-only viewer. Section labels are the only uppercase text (text-overline, written in sentence case in code).
