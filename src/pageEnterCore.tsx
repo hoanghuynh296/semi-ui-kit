@@ -83,9 +83,10 @@ function takeTraverse(path: string, maxAge = 8000) {
   else if (hit && pop) pop.hit ??= performance.now();
   return hit;
 }
-// What the person did to ask for another page: chose a tab (the phone tab bar, a Workspace's tabs), a nav item (the
-// sidebar, the phone drawer) or a SubNav item. Only that plays the animation; any other click clears it.
-const INTENT_AREA = "[data-semi-nav-panel], [data-tab-bar], [data-subnav], [data-page-turn]";
+// What the person did to ask for another page: chose a tab (a Workspace's tabs), a nav item (the
+// sidebar, the phone drawer) or a SubNav item. Only that plays the animation; any other click clears it. The phone's
+// bottom tab bar is not one: a tab change there has no motion at all, as on iOS (C-150).
+const INTENT_AREA = "[data-semi-nav-panel], [data-subnav], [data-page-turn]";
 const INTENT_TARGET = 'a[href], button:not([aria-controls]), [role="tab"], [role="radio"], [role="link"]';
 const INTENT_KEYS = new Set(["Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
 /** How long after the click a page change still counts as its answer (a slow route). */

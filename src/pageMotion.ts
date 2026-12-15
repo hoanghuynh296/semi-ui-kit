@@ -1,6 +1,7 @@
 "use client";
 
-// Internal (not exported from the package): the person's choice of page change animation ("Hiệu ứng chuyển trang").
+// Internal (not exported from the package): the person's choice of page change animation ("Hiệu ứng chuyển trang"). It
+// also governs the sliding selected mark of the sidebar nav and the SubNav card (slideMark.tsx).
 // Off unless the person turns it on (or the product made it on by default, `<PageEnter defaultOn>`); kept in the
 // browser like the theme. No pre-paint script is needed: the animation never plays on a first load, only on a click
 // after hydration, so the first paint is the same either way. `prefers-reduced-motion: reduce` forces it off.
@@ -17,7 +18,7 @@ const subscribe = (l: () => void) => {
 /** What the person chose when storage is blocked: it then lasts until the page is closed. */
 let memory: boolean | null = null;
 let defaultOn = false;
-/** How many page enter wrappers are mounted (the shell shows the setting only while pages use it). */
+/** How many page enter wrappers and sliding nav marks are mounted (the shell shows the setting only while something uses it). */
 let users = 0;
 
 function readStored(): boolean | null {
@@ -56,7 +57,7 @@ export function setPageMotionDefault(on: boolean) {
   emit();
 }
 
-/** A page enter wrapper is mounted: the shell offers the setting. */
+/** A page enter wrapper or a sliding nav mark is mounted: the shell offers the setting. */
 export function registerPageMotionUser() {
   users++;
   emit();

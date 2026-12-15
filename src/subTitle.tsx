@@ -58,10 +58,10 @@ export function useNavFit(on: boolean) {
 export const PAGE_HEADING_GIVES_WAY = "max-md:in-data-[sub-screen=item]:hidden";
 
 /** ‹ + the item's name. `basis-0`: the name takes what the actions leave and never pushes them to a line of their own. */
-export function SubHeading({ label, back, largeTitle, className }: SubTitle & { largeTitle?: boolean; className?: string }) {
+export function SubHeading({ label, back, largeTitle, always = false, className }: SubTitle & { largeTitle?: boolean; /** Shown on a wide screen too (the "Giao diện" screen of a Settings without a SubNav). */ always?: boolean; className?: string }) {
   const t = useSemiLocale();
   return (
-    <div data-page-subnav-back="" className={cn("hidden max-md:in-data-[sub-screen=item]:flex flex-1 basis-0 items-start gap-2 min-w-0", className)}>
+    <div data-page-subnav-back="" className={cn(always ? "flex" : "hidden max-md:in-data-[sub-screen=item]:flex", "flex-1 basis-0 items-start gap-2 min-w-0", className)}>
       <button
         type="button"
         onClick={back}
