@@ -134,9 +134,15 @@ export interface ShellPhone {
   take: ShellPart[] | null;
   /** This screen has the account row on top (Settings). `fallback`: the copy for a page that is not a `<Page>`. */
   account: ((fallback: boolean) => React.ReactNode) | null;
-  /** This screen (Settings) lists "Giao diện": there is a theme or a preference to choose. What the screen holds. */
-  appearance: Pick<ShellAccount, "theme" | "preferences"> | null;
 }
+
+/** What the "Giao diện" screen holds: the theme and the app's `preferences` (the page change switch is added while one is offered). */
+export type AppearanceConfig = Pick<ShellAccount, "theme" | "preferences">;
+/**
+ * Set by AppShell on every device: on Settings, "Giao diện" is an item of it (the account menu has no theme, preferences
+ * or page change switch then). Null elsewhere. Not set with the phone's context: a desktop and a drawer phone have it too.
+ */
+export const AppearanceContext = createContext<AppearanceConfig | null>(null);
 
 /** Set by AppShell for its pages, only with the tab bar and a header. */
 export const ShellPhoneContext = createContext<ShellPhone | null>(null);
@@ -226,41 +232,64 @@ export function ShellActionsSlot({ fallback = false }: { fallback?: boolean }) {
 export function ShellAccountRow({ where, list = false }: { where: "page" | "fallback"; list?: boolean }) {
   const account = useContext(ShellPhoneContext)?.account;
   const drawer = useContext(DrawerAccountContext);
+  const appearance = useContext(AppearanceContext);
   if (!account) {
-    return list && drawer ? <div data-shell-account={where} className="hidden max-md:in-data-[sub-screen=list]:flex shrink-0 min-w-0 mb-4 flex-col">{drawer}</div> : null;
+    if (list && drawer) return <div data-shell-account={where} className="hidden max-md:in-data-[sub-screen=list]:flex shrink-0 min-w-0 mb-4 flex-col">{drawer}</div>;
+    // Settings without a SubNav (a wide screen, the drawer phone): "Giao diện" is a card of its own, the way to its screen
+    return appearance && !list ? (
+      <div data-shell-account={where} className="shrink-0 min-w-0 mb-4 flex flex-col">
+        <AppearanceRow card />
+      </div>
+    ) : null;
   }
+  // a SubNav that lists it (`list`) has the item: the card is for a Settings page without one
+  const card = Boolean(appearance) && !list;
   return (
-    <div data-shell-account={where} className="md:hidden shrink-0 min-w-0 mb-4 flex flex-col gap-2">
-      {account(where === "fallback")}
-      {/* where a SubNav lists it, this one goes (base-global.css) */}
-      <AppearanceRow card />
+    <div data-shell-account={where} className={cn("shrink-0 min-w-0 mb-4 flex flex-col gap-2", !card && "md:hidden")}>
+      <div className="md:hidden flex flex-col">{account(where === "fallback")}</div>
+      {card && <AppearanceRow card />}
     </div>
   );
 }
 
-/** Whether a phone shows the "Giao diện" screen: `?sub=appearance` (only where the shell lists it). */
+/** Whether the "Giao diện" screen is shown: `?sub=appearance` (only where the shell lists it). */
 export function useAppearanceOpen() {
-  const on = Boolean(useContext(ShellPhoneContext)?.appearance);
+  const on = Boolean(useContext(AppearanceContext));
   const search = useSyncExternalStore(on ? subscribeUrl : noSub, currentSearch, () => "");
-  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
-  return on && phone && new URLSearchParams(search).get(SUB_PARAM) === APPEARANCE_SUB;
+  return on && new URLSearchParams(search).get(SUB_PARAM) === APPEARANCE_SUB;
 }
+
+/** True inside a `SubNav` while its "Giao diện" item is the open one (no other item is current then). */
+export const AppearanceOpenContext = createContext(false);
+/** Set by the SubNav's sheet: what the "Giao diện" item does after it opened its screen (closes the sheet). */
+export const AppearancePickContext = createContext<(() => void) | null>(null);
 
 /** The item of Settings that opens the "Giao diện" screen: a card under the account row, or the SubNav's last row. */
 export function AppearanceRow({ card = false, className }: { card?: boolean; className?: string }) {
-  const shell = useContext(ShellPhoneContext);
+  const config = useContext(AppearanceContext);
+  const on = useContext(AppearanceOpenContext);
+  const picked = useContext(AppearancePickContext);
   const t = useSemiLocale();
-  if (!shell?.appearance) return null;
-  // the same as a tap on an item of the list: its own history entry, so ‹ and Back return to the list
-  const open = () => patchSearch({ [SUB_PARAM]: APPEARANCE_SUB }, "push", card ? APPEARANCE_STEP : LIST_STEP);
+  if (!config) return null;
+  // a phone: the same as a tap on an item of the list, its own history entry, so ‹ and Back return to the list. A wide
+  // screen's SubNav item replaces the entry, like every other item of the SubNav
+  const open = () => {
+    if (!card && !isPhone()) patchSearch({ [SUB_PARAM]: APPEARANCE_SUB }, "replace");
+    else patchSearch({ [SUB_PARAM]: APPEARANCE_SUB }, "push", card ? APPEARANCE_STEP : LIST_STEP);
+    picked?.();
+  };
   return (
     <button
       type="button"
       data-appearance-row={card ? "card" : "subnav"}
+      data-nav-on={!card && on ? "" : undefined}
+      aria-current={!card && on ? "true" : undefined}
       onClick={open}
       className={cn(
-        "w-full min-w-0 flex items-center text-left font-medium hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
-        card ? "min-h-12 px-4 gap-3 rounded-card bg-card shadow-card text-ui text-strong" : "h-control semi-touch:min-h-(--semi-touch-target) px-4 gap-2 rounded-control text-control text-muted hover:text-strong",
+        "w-full min-w-0 flex items-center text-left font-medium hover:bg-item-hover active:bg-item-hover cursor-pointer",
+        card
+          ? "transition-hover min-h-12 px-4 gap-3 rounded-card bg-card shadow-card text-ui text-strong"
+          : cn("transition-nav h-control semi-touch:min-h-(--semi-touch-target) py-1 px-4 gap-2 rounded-control text-control whitespace-nowrap", on ? "bg-item-selected text-strong" : "text-muted hover:text-strong"),
         FOCUS_RING,
         className,
       )}
@@ -273,7 +302,8 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
         </span>
       )}
       <span className="flex-1 min-w-0 truncate semi-marks">{t.appearance}</span>
-      <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
+      {/* a SubNav item opens a screen only on a phone's list, as its siblings' chevrons do */}
+      <Icon name="chevron" size="sm" className={cn("icon-unset-4 shrink-0 text-muted", !card && "hidden max-md:in-data-[sub-screen=list]:block")} />
     </button>
   );
 }
@@ -283,8 +313,8 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
  * screen like any other: a `Page`'s item pane (shown by `data-sub-appearance`, set by Page from `?sub=appearance`), or
  * AppearanceFlat's.
  */
-export function AppearancePane({ className }: { className?: string }) {
-  const config = useContext(ShellPhoneContext)?.appearance;
+export function AppearancePane({ className, heading = true }: { className?: string; /** The heading a wide screen shows (default); off where a title row has it (a dialog). */ heading?: boolean }) {
+  const config = useContext(AppearanceContext);
   const t = useSemiLocale();
   const ctx = useOptionalTheme();
   // the page change animation: one switch, shown while a page uses it (pageMotion.ts)
@@ -306,6 +336,8 @@ export function AppearancePane({ className }: { className?: string }) {
   ];
   return (
     <div data-page-appearance="" className={cn("flex flex-col gap-6 min-w-0", className)}>
+      {/* a wide screen has no title row for the item: its heading (a phone's is the ‹ row) */}
+      {heading && <h2 className="max-md:hidden text-section font-medium text-strong">{t.appearance}</h2>}
       {groups.map((g) => (
         <section key={g.label} className="flex flex-col gap-2 min-w-0">
           <h3 aria-hidden className="px-4 text-ui font-medium text-muted">{g.label}</h3>
@@ -343,8 +375,7 @@ export function AppearancePane({ className }: { className?: string }) {
  * the tab bar kept, `?sub=appearance` for its URL. Mounted once by AppShell; a `Page` that lists it takes its place.
  */
 export function AppearanceFlat() {
-  const shell = useContext(ShellPhoneContext);
-  const store = shell?.store;
+  const store = useContext(BelowTitleContext) ?? undefined;
   const t = useSemiLocale();
   const hosted = useSyncExternalStore(store?.subscribeHost ?? noSub, store?.hasHost ?? (() => false), () => false);
   const shown = useAppearanceOpen() && !hosted;
@@ -367,15 +398,15 @@ export function AppearanceFlat() {
   if (!shown) return null;
   return (
     <div ref={ref} data-appearance-flat="" data-sub-screen="item" data-sub-appearance="" className="@container flex flex-col min-w-0">
-      <SubHeading label={t.appearance} back={back} className="shrink-0 mb-4" />
-      <AppearancePane />
+      <SubHeading label={t.appearance} back={back} always className="shrink-0 mb-4" />
+      <AppearancePane heading={false} />
     </div>
   );
 }
 
 /** A Page that lists "Giao diện" as its own item says so: AppShell then draws no screen of its own. */
 export function useHostAppearance(on: boolean) {
-  const store = useContext(ShellPhoneContext)?.store;
+  const store = useContext(BelowTitleContext);
   useLayoutEffect(() => (on ? store?.hostAppearance() : undefined), [on, store]);
 }
 

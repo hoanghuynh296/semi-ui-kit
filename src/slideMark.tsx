@@ -7,11 +7,14 @@
 //
 // A nav uses `useSlideMark`: the selected item carries `data-nav-on`; the hook measures it in the host and renders the
 // mark. It slides only when the selected item is another one than before, never on the first paint, on a resize or when
-// a nav comes back from `display: none`. Before the first measure (server HTML, hydration) the selected item paints its
+// a nav comes back from `display: none`, and only while the person has the page change animation on ("Hiệu ứng chuyển
+// trang", pageMotion.ts: off by default, off under reduced motion): else the mark moves at once. A `SegmentedControl`'s
+// pill is a control, not a nav: it always slides. The phone's bottom tab bar has no mark (the active tab paints its own fill). Before the first measure (server HTML, hydration) the selected item paints its
 // own background; the host then gets `data-slide-host`, which takes it off (base-global.css), in the same frame as the
 // mark appears: no flash and no shift.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../styles/utils";
+import { pageMotionActive } from "./pageMotion";
 
 export interface SlideBox {
   x: number;
@@ -83,7 +86,7 @@ export function useSlideMark({ shape, selector = "[data-nav-on]" }: { shape: str
         return;
       }
       // a slide: this is another selected item than the mark was at, and it was on screen there
-      const animate = moved && last.current.laidOut && last.current.el !== null && last.current.el !== el;
+      const animate = moved && pageMotionActive() && last.current.laidOut && last.current.el !== null && last.current.el !== el;
       last.current = { el, laidOut: true };
       setState((s) => (s && same(s.box, box) ? s : { box, animate }));
     },

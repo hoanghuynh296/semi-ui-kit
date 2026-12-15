@@ -22,10 +22,12 @@ import { MegaMenu, type MegaMenuContent } from "./MegaMenu";
 import { MobileTabBar, TAB_BAR_PAD, type MobileTabItem } from "./MobileTabBar";
 import { NavMark, navMark } from "./navMark";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
+import { Modal } from "./Modal";
+import { AppearanceHomeContext } from "./accountMenu";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { LargeTitleScope } from "./LargeTitleScope";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
-import { AccountRow, AppearanceFlat, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
+import { AccountRow, AppearanceContext, AppearanceFlat, AppearancePane, type AppearanceConfig, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
 import { usePageMotionAvailable } from "./pageMotion";
 import { subscribePhone } from "./phoneQuery";
 import { InlineScript } from "./inlineScript";
@@ -299,7 +301,7 @@ export interface AppShellProps {
    * With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions`
    * (or `right`; not `floatAction`, which floats on every screen) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they
    * do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and
-   * `account.preferences` are its "Giao diện" item with a screen of its own, and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
+   * `account.preferences` are "Giao diện", an item of Settings on every device with a screen of its own (the avatar menu keeps account things only), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not
    * shown there. From md, and with the drawer, the route header is as ever.
    */
   mobileNav?: "drawer" | "tabs";
@@ -1009,22 +1011,24 @@ export function AppShell({
   const from = header && header.crumbs ? 0 : sections.concat(pinned ? [pinned] : []).find((g) => g.items.some((i) => i.id === activeTopId))?.label ? 1 : 0;
   const parentCrumb = headerOn ? crumbs.slice(from, -1).reverse().find((c) => c.href) : undefined;
   const pageMotionOffered = usePageMotionAvailable();
+  // "Giao diện" (theme, the app's preferences, the page change switch) is an item of Settings on every device; the avatar menu keeps account things.
+  // An app with no Settings keeps one item "Giao diện" in the avatar menu that opens the same screen in a dialog.
+  const onSettings = !record && activeId === settingsItem?.id;
+  const appearanceOffered =
+    hasAccount && isAccount(accountSlot) && Boolean((accountSlot.theme !== false && themed) || accountSlot.preferences?.length || pageMotionOffered);
+  const appearance: AppearanceConfig | null = appearanceOffered && isAccount(accountSlot) ? { theme: accountSlot.theme, preferences: accountSlot.preferences } : null;
+  const [appearanceDialog, setAppearanceDialog] = useState(false);
+  const openAppearance = useCallback(() => setAppearanceDialog(true), []);
+  const appearanceHome = useMemo(() => (appearanceOffered ? { settings: Boolean(settingsItem), open: openAppearance } : null), [appearanceOffered, settingsItem, openAppearance]);
   const phone = ((): ShellPhone | null => {
     if (!tabs || !headerOn) return null;
-    const onSettings = !record && activeId === settingsItem?.id;
     const withAccount = hasAccount && !settingsItem;
-    // the account row keeps account things: the theme and the app's preferences are "Giao diện" under it
-    const appearance =
-      hasAccount && onSettings && isAccount(accountSlot) && Boolean((accountSlot.theme !== false && themed) || accountSlot.preferences?.length || pageMotionOffered)
-        ? { theme: accountSlot.theme, preferences: accountSlot.preferences }
-        : null;
     const onHome = !record && activeId === homeItem?.id && (hasActions || withAccount);
     return {
       store: phoneStore,
       back: parentCrumb?.href ? { href: parentCrumb.href, label: parentCrumb.label } : null,
       take: onHome ? (withAccount ? ["actions", "account"] : ["actions"]) : null,
       account: hasAccount && onSettings ? (fallback) => (isAccount(accountSlot) ? <AccountRow {...accountSlot} settingsHref={settingsItem?.href} /> : <ShellAccountSlot fallback={fallback} />) : null,
-      appearance,
     };
   })();
   // without the tab bar, a phone's Settings list still opens with the account card (the header keeps its avatar menu)
@@ -1228,6 +1232,7 @@ export function AppShell({
                 panel (page panel › card › tile), not as a frame inside the column */}
             <div data-density-view="" data-shell-column="" data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
               {headerOn && (
+                <AppearanceHomeContext.Provider value={appearanceHome}>
                 <ShellHeaderContext.Provider value={tabs ? phoneStore : null}>
                 <RouteHeader
                   crumbs={crumbs}
@@ -1268,6 +1273,15 @@ export function AppShell({
                   }
                 />
                 </ShellHeaderContext.Provider>
+                </AppearanceHomeContext.Provider>
+              )}
+              {/* an app with no Settings: the avatar menu's one item "Giao diện" opens this */}
+              {appearanceDialog && !settingsItem && (
+                <Modal open onClose={() => setAppearanceDialog(false)} title={t.appearance} maxWidth="max-w-md" autoFocusFirstField={false}>
+                  <AppearanceContext.Provider value={appearance}>
+                    <AppearancePane heading={false} />
+                  </AppearanceContext.Provider>
+                </Modal>
               )}
               {/* tabs mode: --semi-bottom-bar is the tab bar's height below md, so sticky bottom bars inside (WorkspaceLayout's
                   main action) sit above it, and --semi-bottom-pad drops their own safe-area padding (the tab bar already covers it);
@@ -1297,13 +1311,15 @@ export function AppShell({
                     <MovesBelowTitle part="page-actions">
                       <PageActionsSlot className="empty:hidden ml-auto mb-2 sticky top-0 z-sticky" />
                     </MovesBelowTitle>
-                    <ShellPhoneContext.Provider value={phone}>
-                      <DrawerAccountContext.Provider value={drawerAccount}>
-                        <ShellFallback />
-                        {children}
-                        <AppearanceFlat />
-                      </DrawerAccountContext.Provider>
-                    </ShellPhoneContext.Provider>
+                    <AppearanceContext.Provider value={settingsItem && onSettings ? appearance : null}>
+                      <ShellPhoneContext.Provider value={phone}>
+                        <DrawerAccountContext.Provider value={drawerAccount}>
+                          <ShellFallback />
+                          {children}
+                          <AppearanceFlat />
+                        </DrawerAccountContext.Provider>
+                      </ShellPhoneContext.Provider>
+                    </AppearanceContext.Provider>
                   </BelowTitleContext.Provider>
                 </div>
               </main>

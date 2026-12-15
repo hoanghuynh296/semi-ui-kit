@@ -1,6 +1,7 @@
 "use client";
 
-// Internal (not exported from the package): the person's choice of page change animation ("Hiệu ứng chuyển trang").
+// Internal (not exported from the package): the person's choice of page change animation ("Hiệu ứng chuyển trang"). It
+// also governs the sliding selected mark of the sidebar nav and the SubNav card (slideMark.tsx).
 // Off unless the person turns it on (or the product made it on by default, `<PageEnter defaultOn>`); kept in the
 // browser like the theme. No pre-paint script is needed: the animation never plays on a first load, only on a click
 // after hydration, so the first paint is the same either way. `prefers-reduced-motion: reduce` forces it off.

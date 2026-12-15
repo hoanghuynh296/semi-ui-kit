@@ -572,19 +572,22 @@ html[data-shell-screen] body {
 /* A phone under the tab bar, no header bar (C-105, src/shellPhone.tsx). A page with a title row has the way back and the
    header's actions there, a <Page> has the account row under its title: AppShell's own copies at the top are for the
    others. An open record has its own way back and header. */
+/* "Giao diện" is an item of Settings on every device: where a SubNav lists it, no card; a page's own account row / card
+   replaces the shell's copy; a screen with no SubNav that opens "Giao diện" (AppearanceFlat) stands in place of the page. */
+[data-shell-container]:has([data-subnav-appearance]) [data-appearance-row="card"],
+[data-shell-container]:has([data-shell-account="page"]) > [data-shell-account="fallback"] {
+  display: none;
+}
+[data-shell-container]:has(> [data-appearance-flat]) > :not([data-appearance-flat]) {
+  display: none;
+}
 @media (width < 48rem) {
-  [data-shell-container]:has([data-subnav-appearance]) [data-appearance-row="card"],
-  [data-shell-container]:has([data-shell-mark]) > [data-shell-fallback],
-  [data-shell-container]:has([data-shell-account="page"]) > [data-shell-account="fallback"] {
+  [data-shell-container]:has([data-shell-mark]) > [data-shell-fallback] {
     display: none;
   }
   [data-shell-container]:is([data-shell-flush], :has(> [data-page-layout], > [data-motion-enter] > [data-page-layout])) > :is([data-shell-fallback], [data-shell-account="fallback"]) {
     margin-bottom: 0;
     padding: calc(var(--semi-spacing) * 4) calc(var(--semi-spacing) * 4) 0;
-  }
-  /* "Giao diện" on a screen with no two-column Page that lists it (AppearanceFlat): the screen of an item in place of the page */
-  [data-shell-container]:has(> [data-appearance-flat]) > :not([data-appearance-flat]) {
-    display: none;
   }
   [data-shell-column]:has([data-reader-open]) > [data-shell-bar],
   [data-shell-column]:has([data-reader-open]) [data-shell-back] {
@@ -1082,7 +1085,9 @@ html[data-shell-screen] body {
 
 /* The one sliding mark of a selection (src/slideMark.tsx): a SegmentedControl's pill and the selected mark of a nav. It
    moves with `transform` and its size only; `data-slide` is set by the change that is a slide (another item chosen), not by
-   the first paint, a resize or a nav coming back. Always on: no page-motion setting turns it off, reduced motion does. */
+   the first paint, a resize or a nav coming back. A nav's mark (the sidebar, the SubNav card) is set only while the page
+   change setting ("Hiệu ứng chuyển trang", off by default) is on: else it moves at once. A SegmentedControl's pill always
+   slides. Reduced motion turns both off. */
 [data-slide-mark] {
   transition: none;
 }

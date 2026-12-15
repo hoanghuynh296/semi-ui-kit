@@ -41,7 +41,7 @@ export interface ShellAccount {
   /** A photo in place of the letter. */
   avatarSrc?: string;
   /**
-   * The app's own items (Hồ sơ, Cài đặt…), between the theme choices and sign-out. On a phone with the tab bar the menu is
+   * The app's own items (Hồ sơ, Cài đặt…), before sign-out. On a phone with the tab bar the menu is
    * the row on top of Settings: there an item whose `href` is in Settings is left out (the list under the row has it).
    */
   items?: MenuItem[];
@@ -53,13 +53,14 @@ export interface ShellAccount {
    * theme (a cookie the server reads, next-themes) and puts its own radio items (`radio`, `checked`) in `items`.
    * `true` without a ThemeProvider shows no choices and warns in development.
    *
-   * On a phone with the tab bar the theme and `preferences` are not in the account row: they are "Giao diện" (locale
-   * `appearance`), an item of Settings with the screen of a sibling item (`?sub=appearance`, one title row, the tab bar kept).
+   * Inside `AppShell` the theme and `preferences` are not in the avatar menu or the account row on any device: they are "Giao diện"
+   * (locale `appearance`), an item of Settings with the screen of a sibling item (`?sub=appearance`; with no Settings nav item,
+   * one "Giao diện" menu item opens it in a dialog).
    */
   theme?: boolean;
   /**
-   * The app's own choices on how it looks or reads (language…): radio groups after the theme in the menu; on a phone with
-   * the tab bar, on the "Giao diện" screen of Settings.
+   * The app's own choices on how it looks or reads (language…): radio groups on the "Giao diện" screen of Settings (inside
+   * `AppShell`); a standalone `AccountMenu` lists them after the theme in its menu.
    */
   preferences?: AccountPreference[];
 }
