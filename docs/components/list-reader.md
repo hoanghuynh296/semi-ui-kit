@@ -613,7 +613,8 @@ open a phone straight on the reader; side by side the reader shows `empty`.
 On a phone (below 664px) a fixed page with this layout scrolls as one, under `AppShell`: the title scrolls away, a
 `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar. Nothing to write for it.
 Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
-side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
+side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively. On a fixed page (here: the card stays and
+the list pane scrolls) the bar is stuck while the list is scrolled, at every width from 664px; nothing to write.
 The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven
 animation from where it sits to the bottom of the view).
 

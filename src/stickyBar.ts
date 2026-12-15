@@ -2,13 +2,17 @@
 
 // StickyContextBar (#150, SPEC §6): the bar is position: sticky in one native scroller (the content card), with a
 // ListReader under it too (its list flows in that scroller, its reader is a sticky panel beside it, styles/base-global.css).
-// The browser scrolls and sticks natively; this hook takes over only an upward mouse wheel / trackpad scroll over the page
-// while stuck (owner rules 2 and 3, onWheel below) and the focus pin. Keyboard, touch and a scrollbar drag use native
-// sticky alone (#193). It:
+// The browser scrolls and sticks natively and this hook NEVER writes the scroll position while a person scrolls (wheel,
+// trackpad, momentum, touch, keys, scrollbar): no wheel handler, no clamp (round 114a, A2; a handler that can cancel the
+// wheel also keeps the browser from scrolling until the page has run it, and a write against a fling is the jitter at the
+// pin). The stuck state is read from the position, with a little hysteresis, so a position that wavers by a pixel or two
+// at the pin (momentum, sub-pixel scrolling, rows appended while scrolling) never flips it back and forth. It:
 // - measures (--sticky-pin, --sticky-view, --semi-sticky-head) and marks data-stuck;
 // - pins on search focus (250ms cubic ease-out, instant under reduced motion, cancelled by wheel or touch);
 // - keeps the stuck state across new results (filter, sort, search): while stuck the content is at least pin + view
-//   tall, so fewer results never clamp the range under the pin, and the results start right under the bar.
+//   tall, so fewer results never clamp the range under the pin, and the results start right under the bar;
+// - on a page that does not scroll as a whole (`Page fixed`: the card stays, a pane scrolls) the bar is not in the
+//   scroller: the stuck state then follows the pane that scrolls (`trackPane`), at every width (round 114a, A1).
 import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { resultsSearch, subscribeUrl } from "./urlState";
 
@@ -16,8 +20,13 @@ import { resultsSearch, subscribeUrl } from "./urlState";
 const PIN_SCROLL_MS = 250;
 /** After new results while stuck, how long a jump above the pin (the router's scroll reset) is undone. */
 const HOLD_AFTER_CHANGE_MS = 1000;
-/** The hold at the pin ends after this long without a wheel event. */
-const HOLD_QUIET_MS = 120;
+/** Hysteresis (px): a stuck bar stays stuck until it is this far above the pin, and the page-height floor of a stuck page
+ * stays until the scroll is this far above the pin; stuck and floor start exactly at the pin. */
+const UNSTICK_SLACK = 8;
+/** A pane that scrolls under a bar outside it: stuck once it has scrolled more than ON px, no longer once it is back
+ * within OFF px of its top. */
+const PANE_ON = 8;
+const PANE_OFF = 1;
 
 /** Scroll position of the top edge sticky children stick to: the scroller's border + padding (position: sticky
  * keeps `top` inside the padding box edge, so a padded scroller sticks its bar `padding-top` below the border). */
@@ -37,6 +46,34 @@ function subscribeFlow(onChange: () => void) {
 function flowCard(bar: HTMLElement): HTMLElement | null {
   if (!flows() || !bar.closest("[data-page-fixed]")?.querySelector("[data-list-reader]")) return null;
   return bar.closest<HTMLElement>("[data-shell-card]");
+}
+
+/** The page of `bar` when it does not scroll as a whole: a `Page fixed` (the card stays, a pane scrolls), not a phone's
+ * list + reader, where the card is the one scroller (`flowCard`). */
+function fixedPage(bar: HTMLElement): HTMLElement | null {
+  return flowCard(bar) ? null : bar.closest<HTMLElement>("[data-page-fixed]");
+}
+
+const scrolls = (el: Element) => {
+  const oy = getComputedStyle(el).overflowY;
+  return oy === "auto" || oy === "scroll";
+};
+const shown = (el: Element) => el.getClientRects().length > 0;
+
+/** The pane that scrolls under a bar that sits outside it on a fixed page: the list of a `ListReaderLayout` (else its
+ * reader while the list is hidden), else the first box of the page's content that scrolls on its own. */
+export function scrollPane(bar: HTMLElement): HTMLElement | null {
+  const page = fixedPage(bar);
+  if (!page) return null;
+  const scope = page.querySelector<HTMLElement>("[data-page-main]") ?? page;
+  for (const sel of ["[data-reader-list]", "[data-reader-pane]"]) {
+    const el = Array.from(scope.querySelectorAll<HTMLElement>(sel)).find(shown);
+    if (el) return el;
+  }
+  for (const el of scope.querySelectorAll<HTMLElement>("*")) {
+    if (!el.contains(bar) && !bar.contains(el) && shown(el) && scrolls(el)) return el;
+  }
+  return null;
 }
 
 /** Nearest scrollable ancestor of `bar` (defaults to `main#main` when inside AppShell). */
@@ -113,27 +150,72 @@ function smoothTo(el: HTMLElement, to: number, onDone?: () => void): () => void 
 }
 
 /**
+ * A bar above the pane that scrolls (a fixed page): `data-stuck` while that pane is scrolled, `data-stuck-pane` beside it
+ * (the page's own actions are still on its title row, so the bar adds none). Reads the position, never writes it. The pane
+ * is found again when the page renders it later, swaps it or shows another (a list hidden beside a reader).
+ */
+function trackPane(bar: HTMLElement, page: HTMLElement, again: () => void): () => void {
+  let pane: HTMLElement | null = null;
+  let raf = 0;
+  const mark = () => {
+    const top = pane && shown(bar) ? pane.scrollTop : 0;
+    const stuck = bar.hasAttribute("data-stuck") ? top > PANE_OFF : top > PANE_ON;
+    if (bar.hasAttribute("data-stuck") !== stuck) bar.toggleAttribute("data-stuck", stuck);
+    if (bar.hasAttribute("data-stuck-pane") !== stuck) bar.toggleAttribute("data-stuck-pane", stuck);
+  };
+  const find = () => {
+    // a phone's list + reader has come in after the page: the card is the scroller (the effect starts over)
+    if (flowCard(bar)) return again();
+    const next = scrollPane(bar);
+    if (next === pane) return mark();
+    pane?.removeEventListener("scroll", mark);
+    pane = next;
+    pane?.addEventListener("scroll", mark, { passive: true });
+    watch();
+    mark();
+  };
+  const later = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(find);
+  };
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(later);
+  // a pane that shows or hides (the list beside an open record) is another pane to follow; the bar showing again re-reads it
+  const watch = () => {
+    ro?.disconnect();
+    ro?.observe(bar);
+    page.querySelectorAll("[data-reader-list], [data-reader-pane]").forEach((el) => ro?.observe(el));
+    if (pane) ro?.observe(pane);
+  };
+  const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(later);
+  mo?.observe(page, { childList: true, subtree: true });
+  find();
+  return () => {
+    cancelAnimationFrame(raf);
+    mo?.disconnect();
+    ro?.disconnect();
+    pane?.removeEventListener("scroll", mark);
+    bar.removeAttribute("data-stuck");
+    bar.removeAttribute("data-stuck-pane");
+  };
+}
+
+/**
  * Attaches focus-pin and state attributes (`data-stuck`, `data-searching`,
  * `--sticky-pin`, `--sticky-view`, `data-sticky-host`) to a `StickyContextBar` element. Cleans up everything on unmount.
  */
 export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enabled = true) {
-  // the scroller changes with the phone layout, and on a fixed page whose list + reader comes after its data
+  // the scroller changes with the phone layout (the card on a phone's list + reader, a pane from 664px)
   const flow = useSyncExternalStore(subscribeFlow, flows, () => false);
   const [found, setFound] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     const bar = barRef.current;
     if (!bar) return;
+    // a fixed page: the bar is not in what scrolls
+    const fixed = fixedPage(bar);
+    if (fixed) return trackPane(bar, fixed, () => setFound((n) => n + 1));
     const scroller = findScroller(bar);
-    if (!scroller) {
-      const page = flow ? bar.closest("[data-page-fixed]") : null;
-      if (!page || typeof MutationObserver === "undefined") return;
-      const later = new MutationObserver(() => {
-        if (findScroller(bar)) setFound((n) => n + 1);
-      });
-      later.observe(page, { childList: true, subtree: true });
-      return () => later.disconnect();
-    }
+    if (!scroller) return;
 
     scroller.setAttribute("data-sticky-host", "");
 
@@ -246,7 +328,8 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     const mark = () => {
       const stickyTop = getStickyTop();
       const top = bar.getBoundingClientRect().top - stickEdge(scroller);
-      const stuck = scroller.scrollTop > 0 && top <= stickyTop + 0.5;
+      // stuck exactly when the bar reaches its place; once stuck it stays so until it is UNSTICK_SLACK above the pin
+      const stuck = scroller.scrollTop > 0 && top <= stickyTop + (bar.hasAttribute("data-stuck") ? UNSTICK_SLACK : 0.5);
       if (bar.hasAttribute("data-stuck") !== stuck) bar.toggleAttribute("data-stuck", stuck);
     };
 
@@ -258,7 +341,8 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       // empty state or a skeleton then never shorten the range under the pin, so the browser never clamps it unstuck.
       if (scroller.scrollTop >= pin - 1) {
         setFill((fillCache ??= fillHeight(content)));
-      } else if (content.style.minHeight) {
+      } else if (content.style.minHeight && scroller.scrollTop < pin - UNSTICK_SLACK) {
+        // a few px of slack: a position that wavers at the pin never toggles the page height on and off with it
         setFill(null);
       }
     };
@@ -285,7 +369,6 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       animating = true;
       cancelAnim = smoothTo(scroller, pin, () => {
         animating = false;
-        free = true; // arrived at the pin by the focus pin: the first upward scroll releases, it is not held
         holdShortPage();
         mark();
       });
@@ -297,80 +380,13 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       }
     };
 
-    // Hold at the pin (owner rules 2 and 3), for the mouse wheel and the trackpad over the page itself: an upward wheel
-    // while stuck is applied here by its delta and stops at the pin (native scrolling never runs for it, so nothing
-    // paints above the pin and nothing fights the compositor). It stays held while wheel events keep coming; after 120ms
-    // without one the hold is over (`free`) and the next upward scroll is native and releases the bar.
-    // A wheel event that cannot be cancelled (Chrome mid-fling: the compositor already owns that scroll) is not applied
-    // by delta; the hold is kept by the clamp in onScroll instead (`clamp`): the position is put back at the pin on the
-    // next scroll event, so the bar can show a frame above the pin at worst, never stay unpinned. A wheel over an inner
-    // scroller (a reader beside a list) is never touched; its overscroll stays in it (styles/base-global.css).
-    // Keyboard, scrollTo and touch use native sticky only.
-    let held = false;
-    let clamp = false;
-    let free = false;
-    let holdTimer = 0;
-    const endHold = () => {
-      held = false;
-      clamp = false;
-      free = true;
-    };
-    const armHold = () => {
-      held = true;
-      free = false;
-      window.clearTimeout(holdTimer);
-      holdTimer = window.setTimeout(endHold, HOLD_QUIET_MS);
-    };
-    const insideInnerScroller = (target: EventTarget | null) => {
-      let el = target instanceof Element ? target : null;
-      while (el && el !== scroller) {
-        const oy = getComputedStyle(el).overflowY;
-        if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return true;
-        el = el.parentElement;
-      }
-      return false;
-    };
-    const onWheel = (e: WheelEvent) => {
-      if (pin === null || pin <= 0 || animating || e.ctrlKey) return;
-      if (insideInnerScroller(e.target)) return;
-      if (held) armHold();
-      if (e.deltaY >= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const cur = scroller.scrollTop;
-      if (cur < pin - 0.5 || (free && cur <= pin + 1)) return;
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
-      // a wheel that stays above the pin is left to the browser (its smooth wheel animation); only one that reaches or
-      // crosses the pin is taken over. `scrollTop` lags the animation's target, so a run of notches can still carry the
-      // animation through the pin: the clamp in onScroll covers that.
-      if (cur + e.deltaY * unit > pin + 0.5) {
-        clamp = true;
-        armHold();
-        return;
-      }
-      if (!e.cancelable) {
-        // the browser scrolls natively; clamp it at the pin in onScroll
-        clamp = true;
-        armHold();
-        return;
-      }
-      e.preventDefault();
-      scroller.scrollTop = pin;
-      armHold();
-    };
-    scroller.addEventListener("wheel", onWheel, { passive: false });
-
+    // No hold at the pin and no wheel handler (round 114a, A2): the page scrolls natively on every input, an upward scroll
+    // unsticks the bar as soon as it is above the pin. A write of `scrollTop` against a wheel or a fling (the old hold, the
+    // clamp after it) and a wheel handler that can cancel (the browser then waits for it before it scrolls) were what a
+    // trackpad's momentum fought at the pin. The one write left in a scroll event answers new results, never the person
+    // (`holdUntil` below: the person's own input ends it first).
     const onScroll = () => {
       if (!driven) measureRoom();
-      if (clamp && pin !== null && scroller.scrollTop < pin - 0.5) {
-        scroller.scrollTop = pin;
-        return;
-      }
-      if (scroller.scrollTop > (pin ?? 0) + 1) free = false;
-      else if (!held && !free) {
-        // arrived at the pin by scrolling down: after 120ms without scrolling the bar is at rest there, so the next upward
-        // scroll releases it (owner rule 3) instead of being held
-        window.clearTimeout(holdTimer);
-        holdTimer = window.setTimeout(endHold, HOLD_QUIET_MS);
-      }
       // Right after new results while stuck, a jump above the pin that no user input caused is the router scrolling the
       // changed route into view (Next does on a history write): put the bar back.
       if (pin !== null && performance.now() < holdUntil && scroller.scrollTop < pin - 1) {
@@ -431,8 +447,6 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       bar.removeEventListener("focusin", onFocusIn);
       bar.removeEventListener("focusout", onFocusOut);
       scroller.removeEventListener("scroll", onScroll);
-      scroller.removeEventListener("wheel", onWheel);
-      window.clearTimeout(holdTimer);
       unsubscribeUrl();
       for (const t of INPUTS) scroller.removeEventListener(t, release);
       bar.removeEventListener("input", toPin);
