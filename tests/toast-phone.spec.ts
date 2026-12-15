@@ -1,7 +1,7 @@
-// The phone toast (round 113z, C-154, DESIGN_SYSTEM §14c): an iOS-style banner. It slides down from the top edge, follows a
+// The banner toast (round 113z, C-154; round 114a, C-161; DESIGN_SYSTEM §14c): an iOS-style banner, on a touch device at any width. It slides down from the top edge, follows a
 // finger swipe up and leaves upward, pauses its timer while touched, keeps the close and action buttons, has a blurred
 // translucent material (opaque under reduced transparency / more contrast) that keeps text at 4.5:1 in both themes, and
-// desktop is the plain card. A swipe needs real touch events: they come from CDP `Input.dispatchTouchEvent`.
+// a fine pointer from sm up is the plain card. Touch is the primary pointer being coarse (`hasTouch` reports it; asserted below). A swipe needs real touch events: they come from CDP `Input.dispatchTouchEvent`.
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 
 const STACK = (page: Page) => page.getByRole("region", { name: "Thông báo nổi" });
@@ -289,5 +289,65 @@ test.describe("desktop (1280x800)", () => {
     expect(r.right).toBeLessThan(40);
     await card.getByRole("button", { name: "Bỏ qua" }).click();
     await expect(card).toHaveCount(0, { timeout: 150 });
+  });
+});
+
+// A touch device is the banner at any width (iPad portrait and landscape), the same behaviour as the phone; a fine pointer is not.
+for (const [name, width, height] of [["iPad portrait", 820, 1180], ["iPad landscape", 1180, 820], ["a wide touch screen", 1440, 900]] as const) {
+  test.describe(`${name} (${width}x${height}, touch)`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true });
+
+    test("the context is a touch device, and the toast is the banner: top, slides down, blurred, no wider than a phone's banner, centred", async ({ page }) => {
+      await open(page);
+      expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+      await warn(page);
+      const card = CARD(page).first();
+      await expect(card).toBeVisible();
+      expect(await card.evaluate((el) => getComputedStyle(el).animationName)).toBe("semi-toast-in");
+      await expect.poll(async () => (await card.boundingBox())!.y, { timeout: 2000 }).toBeGreaterThanOrEqual(11);
+      const r = await card.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const b = el.getBoundingClientRect();
+        return { top: b.top, width: b.width, centre: b.left + b.width / 2 - innerWidth / 2, filter: cs.backdropFilter || cs.webkitBackdropFilter, touch: cs.touchAction };
+      });
+      expect(r.top).toBeLessThan(20);
+      expect(r.width).toBeLessThanOrEqual(448);
+      expect(r.width).toBeGreaterThan(300);
+      expect(Math.abs(r.centre)).toBeLessThan(2);
+      expect(r.filter).toContain("blur(20px)");
+      expect(r.touch).toBe("none");
+    });
+
+    test("a swipe up dismisses it, the timer is paused while a finger is on it, the × and the action stay", async ({ page }) => {
+      await open(page);
+      await warn(page);
+      const card = CARD(page).first();
+      await expect(card).toBeVisible();
+      const cdp = await page.context().newCDPSession(page);
+      await swipe(page, cdp, [], { hold: 4600, lift: false }); // longer than its 4 s
+      await expect(card).toBeVisible();
+      await liftFinger(cdp);
+      await expect(card).toBeVisible();
+      await expect(card).toHaveCount(0, { timeout: 6000 });
+      await warn(page);
+      await swipe(page, cdp, [-10, -30, -60], { dtMs: 40 });
+      await expect(card).toHaveCount(0, { timeout: 2000 });
+      await withAction(page);
+      await expect(CARD(page).first().getByRole("button", { name: "Hoàn tác" })).toBeVisible();
+      await expect(CARD(page).first().getByRole("button", { name: "Bỏ qua" })).toBeVisible();
+    });
+  });
+}
+
+test.describe("a phone width with a fine pointer (375x667, no touch)", () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+  test("below sm the banner stays, whatever the pointer (unchanged)", async ({ page }) => {
+    await open(page);
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(false);
+    await warn(page);
+    const card = CARD(page).first();
+    await expect(card).toBeVisible();
+    expect(await card.evaluate((el) => getComputedStyle(el).animationName)).toBe("semi-toast-in");
+    expect((await card.boundingBox())!.y).toBeLessThan(40);
   });
 });
