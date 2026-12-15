@@ -65,14 +65,15 @@ const SALES = { fee: "30.000", free: "800.000", bank: "mbb", account: "0680 1122
 type Values = Record<string, string>;
 
 /**
- * A form that knows what is saved: Huỷ goes back to it, Lưu keeps it. The typed values live in the form's own section, so
- * "Rời đi" (another item, the list) drops them with the section; what is saved lives above, in the page.
+ * A form that knows what is saved: Huỷ goes back to it, Lưu keeps it. The typed values live in the form's own section; what is
+ * saved lives above, in the page. "Rời đi" (another item, the list) puts the draft back to the saved values (Y4): on a phone
+ * the section stays mounted under the list, so unmounting alone would not drop it.
  */
 function useDraft<T extends Values>(saved: T, commit: (values: T) => void) {
   const [values, setValues] = useState(saved);
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
-  // a stored record being edited: the guard belongs to this item and asks only here
-  useUnsavedGuard(dirty);
+  // a stored record being edited: the guard belongs to this item and asks only here; "Rời đi" drops the draft on every device
+  useUnsavedGuard(dirty, { onDiscard: () => setValues(saved) });
   return {
     values,
     dirty,
@@ -302,7 +303,7 @@ export default function SettingsPage() {
                         ]}
                         align="right"
                       />
-                      <Menu label={`Thao tác với ${m.name}`} items={[{ label: "Gỡ khỏi cửa hàng", icon: "trash", danger: true, onSelect: () => removeMember(m.email) }]} />
+                      <Menu inRow label={`Thao tác với ${m.name}`} items={[{ label: "Gỡ khỏi cửa hàng", icon: "trash", danger: true, onSelect: () => removeMember(m.email) }]} />
                     </>
                   )
                 }

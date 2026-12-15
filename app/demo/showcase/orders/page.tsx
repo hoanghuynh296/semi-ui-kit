@@ -64,7 +64,7 @@ const SPECS: (FilterSpec & { key: "channel" | "period" | "unpaid" })[] = [
 ];
 
 const COLUMNS: DataTableColumn<Order>[] = [
-  { key: "id", header: "Đơn", sortable: true, cell: (o) => <button type="button" className={cn("rounded-chip font-medium text-strong tabular-nums", FOCUS_RING)}>{o.id}</button> },
+  { key: "id", header: "Đơn", sortable: true, cell: (o) => <button type="button" className={cn("rounded-chip font-medium text-strong tabular-nums transition-hover active:opacity-70", FOCUS_RING)}>{o.id}</button> },
   { key: "customer", header: "Khách", sortable: true, value: (o) => o.customer.name },
   { key: "items", header: "Sản phẩm", priority: 1, value: (o) => summary(o) },
   { key: "status", header: "Trạng thái", value: (o) => STATUS[o.status].label, cell: (o) => <OrderBadge status={o.status} /> },
