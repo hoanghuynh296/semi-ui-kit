@@ -472,3 +472,46 @@ test("Page change, setting on, phone: a SubNav item opens its screen, whose titl
   expect(await wordCount(page)).toBeGreaterThan(0);
   expect(await enterCount(page)).toBeGreaterThan(0);
 });
+
+// Round 113y, where the nav (Y1 mark), motion (X5 / C-147) and Giao diện (Y7) drafts meet.
+test("Setting on, a SubNav item: the selected mark slides to it AND the content animates AND the title (unchanged) stays still (Y1 + X5)", async ({ page }) => {
+  await turnOn(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/motion/sub`);
+  const nav = page.locator("[data-page-subnav]");
+  await expect(page.getByRole("heading", { level: 1, name: "Hộp thư" })).toBeVisible();
+  const mark = nav.locator("[data-slide-mark]");
+  await expect(mark).toHaveCount(1);
+  const y0 = await mark.evaluate((el) => el.getBoundingClientRect().y);
+  await expect(page.getByText("inbox thư 1", { exact: true })).toBeVisible();
+  expect(await wordCount(page)).toBe(0);
+  const sent = nav.getByRole("button", { name: "Đã gửi" });
+  await sent.click();
+  await expect(page.getByText("sent thư 1", { exact: true })).toBeVisible();
+  // the content is one group that rises in; the title text did not change, so no word moves
+  expect(await enterCount(page)).toBeGreaterThan(0);
+  expect(await wordCount(page)).toBe(0);
+  // the mark is the same element and ends on the chosen item (the click did not break it, nor the intent that starts the animation)
+  await expect(mark).toHaveCount(1);
+  await expect(sent).toHaveAttribute("aria-current", "page");
+  await expect
+    .poll(async () => {
+      const m = await mark.evaluate((el) => el.getBoundingClientRect());
+      const s = (await sent.boundingBox())!;
+      return Math.abs(m.y - s.y) < 2 && m.y > y0 + 10;
+    })
+    .toBe(true);
+});
+
+test("Setting 'Hiệu ứng chuyển trang' is in the 'Giao diện' item pane of a phone's Settings, reached from its row (Y7 + X5)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`${BASE}/phone/data/settings`);
+  await page.getByRole("button", { name: "Giao diện" }).click();
+  await expect(page).toHaveURL(/sub=appearance/);
+  const pane = page.locator("[data-page-appearance]").filter({ visible: true });
+  await expect(pane).toBeVisible();
+  await expect(pane.getByRole("switch", { name: "Hiệu ứng chuyển trang" })).toHaveAttribute("aria-checked", "false");
+  // it sits in the pane under the tab bar, not in an overlay
+  await expect(page.locator("nav[data-semi=MobileTabBar]")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Giao diện" })).toHaveCount(0);
+});
