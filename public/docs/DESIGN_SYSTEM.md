@@ -1408,7 +1408,7 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
   question). `CHAT_PICK_CHIP` for any other chip there (attachments).
 - **Panel:** `ChatPanel`. A chat / assistant panel is a **floating window that never blocks the page** (no dimmer, no
   focus trap; the page stays scrollable and clickable): `placement="screen"` (default), at the bottom right, opening from
-  the bottom, minimisable, clear of bottom bars and toasts; Escape inside closes it. It is full screen on phones (below
+  the bottom, minimisable, clear of bottom bars and toasts; Escape inside closes it, and while it covers the screen so does Back (§4a). It is full screen on phones (below
   `sm`), lifted above the iOS keyboard. **Minimised:** from `md` its title bar at the bottom right; below `md` a round
   float button with its `icon` (§14, "The main header action floats on phones"), the draft, scroll and streaming answer
   living on behind it. `placement="workspace"` docks it beside a
