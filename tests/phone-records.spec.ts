@@ -51,6 +51,8 @@ for (const [variant, path, where] of [["data", "settings", "the SubNav's last it
     await expect(theme.getByRole("radio", { name: "Tối" })).toBeChecked();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(screen(page).getByRole("radiogroup", { name: "Ngôn ngữ" }).getByRole("radio", { name: "Tiếng Việt" })).toBeChecked();
+    // the theme change fades colours: measure contrast once they have settled
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
     expect(await axe(page)).toEqual([]);
     // ‹ leaves it, as it leaves any item screen, and the row has the focus back
     await titleRow(page).getByRole("button", { name: /^Về danh sách/ }).click();

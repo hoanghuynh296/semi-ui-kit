@@ -302,7 +302,8 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
         </span>
       )}
       <span className="flex-1 min-w-0 truncate semi-marks">{t.appearance}</span>
-      <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0 text-muted" />
+      {/* a SubNav item opens a screen only on a phone's list, as its siblings' chevrons do */}
+      <Icon name="chevron" size="sm" className={cn("icon-unset-4 shrink-0 text-muted", !card && "hidden max-md:in-data-[sub-screen=list]:block")} />
     </button>
   );
 }
