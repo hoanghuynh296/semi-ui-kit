@@ -109,7 +109,7 @@ export default function MailPage() {
       (box === "archived" ? t.archived : !t.archived && (box !== "waiting" || waits(t))) &&
       (!needle || normalizeSearch(`${t.name} ${t.subject} ${t.messages.map((m) => m.text).join(" ")}`).includes(needle)),
   );
-  const paged = usePagedList({ rows: shown, pageSize: PAGE_SIZE, resetKey: JSON.stringify([q, box, src]), id: "customer-mail" });
+  const paged = usePagedList({ rows: shown, pageSize: PAGE_SIZE, resetKey: JSON.stringify([q, box, src]), id: "customer-mail", paging: "chunks" });
   const open = all.find((t) => t.id === detail.openId) ?? null;
   const order = open?.orderId ? orders.find((o) => o.id === open.orderId) : undefined;
   const draft = open ? drafts[open.id] ?? "" : "";

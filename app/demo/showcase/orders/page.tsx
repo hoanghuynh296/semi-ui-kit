@@ -116,7 +116,7 @@ export default function OrdersPage() {
     return sortRows(list, COLUMNS, f.sort);
   }, [data, q, view, f.values, f.sort]);
 
-  // the phone's rows: the next chunk loads at the end of the list (the table does its own)
+  // the phone's rows: the next chunk loads at the end of the list. The table keeps numbered pages on a touch tablet too: orders are selected, printed and exported, and the count is wanted
   const paged = usePagedList({ rows, pageSize: PAGE_SIZE, resetKey: JSON.stringify([q, view, f.values, f.sort]), id: "orders-rows" });
 
   const openOrder = detail.openId ? orders.find((o) => o.id === detail.openId) ?? null : null;
@@ -264,6 +264,7 @@ export default function OrdersPage() {
                 activeRowId={detail.openId}
                 onRowClick={(o) => detail.open(o.id)}
                 pageSize={PAGE_SIZE}
+                paging="pages"
               />
             )}
           </div>

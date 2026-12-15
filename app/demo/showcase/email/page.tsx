@@ -94,7 +94,7 @@ export default function EmailPage() {
   }, [all, view, f.values, needle]);
   const draftRows = drafts.filter((d) => !needle || normalizeSearch(`${d.subject} ${names(d.to)} ${d.text}`).includes(needle));
 
-  const paged = usePagedList({ rows, pageSize: PAGE_SIZE, resetKey: JSON.stringify([q, view, f.values]), id: "email" });
+  const paged = usePagedList({ rows, pageSize: PAGE_SIZE, resetKey: JSON.stringify([q, view, f.values]), id: "email", paging: "chunks" });
 
   const open = view === "drafts" ? null : all.find((c) => c.id === detail.openId) ?? null;
   const openId = open?.id;
