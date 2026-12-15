@@ -4,7 +4,7 @@ The action menu behind a trigger: a ⋯ (or your own Button) with items that hav
 
 ## When to use
 
-- Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4.
+- Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. A row's own ⋯ is `inRow` (no fill, the row is one panel: G4a).
 - The ⋯ overflow of a toolbar, a bulk bar or a detail header (G2, G9, G12).
 
 ## Use something else when
@@ -42,6 +42,43 @@ export default function MenuRowActions() {
         { label: "Xoá", icon: "trash", danger: true, separator: true, onSelect: () => toast({ title: "Không xoá được", description: "Máy đang in.", tone: "danger" }) },
       ]}
     />
+  );
+}
+```
+
+### The ⋯ of a row
+
+`inRow`: no fill of its own, the row's hover and focus fill covers it; shown on hover or focus on a pointer device, always on touch (Y2).
+
+```tsx
+"use client";
+
+import { Item, ItemGroup, Menu, toast } from "@semi/ui";
+
+export default function MenuInRow() {
+  return (
+    <ItemGroup label="Máy in">
+      {["Ender 3 V3", "Bambu P1S", "Prusa MK4"].map((name) => (
+        <Item
+          key={name}
+          icon="printer"
+          title={name}
+          description="Sẵn sàng"
+          onClick={() => toast({ title: name })}
+          actions={
+            // the row is the one panel: `inRow` leaves the ⋯ with no fill, shown on hover or focus (always on touch)
+            <Menu
+              inRow
+              label={`Thao tác ${name}`}
+              items={[
+                { label: "Đổi tên", icon: "edit", onSelect: () => toast({ title: "Đổi tên" }) },
+                { label: "Xoá", icon: "trash", danger: true, onSelect: () => toast({ title: "Đã xoá", tone: "danger" }) },
+              ]}
+            />
+          }
+        />
+      ))}
+    </ItemGroup>
   );
 }
 ```
@@ -97,6 +134,7 @@ returns focus. Default trigger: icon-only "more" button; pass `trigger` (an elem
 | `align` | `'left' \| 'right'` | `"right"` |  |
 | `trigger` | `ReactElement<unknown, string \| JSXElementConstructor<any>>` |  |  |
 | `sheet` | `boolean` | `true` | Below `sm` the list opens as a bottom sheet over a backdrop (P6, since 0.39). `false` keeps the anchored dropdown on phones too. |
+| `inRow` | `boolean` | `false` | The ⋯ at the end of a row (an `Item`'s `actions`, a list row of your own): the trigger has no background of its own, the row is the one panel (its hover, selected and focus fill covers the ⋯ too). On a pointer device the ⋯ shows while the row is hovered, holds focus or its menu is open; on touch it is always there, with a 44px hit. The row needs the class `group/row` (`Item` has it; `ROW_PANEL` from `@semi/ui/styles` is a row of your own). Ignored with a custom `trigger`. |
 
 ## Accessibility
 

@@ -488,6 +488,22 @@ export const FOUNDATIONS = {
       "value": "400ms cubic-bezier(0.25, 0.46, 0.45, 0.94)"
     },
     {
+      "name": "motion-page",
+      "value": "600ms cubic-bezier(0.16, 1, 0.3, 1)"
+    },
+    {
+      "name": "motion-page-delay",
+      "value": "120ms"
+    },
+    {
+      "name": "motion-title",
+      "value": "800ms cubic-bezier(0.16, 1, 0.3, 1)"
+    },
+    {
+      "name": "motion-title-stagger",
+      "value": "55ms"
+    },
+    {
       "name": "motion-stagger",
       "value": "35ms"
     },

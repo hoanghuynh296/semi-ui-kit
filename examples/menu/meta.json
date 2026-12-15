@@ -6,7 +6,7 @@
     "Menu"
   ],
   "when": [
-    "Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4.",
+    "Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. A row's own ⋯ is `inRow` (no fill, the row is one panel: G4a).",
     "The ⋯ overflow of a toolbar, a bulk bar or a detail header (G2, G9, G12)."
   ],
   "instead": [
@@ -35,6 +35,11 @@
     {
       "file": "row-actions",
       "title": "Row actions"
+    },
+    {
+      "file": "in-row",
+      "title": "The ⋯ of a row",
+      "description": "`inRow`: no fill of its own, the row's hover and focus fill covers it; shown on hover or focus on a pointer device, always on touch (Y2)."
     },
     {
       "file": "grouped",

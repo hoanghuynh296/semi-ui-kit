@@ -35,12 +35,13 @@ const SECTIONS: SubNavSection[] = [
 type General = { name: string; lang: string };
 
 // Each section form keeps its typed draft in its own state and guards it with its own useUnsavedGuard. The saved values live in
-// SettingsSections, above the Page, so they outlive the section: "Rời đi" unmounts the form and drops its draft, and coming back
-// shows the saved values with nothing to ask about.
+// SettingsSections, above the Page, so they outlive the section. "Rời đi" always drops the draft (Y4): `onDiscard` puts it back
+// to the saved values, because on a phone the form stays mounted (hidden) under the list; coming back shows the saved values
+// with nothing to ask about.
 function GeneralSection({ saved, onSave }: { saved: General; onSave: (next: General) => void }) {
   const [draft, setDraft] = useState(saved);
   const dirty = draft.name !== saved.name || draft.lang !== saved.lang;
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) });
   const error = draft.name.trim().length < 3 ? "Tên cần ít nhất 3 ký tự." : undefined;
   return (
     <PageSection className="max-w-2xl" title="Không gian làm việc">
@@ -74,7 +75,7 @@ function GeneralSection({ saved, onSave }: { saved: General; onSave: (next: Gene
 function IntegrationsSection({ saved, onSave }: { saved: string; onSave: (next: string) => void }) {
   const [draft, setDraft] = useState(saved);
   const dirty = draft !== saved;
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) });
   return (
     <PageSection className="max-w-2xl" title="Tích hợp">
       <Card className="flex flex-col gap-4">

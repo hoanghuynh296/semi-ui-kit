@@ -56,7 +56,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Drawer](drawer.md) | `Drawer` | Filters of a list, details of a row, a secondary form that keeps the page visible. |
 | [Feature intro](feature-intro.md) | `FeatureIntro` | A new or reworked feature people already in the app should notice once (a new workspace, a new way to compare quotes). |
 | [Hover card](hover-card.md) | `HoverCard` | Peek at a linked record without opening it. |
-| [Menu](menu.md) | `Menu` | Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. |
+| [Menu](menu.md) | `Menu` | Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. A row's own ⋯ is `inRow` (no fill, the row is one panel: G4a). |
 | [Modal](modal.md) | `Modal` | A short task that needs the user's full attention (edit settings, create an item). |
 | [Option sheet](option-sheet.md) | `OptionSheet`, `CheckRow`, `MatchText` | A choice among many options on a phone: a filter group, a field of a form, a long list a popover would crop. |
 | [Popover](popover.md) | `Popover` | Quick edits without leaving the page (rename, set a limit), compact filter forms. |

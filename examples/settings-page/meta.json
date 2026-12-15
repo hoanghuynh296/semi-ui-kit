@@ -20,7 +20,7 @@
     },
     {
       "need": "Unsaved values lost when moving between sections",
-      "use": "`useUnsavedGuard(dirty)` in each section form, saved values above the Page, the typed draft inside the section (`sections` example, DESIGN_SYSTEM §9b X1)"
+      "use": "`useUnsavedGuard(dirty, { onDiscard })` in each section form, saved values above the Page, the typed draft inside the section, reset in `onDiscard` (`sections` example, DESIGN_SYSTEM §9b X1, Y4)"
     }
   ],
   "a11y": [
@@ -29,9 +29,9 @@
   ],
   "notes": [
     "Where the values live: the saved values above the `Page` (they outlive a section); the typed draft inside the section component (its own `useState` started from the saved values). `dirty` is the draft compared with the saved values; a save writes the draft into the saved values, so `dirty` turns false at once.",
-    "\"Rời đi\" drops the draft because the section unmounts with it; coming back shows the saved values and asks nothing. A section with nothing typed never asks.",
+    "\"Rời đi\" always drops the draft (Y4): pass `useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) })`. Semi calls `onDiscard` once when the person confirms, before leaving, on every way out (another item, a phone's way back to its list, a tab, a link, Back). It is needed on a phone, where the section stays mounted (hidden) under the list: without it the typed values are still there on return. Coming back shows the saved values and asks nothing. A section with nothing typed never asks.",
     "One `useUnsavedGuard` per section form, several in one page: each guards only while its own section is on screen, and one SubNav choice asks one question however many guarded forms the section holds. A section of switches that apply at once, and the danger zone, call no guard (X2).",
-    "Keep the active section in `useState` and set it in `onSelect`: the Page alone writes `?sub=`. Render only the active section (`active === id && …`), so a section's form unmounts when it is left."
+    "Keep the active section in `useState` and set it in `onSelect`: the Page alone writes `?sub=`. Render only the active section (`active === id && …`); a phone keeps it mounted (hidden) under the list, which is why the draft is dropped in `onDiscard`."
   ],
   "examples": [
     {
