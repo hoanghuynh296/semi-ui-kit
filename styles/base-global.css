@@ -844,6 +844,18 @@ html[data-shell-screen] body {
 [style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
   top: var(--semi-bar-top);
 }
+/* A bar on a fixed page (round 114b, B3): the card stays and a pane scrolls, so nothing scrolls under the bar and it never sticks;
+   from 664px it is an ordinary block. As a sticky child of the page (overflow-hidden, the padded box that is its scroller) the browser
+   holds its border box inside the page's padding, which cancels STICKY_TOOLBAR's -my-2.5 and put its content 10px lower than
+   on a page that scrolls (where its scroller is the card, with no padding): the first content sat 34px below the header, not 24px.
+   Below 664px a list + reader scrolls as one in the card (src/stickyBar.ts `flowCard`) and the bar sticks there as before. */
+@media (width >= 41.5rem) {
+  [data-page-fixed] > [data-sticky-bar],
+  [data-page-fixed] > [data-sticky-toolbar] {
+    position: relative;
+    top: auto;
+  }
+}
 /* A ListReader under the bar stays in that one scroller: the list and, in one pane, the reader are part of the page (no
    scroller of their own; the reader's header sticks under the bar). Side by side (the container widths of ListReader's
    SPLIT) the reader is a panel that sticks under the bar, as tall as the view below it, and scrolls the open record on
