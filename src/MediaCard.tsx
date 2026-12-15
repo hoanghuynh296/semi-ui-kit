@@ -40,7 +40,7 @@ export type MediaCardProps = MediaCardBase &
  */
 export function MediaCard({ media, title, meta, topLeft, bottomRight, ratio = 16 / 9, label, className, ...action }: MediaCardProps) {
   const titleId = useId();
-  const cover = cn("absolute inset-0 z-0 rounded-card cursor-pointer", FOCUS_RING);
+  const cover = cn("absolute inset-0 z-0 rounded-card active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
   const named = label ? { "aria-label": label } : { "aria-labelledby": titleId };
   // the slots sit over the media and above the cover (z-10); only their controls take the pointer, so a badge never
   // blocks opening the card.

@@ -12,9 +12,10 @@ test("every pressable on the docs site reacts while pressed", async ({ page }) =
   for (const path of PAGES) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
-    const hits = await page.evaluate(pressAudit, {});
+    const hits = await page.evaluate(pressAudit, { classes: Number(process.env.PRESS_CLASSES || 6) });
     for (const h of hits) (found[`${h.semi || "-"} ${h.tag}${h.role ? `[${h.role}]` : ""} ${h.cls}`] ??= []).push(`${path} "${h.name}"`);
   }
+  if (process.env.PRESS_OUT) (await import("node:fs")).writeFileSync(process.env.PRESS_OUT, JSON.stringify(found, null, 1));
   const lines = Object.entries(found).map(([k, v]) => `${k}  (${v.length}) e.g. ${v[0]}`);
   console.log(lines.join("\n"));
   expect(lines, "pressables with no :active reaction").toEqual([]);

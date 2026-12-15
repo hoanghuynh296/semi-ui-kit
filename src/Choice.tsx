@@ -12,7 +12,7 @@ const LABEL = "text-ui text-body";
 const DESC = "text-ui text-muted";
 /** A labelled row on a touch phone (`pointer-coarse` + `max-sm`): 12px above and below, so the row, every pixel of which
  *  toggles the control, is at least 44px tall and a list of rows never shares a tap point (#187). */
-const ROW_HIT = "pointer-coarse:max-sm:py-3 pointer-coarse:max-sm:min-w-11 semi-touch:py-3 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
+const ROW_HIT = "transition-hover active:opacity-70 pointer-coarse:max-sm:py-3 pointer-coarse:max-sm:min-w-11 semi-touch:py-3 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 /** A box without a label inside a text size, on touch or under 64rem (`semi-touch:`, a mouse there too) (#294): 4px around
  *  it, so it takes 24 × 24px of the layout (WCAG 2.5.8) and a row with 10px above and below (`py-2.5`) is 44px apart from
  *  the next even at the dense line height: the 44px areas (HIT_AREA) of a list of select boxes then never overlap, so a tap

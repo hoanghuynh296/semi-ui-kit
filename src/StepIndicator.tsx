@@ -95,7 +95,7 @@ export function StepIndicator({
                   onClick={() => {
                     if (!isCurrent) onChange!(it.id);
                   }}
-                  className={cn("group inline-flex items-center gap-2 rounded-control cursor-pointer", BTN_HIT, FOCUS_RING)}
+                  className={cn("group inline-flex items-center gap-2 rounded-control cursor-pointer motion-safe:active:scale-[0.98] transition-hover", BTN_HIT, FOCUS_RING)}
                 >
                   {inner}
                 </button>

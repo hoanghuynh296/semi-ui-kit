@@ -6,7 +6,7 @@ export default function HoverCardUser() {
       Đơn được duyệt bởi{" "}
       <HoverCard
         trigger={
-          <a href="#minh-anh" className="font-medium text-strong underline-offset-2 hover:underline">
+          <a href="#minh-anh" className="font-medium text-strong underline-offset-2 hover:underline active:opacity-70 transition-hover">
             Minh Anh
           </a>
         }

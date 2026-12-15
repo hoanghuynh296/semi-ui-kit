@@ -76,7 +76,7 @@ export function ClampToggle({
       aria-label={label ?? t.fullTitle}
       onClick={onToggle}
       className={cn(
-        "semi-touch-title-end relative shrink-0 w-6 h-6 rounded-chip flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer",
+        "semi-touch-title-end relative shrink-0 w-6 h-6 rounded-chip flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer",
         HIT_AREA,
         FOCUS_RING,
         className,

@@ -226,7 +226,7 @@ export function CustomCombobox({
           onClick={() => setOpen((prev) => !prev)}
           // 22px drawn; on a touch phone the button is its own 44px column at the field's right edge (the input keeps a
           // matching pr-11), so a tap on the text never opens the list and the chevron never covers the caret area
-          className="absolute right-2.5 p-1 pointer-coarse:max-sm:right-0 pointer-coarse:max-sm:inset-y-0 pointer-coarse:max-sm:w-11 pointer-coarse:max-sm:p-0 semi-touch:right-0 semi-touch:inset-y-0 semi-touch:w-(--semi-touch-target) semi-touch:p-0 flex items-center justify-center text-muted hover:text-strong transition-hover cursor-pointer"
+          className="absolute right-2.5 p-1 pointer-coarse:max-sm:right-0 pointer-coarse:max-sm:inset-y-0 pointer-coarse:max-sm:w-11 motion-safe:active:scale-[0.98] pointer-coarse:max-sm:p-0 semi-touch:right-0 semi-touch:inset-y-0 semi-touch:w-(--semi-touch-target) semi-touch:p-0 flex items-center justify-center text-muted hover:text-strong transition-hover cursor-pointer"
         >
           <Icon name="chevronDown" size="sm" className={`[transition:transform_var(--motion-hover)] motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
         </button>

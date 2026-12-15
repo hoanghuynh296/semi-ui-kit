@@ -13,7 +13,7 @@ export default function FoundationsPage() {
         <PageTitle title="Foundations" />
         <p className="text-ui text-muted max-w-3xl">
           Token bề mặt, bậc chữ, hình khối và thang chữ của Semi cho cả hai theme sáng và tối. Bộ icon theo ngữ nghĩa nằm ở trang{" "}
-          <Link href="/icons/" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
+          <Link href="/icons/" className={`text-strong underline underline-offset-2 rounded-chip active:opacity-70 transition-hover ${FOCUS_RING}`}>
             Icons
           </Link>
           .
@@ -110,11 +110,11 @@ export default function FoundationsPage() {
         <p className="text-ui text-muted">
           Số đo, tiền, giờ luôn <code className="text-body">tabular-nums</code>. Tiêu đề trang dùng <code className="text-body">PageTitle</code> (text-hero, font-medium).
           Sản phẩm chọn cỡ chữ{" "}
-          <Link href="/foundations/text-size/" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
+          <Link href="/foundations/text-size/" className={`text-strong underline underline-offset-2 rounded-chip active:opacity-70 transition-hover ${FOCUS_RING}`}>
             dense (mặc định), standard hoặc legacy
           </Link>
           ; icon đi theo{" "}
-          <Link href="/foundations/text-size/#icons" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
+          <Link href="/foundations/text-size/#icons" className={`text-strong underline underline-offset-2 rounded-chip active:opacity-70 transition-hover ${FOCUS_RING}`}>
             vai trò của nó
           </Link>
           .

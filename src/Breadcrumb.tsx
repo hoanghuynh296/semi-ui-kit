@@ -55,7 +55,7 @@ export function Breadcrumb({
                   align="left"
                   items={hidden.map((h) => ({ label: h.label, icon: h.icon, onSelect: () => h.href && router.push(h.href) }))}
                   trigger={
-                    <button type="button" aria-label={t.showHidden} className={cn("inline-flex items-center justify-center px-1 rounded-chip text-muted hover:text-strong", LINK_HIT, FOCUS_RING)}>
+                    <button type="button" aria-label={t.showHidden} className={cn("inline-flex items-center justify-center px-1 rounded-chip text-muted motion-safe:active:scale-[0.98] transition-hover hover:text-strong", LINK_HIT, FOCUS_RING)}>
                       …
                     </button>
                   }
@@ -66,7 +66,7 @@ export function Breadcrumb({
                   {it.label}
                 </span>
               ) : it.href ? (
-                <Link href={it.href} className={cn("inline-flex items-center gap-1 text-muted hover:text-strong rounded-chip truncate semi-marks", LINK_HIT, FOCUS_RING)}>
+                <Link href={it.href} className={cn("inline-flex items-center gap-1 text-muted hover:text-strong rounded-chip active:opacity-70 transition-hover truncate semi-marks", LINK_HIT, FOCUS_RING)}>
                   {it.icon && <Icon name={it.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
                   {it.label}
                 </Link>

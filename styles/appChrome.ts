@@ -3,13 +3,13 @@
 
 /** Icon-only header button (AI, toggles): 34 px square, bordered, 44px on a touch phone (BTN_HIT). Add `HEADER_ICON_ON` when on. */
 export const HEADER_ICON_BTN =
-  "semi-icon-btn w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control border border-line flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid shrink-0 disabled:opacity-40";
+  "semi-icon-btn motion-safe:active:scale-[0.98] w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control border border-line flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid shrink-0 disabled:opacity-40";
 export const HEADER_ICON_OFF = "text-muted hover:text-strong hover:bg-raised";
 export const HEADER_ICON_ON = "bg-raised text-strong";
 
 /** The app's main action at the right of the header (Slice, Phối màu, Xong). */
 export const headerPrimary = (enabled: boolean) =>
-  `h-control px-4 rounded-control text-control font-semibold flex items-center justify-center gap-1.5 transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid select-none shrink-0 ${
+  `h-control px-4 rounded-control text-control font-semibold flex motion-safe:active:scale-[0.98] items-center justify-center gap-1.5 transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid select-none shrink-0 ${
     enabled ? "bg-main-button hover:bg-main-button-hover text-on-main-button" : "bg-raised text-muted border border-line cursor-not-allowed"
   }`;
 

@@ -71,7 +71,8 @@ export function pressAudit(opts) {
     }
   };
   const reacts = (el) => {
-    for (const sel of rules) if (safe(el, sel)) return true;
+    // the element, or one of its three nearest ancestors (a press on the inner button is a press on the row: `:active` bubbles)
+    for (let n = el, d = 0; n && n !== document.body && d < 4; n = n.parentElement, d++) for (const sel of rules) if (safe(n, sel)) return true;
     // `group-active:` on a child: the pressable is the `.group`, a descendant of it reacts
     if (el.classList.contains("group")) for (const sel of rules) try { if (el.querySelector(sel)) return true; } catch { /* skip */ }
     return false;
@@ -93,7 +94,7 @@ export function pressAudit(opts) {
       tag: el.tagName.toLowerCase(),
       role: el.getAttribute("role") || "",
       name: label,
-      cls: (el.getAttribute("class") || "").split(/\s+/).slice(0, 6).join(" "),
+      cls: (el.getAttribute("class") || "").split(/\s+/).slice(0, o.classes || 6).join(" "),
       semi: el.closest("[data-semi]")?.getAttribute("data-semi") || "",
     });
   }

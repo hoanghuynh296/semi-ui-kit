@@ -200,7 +200,7 @@ export function FileDrop({
         aria-label={ariaLabel}
         onClick={() => inputRef.current?.click()}
         className={cn(
-          "w-full flex flex-col items-center justify-center rounded-card border border-dashed px-4 text-center transition-colors",
+          "w-full flex flex-col items-center justify-center rounded-card active:bg-item-hover border border-dashed px-4 text-center transition-colors",
           compact ? "gap-1.5 py-5" : "gap-1 py-6",
           FOCUS_RING,
           over

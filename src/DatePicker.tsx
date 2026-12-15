@@ -90,7 +90,7 @@ export function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-2 bg-field border border-field-line rounded-control text-strong text-ui font-medium tabular-nums px-3 ${field ? "h-field" : "h-control"} pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) focus:border-field-line-focus focus:bg-field-focus outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg aria-invalid:focus:border-danger-fg disabled:opacity-40 disabled:cursor-not-allowed transition-colors`}
+        className={`flex items-center gap-2 bg-field border border-field-line active:bg-item-hover rounded-control text-strong text-ui font-medium tabular-nums px-3 ${field ? "h-field" : "h-control"} pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) focus:border-field-line-focus focus:bg-field-focus outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg aria-invalid:focus:border-danger-fg disabled:opacity-40 disabled:cursor-not-allowed transition-colors`}
       >
         <span id={valueId}>{label}</span>
         <Icon name="calendar" size="sm" className="icon-unset-4 text-muted" />

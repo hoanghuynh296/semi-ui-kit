@@ -15,19 +15,19 @@ const CORE =
 const BASE = `${CORE} h-control text-ui`;
 
 /** Ordinary action (the default): translucent neutral fill (subtle-button), strong text. */
-export const BTN_SUBTLE = `${BASE} px-3 bg-subtle-button hover:bg-tint-hover text-strong`;
+export const BTN_SUBTLE = `${BASE} px-3 bg-subtle-button hover:bg-tint-hover active:bg-tint-hover text-strong`;
 
 /** Toolbar action (Mời, Tuỳ chỉnh): the raised surface fill. */
-export const BTN_SURFACE = `${BASE} px-3 bg-raised hover:bg-raised-2 text-strong`;
+export const BTN_SURFACE = `${BASE} px-3 bg-raised hover:bg-raised-2 active:bg-raised-2 text-strong`;
 
 /** Main action of a card or of a list page's title row (Thêm, Xem): the strong text colour as the fill. */
 export const BTN_INVERSE = `${BASE} px-3 bg-inverted hover:bg-inverted-hover text-on-inverted`;
 
 /** Secondary action beside an inverse one (Chia sẻ): transparent with a 1px outline-line. */
-export const BTN_OUTLINE = `${BASE} px-3 bg-transparent border border-outline-line hover:bg-item-hover text-strong`;
+export const BTN_OUTLINE = `${BASE} px-3 bg-transparent border border-outline-line hover:bg-item-hover active:bg-item-hover text-strong`;
 
 /** Icon buttons (32×32 with BTN_ICON), the nav bottom row, quiet row actions: no fill, item-hover on hover. */
-export const BTN_GHOST = `${BASE} px-3 bg-transparent hover:bg-item-hover text-body hover:text-strong`;
+export const BTN_GHOST = `${BASE} px-3 bg-transparent hover:bg-item-hover active:bg-item-hover text-body hover:text-strong`;
 
 /** The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the neutral inverse fill; the brand primary
  * where the product opts in (bg-main-button). */
@@ -47,7 +47,7 @@ export const BTN_DANGER_SUBTLE = `${BASE} px-3 bg-danger-bg hover:bg-danger-bg-h
 
 /** Icon-only button: add to any BTN_* constant (square, h-control); keep `title` + `aria-label`. Carries the phone touch
  * size (BTN_HIT: 44 × 44px on a touch phone), so a hand-built icon button (`${BTN_SUBTLE} ${BTN_ICON}`) gets it too. */
-export const BTN_ICON = "semi-icon-btn w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
+export const BTN_ICON = "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
 /** Compact (28px, text-control 12px) for dense rows and toolbars: add to any BTN_* constant. */
 export const BTN_SM = "!h-control-sm !px-2.5 !text-control";
@@ -65,9 +65,9 @@ export const BTN_PILL = "!h-[24px] !px-2.5 !text-control !rounded-full";
 const MODAL_BASE = `${CORE} max-sm:h-11 semi-touch:min-h-(--semi-touch-target) sm:h-control px-4 sm:px-3 max-sm:text-lead text-ui gap-2`;
 
 /** Surface / inverse / ghost at dialog size. */
-export const MODAL_BTN_SURFACE = `${MODAL_BASE} bg-raised hover:bg-raised-2 text-strong`;
+export const MODAL_BTN_SURFACE = `${MODAL_BASE} bg-raised hover:bg-raised-2 active:bg-raised-2 text-strong`;
 export const MODAL_BTN_INVERSE = `${MODAL_BASE} bg-inverted hover:bg-inverted-hover text-on-inverted`;
-export const MODAL_BTN_GHOST = `${MODAL_BASE} bg-transparent hover:bg-item-hover text-body hover:text-strong`;
+export const MODAL_BTN_GHOST = `${MODAL_BASE} bg-transparent hover:bg-item-hover active:bg-item-hover text-body hover:text-strong`;
 
 /** Commit action of a dialog (Lưu, In lại, Gửi lệnh): as BTN_PRIMARY. */
 export const MODAL_BTN_PRIMARY = `${MODAL_BASE} bg-main-button hover:bg-main-button-hover text-on-main-button`;
@@ -79,10 +79,10 @@ export const MODAL_BTN_BRAND = `${MODAL_BASE} bg-primary hover:bg-primary-hover 
 export const MODAL_BTN_SECONDARY = `${MODAL_BASE} bg-secondary hover:bg-secondary-hover text-on-secondary`;
 
 /** Cancel / close in a dialog (Huỷ, Đóng): subtle. */
-export const MODAL_BTN_SUBTLE = `${MODAL_BASE} bg-subtle-button hover:bg-tint-hover text-strong`;
+export const MODAL_BTN_SUBTLE = `${MODAL_BASE} bg-subtle-button hover:bg-tint-hover active:bg-tint-hover text-strong`;
 
 /** Outlined action in a dialog. */
-export const MODAL_BTN_OUTLINE = `${MODAL_BASE} bg-transparent border border-outline-line hover:bg-item-hover text-strong`;
+export const MODAL_BTN_OUTLINE = `${MODAL_BASE} bg-transparent border border-outline-line hover:bg-item-hover active:bg-item-hover text-strong`;
 
 /** Destructive confirm in a dialog (Xoá, Dừng in): solid red with white text (AA in both themes, #189). */
 export const MODAL_BTN_DANGER = `${MODAL_BASE} bg-danger-fill hover:bg-danger-fill-hover text-on-solid`;
@@ -113,7 +113,7 @@ const MODAL: Record<ButtonVariantName, string> = {
 /** The size classes added to a variant's md constant. */
 const SIZE: Record<Exclude<ButtonSizeName, "md" | "modal">, string> = { pill: BTN_PILL, xs: BTN_XS, sm: BTN_SM, lg: BTN_LG };
 /** Icon-only width per size (square; pill is a circle), and the size TOUCH_ROW spaces it for (#250). */
-const ICON_W: Partial<Record<ButtonSizeName, string>> = { pill: "semi-icon-btn-xs !w-[24px]", xs: "semi-icon-btn-xs !w-[24px]", sm: "semi-icon-btn-sm !w-control-sm", lg: "!w-control-lg" };
+const ICON_W: Partial<Record<ButtonSizeName, string>> = { pill: "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover-xs !w-[24px]", xs: "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover-xs !w-[24px]", sm: "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover-sm !w-control-sm", lg: "!w-control-lg" };
 /** A className that positions the button itself (then it is already a containing block: no `relative`). */
 const POSITIONED = /(^|\s)(?:[\w-]+:)*(absolute|fixed|sticky)(?=\s|$)/;
 

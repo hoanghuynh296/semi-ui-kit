@@ -55,7 +55,7 @@ export function Carousel({
     return () => track.removeEventListener("scroll", onScroll);
   }, []);
 
-  const nav = cn("w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-panel border border-line shadow-float flex items-center justify-center text-body hover:text-strong disabled:opacity-0 transition", FOCUS_RING);
+  const nav = cn("w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-panel border motion-safe:active:scale-[0.98] border-line shadow-float flex items-center justify-center text-body hover:text-strong disabled:opacity-0 transition", FOCUS_RING);
   return (
     <section data-semi="Carousel" aria-roledescription="carousel" aria-label={label} className={cn("relative", className)}>
       <div
@@ -105,7 +105,7 @@ export function Carousel({
                 aria-label={t.goToSlide(i + 1)}
                 aria-current={i === index || undefined}
                 onClick={() => go(i)}
-                className={cn("group/dot flex items-center justify-center h-6 min-w-6 rounded-full max-sm:any-pointer-coarse:size-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)", FOCUS_RING)}
+                className={cn("group/dot flex items-center justify-center h-6 min-w-6 motion-safe:active:scale-[0.98] transition-hover rounded-full max-sm:any-pointer-coarse:size-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)", FOCUS_RING)}
               >
                 <span aria-hidden className={cn("block h-1.5 rounded-full [transition:width_var(--motion-hover),background-color_var(--motion-hover)] motion-reduce:transition-none", i === index ? "w-5 bg-inverted" : "w-1.5 bg-line-hover group-hover/dot:bg-muted")} />
               </button>

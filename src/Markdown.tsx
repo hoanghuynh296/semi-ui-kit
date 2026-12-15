@@ -4,7 +4,7 @@
 import React from "react";
 import { ExternalLink } from "./ExternalLink";
 
-const LINK = "text-strong hover:text-strong underline underline-offset-2 break-all";
+const LINK = "text-strong hover:text-strong underline underline-offset-2 break-all active:opacity-70 transition-hover";
 
 function inline(text: string): React.ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s)<>]+[^\s)<>.,;:!?])/g).map((part, i) => {

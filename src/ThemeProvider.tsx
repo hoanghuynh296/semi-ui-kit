@@ -146,7 +146,7 @@ export function ThemeToggle({ className = "", size = "md" }: ThemeToggleProps) {
       onClick={toggleTheme}
       title={isDark ? t.toLight : t.toDark}
       aria-label={isDark ? t.toLight : t.toDark}
-      className={cn(sizeClasses, "rounded-control bg-raised hover:bg-raised-2 text-muted hover:text-strong flex items-center justify-center transition-hover motion-safe:active:scale-[0.98] cursor-pointer shrink-0", FOCUS_RING, className)}
+      className={cn(sizeClasses, "rounded-control bg-raised hover:bg-raised-2 active:bg-raised-2 text-muted hover:text-strong flex items-center justify-center transition-hover motion-safe:active:scale-[0.98] cursor-pointer shrink-0", FOCUS_RING, className)}
     >
       <Icon name={isDark ? "sun" : "moon"} size={size === "sm" ? "md-control" : "lg"} className={`${size === "sm" ? "icon-unset-3.5" : "icon-unset-4"} transition-opacity ${mounted ? "" : "opacity-0"}`} />
     </button>
@@ -252,7 +252,7 @@ function ThemeSegments({ showLabels = false, fullWidth = false, labels: labelsPr
             title={labels[key]}
             onClick={() => setTheme(key)}
             className={`${fullWidth ? "flex-1" : ""} ${showLabels ? "px-2.5" : "w-control"} h-full pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control inline-flex items-center justify-center gap-1.5 text-control font-medium whitespace-nowrap transition-hover cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid ${
-              on ? "bg-raised-2 text-strong" : "text-muted hover:text-strong hover:bg-item-hover"
+              on ? "bg-raised-2 text-strong" : "text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover"
             }`}
           >
             <Icon name={icon} size={showLabels ? "md-control" : "lg"} className="icon-unset-3.5 shrink-0" />

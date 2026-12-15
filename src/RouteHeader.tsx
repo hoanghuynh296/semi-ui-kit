@@ -96,7 +96,7 @@ export function AccountMenu(props: ShellAccount) {
       {...menu}
       trigger={
         <Tooltip content={name}>
-          <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
+          <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-[0.98] transition-hover shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
             </span>
@@ -172,7 +172,7 @@ function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: Rou
             )}
           >
             {c.href && !last ? (
-              <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip hover:text-strong transition-hover", FOCUS_RING)}>
+              <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip motion-safe:active:scale-[0.98] hover:text-strong transition-hover", FOCUS_RING)}>
                 {inner}
               </Link>
             ) : (
@@ -270,7 +270,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           aria-label={t.openMenu}
           aria-haspopup="dialog"
           aria-expanded={menuExpanded}
-          className={cn("md:hidden -ml-3 w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
+          className={cn("md:hidden -ml-3 w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-item-hover active:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
         >
           <Icon name="menu" size="lg" />
         </button>

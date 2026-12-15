@@ -41,7 +41,7 @@ const EMPTY_VALUE = "\u0000semi-empty";
 
 // Same quiet field look as CustomSelect's `field` trigger.
 const SINGLE_TRIGGER =
-  "w-full h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) px-3 bg-field border border-field-line rounded-control text-ui text-strong flex items-center justify-between gap-2 text-left outline-none cursor-pointer transition-hover select-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg disabled:opacity-40 disabled:cursor-not-allowed";
+  "w-full h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) active:bg-item-hover px-3 bg-field border border-field-line rounded-control text-ui text-strong flex items-center justify-between gap-2 text-left outline-none cursor-pointer transition-hover select-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg disabled:opacity-40 disabled:cursor-not-allowed";
 
 /**
  * Searchable multi-select with removable chips and a portaled search + checkbox popover.
@@ -264,7 +264,7 @@ export function MultiCombobox({
             : isActive
               ? "bg-item-hover text-strong cursor-pointer"
               : checked
-                ? "text-strong hover:bg-item-hover cursor-pointer"
+                ? "text-strong hover:bg-item-hover active:bg-item-hover cursor-pointer"
                 : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong cursor-pointer",
         )}
       >
@@ -353,7 +353,7 @@ export function MultiCombobox({
                 }}
                 aria-label={label ? `${t.clearSelection} ${label.toLocaleLowerCase("vi")}` : t.clearSelection}
                 title={t.clearSelection}
-                className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer", HIT_AREA)}
+                className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer", HIT_AREA)}
               >
                 <Icon name="close" size="xs" />
               </button>
@@ -374,7 +374,7 @@ export function MultiCombobox({
             onClick={() => toggle(o.value)}
             aria-label={t.removeChoice(o.label)}
             title={t.removeChoice(o.label)}
-            className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", HIT_AREA)}
+            className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", HIT_AREA)}
           >
             <Icon name="close" size="xs" />
           </button>
@@ -647,7 +647,7 @@ function FreeEntryField({
               }}
               aria-label={t.removeChoice(text)}
               title={t.removeChoice(text)}
-              className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", bad ? "text-danger-fg" : "text-muted hover:text-strong", HIT_AREA)}
+              className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", bad ? "text-danger-fg" : "text-muted hover:text-strong", HIT_AREA)}
             >
               <Icon name="close" size="xs" />
             </button>
@@ -734,7 +734,7 @@ function FreeEntryField({
                 onPointerEnter={() => setActive(i)}
                 className={cn(
                   "w-full min-h-control semi-touch:min-h-(--semi-touch-target) px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-1.5 rounded-control text-ui transition-hover cursor-pointer select-none",
-                  i === active ? "bg-item-hover text-strong" : "text-body hover:bg-item-hover hover:text-strong",
+                  i === active ? "bg-item-hover text-strong" : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong",
                 )}
               >
                 <span className="flex items-center gap-1.5 break-words semi-marks">
