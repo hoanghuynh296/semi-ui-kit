@@ -852,7 +852,8 @@ for (const theme of THEMES) {
   test(`AppShell account avatar menu: a proper menu by keyboard, header, theme Light / Dark / System, account, sign-out · ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, "/demo/app-shell/", theme);
-    const avatar = page.locator("header").getByRole("button", { name: "Tài khoản: Lan Phạm" });
+    // from md the avatar is the first button of the nav's strip (B1)
+    const avatar = page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Tài khoản: Lan Phạm" });
     await expect(avatar).toHaveAttribute("aria-haspopup", "menu");
     const menu = page.getByRole("menu", { name: "Tài khoản: Lan Phạm" });
     await expect(async () => {
@@ -884,7 +885,7 @@ for (const theme of THEMES) {
     expect(await page.evaluate(() => localStorage.getItem("semi-theme"))).toBe("system");
     await expect(avatar).toBeFocused();
     // the header action holds its own state (a slot is a component)
-    const star = page.locator("header").getByRole("button", { name: "Ghim trang" });
+    const star = page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Ghim trang" });
     await star.click();
     await expect(star).toHaveAttribute("aria-pressed", "true");
   });
