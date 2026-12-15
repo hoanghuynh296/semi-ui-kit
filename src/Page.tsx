@@ -456,10 +456,11 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
     const active = document.activeElement;
     const lost = !active || active === document.body || hiddenEl(active);
     if (next === "item" && (was === "list" || (was === null && tap?.to === window.location.href)) && lost) {
-      page.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus();
+      // preventScroll: the screen may still be off to the right (a push): scrolling to it would drag the page sideways
+      page.querySelector<HTMLElement>("[data-page-subnav-back] button")?.focus({ preventScroll: true });
     } else if (next === "list" && was === "item" && lost) {
       const nav = page.querySelector("[data-page-subnav]");
-      ((wasIn ? nav?.querySelector<HTMLElement>("[data-appearance-row]") : null) ?? nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus();
+      ((wasIn ? nav?.querySelector<HTMLElement>("[data-appearance-row]") : null) ?? nav?.querySelector<HTMLElement>("[data-subnav-active]") ?? nav?.querySelector<HTMLElement>("nav a, nav button"))?.focus({ preventScroll: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, href, pathname, hrefKey, columnRef, appearanceOn]);

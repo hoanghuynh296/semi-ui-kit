@@ -42,6 +42,8 @@ export function runPush(kind: "in" | "out", top: HTMLElement, under: HTMLElement
     clearTimeout(timer);
     top.removeEventListener("animationend", onEnd);
     root.removeAttribute("data-pushing");
+    const main = document.getElementById("main");
+    if (main && main.scrollLeft) main.scrollLeft = 0; // a focus or a tap during the slide may have scrolled the clipped side
     top.removeAttribute("data-push");
     under?.removeAttribute("data-push-under");
     if (stopCurrent === end) stopCurrent = null;
