@@ -6,6 +6,7 @@
 // work is CSS (`styles/base-global.css`, `[data-push]` / `[data-push-under]`); this file only decides whether it plays and
 // puts the attributes on for the length of the animation. Nothing plays unless the person turned "Hiệu ứng chuyển trang" on
 // (reduced motion forces it off), the width is a phone's, and the Back is not one the browser already animated.
+import { useLayoutEffect, useRef } from "react";
 import { closedByBrowser } from "./browserBack";
 import { pageMotionActive } from "./pageMotion";
 
@@ -53,19 +54,26 @@ export function runPush(kind: "in" | "out", top: HTMLElement, under: HTMLElement
   return end;
 }
 
+/** A copy of `el` that is only a picture: no ids, inert, hidden from assistive technology, no pointer. Not in the document yet. */
+export function stillOf(el: HTMLElement): HTMLElement {
+  const copy = el.cloneNode(true) as HTMLElement;
+  copy.removeAttribute("id");
+  copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+  copy.querySelectorAll("script").forEach((n) => n.remove());
+  copy.setAttribute("aria-hidden", "true");
+  copy.setAttribute("inert", "");
+  copy.setAttribute("data-push-ghost", "");
+  copy.style.pointerEvents = "none";
+  return copy;
+}
+
 /**
  * A still copy of `el` laid exactly over it (same box in its offset parent, no ids, inert, hidden from assistive technology):
  * what a screen looked like when it is about to be replaced. It is the underlay of a push (the old screen) or the leaving
  * top of a pop. Remove it when the run is done.
  */
 export function ghostOf(el: HTMLElement): HTMLElement {
-  const ghost = el.cloneNode(true) as HTMLElement;
-  ghost.removeAttribute("id");
-  ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
-  ghost.querySelectorAll("script").forEach((n) => n.remove());
-  ghost.setAttribute("aria-hidden", "true");
-  ghost.setAttribute("inert", "");
-  ghost.setAttribute("data-push-ghost", "");
+  const ghost = stillOf(el);
   Object.assign(ghost.style, {
     position: "absolute",
     top: `${el.offsetTop}px`,
@@ -73,7 +81,6 @@ export function ghostOf(el: HTMLElement): HTMLElement {
     width: `${el.offsetWidth}px`,
     height: `${el.offsetHeight}px`,
     margin: "0",
-    pointerEvents: "none",
   });
   el.after(ghost);
   return ghost;
@@ -96,4 +103,36 @@ export function beginScreenPush(page: HTMLElement, kind: "in" | "out"): (() => v
     else if (ghost) runPush("out", ghost, page, clean);
     else clean();
   };
+}
+
+/** The screen under a full-screen overlay: the page column that shows. */
+export const screenUnder = () => [...document.querySelectorAll<HTMLElement>("[data-page-column]")].find((e) => e.getClientRects().length > 0) ?? null;
+
+/**
+ * The push and pop of a full-screen overlay on a phone (`DetailOverlay`; an app's own screen that Back closes can use it too):
+ * give the returned ref to the overlay's outermost element. It slides in when `shown` turns true. It cannot stay in the DOM
+ * after it closes, so its last picture (copied on the render that closes it, while it is still in the document) slides out
+ * to the right instead and goes. The page under it moves and dims in step.
+ */
+export function useOverlayPush(shown: boolean) {
+  const root = useRef<HTMLElement | null>(null);
+  const copy = useRef<HTMLElement | null>(null);
+  const was = useRef(false);
+  if (!shown && was.current && root.current?.isConnected && !copy.current) copy.current = stillOf(root.current);
+  useLayoutEffect(() => {
+    if (shown) {
+      was.current = true;
+      copy.current = null;
+      if (root.current && pushPlays()) runPush("in", root.current, screenUnder());
+      return;
+    }
+    if (!was.current) return;
+    was.current = false;
+    const picture = copy.current;
+    copy.current = null;
+    if (!picture || !pushPlays()) return;
+    document.body.append(picture);
+    runPush("out", picture, screenUnder(), () => picture.remove());
+  }, [shown]);
+  return root;
 }

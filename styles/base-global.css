@@ -199,8 +199,9 @@
 @keyframes semi-push-out { to { transform: translate3d(100%, 0, 0); } }
 @keyframes semi-push-under-in { to { transform: translate3d(calc(var(--push-parallax) * -1), 0, 0); filter: brightness(calc(1 - var(--push-dim))); } }
 @keyframes semi-push-under-out { from { transform: translate3d(calc(var(--push-parallax) * -1), 0, 0); filter: brightness(calc(1 - var(--push-dim))); } }
-[data-push] { position: relative; z-index: 1; background-color: var(--color-app); box-shadow: var(--push-shadow); }
-[data-push-ghost][data-push] { position: absolute; }
+[data-push] { box-shadow: var(--push-shadow); }
+[data-page-column][data-push] { position: relative; z-index: 1; }
+[data-page-column][data-push] { background-color: var(--color-app); }
 [data-push="in"] { animation: semi-push-in var(--motion-push) both; }
 [data-push="out"] { animation: semi-push-out var(--motion-pop) both; }
 [data-push-under="in"] { animation: semi-push-under-in var(--motion-push) both; }
