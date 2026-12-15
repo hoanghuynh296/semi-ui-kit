@@ -5,8 +5,9 @@
 
 import tokens from "../tokens/tokens.json";
 
-/** Semi's page background (`color-canvas`, tokens.json) in dark and light: the manifest's splash colour follows the product's default theme. */
+/** Semi's page background (`color-canvas`) and panel (`color-panel`, the top of a phone's screen) in dark and light (tokens.json): the manifest's colours follow the product's default theme. */
 const CANVAS = tokens.semantic["color-canvas"];
+const PANEL = tokens.semantic["color-panel"];
 
 /** One icon of the manifest. Android and desktop install need a 192 and a 512 px PNG; iOS reads the `apple-touch-icon` (180 px, app/apple-icon.png) first. */
 export interface AppIcon {
@@ -25,14 +26,18 @@ export interface AppBrand {
 }
 
 export interface AppManifestOptions {
-  /** The product's name as people read it under the icon and on the splash: "3D Noobs Manager". */
-  name: string;
+  /** The product's name as people read it under the icon and on the splash: "3D Noobs Manager". Default: the brand kit's name. */
+  name?: string;
   /** What fits under an icon (about 12 characters). Default: `name`. */
   shortName?: string;
   description?: string;
-  /** The brand kit's `dist/brand.json`: its primary colour becomes `theme_color` when `themeColor` is not given. */
+  /** The brand kit's `dist/brand.json`: its name is the default `name`, its primary colour is `themeColor: "brand"`. */
   brand?: AppBrand;
-  /** The colour of the system bar around the app (Android, desktop). Default: the brand's primary, else Semi's canvas. */
+  /**
+   * The colour of the system bar around the app before the page has loaded (Android title bar, desktop window, the iOS bar until
+   * the page sets its own: see `ThemeProvider`). Default: Semi's panel of `theme`, which is what the app's first screen paints at
+   * its top. `"brand"`: the brand's primary (a coloured bar; give a brand whose bar colour is part of its look). Or any colour.
+   */
   themeColor?: string;
   /** The splash colour while the app starts. Default: Semi's canvas of `theme` (what the app paints first). */
   backgroundColor?: string;
@@ -83,27 +88,32 @@ const withSlash = (p: string) => (p.endsWith("/") ? p : `${p}/`);
 export function appManifest(o: AppManifestOptions): AppManifest {
   const root = withSlash(o.root ?? "/");
   const prefix = root === "/" ? "" : root.slice(0, -1); // a base path puts the default icons under it too
+  const name = o.name ?? o.brand?.name;
+  if (!name) throw new Error("appManifest: give a name (or a brand kit's dist/brand.json)");
+  const theme = o.theme ?? "dark";
+  const bar = o.themeColor === "brand" ? (o.brand?.primary?.fill ?? PANEL[theme]) : (o.themeColor ?? PANEL[theme]);
   return {
     id: root,
-    name: o.name,
-    short_name: o.shortName ?? o.name,
+    name,
+    short_name: o.shortName ?? name,
     ...(o.description ? { description: o.description } : {}),
     start_url: `${root}${o.startPath ?? ""}`,
     scope: root,
     display: o.display ?? "standalone",
-    theme_color: o.themeColor ?? o.brand?.primary?.fill ?? CANVAS[o.theme ?? "dark"],
-    background_color: o.backgroundColor ?? CANVAS[o.theme ?? "dark"],
+    theme_color: bar,
+    background_color: o.backgroundColor ?? CANVAS[theme],
     ...(o.lang ? { lang: o.lang } : {}),
     icons: o.icons ?? DEFAULT_ICONS.map((i) => ({ ...i, src: `${prefix}${i.src}` })),
   };
 }
 
 export interface AppMetadataOptions {
-  /** The name under the home-screen icon (`apple-mobile-web-app-title`). */
+  /** The name under the home-screen icon (`apple-mobile-web-app-title`), the same as the manifest's `name` / `shortName`. */
   name: string;
   /**
-   * The iOS status bar of the installed app. `default` (the default): the page starts below the bar, text follows the system appearance.
-   * `black-translucent`: the page draws under the bar (white text always; use it only on an always-dark product).
+   * The iOS status bar of the installed app. `default` (the default; measured on iOS 26): the page starts below the bar, the bar is
+   * tinted with the page's `theme-color` and its text turns light or dark to read on it. `black-translucent`: the page draws under the
+   * bar (the shell pads it by `env(safe-area-inset-top)`); its text is always white, so only for an always-dark product.
    */
   statusBarStyle?: "default" | "black" | "black-translucent";
   /** The manifest's URL when it is not Next's own `app/manifest.ts` (that one is linked by Next). */
@@ -125,7 +135,11 @@ export function appMetadata(o: AppMetadataOptions) {
 }
 
 export interface AppViewportOptions {
-  /** The browser bar colour on Android and in the installed app. Default: none (the brand's primary is usually too loud for a bar: pass `appManifest(...).theme_color` to match the manifest). */
+  /**
+   * A fixed `theme-color` (the browser bar on Android and iOS Safari, the system bar of the installed app). Default: none: an
+   * installed app takes the theme's panel colour from `ThemeProvider` and follows the person's Light / Dark, which a fixed
+   * colour cannot. A fixed one stops that.
+   */
   themeColor?: string;
 }
 
