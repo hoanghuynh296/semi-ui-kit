@@ -1434,6 +1434,8 @@ settings are the app's); the parts draw them and report `onSend` / `onStop` / `o
     unmounting) the chat, the same place, conversation or list, with the unsent text; after a page reload a new, empty
     conversation, with the old ones in the list. Never save or restore which one is open.
   - A reload during an answer: the hook ends it (no text yet: "Câu trả lời bị gián đoạn" with retry).
+  - State your app keeps in a stored conversation (a confirmation card, say) can be stale when it is reopened: check it
+    against current data before it acts.
   - "Ask about this" from a page: `chats.start()`, then `ask(…)`, then open the chat.
   - With your own parts: `<ChatPanel history={chats}>` around a `ChatView` of `chats.messages`, its `ChatComposer` on
     `chats.draft` / `chats.setDraft`.
@@ -1458,7 +1460,8 @@ settings are the app's); the parts draw them and report `onSend` / `onStop` / `o
   pass `shown={open}`: the draft, the scroll and a streaming answer live on, and a
   hidden chat is out of sight, of the tab order and of assistive tech; opened over a modal, it rises above it each
   time. Mounting it only while open also works for its own close button and Escape (they slide out before `onClose`),
-  and loses the draft.
+  and loses the draft. `onClose` comes when the panel is out, or at once on the next press anywhere, so every "open the
+  chat" button works during the slide-out.
 - **Inside:** `ChatView` (skeleton while settings load, `setup` in place of the chat, e.g. an `EmptyState` "AI is not
   set up" + settings button) > `ChatList` + `ChatComposer`. Messages: `UserMessage` (right, neutral tint; `failed`
   dimmed), `AssistantMessage` (left behind `ChatAvatar`, actions such as `ChatCopyButton` once done), `ChatThinking`
