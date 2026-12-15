@@ -1,6 +1,6 @@
 # App shell
 
-The 1.0 frame of a multi-page app: a canvas frame with the nav panel (main action, groups, pinned, a bottom row of icon tools) and the content column (the RouteHeader with crumbs, actions and the account avatar menu, then the content card). The nav is the 72px rail first when width runs short (always md–lg, by default lg–1280, the user's toggle remembered), then the phone drawer. Alt + 1…9 opens a nav item. This docs site is an AppShell; the full example runs at /demo/app-shell/.
+The 1.0 frame of a multi-page app: a canvas frame with the nav panel (main action, groups, pinned, system items, and a strip pinned at its bottom: the account avatar, the assistant, search, the product's icon tools) and the content column (the RouteHeader with the breadcrumb, the page's title and actions, then the content card). The nav is the 72px rail first when width runs short (md–lg, where a tap on an empty area opens it as a layer; by default lg–1280, the user's toggle remembered), then the phone drawer. Any empty area of the nav toggles it. Alt + 1…9 opens a nav item. This docs site is an AppShell; the full example runs at /demo/app-shell/.
 
 ## When to use
 
@@ -26,7 +26,7 @@ import { AppShell, RouteHeader, AccountMenu, MobileTabBar } from "@semi/ui";
 
 ### Main action, tools, header, account menu
 
-The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a count and a dot on nav items, a mega menu, a pinned group, tools with a count and a ••• menu, a header action with its own state, the assistant as the header's floatAction (a float button on phones) and the account avatar menu.
+The whole shell in one screen, opened full screen at /demo/app-shell/ of this site: main action menu, sub-items, a count and a dot on nav items, a mega menu, a pinned group, and the strip at the bottom of the nav: the account avatar menu, the assistant (floatAction: a float button on phones), a header action with its own state, and tools with a count and a ••• menu.
 
 ```tsx
 "use client";
@@ -44,8 +44,9 @@ import {
   type ShellNavSection,
 } from "@semi/ui";
 
-// The whole 1.0 shell in one screen: main action, groups, sub-items, a mega menu, a pinned group, the bottom row of
-// tools, and the route header with an action, the assistant (floatAction) and the account avatar menu (theme, account, sign-out). A real app renders AppShell in layout.tsx and gives page items an
+// The whole 1.0 shell in one screen: main action, groups, sub-items, a mega menu, a pinned group, and the strip at the bottom of
+// the nav: the account avatar menu, the assistant (floatAction), an action with its own state and the tools (a count, a ••• menu).
+// The route header keeps the breadcrumb, the page's title and its actions. A real app renders AppShell in layout.tsx and gives page items an
 // `href` (shell-nav-href); this demo keeps everything on one page with onSelect so it can run anywhere.
 const SECTIONS: ShellNavSection[] = [
   {
@@ -162,7 +163,7 @@ export default function FullShell() {
           { label: "Phím tắt", icon: "layers", onSelect: () => {} },
         ]}
         header={{
-          // the app's one main action: a header button from md, a float button on every phone screen
+          // the app's one main action: an icon button in the nav's strip from md, a float button on every phone screen
           floatAction: { label: "Trợ lý", icon: "sparkles", onClick: () => setChat({ open: true, minimized: false }), opensChat: true },
           actions: <StarAction />,
           account: {
@@ -459,22 +460,22 @@ export default function OwnThemeShell({ initialMode = "system", children }: { in
 | `mainAction` | `ShellAction \| ShellSlot` |  | The nav's one main action, the only brand-filled control in the nav: data (label + icon, a menu, a link or an action) drawn as an ordinary primary button, or your own slot. In the rail: the icon with a Tooltip. The phone drawer shows the data form as a row; a slot keeps its one instance in the nav, so give phones its action elsewhere. |
 | `primaryCta` | `{ label: string; icon: IconName; href?: string; external?: boolean; onClick?: () => void; }` |  | Optional quiet launcher under the main action (another app, a docs link). |
 | `navSearch` | `React.ReactNode` |  | Optional quick-search field rendered above the nav sections in the expanded sidebar and phone drawer (hidden in the rail). |
-| `navFooter` | `React.ReactNode` |  | Optional content pinned at the bottom of the nav bar (above `tools`) in the desktop sidebar and phone drawer. |
+| `navFooter` | `React.ReactNode` |  | Optional content pinned at the bottom of the nav bar (above the strip of `tools`) in the desktop sidebar and phone drawer. A tap on it does not toggle the nav. |
 | `pinned` | `ShellPinned` |  | A group under the main nav (saved views, frequent records). |
 | `systemIds` | `string[]` |  | Ids of nav items (of `sections`) that are the product's system items: on tablet and desktop the nav shows them apart, in a group pinned at its bottom under a divider, so they do not scroll with the main items and do not crowd them. They are normal items (active state, link, badge, shortcut); a section left with none of its own is not drawn. Phones are unchanged: the tab bar, its More sheet and the drawer keep them where `sections` puts them. Default: the item `settingsId` names. `[]`: none, every item stays in its section. |
-| `tools` | `ShellTool[]` | `[]` | The bottom row of the nav: 32×32 ghost icon buttons (help, notifications), stacked in the rail; 4px apart, 12px on touch (44px from centre to centre: four fit a row). |
-| `toolsMenu` | `MenuItem[]` | `[]` | The rest of the bottom row, in a ••• Menu after the tools. |
-| `header` | `false \| ShellHeader` |  | The route header (crumbs, middle, actions, account). Default: shown with the default crumbs; from `md` it also holds the page's title and `actions` (`Page`). `false`: none. |
+| `tools` | `ShellTool[]` | `[]` | The product's own tools in the strip pinned at the bottom of the nav, after the account, the assistant and the header's actions: 32×32 ghost icon buttons (help, notifications; `count` is a badge in both layouts), a row in the expanded nav, one vertical column in the rail (tooltips to the right). What does not fit (measured: the row's width, a share of the rail's height) goes into the ••• menu with `toolsMenu`. The phone drawer lists them at its bottom. |
+| `toolsMenu` | `MenuItem[]` | `[]` | The rest of the strip, in a ••• Menu after the tools (the tools that do not fit come first). |
+| `header` | `false \| ShellHeader` |  | The route header (crumbs, middle, the page's actions). Default: shown with the default crumbs; from `md` it also holds the page's title and `actions` (`Page`); the app-wide `floatAction`, `actions` and `account` are in the nav's strip. `false`: none. |
 | `page` | `'scroll' \| 'fixed'` | `"scroll"` | `scroll` (default): the content card scrolls. `fixed`: the card fills the column and does not scroll; the page's panels scroll inside it (list + reader, a pinned bar). Give the page `h-full min-h-0 flex flex-col`. |
 | `flush` | `boolean` | `false` | No centred max-width container and no padding around the page: the page layout decides (T7). |
-| `railBelow` | `number` | `1280` | Below this width (px, at least 1024) the nav starts as the rail while the user has not chosen; from it, expanded. Between md and lg it is always the rail. Default 1280. |
+| `railBelow` | `number` | `1280` | Below this width (px, at least 1024) the nav starts as the rail while the user has not chosen; from it, expanded. Between md and lg it is the rail; a tap on an empty area of it or its toggle opens it as a layer over the page (a scrim, closed by a tap outside, Escape or a navigation; the page does not move and nothing is stored). Default 1280. |
 | `railWidth` | `number` | `72` | Width of the rail in px (default 72; the icons are one control wide (34px, 44px on touch), centred). |
 | `shortcuts` | `boolean` | `true` | ⌥ / Alt + 1…9 opens the nth nav item (⌘ / Ctrl + digit in an installed app). Default true. |
 | `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`; not `floatAction`, which floats on every screen) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and `account.preferences` are "Giao diện", an item of Settings on every device with a screen of its own (the avatar menu keeps account things only), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
 | `mobileTabIds` | `string[]` |  | With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). |
 | `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search…): they open from that screen only (the app's main one, such as the assistant, is `header.floatAction`). Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
 | `settingsId` | `string` | `"settings"` | With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row). With no such item the account sits with the header's actions on the home screen. |
-| `storageKey` | `string` | `"semi-nav"` | localStorage key of the user's collapse choice ("rail" / "full"; one value for every width). A 0.x value ("1" / "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load. |
+| `storageKey` | `string` | `"semi-nav"` | localStorage key of the user's collapse choice ("rail" / "full"; one value from lg up; the layer at md is not stored). A 0.x value ("1" / "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load. |
 | `children` * | `React.ReactNode` |  |  |
 | `containerClassName` | `string` | `""` | Classes added to the page container inside the content card. |
 
@@ -482,7 +483,7 @@ export default function OwnThemeShell({ initialMode = "system", children }: { in
 
 The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's
 full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left
-(the trail), centre (empty by default) and right (actions + account), so emptying one, e.g. closing a banner, never
+(the trail and the page's title), centre (empty by default) and right (the page's actions; in a frame of your own also `actions` + `account`), so emptying one, e.g. closing a banner, never
 moves another: the right group stays at the row's right edge. Crumbs enter with
 `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.
 
@@ -491,9 +492,9 @@ moves another: the right group stays at the row's right edge. Crumbs enter with
 | `crumbs` | `RouteCrumb[]` | `[]` | The trail: group (a link), page, record. Every crumb is muted; the trail never wraps and long crumbs truncate. Below `sm` only the last crumb (the current page) shows. |
 | `left` | `React.ReactNode` |  | The left slot's content in place of the trail (`crumbs` is then unused). |
 | `middle` | `React.ReactNode` |  | The centre slot (default empty): a `RouteHeaderBanner`, a search field on a search page. Hidden below `md`; at most 40% of the row, and it gives way first (a banner's text truncates before the trail or the right group shrink). In its own Suspense. |
-| `right` | `React.ReactNode` |  | The right slot's content in place of `actions` + `account`. |
-| `actions` | `React.ReactNode` |  | The page's action icon buttons (32×32, ghost or outline); keep room for a future AI chat button. In its own Suspense. |
-| `account` | `ShellAccount \| React.ReactNode` |  | The account avatar menu: the who-is-signed-in data, or your own element. |
+| `right` | `React.ReactNode` |  | The right slot's content in place of `actions` + `account`. Inside AppShell it stays in the row (the strip does not take it). |
+| `actions` | `React.ReactNode` |  | Action icon buttons (32×32, ghost or outline), in the row's right group. Inside AppShell, from md, they are drawn in the nav's strip instead. In its own Suspense. |
+| `account` | `ShellAccount \| React.ReactNode` |  | The account avatar menu: the who-is-signed-in data, or your own element. Inside AppShell, from md, it is the avatar of the nav's strip instead. |
 | `onMenu` | `() => void` |  | Phones: the menu button that opens the nav drawer (shown below `md` when set). |
 | `menuExpanded` | `boolean` |  |  |
 | `className` | `string` |  |  |
@@ -534,24 +535,25 @@ first screen scrolls the page to the top; `onSelect` still runs.
 - The nav is a complementary landmark named after the product with nav landmarks inside; the active item has aria-current; the collapse choice is one stored value (storageKey).
 - In the rail every item keeps its name (the label is visually hidden, never removed) and shows it in a Tooltip on the right with its shortcut, on hover and focus.
 - Phones with the tab bar: the way back is a link named "Quay lại: <parent>", the account row is a menu button named after the account, and the thin bar's copy of the title is hidden from assistive technology (the h1 stays the one heading).
-- The route header's trail is a navigation named "Đường dẫn" with aria-current on the last crumb; the account avatar is a named button opening a menu (a header that is not an item, radio items for the theme, account items, sign-out) by keyboard.
+- The route header's trail is a navigation named "Đường dẫn" with aria-current on the last crumb; the account avatar (in the nav's strip from md) is a named button opening a menu (a header that is not an item, account items, sign-out) by keyboard, beside the strip.
 - An item with sub-items has aria-expanded; its sub-items are a list named after it. A mega item has aria-haspopup="dialog" and aria-expanded.
-- Bottom-row tools are named with their count ("Thông báo (12)"); the badge itself is hidden from assistive tech.
+- The strip's tools are named with their count ("Thông báo (12)"); the badge itself is hidden from assistive tech. The strip's buttons are in the tab order after the nav; a tool that fell into the ••• is a menu item with its count.
+- Any empty area of the nav toggles it by pointer only; the two buttons (the logo tile in the rail, the sidebar icon when expanded: aria-expanded, aria-controls) stay for the keyboard and screen readers, and the nav stays a plain landmark (no role or tabindex of its own). At md the expanded nav is a layer over the page: Escape, a tap outside or a navigation closes it.
 - Nav shortcuts (Alt + digit) click the link, so the router and an unsaved-changes guard run; ignored while composing (IME), in fields and editors, and when the app already took the key.
 - The phone drawer is a modal dialog: focus moves in, Tab stays in, Escape goes back a level or closes, and focus returns to the menu button. Over a non-modal sheet it opens above it (1.5.0+).
-- With a coarse pointer from 640px the rail's items and the bottom-row tools are 44px from centre to centre (12px apart, drawn 34px): four tools fit the open menu's row, a fifth wraps.
+- With a coarse pointer from 640px the rail's items and the strip's tools are 44px from centre to centre (12px apart, drawn 34px); what does not fit the row goes into the ••• menu.
 
 ## Notes
 
 - Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.
 - With mobileNav="tabs" a phone has no header bar (C-105): header.actions (not floatAction) sit on the title row of the home screen (homeId, default the first item; false: Settings; before the page's action; what does not fit goes under the title, nothing is above it), the header.account menu is a row on top of the Settings item (settingsId; a menu, not a screen: list the profile in the Settings SubNav), theme and account.preferences (language…) are the "Giao diện" item of Settings on every device (the avatar menu keeps account things only; with no Settings item it has one "Giao diện" item that opens a dialog), with a screen of its own, the parent crumb is a ‹ in the title row, and header.left / header.middle are not shown.
 - Page items take an href: they stay next/link links even when onSelect is set (onSelect then only reports the click). Never route with onSelect + router.push (shell-nav-href).
-- header.floatAction: { label, icon, onClick | href, opensChat } is the app's one main header action (the AI assistant): a header button from md, on phones a round float button at the bottom right on every screen (tabs or drawer), hidden on records, create / edit screens, dialogs, sheets, menus, the open chat and with the on-screen keyboard up. opensChat: true when it opens the app-wide AIChat: then this one button stands for the chat (a chat left minimised gets no second one; pressing it brings it back). Do not repeat it in header.actions and never build a float button yourself.
+- header.floatAction: { label, icon, onClick | href, opensChat } is the app's one main action (the AI assistant): an icon button in the nav's strip from md (not in the header), on phones a round float button at the bottom right on every screen (tabs or drawer), hidden on records, create / edit screens, dialogs, sheets, menus, the open chat and with the on-screen keyboard up. opensChat: true when it opens the app-wide AIChat: then this one button stands for the chat (a chat left minimised gets no second one; pressing it brings it back). Do not repeat it in header.actions and never build a float button yourself.
 - Never gate the shell behind a page skeleton (shell-gate): a route loading.tsx next to the layout pulses in the content area only, and the boot / session check before the layout is known renders BootLoader once in the layout. A page never renders AppShell or imports a component that does (app-shell-in-page).
-- Top to bottom: logo + collapse, mainAction (the nav's one main button, neutral; `brand: true` for the signature action: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, then tools (control-size icon buttons with a count) and toolsMenu (•••).
-- header: crumbs (default from the active item; useRecordCrumb(label) in a detail page adds its record), middle (search field; hidden below md), banner (a RouteHeaderBanner announcement: the header's centre from md, under the title in the content below md), actions (control-size ghost icon buttons) and account ({ name, detail, items, onSignOut }: the theme is in that menu, from ThemeProvider; an app that owns its theme passes theme: false and its own radio items in items, and then needs no ThemeProvider); left / right replace the trail / actions + account. The three slot containers are always rendered, so closing a banner never moves the right group. header={false} drops the row.
+- Top to bottom: logo + collapse, mainAction (the nav's one main button, neutral; `brand: true` for the signature action: label + icon, a Menu with items), primaryCta (an optional quiet launcher), sections, pinned, the system items, then the strip (pinned, never scrolls): the header's account avatar, floatAction, the header's actions, `tools` (control-size icon buttons with a count) and `toolsMenu` (•••; the tools that do not fit, by measuring, go first in it). A row in the expanded nav, one vertical column in the rail with tooltips on the right. The product passes the app-wide things as it did (header.account / actions / floatAction): Semi draws them in the strip; the bell is a `tool` with `count`, the header has no notification slot.
+- header: crumbs (default from the active item; useRecordCrumb(label) in a detail page adds its record), middle (search field; hidden below md), banner (a RouteHeaderBanner announcement: the header's centre from md, under the title in the content below md), actions (control-size ghost icon buttons: app-wide, drawn in the nav's strip from md, in the header's right group below it with the drawer) and account ({ name, detail, items, onSignOut }: the avatar of the strip; the theme is "Giao diện" in Settings; an app that owns its theme passes theme: false and its own radio items in items, and then needs no ThemeProvider); left replaces the trail; right replaces actions + account and stays in the header. The three slot containers are always rendered, so closing a banner never moves the right group. header={false} drops the row.
 - Slots (mainAction, header.left / middle / actions / account / right) are an element or a function of { collapsed, rail } rendered as one stable component: it may call hooks and keeps its state across a collapse, a resize and a route change. rail is exact after mount only.
-- railBelow (default 1280, at least 1024) sets where the nav starts expanded; between md and lg it is always the rail. railWidth (default 72) sets the rail width.
+- railBelow (default 1280, at least 1024) sets where the nav starts expanded; between md and lg it is the rail, and its toggle opens it as a temporary layer over the page (nothing stored, the page does not move). railWidth (default 72) sets the rail width.
 - While a non-modal sheet is open (Drawer nonModalAtMedium, phones, 1.5.0+) the card's end and scroll padding are the sheet's height (with page="fixed", and with flush without Page, the card is that much shorter): last rows and focus clear it, the bottom bars inside sit on it, MobileTabBar is under it and inert. No prop; nothing without such a sheet.
 - page="fixed": the card does not scroll; give the page h-full min-h-0 flex flex-col and let its panels scroll. flush: no centred max-width container or padding.
 - 1.0 breaking: create → mainAction and utilities → tools (the 1.0.0-app-shell migration renames them); account / footer are gone from the nav (move the account to header.account); the stored collapse key is now semi-nav (a 0.x choice is upgraded once on load).
@@ -564,6 +566,6 @@ first screen scrolls the page to the top; `onSelect` still runs.
 - Two levels at most in the nav: an area and its sub-items (children have no children). What is deeper belongs to the page: a list page when people look for one of many records, a SubNav (Page layout="two-column") for a fixed set of places. One area has either sub-items or a SubNav, not both.
 - A page with `largeTitle` (1.5.0+, touch) collapses into the route header: the title takes the current crumb's place; actions, your own `left` and the banner keep theirs (see Page title).
 - System items (1.13.0+): from md the item `settingsId` names (default "settings") is drawn in a group pinned at the bottom of the nav, under a divider, apart from the main items; `systemIds` names others (help, an account-level page), `systemIds={[]}` keeps all in their sections. Phones are unchanged, so keep the item in `sections`. Do not hand-draw a bottom item in `navFooter` (no active state, no link).
-- From md the page's title and actions (`Page title` / `actions`) are in the route header: muted parents as the prefix (none: nothing), then the title (one line, ellipsis), the page's actions, then the app-wide tools and the account; actions that do not fit fold into a ⋯. The card has no title row. Pages change nothing.
+- From md the page's title and actions (`Page title` / `actions`) are in the route header: muted parents as the prefix (none: nothing), then the title (one line, ellipsis), and the page's actions at the right end; actions that do not fit fold into a ⋯. The header holds nothing app-wide: the account, the assistant, search and tools are in the nav's strip (1.13.0+). The card has no title row. Pages change nothing.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/app-shell/ and the types in src/ -->

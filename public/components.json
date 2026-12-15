@@ -2451,7 +2451,8 @@
         "trigger",
         "sheet",
         "header",
-        "inRow"
+        "inRow",
+        "placement"
       ],
       "doc": "docs/components/menu.md"
     },
@@ -2488,7 +2489,7 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "The 240px sub-navigation card of a `two-column` page (`Page layout=\"two-column\" subNav={<SubNav … />}`): a `bg-card` card, padding 16 / 8, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16, `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active `bg-item-selected text-strong`).",
+      "summary": "The 240px sub-navigation card of a `two-column` page (`Page layout=\"two-column\" subNav={<SubNav … />}`): a `bg-card` card, padding 16 / 8, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16, `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active `bg-item-selected text-strong`). From `md`, inside a `Page layout=\"two-column\"`, the card collapses to a rail like the main nav (round 114b): icons only (an item without an icon shows the initials of its label, like the main nav), the label as a tooltip on the right, `meta` as a quiet count or dot, the group labels and `header` hidden. A toggle sits in the card; so does any empty area of it. The choice is remembered per page and set before paint. Below `md` the card is the phone's list screen and is never a rail.",
       "props": [
         "sections",
         "activeId",
@@ -2534,11 +2535,11 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a `ListReaderLayout` that needs the room, it is a trigger under the title that opens it in a sheet. A custom `subNav` stacks above the content instead. On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the screen, edge to edge on a phone. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
+      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens it in a sheet. A custom `subNav` stacks above the content instead. On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the screen, edge to edge on a phone. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
       "props": [
         "layout",
         "fixed",
-        "collapseHeader",
+        "no",
         "enter",
         "subNav",
         "hideSubNav",
@@ -2770,7 +2771,7 @@
       "kind": "component",
       "module": "src/RouteHeader.tsx",
       "client": true,
-      "summary": "The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left (the trail), centre (empty by default) and right (actions + account), so emptying one, e.g. closing a banner, never moves another: the right group stays at the row's right edge. Crumbs enter with `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.",
+      "summary": "The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left (the trail and the page's title), centre (empty by default) and right (the page's actions; in a frame of your own also `actions` + `account`), so emptying one, e.g. closing a banner, never moves another: the right group stays at the row's right edge. Crumbs enter with `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.",
       "props": [
         "crumbs",
         "left",
@@ -2859,7 +2860,7 @@
       "kind": "component",
       "module": "src/SearchPill.tsx",
       "client": true,
-      "summary": "The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it. Pin behaviour (#150): - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page, its reader sticks beside it): the browser sticks and scrolls it natively on every input; the bar never writes the scroll position or listens to the wheel while a person scrolls (no jitter at the pin), and reads `data-stuck` with a little hysteresis. A reader beside a list scrolls on its own and never changes the sticky state. - On a `Page fixed` (the card stays, a pane scrolls: a mail or ticket screen) the bar is stuck while that pane (the list of a `ListReaderLayout`) is scrolled, at every width; nothing to write. - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch; works on short lists too; chips/sort/view buttons do not pin). - Stays stuck across new results (filter, sort, search): the results start right under the bar. - Wide screens (1024px and up): the filter slot sits beside the search while all of it shows (#380, #429), else under it. - Exposes `data-stuck` (and `data-stuck-pane` on a fixed page) and `data-searching` on the bar and `--sticky-pin` / `--sticky-view` on the scroller, clearing them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).",
+      "summary": "The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it. Sticky behaviour (#150, round 114b B2): native, nothing else. - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page, its reader sticks beside it): the browser sticks and scrolls it on every input. Semi never writes the scroll position, never snaps the page (no pin on focus, no hold after new results, no page-height floor) and has no wheel listener. A reader beside a list scrolls on its own and never changes the sticky state. - `data-stuck` on the bar while it is held at the top (the shadow, the compact `BarActions`), read from its position. - On a `Page fixed` (the card stays, a pane scrolls: a mail or ticket screen) the bar is stuck while that pane (the list of a `ListReaderLayout`) is scrolled, at every width from 664px; nothing to write. - Filter, sort and search changes touch nothing: the page keeps its scroll position (the browser's), and a result list shorter than the view just ends sooner. - Wide screens (1024px and up): the filter slot sits beside the search while all of it shows (#380, #429), else under it. - Exposes `data-stuck` (and `data-stuck-pane` on a fixed page) and `data-searching` (the search field has focus) on the bar, `data-sticky-host` on the scroller and `--semi-sticky-head` (the bar's height, where a `DataTable` header sticks) on it, clearing them on unmount.",
       "props": [
         "children",
         "label",
@@ -4461,6 +4462,13 @@
       "summary": "Height of the bar above the safe area; AppShell pads its main scroll area by this much."
     },
     {
+      "name": "TooltipSideContext",
+      "kind": "constant",
+      "module": "src/Overlay.tsx",
+      "client": true,
+      "summary": "Where a Tooltip with no `side` of its own shows: AppShell's nav strip sets `right` in the rail, so a product's own tools there match."
+    },
+    {
       "name": "RecordCrumbContext",
       "kind": "constant",
       "module": "src/RouteHeader.tsx",
@@ -5004,7 +5012,7 @@
       "kind": "constant",
       "module": "styles/surfaces.ts",
       "client": false,
-      "summary": "Sub-page toolbar row (filters left, actions right) that sticks to the top of the scrolling content panel. Bleeds to the panel's side padding so cards scroll under an opaque strip; the negative y margin keeps the layout gap unchanged. On phones it sits below the safe area, which `before:` paints over."
+      "summary": "Sub-page toolbar row (filters left, actions right) that sticks to the top of the scrolling content panel. Bleeds to the panel's side padding so cards scroll under an opaque strip; the negative y margin keeps the layout gap unchanged. On phones it sits below the safe area, which `before:` paints over. On a `Page fixed` (nothing scrolls under it, from 664px) it is `relative` (styles/base-global.css): its offset does not depend on its scroller."
     },
     {
       "name": "STICKY_TABS",

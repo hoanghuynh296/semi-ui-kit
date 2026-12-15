@@ -28,7 +28,7 @@ const SECTIONS: SubNavSection[] = [
   },
 ];
 
-/** A long mail gets the room: hideList and hideSubNav add a toggle each (Alt / ⌥ + \ and Alt / ⌥ + [). */
+/** A long mail gets the room: hideList hides the list (Alt / ⌥ + \), the SubNav collapses to a rail by itself (Alt / ⌥ + [). */
 export default function ListReaderHidePanes() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [folder, setFolder] = useState("inbox");
@@ -53,7 +53,6 @@ export default function ListReaderHidePanes() {
       <Page
         layout="two-column"
         fixed
-        hideSubNav
         subNav={<SubNav sections={SECTIONS} activeId={folder} onSelect={setFolder} label="Thư mục hộp thư" />}
         title="Hộp thư của bộ phận thu mua"
         actions={

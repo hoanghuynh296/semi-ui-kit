@@ -7,7 +7,8 @@
   ],
   "when": [
     "Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. A row's own ⋯ is `inRow` (no fill, the row is one panel: G4a).",
-    "The ⋯ overflow of a toolbar, a bulk bar or a detail header (G2, G9, G12)."
+    "The ⋯ overflow of a toolbar, a bulk bar or a detail header (G2, G9, G12).",
+    "A trigger in a vertical icon rail (AppShell's nav strip): `placement=\"right\"` opens the list beside the trigger instead of below or above it; `align=\"left\"`."
   ],
   "instead": [
     {

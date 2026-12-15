@@ -1,6 +1,7 @@
-// The shell on a wide layout (A3, A7): system items pinned apart at the bottom of the nav, and the page's title, parents and
-// actions in the route header (the card has no title row). Fixture: tests/prerender-app/app/(header), any product's shape:
-// a main nav longer than the window, a system item, a page with a parent, with none, with no title, with a long title.
+// The shell on a wide layout (A3, A7, B1, B4): system items pinned apart at the bottom of the nav, the page's title, parents and
+// actions in the route header (the card has no title row), and what is app-wide (the account, the assistant, the search, the
+// product's tools) in a strip under the system group. Any empty area of the nav toggles it. Fixture: tests/prerender-app/app/(header),
+// any product's shape: a main nav longer than the window, a system item, a page with a parent, with none, with no title, with a long title.
 import { expect, test, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
@@ -75,7 +76,7 @@ for (const { name, width, height } of WIDE) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   });
 
-  test(`header: the parents are the muted prefix of the title on the same line, the actions sit before the tools · ${name}`, async ({ page }) => {
+  test(`header: the parents are the muted prefix of the title on the same line, the page's actions at the right end, nothing app-wide · ${name}`, async ({ page }) => {
     await open(page, "parent", width, height);
     const trail = header(page).locator("nav li");
     await expect(trail).toHaveCount(1);
@@ -88,16 +89,14 @@ for (const { name, width, height } of WIDE) {
     // the crumb is muted, the title is not
     const color = (l: ReturnType<typeof header>) => l.evaluate((el) => getComputedStyle(el).color);
     expect(await color(trail.first())).not.toBe(await h1.evaluate((el) => getComputedStyle(el).color));
-    // actions: right side, before the app-wide search and account, in the header's row
+    // the page's actions: the right end of the header's row; the search, the assistant, the account and the tools are not here (B1)
     const add = header(page).getByRole("button", { name: "Add order" });
     const exp = header(page).getByRole("button", { name: "Export" });
-    const search = header(page).getByRole("button", { name: "Search" });
-    const account = header(page).locator("[data-route-slot=right] button").last();
-    const [a, e, s, u, hd] = [await box(add), await box(exp), await box(search), await box(account), await box(header(page))];
+    const [a, e, hd] = [await box(add), await box(exp), await box(header(page))];
     expect(e.x).toBeLessThan(a.x);
-    expect(a.x + a.width).toBeLessThanOrEqual(s.x + 1);
-    expect(s.x + s.width).toBeLessThanOrEqual(u.x + 1);
-    for (const b of [a, e, s, u, title]) expect(Math.abs(b.y + b.height / 2 - (hd.y + hd.height / 2))).toBeLessThanOrEqual(4);
+    expect(a.x + a.width).toBeGreaterThanOrEqual(width - 24);
+    for (const b of [a, e, title]) expect(Math.abs(b.y + b.height / 2 - (hd.y + hd.height / 2))).toBeLessThanOrEqual(4);
+    for (const n of ["Search", "Assistant", "Notifications 3", /^Tài khoản/]) await expect(header(page).getByRole("button", { name: n })).toHaveCount(0);
     await expect(page.locator("main").getByRole("button", { name: "Add order" })).toHaveCount(0);
     expect(hd.height).toBeLessThanOrEqual(60);
   });
@@ -148,6 +147,209 @@ test("header: actions that do not fit beside the title fold into a ⋯ that open
   await expect(header(page).getByRole("button", { name: "Thao tác khác" })).toHaveCount(0);
 });
 
+// ─── The strip under the system group (B1) ───────────────────────────────────────────────────────────────────────────
+const strip = (p: Page) => p.locator("[data-semi-nav-tools]");
+const aside = (p: Page) => p.locator("[data-semi-nav-panel]");
+const ACCOUNT = /^Tài khoản/;
+const STRIP_NAMES: (string | RegExp)[] = [ACCOUNT, "Assistant", "Search", "Notifications 3"];
+
+for (const { name, width, height } of WIDE) {
+  // the rail (a vertical column) below 1280, the expanded nav (a row) from it
+  const rail = width < 1280;
+  test(`strip: the account, the assistant, the search and the tools are pinned under the system group, none in the header · ${name}`, async ({ page }) => {
+    await open(page, "plain", width, height);
+    const s = strip(page);
+    await expect(s).toBeVisible();
+    const boxes = [];
+    for (const n of STRIP_NAMES) {
+      await expect(s.getByRole("button", { name: n })).toBeVisible();
+      await expect(header(page).getByRole("button", { name: n })).toHaveCount(0);
+      boxes.push(await box(s.getByRole("button", { name: n })));
+    }
+    // in the order avatar, assistant, search, tools: along the column in the rail, along the row in the expanded nav
+    for (let i = 1; i < boxes.length; i++) {
+      if (rail) {
+        expect(boxes[i].y).toBeGreaterThan(boxes[i - 1].y + boxes[i - 1].height - 1);
+        expect(Math.abs(boxes[i].x + boxes[i].width / 2 - (boxes[0].x + boxes[0].width / 2))).toBeLessThanOrEqual(1);
+      } else {
+        expect(boxes[i].x).toBeGreaterThan(boxes[i - 1].x + boxes[i - 1].width - 1);
+        expect(Math.abs(boxes[i].y + boxes[i].height / 2 - (boxes[0].y + boxes[0].height / 2))).toBeLessThanOrEqual(1);
+      }
+    }
+    // under the system group, at the bottom of the nav, and it does not scroll with the list
+    const [sys, st, nav] = [await box(page.locator("[data-semi-nav-system]")), await box(s), await box(aside(page))];
+    expect(st.y).toBeGreaterThanOrEqual(sys.y + sys.height - 1);
+    expect(nav.y + nav.height - (st.y + st.height)).toBeLessThanOrEqual(20);
+    const scroller = page.locator("[data-semi-nav-system]").locator("xpath=preceding-sibling::div[contains(@class,'overflow-y-auto')]");
+    await scroller.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    expect((await box(s)).y).toBe(st.y);
+    // the badge of the bell is on its button in both layouts
+    const bell = s.getByRole("button", { name: "Notifications 3" });
+    const [b, badge] = [await box(bell), await box(bell.locator("span", { hasText: /^3$/ }))];
+    expect(badge.x + badge.width).toBeGreaterThan(b.x + b.width - 6);
+    expect(badge.y).toBeLessThan(b.y + 6);
+  });
+
+  test(`strip: the tooltip of a tool is ${rail ? "on the right in the rail" : "above in the row"}, and the account menu opens ${rail ? "beside" : "above"} the strip · ${name}`, async ({ page }) => {
+    await open(page, "plain", width, height);
+    const s = strip(page);
+    const bell = s.getByRole("button", { name: "Notifications 3" });
+    await bell.hover();
+    const tip = page.getByRole("tooltip");
+    await expect(tip).toHaveText("Notifications");
+    const [t, sb] = [await box(tip), await box(bell)];
+    if (rail) expect(t.x).toBeGreaterThanOrEqual(sb.x + sb.width);
+    else expect(t.y + t.height).toBeLessThanOrEqual(sb.y + 1);
+    await page.mouse.move(width / 2, 10);
+    const avatar = s.getByRole("button", { name: ACCOUNT });
+    await avatar.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    const [m, a] = [await box(menu), await box(avatar)];
+    expect(m.x).toBeGreaterThanOrEqual(0);
+    expect(m.y).toBeGreaterThanOrEqual(0);
+    expect(m.x + m.width).toBeLessThanOrEqual(width);
+    expect(m.y + m.height).toBeLessThanOrEqual(height);
+    if (rail) expect(m.x).toBeGreaterThanOrEqual(a.x + a.width);
+    else expect(m.y + m.height).toBeLessThanOrEqual(a.y + 1);
+    await expect(menu.getByRole("menuitem", { name: "Đăng xuất" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(avatar).toBeFocused();
+  });
+}
+
+test("strip: what does not fit goes into the ⋯ by measuring: a short rail, a narrow row; it comes back when there is room", async ({ page }) => {
+  // the expanded nav is 184px of strip: avatar, assistant, search, the bell and the ⋯ fit, the rest of the tools are in the ⋯
+  await open(page, "plain", 1280, 800);
+  const s = strip(page);
+  await expect(s.getByRole("button", { name: "Notifications 3" })).toBeVisible();
+  await expect(s.getByRole("button", { name: "Help" })).toHaveCount(0);
+  await expect(s.getByRole("button", { name: "Apps" })).toHaveCount(0);
+  await s.getByRole("button", { name: "Thêm" }).click();
+  const menu = page.getByRole("menu");
+  for (const n of ["Help", "Apps", "Keyboard shortcuts"]) await expect(menu.getByRole("menuitem", { name: n })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // the rail: a tall window shows every tool; a short one keeps the strip to a share of the nav and puts the rest in the ⋯
+  await open(page, "plain", 820, 1180);
+  for (const n of ["Notifications 3", "Help", "Apps"]) await expect(s.getByRole("button", { name: n })).toBeVisible();
+  await page.setViewportSize({ width: 820, height: 480 });
+  await expect(s.getByRole("button", { name: "Help" })).toHaveCount(0);
+  await expect(s.getByRole("button", { name: ACCOUNT })).toBeVisible();
+  await expect(s.getByRole("button", { name: "Search" })).toBeVisible();
+  const st = await box(s);
+  expect(st.y + st.height).toBeLessThanOrEqual(480);
+  await s.getByRole("button", { name: "Thêm" }).click();
+  await expect(page.getByRole("menu").getByRole("menuitem", { name: "Help" })).toBeVisible();
+  const mb = await box(page.getByRole("menu"));
+  expect(mb.x).toBeGreaterThanOrEqual((await box(s.getByRole("button", { name: "Thêm" }))).x + 34);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(s.getByRole("button", { name: "Help" })).toBeVisible();
+});
+
+test("strip: one instance of the search and the account across a phone, the rail and the expanded nav", async ({ page }) => {
+  await open(page, "plain", 1280, 800);
+  for (const [w, h, where] of [[375, 667, "header"], [820, 1180, "strip"], [1280, 800, "strip"], [375, 667, "header"]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect(page.getByRole("button", { name: "Search" })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: ACCOUNT })).toHaveCount(1);
+    const home = where === "header" ? header(page) : strip(page);
+    await expect(home.getByRole("button", { name: "Search" })).toBeVisible();
+    await expect(home.getByRole("button", { name: ACCOUNT })).toBeVisible();
+  }
+});
+
+// ─── Any empty area of the nav toggles it (B4) ──────────────────────────────────────────────────────────────────────
+const NAV_KEY = (p: Page) => p.evaluate(() => localStorage.getItem("semi-nav"));
+const navWidth = async (p: Page) => (await box(aside(p))).width;
+/** A point in the nav's scrolling list below its last item. */
+const empty = (p: Page) => p.locator("[data-semi-nav-system]").locator("xpath=preceding-sibling::div[contains(@class,'overflow-y-auto')]");
+
+test("nav: a click on an empty area collapses and expands it, from lg up; what is interactive does nothing extra; the nav is still a plain landmark", async ({ page }) => {
+  await open(page, "plain", 1280, 1100);
+  expect(await navWidth(page)).toBe(224);
+  const list = empty(page);
+  const tap = async (x: number) => list.click({ position: { x, y: (await box(list)).height - 20 } });
+  await tap(100);
+  await expect.poll(() => navWidth(page)).toBe(72);
+  expect(await NAV_KEY(page)).toBe("rail");
+  // the rail's empty area expands it again
+  await tap(20);
+  await expect.poll(() => navWidth(page)).toBe(224);
+  expect(await NAV_KEY(page)).toBe("full");
+  // an item, a tool, the ⋯ menu and its items do nothing extra
+  await aside(page).getByRole("link", { name: "Filler 2" }).click();
+  await expect(page).toHaveURL(/f=1/);
+  await strip(page).getByRole("button", { name: "Notifications 3" }).click();
+  await strip(page).getByRole("button", { name: "Thêm" }).click();
+  await page.getByRole("menu").getByRole("menuitem", { name: "Keyboard shortcuts" }).click();
+  await page.waitForTimeout(300);
+  expect(await navWidth(page)).toBe(224);
+  // a landmark: no role, no tab stop, no aria-expanded of its own
+  const nav = aside(page);
+  for (const a of ["role", "tabindex", "aria-expanded", "aria-controls"]) await expect(nav).not.toHaveAttribute(a, /.*/);
+  // the two buttons are still there for the keyboard
+  const collapse = nav.getByRole("button", { name: "Thu gọn menu" });
+  await collapse.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => navWidth(page)).toBe(72);
+  await expect(nav.getByRole("button", { name: "Mở rộng menu" })).toHaveAttribute("aria-expanded", "false");
+});
+
+test("nav: a double tap on an empty area toggles once", async ({ page }) => {
+  await open(page, "plain", 1280, 1100);
+  const list = empty(page);
+  await list.dblclick({ position: { x: 40, y: (await box(list)).height - 20 } });
+  await expect.poll(() => navWidth(page)).toBe(72);
+  await page.waitForTimeout(500);
+  expect(await navWidth(page)).toBe(72);
+  expect(await NAV_KEY(page)).toBe("rail");
+});
+
+test("nav: at lg the same click expands the rail and pushes the content", async ({ page }) => {
+  await open(page, "plain", 1180, 1180);
+  expect(await navWidth(page)).toBe(72);
+  const before = await box(page.locator("main"));
+  const list = empty(page);
+  await list.click({ position: { x: 20, y: (await box(list)).height - 20 } });
+  await expect.poll(() => navWidth(page)).toBe(224);
+  expect((await box(page.locator("main"))).x).toBeGreaterThan(before.x + 100);
+  expect(await NAV_KEY(page)).toBe("full");
+});
+
+test("nav: at md an empty area opens the nav as a layer with a scrim; the page does not move; a tap outside, Escape or a link closes it", async ({ page }) => {
+  await open(page, "plain", 820, 1180);
+  const main = await box(page.locator("main"));
+  const list = empty(page);
+  await list.click({ position: { x: 20, y: (await box(list)).height - 20 } });
+  const scrim = page.locator("[data-semi-nav-scrim]");
+  await expect(scrim).toBeVisible();
+  await expect.poll(() => navWidth(page)).toBe(224);
+  await expect(aside(page).getByRole("link", { name: "Home" })).toBeVisible();
+  expect(await box(page.locator("main"))).toEqual(main);
+  // it is a temporary layer: nothing stored, over the page
+  expect(await NAV_KEY(page)).toBeNull();
+  const over = await aside(page).evaluate((el) => document.elementFromPoint(el.getBoundingClientRect().right - 8, 300)?.closest("[data-semi-nav-panel]") !== null);
+  expect(over).toBe(true);
+  await page.mouse.click(600, 600);
+  await expect(scrim).toHaveCount(0);
+  await expect.poll(() => navWidth(page)).toBe(72);
+  expect(await box(page.locator("main"))).toEqual(main);
+  // the logo tile expands it by the button; Escape closes
+  await aside(page).getByRole("button", { name: "Mở rộng menu" }).click();
+  await expect(scrim).toBeVisible();
+  await expect(aside(page).getByRole("button", { name: "Thu gọn menu" })).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(scrim).toHaveCount(0);
+  // a navigation closes it
+  await aside(page).getByRole("button", { name: "Mở rộng menu" }).click();
+  await aside(page).getByRole("link", { name: "Orders", exact: true }).click();
+  await expect(page).toHaveURL(/\/hdr\/parent/);
+  await expect(scrim).toHaveCount(0);
+  await expect.poll(() => navWidth(page)).toBe(72);
+});
+
 test("phone: the title row stays in the card, the drawer keeps Settings in its section, there is no system group", async ({ page }) => {
   await open(page, "plain", 375, 667);
   await expect(page.locator("[data-semi-nav-system]")).toBeHidden();
@@ -155,6 +357,13 @@ test("phone: the title row stays in the card, the drawer keeps Settings in its s
   await expect(header(page).getByRole("heading", { level: 1 })).toHaveCount(0);
   await page.getByRole("button", { name: "Mở menu" }).click();
   await expect(page.getByRole("dialog").getByRole("link", { name: "Settings" })).toBeVisible();
+});
+
+test("phone: the nav's strip is not there; a drawer phone keeps the search and the account in its header bar", async ({ page }) => {
+  await open(page, "plain", 375, 667);
+  await expect(strip(page)).toBeHidden();
+  await expect(header(page).getByRole("button", { name: "Search" })).toBeVisible();
+  await expect(header(page).getByRole("button", { name: ACCOUNT })).toBeVisible();
 });
 
 test("server HTML: the title row is in the card for the page, hidden from md until the header has it", async ({ request }) => {

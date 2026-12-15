@@ -65,7 +65,7 @@ export default function PanesLatePage() {
         layout="two-column"
         fixed
         enter
-        hideSubNav={on.hide && opts}
+        hideSubNav={on.hide ? opts : false}
         title={on.title ? "Thư" : undefined}
         subNav={on.sub ? <SubNav label="Mục" activeId="a" sections={[{ items: [{ id: "a", label: "Tài khoản", onClick: () => undefined }] }]} /> : undefined}
       >

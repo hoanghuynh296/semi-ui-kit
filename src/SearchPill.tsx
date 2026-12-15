@@ -10,7 +10,7 @@ import { useSemiLocale } from "./locale";
 import { FilterSheet } from "./FilterSheet";
 import type { FilterDef } from "./filterParams";
 import { OneRowBarContext } from "./oneRowBar";
-import { useStickyBarPin } from "./stickyBar";
+import { useStickyBar } from "./stickyBar";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
 import { StuckBack, useStickyRow } from "./stickyRow";
 import { cn, HIT_AREA } from "../styles/utils";
@@ -140,19 +140,20 @@ const SAME_ROW =
 /**
  * The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it.
  *
- * Pin behaviour (#150):
+ * Sticky behaviour (#150, round 114b B2): native, nothing else.
  * - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
- *   its reader sticks beside it): the browser sticks and scrolls it natively on every input; the bar never writes the scroll
- *   position or listens to the wheel while a person scrolls (no jitter at the pin), and reads `data-stuck` with a little
- *   hysteresis. A reader beside a list scrolls on its own and never changes the sticky state.
+ *   its reader sticks beside it): the browser sticks and scrolls it on every input. Semi never writes the scroll position,
+ *   never snaps the page (no pin on focus, no hold after new results, no page-height floor) and has no wheel listener. A
+ *   reader beside a list scrolls on its own and never changes the sticky state.
+ * - `data-stuck` on the bar while it is held at the top (the shadow, the compact `BarActions`), read from its position.
  * - On a `Page fixed` (the card stays, a pane scrolls: a mail or ticket screen) the bar is stuck while that pane (the list of a
- *   `ListReaderLayout`) is scrolled, at every width; nothing to write.
- * - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
- *   works on short lists too; chips/sort/view buttons do not pin).
- * - Stays stuck across new results (filter, sort, search): the results start right under the bar.
+ *   `ListReaderLayout`) is scrolled, at every width from 664px; nothing to write.
+ * - Filter, sort and search changes touch nothing: the page keeps its scroll position (the browser's), and a result list
+ *   shorter than the view just ends sooner.
  * - Wide screens (1024px and up): the filter slot sits beside the search while all of it shows (#380, #429), else under it.
- * - Exposes `data-stuck` (and `data-stuck-pane` on a fixed page) and `data-searching` on the bar and `--sticky-pin` /
- *   `--sticky-view` on the scroller, clearing them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).
+ * - Exposes `data-stuck` (and `data-stuck-pane` on a fixed page) and `data-searching` (the search field has focus) on the
+ *   bar, `data-sticky-host` on the scroller and `--semi-sticky-head` (the bar's height, where a `DataTable` header sticks)
+ *   on it, clearing them on unmount.
  */
 export function StickyContextBar({
   children,
@@ -172,12 +173,12 @@ export function StickyContextBar({
   children: React.ReactNode;
   /** Accessible name of the region ("Tìm và lọc khách hàng"); leave it out when the bar holds only a search. */
   label?: string;
-  /** Enable the sticky position, focus-pin and `data-stuck` / `data-searching` state (default `true`). */
+  /** Enable the sticky position and its `data-stuck` / `data-searching` state (default `true`). */
   pin?: boolean;
   className?: string;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
-  useStickyBarPin(barRef, pin);
+  useStickyBar(barRef, pin);
   useStickyRow(barRef, pin);
   // STICKY_TOOLBAR has py-2.5 (10px bottom padding) + -my-2.5; mb-1.5 (6px) leaves 16px from the filter row to the list.
   return (

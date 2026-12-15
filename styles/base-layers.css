@@ -64,7 +64,7 @@
 
   /* A toolbar that is not one of Semi's bars keeps their 16px to the content, so it never sits flush on it (a margin
      utility of its own still wins). */
-  :where([data-page-column], [data-page-layout]) > :not([data-page-header], [data-sticky-tabs], [data-sticky-bar], [data-page-subnav-trigger], [data-page-reveal], [data-page-toggle]):has(+ [data-page-body], + [data-page-columns]) {
+  :where([data-page-column], [data-page-layout]) > :not([data-page-header], [data-sticky-tabs], [data-sticky-bar], [data-page-subnav-trigger], [data-page-toggle]):has(+ [data-page-body], + [data-page-columns]) {
     margin-bottom: calc(var(--spacing) * 4);
   }
   /* A large page title (semi-large:, #246): the line height of a text size (41 / 34), with and without one, because at 1.1 a

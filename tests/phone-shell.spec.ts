@@ -40,10 +40,11 @@ test("home: no header bar, its actions end the title row, and they keep their st
   await expect(assistant(page)).toHaveCount(0);
   await tab(page, "Trang chủ").click();
   await expect(assistant(page)).toHaveAccessibleName("Trợ lý 1");
-  // wide: back in the route header, one instance
+  // wide: in the nav's strip (B1), one instance
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(header(page).getByRole("button", { name: "Trợ lý 1" })).toBeVisible();
-  await expect(header(page).getByRole("button", { name: "Tài khoản: Lan Anh" })).toBeVisible();
+  await expect(page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Trợ lý 1" })).toBeVisible();
+  await expect(page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Tài khoản: Lan Anh" })).toBeVisible();
+  await expect(header(page).getByRole("button", { name: "Trợ lý 1" })).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(title.getByRole("button", { name: "Trợ lý 1" })).toBeVisible();
   await expect(header(page)).toBeHidden();
@@ -158,7 +159,7 @@ test("no dashboard (homeId false): the actions and the app's own account are on 
   await own.click();
   await expect(page.getByRole("button", { name: "Tài khoản riêng 1" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(header(page).getByRole("button", { name: "Tài khoản riêng 1" })).toBeVisible();
+  await expect(page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Tài khoản riêng 1" })).toBeVisible();
 });
 
 test("no Settings item: the account stays with the actions on home", async ({ browser }) => {

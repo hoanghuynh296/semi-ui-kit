@@ -82,7 +82,7 @@ test("route items on a wide screen: the menu beside the content, the active item
   await expect(col.getByTestId("item-body")).toHaveText("Nội dung Bảo mật");
   await expect(col.getByRole("link", { name: /Bảo mật/ })).toHaveAttribute("aria-current", "page");
   await expect(col.locator("[data-page-subnav-back]")).toBeHidden();
-  await expect(col.locator("[data-page-subnav] svg").filter({ visible: true })).toHaveCount(3); // the icons, no chevrons
+  await expect(col.locator("[data-page-subnav] nav svg").filter({ visible: true })).toHaveCount(3); // the icons, no chevrons (the card's collapse toggle is not in a nav)
 });
 
 test("in-page items (?sub=): keyboard in and out, Back, a deep link, and an open record", async ({ browser }) => {

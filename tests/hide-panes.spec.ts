@@ -1,6 +1,7 @@
-// Panes people can hide (#250): ListReaderLayout hideList, Page hideSubNav. One toggle in the pane that stays, Alt+\ and
-// Alt+[ by key position, off by default. /demo/example/list-reader/hide-panes (AppShell, static export) and /panes
-// (server-rendered under Next's router).
+// Panes people can hide (#250): ListReaderLayout hideList (off by default), and the SubNav of a two-column Page, which since round
+// 114b collapses to a rail instead of hiding (`data-subnav-rail` on the page column; its own behaviour is in subnav-rail.spec.ts):
+// here the keys and the layers it shares with the list, and what `hideSubNav` still tunes. Alt+\ and Alt+[ by key position.
+// /demo/example/list-reader/hide-panes (AppShell, static export) and /panes (server-rendered under Next's router).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -10,6 +11,9 @@ const BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
 const DEMO = "/demo/example/list-reader/hide-panes/";
 const list = (page: Page) => page.locator("[data-reader-list]");
 const nav = (page: Page) => page.locator("[data-page-subnav]");
+/** The SubNav never hides: it is a rail while its page column has the attribute. */
+const railed = (page: Page) => page.locator("[data-page-layout=two-column][data-subnav-rail]");
+const rail = (page: Page, on: boolean) => expect(railed(page)).toHaveCount(on ? 1 : 0);
 const toggle = (page: Page, kind: "list" | "subnav") => page.locator(`[data-pane-toggle="${kind}"] button:visible`);
 const focusIn = (page: Page, sel: string) => page.evaluate((s) => Boolean(document.activeElement?.closest(s)), sel);
 /** No element wider than the window (the page's own scrollWidth hides what an overflow box clips). */
@@ -44,10 +48,7 @@ async function open(page: Page, path: string, width = 1440, height = 900) {
 
 test("the toggles by keyboard: Enter hides, focus stays, hidden panes are out of the tab order, Enter brings back", async ({ page }) => {
   await open(page, DEMO);
-  for (const [kind, hide, show, pane] of [
-    ["list", "Ẩn danh sách", "Hiện danh sách", list(page)],
-    ["subnav", "Ẩn menu phụ", "Hiện menu phụ", nav(page)],
-  ] as const) {
+  for (const [kind, hide, show, pane] of [["list", "Ẩn danh sách", "Hiện danh sách", list(page)]] as const) {
     const btn = toggle(page, kind);
     await expect(btn).toHaveCount(1);
     await expect(btn).toHaveAccessibleName(hide);
@@ -65,23 +66,18 @@ test("the toggles by keyboard: Enter hides, focus stays, hidden panes are out of
   await page.locator("body").evaluate(() => (document.activeElement as HTMLElement).blur());
   for (let i = 0; i < 30; i++) {
     await page.keyboard.press("Tab");
-    expect(await focusIn(page, "[data-reader-list], [data-page-subnav]")).toBe(false);
+    expect(await focusIn(page, "[data-reader-list]")).toBe(false);
   }
-  for (const [kind, pane] of [["list", list(page)], ["subnav", nav(page)]] as const) {
-    await toggle(page, kind).focus();
-    await page.keyboard.press(" ");
-    await expect(pane).toBeVisible();
-    await expect(toggle(page, kind)).toBeFocused();
-  }
+  await toggle(page, "list").focus();
+  await page.keyboard.press(" ");
+  await expect(list(page)).toBeVisible();
+  await expect(toggle(page, "list")).toBeFocused();
 });
 
-for (const [kind, code, key, from] of [
-  ["list", "Backslash", "\\", "[data-reader-list] button >> nth=2"],
-  ["subnav", "BracketLeft", "[", "[data-page-subnav] button >> nth=1"],
-] as const)
+for (const [kind, code, key, from] of [["list", "Backslash", "\\", "[data-reader-list] button >> nth=2"]] as const)
   test(`Alt+${key}: from inside the pane focus moves to the toggle; fields, composing, popovers, menus, dialogs and taken keys keep it`, async ({ page }) => {
     await open(page, `${BASE}/panes?open=m-1`);
-    const pane = kind === "list" ? list(page) : nav(page);
+    const pane = list(page);
     const keys = `Alt+${code}`;
     await expect(toggle(page, kind)).toHaveAttribute("aria-keyshortcuts", `Alt+${key}`);
     await page.locator(from).focus();
@@ -134,7 +130,7 @@ for (const [kind, code, key, from] of [
     await toggle(page, kind).focus();
     await page.keyboard.press(keys);
     await expect(pane).toBeHidden();
-    if (kind === "list") await expect(page.getByTestId("log")).toHaveText("HSHSH");
+    await expect(page.getByTestId("log")).toHaveText("HSHSH");
   });
 
 test("nothing open: the list shows, by keyboard the next opening hides it again and closing focuses its row (?open=)", async ({ page }) => {
@@ -154,17 +150,17 @@ test("nothing open: the list shows, by keyboard the next opening hides it again 
   await page.goBack();
   await expect(list(page)).toBeVisible();
   expect(await focusIn(page, "[data-reader-list]")).toBe(true);
-  expect(await toggle(page, "subnav").count()).toBe(1);
+  expect(await toggle(page, "subnav").count()).toBe(1); // the card's toggle
 });
 
-test("hidden on a wide window, then narrow: Back, the sheet trigger and a phone's screens are as without the props; wide again, still hidden", async ({ page }) => {
+test("hidden / collapsed on a wide window, then narrow: Back, the sheet trigger and a phone's screens are as without the props; wide again, still so", async ({ page }) => {
   await open(page, DEMO);
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
   await expect(list(page)).toBeHidden();
-  await expect(nav(page)).toBeHidden();
+  await rail(page, true);
   await page.setViewportSize({ width: 1060, height: 800 });
-  await expect(page.locator("[data-page-subnav-trigger]")).toBeVisible();
+  await expect(page.locator("[data-route-subnav] [data-page-subnav-trigger]")).toBeVisible(); // beside the title, in the route header
   await expect(toggle(page, "subnav")).toHaveCount(0);
   await page.keyboard.press("Alt+BracketLeft");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -183,57 +179,62 @@ test("hidden on a wide window, then narrow: Back, the sheet trigger and a phone'
   await expect(page.locator("[data-reader-focus]")).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(list(page)).toBeHidden();
-  await expect(nav(page)).toBeHidden();
+  await rail(page, true);
 });
 
-test("not remembered without a storageKey; with one, read after mount, without a hydration error", async ({ page }) => {
+test("the list is not remembered without a storageKey, the sub-nav is, per page; a key of its own is read before paint, without a hydration error", async ({ page }) => {
   const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text())); // not the favicon
   page.on("pageerror", (e) => errors.push(e.message));
   await open(page, `${BASE}/panes?open=m-1`);
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
   await expect(list(page)).toBeHidden();
+  await rail(page, true);
   await open(page, `${BASE}/panes?open=m-1`);
   await expect(list(page)).toBeVisible();
-  await expect(nav(page)).toBeVisible();
+  await rail(page, true); // the SubNav's default key: its page
+  await page.keyboard.press("Alt+BracketLeft");
+  await rail(page, false);
   await open(page, `${BASE}/panes/remember?open=m-1`);
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
-  await expect(nav(page)).toBeHidden();
+  await rail(page, true);
   await open(page, `${BASE}/panes/remember?open=m-1`);
   await expect(list(page)).toBeHidden();
-  await expect(nav(page)).toBeHidden();
+  await rail(page, true);
   await expect(page.getByTestId("log")).toHaveText(""); // reading is not a change by the person
   await toggle(page, "subnav").click();
   await open(page, `${BASE}/panes/remember?open=m-1`);
   await expect(list(page)).toBeHidden();
-  await expect(nav(page)).toBeVisible();
+  await rail(page, false);
   expect(errors).toEqual([]);
 });
 
-test("a server page: the sub-nav hidden in the server HTML, a row of its own for the toggle, no shortcut", async ({ browser }) => {
+test("a server page: the sub-nav starts as a rail in the server HTML, also without scripts, and a toggle in its card", async ({ browser }) => {
   for (const js of [false, true]) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: js });
     const page = await ctx.newPage();
     await page.goto(`${BASE}/panes/server`);
-    await expect(toggle(page, "subnav")).toHaveAccessibleName("Hiện menu phụ");
-    await expect(nav(page)).toBeHidden();
+    await expect(toggle(page, "subnav")).toHaveAccessibleName("Mở rộng menu phụ");
+    await rail(page, true);
+    expect((await nav(page).boundingBox())!.width).toBe(64);
     if (js) {
       await hydrated(page);
-      await expect(toggle(page, "subnav")).toHaveAttribute("title", "Hiện menu phụ");
+      await expect(toggle(page, "subnav")).toHaveAttribute("title", "Mở rộng menu phụ"); // the shortcut is off
       await page.keyboard.press("Alt+BracketLeft");
-      await expect(nav(page)).toBeHidden();
+      await rail(page, true);
       await toggle(page, "subnav").click();
-      await expect(nav(page)).toBeVisible();
+      await rail(page, false);
+      expect((await nav(page).boundingBox())!.width).toBe(240);
       await toggle(page, "subnav").click();
-      await expect(nav(page)).toBeHidden();
+      await rail(page, true);
     }
     await page.setViewportSize({ width: 700, height: 900 });
     // a phone (C-102): this URL is the SubNav's first link, so its screen, with the way back to the list (without
-    // scripts, both); never the sheet trigger
+    // scripts, both); never the sheet trigger, never a rail
     if (js) await expect(page.locator("[data-page-subnav-back]")).toBeVisible();
-    else await expect(nav(page)).toBeVisible();
+    else expect((await nav(page).boundingBox())!.width).toBeGreaterThan(500);
     await expect(page.locator("[data-page-subnav-trigger]")).toBeHidden();
     await expect(toggle(page, "subnav")).toHaveCount(0);
     await ctx.close();
@@ -294,16 +295,23 @@ for (const theme of ["dark", "light"] as const)
     }
   });
 
-test("unset: no toggle, no id, and the keys do nothing", async ({ page }) => {
+test("unset: the list has no toggle, no id, and its key does nothing; the sub-nav collapses by default; hideSubNav={false} takes that away", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/demo/list-reader/");
   await hydrated(page);
+  await expect(toggle(page, "subnav")).toHaveAttribute("title", /\[/);
   await page.keyboard.press("Alt+Backslash");
-  await page.keyboard.press("Alt+BracketLeft");
   await expect(list(page)).toBeVisible();
-  await expect(nav(page)).toBeVisible();
+  await expect(page.locator('[data-pane-toggle="list"]')).toHaveCount(0);
+  expect(await list(page).getAttribute("id")).toBeNull();
+  await page.keyboard.press("Alt+BracketLeft");
+  await rail(page, true);
+  await page.goto(`${BASE}/panes/off`);
+  await hydrated(page);
+  await page.keyboard.press("Alt+BracketLeft");
+  await rail(page, false);
   await expect(page.locator("[data-pane-toggle]")).toHaveCount(0);
-  for (const pane of [list(page), nav(page)]) expect(await pane.getAttribute("id")).toBeNull();
+  expect(await nav(page).getAttribute("id")).toBeNull();
 });
 
 test("the props and the subNav change while a record is open: nothing the app draws mounts again", async ({ page }) => {
@@ -429,30 +437,33 @@ test("an open modal dialog elsewhere keeps the key, also when the key lands on t
   await press("BracketLeft");
   await page.waitForTimeout(100);
   await expect(list(page)).toBeVisible();
-  await expect(nav(page)).toBeVisible();
+  await rail(page, false);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await press("Backslash");
   await expect(list(page)).toBeHidden();
 });
 
-test("hidden by the key, focus moves to the toggle only from inside the pane", async ({ page }) => {
+test("hidden by the key, focus moves to the toggle only from inside the pane; the sub-nav's items stay, so focus stays on them", async ({ page }) => {
   await open(page, `${BASE}/panes?open=m-1`);
   await list(page).getByRole("button").nth(1).focus();
   await page.keyboard.press("Alt+Backslash");
   await expect(toggle(page, "list")).toBeFocused();
-  await nav(page).getByRole("button").first().focus();
+  const item = nav(page).getByRole("button", { name: "Hộp thư đến" });
+  await item.focus();
   await page.keyboard.press("Alt+BracketLeft");
-  await expect(toggle(page, "subnav")).toBeFocused();
+  await rail(page, true);
+  await expect(item).toBeFocused(); // a rail keeps its items
   await page.keyboard.press("Alt+BracketLeft");
+  await rail(page, false);
   const other = page.getByRole("button", { name: "Mở khung nổi" });
   await other.focus();
   await page.keyboard.press("Alt+BracketLeft");
-  await expect(nav(page)).toBeHidden();
+  await rail(page, true);
   await expect(other).toBeFocused();
 });
 
-test("storage blocked: both toggles work for the visit, no error", async ({ page }) => {
+test("storage blocked: both toggles work for the visit, the rail starts as its option says, no error", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
@@ -469,12 +480,14 @@ test("storage blocked: both toggles work for the visit, no error", async ({ page
     }
   });
   await open(page, `${BASE}/panes/remember?open=m-1`);
-  for (const [kind, pane, key] of [["list", list(page), "Alt+Backslash"], ["subnav", nav(page), "Alt+BracketLeft"]] as const) {
-    await page.keyboard.press(key);
-    await expect(pane).toBeHidden();
-    await toggle(page, kind).click();
-    await expect(pane).toBeVisible();
-  }
+  await page.keyboard.press("Alt+Backslash");
+  await expect(list(page)).toBeHidden();
+  await toggle(page, "list").click();
+  await expect(list(page)).toBeVisible();
+  await page.keyboard.press("Alt+BracketLeft");
+  await rail(page, true);
+  await toggle(page, "subnav").click();
+  await rail(page, false);
   await expect(page.getByTestId("log")).toHaveText("HS");
   expect(errors).toEqual([]);
 });
@@ -538,66 +551,72 @@ async function late(page: Page, ...on: string[]) {
 const flip = (page: Page, k: string) => page.locator(`[data-switch="${k}"]`).evaluate((el: HTMLElement) => el.click());
 const atBody = (page: Page) => page.evaluate(() => document.activeElement === document.body);
 
-test("options that arrive late apply: a subNav after the options, defaultHidden after the prop; focus in the pane goes to the toggle; the person's choice stays", async ({ page }) => {
+test("options that arrive late apply: a subNav after the options, defaultHidden after the prop; the person's choice stays", async ({ page }) => {
   await late(page, "hide", "hidden");
   await flip(page, "sub");
-  await expect(nav(page)).toBeHidden();
-  await expect(toggle(page, "subnav")).toHaveAccessibleName("Hiện menu phụ");
-  // no prop, then start hidden, while the focus is in the panes
-  for (const [kind, pane] of [["subnav", nav(page)], ["list", list(page)]] as const) {
-    await late(page, "sub", "layout", "header");
-    await pane.getByRole("button").first().focus();
-    await flip(page, "hidden");
-    await expect(pane).toBeVisible();
-    await flip(page, "hide");
-    await expect(pane).toBeHidden();
-    await expect(toggle(page, kind)).toBeFocused();
-    await flip(page, "hidden");
-    await expect(pane).toBeVisible();
-    await expect(toggle(page, kind)).toBeFocused();
-    // shown by the person: a later option changes nothing, also when the pane leaves and comes back
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Enter");
-    await flip(page, "hidden");
-    await expect(pane).toBeVisible();
-    for (let i = 0; i < 2; i++) await flip(page, kind === "subnav" ? "sub" : "hide");
-    await expect(pane).toBeVisible();
-    await expect(toggle(page, kind)).toBeVisible();
-  }
+  await rail(page, true);
+  await expect(toggle(page, "subnav")).toHaveAccessibleName("Mở rộng menu phụ");
+  // the list: no prop, then start hidden, while the focus is in the pane
+  await late(page, "sub", "layout", "header");
+  await list(page).getByRole("button").first().focus();
+  await flip(page, "hidden");
+  await expect(list(page)).toBeVisible();
+  await flip(page, "hide");
+  await expect(list(page)).toBeHidden();
+  await expect(toggle(page, "list")).toBeFocused();
+  await flip(page, "hidden");
+  await expect(list(page)).toBeVisible();
+  await expect(toggle(page, "list")).toBeFocused();
+  // shown by the person: a later option changes nothing, also when the pane leaves and comes back
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await flip(page, "hidden");
+  await expect(list(page)).toBeVisible();
+  for (let i = 0; i < 2; i++) await flip(page, "hide");
+  await expect(list(page)).toBeVisible();
+  await expect(toggle(page, "list")).toBeVisible();
+  // the sub-nav: the prop turns the toggle on or off (`false`); `defaultHidden` after the prop starts the rail, the person's choice stays
+  await late(page, "sub", "layout", "header");
+  await expect(toggle(page, "subnav")).toHaveCount(0); // hideSubNav={false}
+  await flip(page, "hide");
+  await rail(page, false);
+  await flip(page, "hidden");
+  await rail(page, true);
+  await flip(page, "hidden");
+  await rail(page, false);
+  await toggle(page, "subnav").click();
+  await toggle(page, "subnav").click();
+  await flip(page, "hidden");
+  await rail(page, false);
+  for (let i = 0; i < 2; i++) await flip(page, "sub");
+  await rail(page, false);
+  await expect(toggle(page, "subnav")).toBeVisible();
 });
 
 test("storageKey: read late it wins over defaultHidden, not over the person; another key has its own choice", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("semi:pane:late-1", "hidden"));
   await late(page, "sub", "hide");
-  await expect(nav(page)).toBeVisible();
-  await nav(page).getByRole("button").first().focus();
+  await rail(page, false); // the page's own key (nothing stored): expanded
   await flip(page, "key1");
-  await expect(nav(page)).toBeHidden();
-  await expect(toggle(page, "subnav")).toBeFocused();
-  await flip(page, "key2"); // nothing stored there: defaultHidden
-  await expect(nav(page)).toBeVisible();
+  await rail(page, true);
+  await flip(page, "key2"); // nothing stored there: defaultHidden (off)
+  await rail(page, false);
   await flip(page, "hidden");
-  await expect(nav(page)).toBeHidden();
+  await rail(page, true);
   await toggle(page, "subnav").click();
-  await expect(nav(page)).toBeVisible();
+  await rail(page, false);
   await flip(page, "key2");
-  await expect(nav(page)).toBeHidden();
+  await rail(page, true);
   await flip(page, "key2");
-  await expect(nav(page)).toBeVisible();
+  await rail(page, false);
   // the same key is not read again when the pane leaves and comes back
   await page.evaluate(() => localStorage.setItem("semi:pane:late-2", "hidden"));
   for (let i = 0; i < 2; i++) await flip(page, "sub");
   await page.waitForTimeout(100);
-  await expect(nav(page)).toBeVisible();
-  // chosen before the key came
-  await late(page, "sub", "hide");
-  for (let i = 0; i < 2; i++) await toggle(page, "subnav").click();
-  await flip(page, "key1");
-  await page.waitForTimeout(100);
-  await expect(nav(page)).toBeVisible();
+  await rail(page, false);
 });
 
-test("Page enter: after a route change the hand-over on a resize still works, for both panes, and steals nothing", async ({ page }) => {
+test("Page enter: after a route change the hand-over on a resize still works, for the list and the sub-nav's trigger, and steals nothing", async ({ page }) => {
   await late(page, "sub", "layout", "header", "title", "hide");
   const resize = (width: number) => page.setViewportSize({ width, height: 900 });
   for (const at of ["first", "a", "b"]) {
@@ -623,10 +642,11 @@ test("Page enter: after a route change the hand-over on a resize still works, fo
     await expect(page.getByLabel("Trả lời"), at).toBeFocused();
     await resize(1440);
   }
-  await nav(page).getByRole("button").first().focus();
+  const item = nav(page).getByRole("button", { name: "Tài khoản" });
+  await item.focus();
   await page.keyboard.press("Alt+BracketLeft");
-  await expect(nav(page)).toBeHidden();
-  await expect(toggle(page, "subnav")).toBeFocused();
+  await rail(page, true);
+  await expect(item).toBeFocused();
 });
 
 test("the toggle changes its place (title, ReaderHeader): a focused one hands the focus to the new one, nothing else does", async ({ page }) => {
@@ -635,7 +655,7 @@ test("the toggle changes its place (title, ReaderHeader): a focused one hands th
     await toggle(page, kind).focus();
     await flip(page, k);
     await page.waitForTimeout(100);
-    await expect(toggle(page, kind), k).toBeFocused();
+    await expect(toggle(page, kind), k).toBeFocused(); // the sub-nav's toggle is in its card: a title never moves it
   }
   for (const k of ["title", "header", "rekey", "header", "title"]) {
     await page.getByLabel("Trả lời").focus();
@@ -650,28 +670,30 @@ test("the toggle changes its place (title, ReaderHeader): a focused one hands th
   }
 });
 
-test("a ListReaderLayout that mounts collapses the sub-nav without a resize: focus goes to the sheet trigger", async ({ page }) => {
+test("a ListReaderLayout that mounts collapses the sub-nav without a resize: the sheet trigger is in the header and takes the focus", async ({ page }) => {
   for (const hidden of [false, true]) {
     await late(page, "sub", "title", "hide", ...(hidden ? ["hidden"] : []));
     await page.setViewportSize({ width: 1000, height: 900 });
-    await (hidden ? toggle(page, "subnav") : nav(page).getByRole("button").first()).focus();
+    await (hidden ? toggle(page, "subnav") : nav(page).getByRole("button", { name: "Tài khoản" })).focus();
     await page.waitForTimeout(100); // past the observer's first call for the newly focused control
     await flip(page, "layout");
-    await expect(page.locator("[data-page-subnav-trigger] button")).toBeFocused();
+    await expect(page.locator("[data-route-subnav] [data-page-subnav-trigger] button, [data-page-subnav-trigger] button").first()).toBeFocused();
   }
 });
 
 test("a listbox drawn in the main card or the reader keeps the key alive", async ({ page }) => {
   await late(page, "sub", "layout", "header", "hide");
   await expect(toggle(page, "subnav")).toHaveAttribute("title", /\[/);
-  for (const [name, key, pane] of [["Dòng trong thẻ", "Alt+BracketLeft", nav(page)], ["Tệp đính kèm", "Alt+Backslash", list(page)], ["Tệp đính kèm", "Alt+BracketLeft", nav(page)]] as const) {
+  for (const [name, key, kind] of [["Dòng trong thẻ", "Alt+BracketLeft", "subnav"], ["Tệp đính kèm", "Alt+Backslash", "list"], ["Tệp đính kèm", "Alt+BracketLeft", "subnav"]] as const) {
     const row = page.getByRole("option", { name });
     await row.focus();
     await page.keyboard.press(key);
-    await expect(pane, `${name} ${key}`).toBeHidden();
+    if (kind === "list") await expect(list(page), `${name} ${key}`).toBeHidden();
+    else await rail(page, true);
     await expect(row).toBeFocused();
     await page.keyboard.press(key);
-    await expect(pane, `${name} ${key}`).toBeVisible();
+    if (kind === "list") await expect(list(page), `${name} ${key}`).toBeVisible();
+    else await rail(page, false);
   }
 });
 
@@ -693,7 +715,8 @@ for (const at of ["reader", "main", "list"])
         await page.keyboard.press(key);
         await page.waitForTimeout(50);
         await expect(popup, `${name} ${key}`).toBeVisible();
-        for (const pane of [list(page), nav(page)]) await expect(pane, `${name} ${key}`).toBeVisible();
+        await expect(list(page), `${name} ${key}`).toBeVisible();
+        await rail(page, false);
         await expect(trigger, `${name} ${key}`).toBeFocused();
       }
       await page.keyboard.press("Escape");
@@ -703,21 +726,24 @@ for (const at of ["reader", "main", "list"])
       if (name === "Gõ chọn") continue;
       await trigger.focus();
       await page.keyboard.press("Alt+BracketLeft");
-      await expect(nav(page), `${name} closed`).toBeHidden();
+      await rail(page, true);
       await page.keyboard.press("Alt+BracketLeft");
-      await expect(nav(page), `${name} closed`).toBeVisible();
+      await rail(page, false);
     }
     // an app's own trigger without aria-haspopup, its listbox outside the layouts
     await box.getByRole("button", { name: "Khung của app" }).focus();
     for (const key of ["Alt+Backslash", "Alt+BracketLeft"]) await page.keyboard.press(key);
     await page.waitForTimeout(50);
-    for (const pane of [list(page), nav(page)]) await expect(pane, "own trigger").toBeVisible();
+    await expect(list(page), "own trigger").toBeVisible();
+    await rail(page, false);
     for (const el of [box.getByRole("button", { name: "Mục gập" }), box.getByRole("treeitem"), box.getByRole("button", { name: "Bung danh sách" })])
-      for (const [key, pane] of [["Alt+BracketLeft", nav(page)], ["Alt+Backslash", list(page)]] as const) {
+      for (const key of ["Alt+BracketLeft", "Alt+Backslash"]) {
         await el.focus();
         await page.keyboard.press(key);
-        await expect(pane).toBeHidden();
+        if (key === "Alt+Backslash") await expect(list(page)).toBeHidden();
+        else await rail(page, true);
         await page.keyboard.press(key);
-        await expect(pane).toBeVisible();
+        if (key === "Alt+Backslash") await expect(list(page)).toBeVisible();
+        else await rail(page, false);
       }
   });
