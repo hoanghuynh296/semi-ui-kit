@@ -1,8 +1,11 @@
 "use client";
 
 // A server-paged list: a page at a time from `load`. `?fail=3`: page 3 fails once. Every call is kept on window.
-// An odd row opens a route of its own, an even one a DetailOverlay.
-import { Badge, DetailOverlay, Item, ItemGroup, Page, Pagination, useDetailParam, usePagedList } from "@semi/ui";
+// An odd row opens a route of its own, an even one a DetailOverlay. `?paging=pages|chunks` and `?more=button` set the
+// list's own choices.
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { Badge, DetailOverlay, Item, ItemGroup, Page, Pagination, useDetailParam, usePagedList, type PagingMode } from "@semi/ui";
 import { ORDERS } from "./data";
 
 const SIZE = 20;
@@ -19,8 +22,17 @@ async function load(page: number) {
   return { rows: ORDERS.slice((page - 1) * SIZE, page * SIZE), total: ORDERS.length };
 }
 
-export default function ServerList() {
-  const list = usePagedList({ pageSize: SIZE, load });
+export default function Page_() {
+  return (
+    <Suspense>
+      <ServerList />
+    </Suspense>
+  );
+}
+
+function ServerList() {
+  const q = useSearchParams();
+  const list = usePagedList({ pageSize: SIZE, load, paging: (q.get("paging") as PagingMode | null) ?? undefined, loadMore: q.get("more") === "button" ? "button" : undefined });
   const detail = useDetailParam();
   const order = ORDERS.find((o) => o.id === detail.openId);
   return (
