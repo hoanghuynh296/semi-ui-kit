@@ -21,7 +21,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 ## Screens
 - Phones: nothing above a main page's title.
 - Nav marks are a `dot`; `count` only if the user asks.
-- An everywhere header action (assistant): `AppShell header.floatAction`, not your own FAB.
+- An everywhere action (assistant): `AppShell header.floatAction`, not your own FAB.
 - Each has states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
 - A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only unseen or dangerous results (sent mail: undo), never a chat message or modal. Losing record edits or typed text asks (`useUnsavedGuard`); search, filters, quick inputs never. Field errors sit under the field.
 - One way to start a job; one filled button per view; at most one secondary beside it, the rest in a ⋯ `Menu`, danger last.

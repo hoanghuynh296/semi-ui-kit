@@ -1,8 +1,8 @@
 // The first content of every page sits the same distance below the route header: the page's 24px top padding, flowing page or
 // fixed page, at every tablet width (round 114b, B3; the same idea as the A8 sweep of card rows). A fixed page used to hold its
 // sticky toolbar inside its own padding, which cancelled the toolbar's negative margin: its search sat 34px below the header on
-// mail and tickets, 24px on orders. A page whose first block is the SubNav trigger (below the width where the card fits) is
-// measured at that trigger: it is the first content there.
+// mail and tickets, 24px on orders. The SubNav's sheet trigger (below the width where the card fits) is in the route header
+// (B6), so a page with a SubNav starts at 24px too.
 import { expect, test, type Page } from "@playwright/test";
 
 const SIZES = [
