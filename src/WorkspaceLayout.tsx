@@ -14,6 +14,7 @@ import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { WORKSPACE_BOX, WORKSPACE_ROOM } from "./workspaceBox";
 import { scrollFade } from "./scrollFade";
+import { PageEnter, useSelectionTurn } from "./PageEnter";
 
 // Side by side from 52rem (832px at a 16px root) of the layout's own width: the 380px panel + a 16px gap + the result.
 // The threshold follows the root font size and the panel does not, so the result keeps its 436px at a root of 16px or
@@ -26,6 +27,7 @@ export function WorkspaceLayout({
   result,
   panelLabel,
   resultLabel,
+  enter = true,
   className,
 }: {
   /** Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs on its `tabs` when the tool has parts; nothing else above the title. */
@@ -40,11 +42,13 @@ export function WorkspaceLayout({
   panelLabel?: string;
   /** Name of the result region (default "Kết quả"). */
   resultLabel?: string;
+  /** The page enter animation (`PageEnter`): the panel, then the result and its first rows rise in once for every new page, and again when a tab of the header's `tabs` is chosen. `false` turns it off here (an app that wants none: `<PageEnter disabled>` once in the layout). @default true */
+  enter?: boolean;
   /** Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. */
   className?: string;
 }) {
   const t = useSemiLocale();
-  return (
+  const layout = (
     <div
       data-semi="WorkspaceLayout"
       data-page-type="workspace"
@@ -85,6 +89,7 @@ export function WorkspaceLayout({
       </div>
     </div>
   );
+  return enter ? <PageEnter>{layout}</PageEnter> : layout;
 }
 
 /** Back + tool name (+ one meta line) at the top of the workspace panel; `tabs` (a `ToggleGroup`) sit above it. */
@@ -116,13 +121,14 @@ export function WorkspaceHeader({
   const H = `h${headingLevel}` as const;
   // under AppShell's tab bar the page's title row has the way back (unless the header has its own) and the home actions
   const shell = useShellTitle() && headingLevel === 1;
+  const tabsRef = useSelectionTurn();
   const ownBack = Boolean(backHref || onBack);
   const label = backLabel ?? t.back;
   const round = cn("w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center", FOCUS_RING);
   return (
     <div data-semi="WorkspaceHeader" className="flex flex-col gap-3">
       {/* below md nothing is above the title (C-116) */}
-      {tabs ? <div className="min-w-0 max-md:order-1">{tabs}</div> : null}
+      {tabs ? <div ref={tabsRef} className="min-w-0 max-md:order-1">{tabs}</div> : null}
       <div data-shell-mark={shell ? "" : undefined} className="flex items-center gap-2 min-w-0">
         {shell && !ownBack && <ShellBack />}
         {backHref ? (
