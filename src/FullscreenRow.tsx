@@ -15,7 +15,7 @@ export function FullscreenRow({ className }: { className?: string }) {
   const fs = useFullscreen();
   if (!fs) return null;
   return (
-    <section data-fullscreen-row="" className={cn("flex flex-col gap-2 min-w-0", className)}>
+    <section data-semi="FullscreenRow" className={cn("flex flex-col gap-2 min-w-0", className)}>
       <div className={cn(CARD, "px-4")}>
         <Switch label={t.fullscreen} description={t.fullscreenHint} checked={fs.on} onChange={fs.set} />
       </div>

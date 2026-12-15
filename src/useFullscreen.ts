@@ -14,14 +14,16 @@ interface FsElement extends HTMLElement {
 
 const events = ["fullscreenchange", "webkitfullscreenchange"] as const;
 
+// `display-mode: fullscreen` also matches a browser tab while the Fullscreen API holds it, so it is read once, while no element
+// is fullscreen (the page just loaded), and kept: an installed app with `display: fullscreen` starts that way.
+let startedFullscreen: boolean | null = null;
+
 /** Installed as an app (home screen, desktop install): there is no browser bar to hide, and fullscreen is the app's own `display`. */
 export function isInstalledApp(): boolean {
   if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.matchMedia("(display-mode: fullscreen)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
+  const d = document as FsDocument;
+  if (startedFullscreen === null && !(d.fullscreenElement || d.webkitFullscreenElement)) startedFullscreen = window.matchMedia("(display-mode: fullscreen)").matches;
+  return window.matchMedia("(display-mode: standalone)").matches || startedFullscreen === true || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
 const supported = () => {

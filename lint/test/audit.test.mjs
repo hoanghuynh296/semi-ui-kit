@@ -614,6 +614,8 @@ function cleanApp() {
   writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"] }));
   writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppShell } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppShell>").replace("</body>", "</AppShell></ThemeProvider></body>"));
   writeFileSync(join(web, "app/loading.tsx"), `import { PageSkeleton } from "@semi/ui";\nexport default function Loading() { return <PageSkeleton shape="list" inShell />; }\n`);
+  // an installable app (DESIGN_SYSTEM.md §2c): its manifest, so semi-lint's no-manifest has nothing to say
+  writeFileSync(join(web, "app/manifest.ts"), `import { appManifest } from "@semi/ui";\nexport default function manifest() { return appManifest({ name: "Acme" }); }\n`);
   writeFileSync(join(web, "app/error.tsx"), `"use client";\nimport { ErrorState } from "@semi/ui";\nexport default function Err({ reset }) { return <ErrorState headingLevel={1} onRetry={reset} />; }\n`);
   writeFileSync(join(web, "app/not-found.tsx"), `import { NotFound } from "@semi/ui";\nexport default function NF() { return <NotFound />; }\n`);
   writeFileSync(join(web, "AGENTS.md"), "<!-- semi-design-system:start -->\n# Semi\n<!-- semi-design-system:end -->\n");
