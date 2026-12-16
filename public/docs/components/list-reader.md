@@ -1,6 +1,6 @@
 # List + reader
 
-A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page="fixed"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.
+A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently in `Page fixed` under `AppShell page="fixed"` (a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.
 
 ## When to use
 
@@ -274,7 +274,7 @@ export default function ListReaderReplyExample() {
 
 ### The reply box in an app
 
-AppShell page="fixed": on a phone the thread is a screen and only the box rises over the keyboard.
+`Page fixed` under `AppShell page="fixed"`: on a phone the thread is a screen and only the box rises over the keyboard.
 
 ```tsx
 "use client";
@@ -349,9 +349,9 @@ export default function ListReaderReplyShell() {
 }
 ```
 
-### In AppShell page="fixed"
+### In a fixed AppShell (page="fixed" + Page fixed)
 
-Full-height list + reader inside AppShell page="fixed" and Page layout="two-column" fixed (zero calc()). Full screen at /demo/list-reader/.
+Full-height list + reader: `AppShell page="fixed"` with `Page layout="two-column" fixed` (zero calc()). Full screen at /demo/list-reader/.
 
 ```tsx
 "use client";
@@ -379,7 +379,7 @@ const THREADS: Thread[] = Array.from({ length: 24 }, (_, i) => ({
   ),
 }));
 
-/** Full-height ListReaderLayout inside AppShell page="fixed" + Page layout="two-column" fixed (zero calc()). */
+/** Full-height ListReaderLayout: AppShell page="fixed" + Page layout="two-column" fixed, the pair of a fixed screen (zero calc()). A layout shared with scrolling routes passes `page` per route. */
 export default function ListReaderInShell() {
   const detail = useDetailParam("open");
   const [folder, setFolder] = useState("inbox");

@@ -8,6 +8,8 @@ const filler: ShellNavItem[] = Array.from({ length: 14 }, (_, i) => ({ id: `f${i
 
 export function HeaderShell({ children }: { children: React.ReactNode }) {
   const path = usePathname().replace(/\/$/, "");
+  // variants of the strip (E5) and the main action (E6): the default has more than 5 slots, `lean` exactly 5, `bare` has no avatar, `brand` the signature action
+  const variant = path.endsWith("/lean") ? "lean" : path.endsWith("/bare") ? "bare" : path.endsWith("/brand") ? "brand" : "default";
   const activeId = path.endsWith("/parent") ? "open" : path.endsWith("/settings") ? "settings" : "home";
   return (
     <AppShell
@@ -23,18 +25,28 @@ export function HeaderShell({ children }: { children: React.ReactNode }) {
         },
         { label: "Account", items: [{ id: "settings", label: "Settings", icon: "settings", href: "/hdr/settings", dot: true }] },
       ]}
+      mainAction={{ label: "Create", icon: "plus", href: "/hdr/plain", brand: variant === "brand" }}
+      // Settings is a system item: an icon button in the strip after the avatar (E5); `bare` keeps it in its section
+      systemIds={variant === "bare" ? [] : undefined}
       // the app-wide tools of the nav's strip (B1): the product's own tools, the assistant, the search and the account
-      tools={[
-        { id: "bell", label: "Notifications", icon: "bell", count: 3, onClick: () => {} },
-        { id: "help", label: "Help", icon: "info", onClick: () => {} },
-        { id: "apps", label: "Apps", icon: "grid", onClick: () => {} },
-      ]}
-      toolsMenu={[{ label: "Keyboard shortcuts", onSelect: () => {} }]}
-      header={{
-        floatAction: { label: "Assistant", icon: "sparkles", onClick: () => {} },
-        actions: <Button variant="ghost" iconOnly icon="search" aria-label="Search" />,
-        account: { name: "Ada Lovelace", detail: "Admin", onSignOut: () => {} },
-      }}
+      tools={
+        variant === "bare"
+          ? Array.from({ length: 5 }, (_, i) => ({ id: `t${i}`, label: `Tool ${i + 1}`, icon: "box" as const, onClick: () => {} }))
+          : [
+              { id: "bell", label: "Notifications", icon: "bell", count: 3, onClick: () => {} },
+              ...(variant === "lean" ? [] : [{ id: "help", label: "Help", icon: "info" as const, onClick: () => {} }, { id: "apps", label: "Apps", icon: "grid" as const, onClick: () => {} }]),
+            ]
+      }
+      toolsMenu={variant === "default" ? [{ label: "Keyboard shortcuts", onSelect: () => {} }] : []}
+      header={
+        variant === "bare"
+          ? {}
+          : {
+              floatAction: { label: "Assistant", icon: "sparkles", onClick: () => {} },
+              actions: <Button variant="ghost" iconOnly icon="search" aria-label="Search" />,
+              account: { name: "Ada Lovelace", detail: "Admin", onSignOut: () => {} },
+            }
+      }
     >
       {children}
     </AppShell>

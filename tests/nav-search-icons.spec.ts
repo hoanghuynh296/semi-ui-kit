@@ -1,4 +1,4 @@
-// #172, #179, #181: AppShell collapsible nav groups, mainAction external primary link,
+// #172, #179, #181: AppShell collapsible nav groups, mainAction external link (a tile and a label),
 // pinned bottom nav CommandDialog search (desktop, rail, phone drawer), and /foundations/ + /icons/.
 import { expect, test, type Page } from "@playwright/test";
 import { a11yHits } from "./contrast";
@@ -53,7 +53,7 @@ test("collapsible nav groups: default collapsed on /, click and keyboard toggle,
   await expect(buttonLink).toHaveAttribute("aria-current", "page");
 });
 
-test("mainAction renders GitHub Repository as a brand primary external link (#172)", async ({ page }) => {
+test("mainAction renders GitHub Repository as an external link with a neutral tile (#172, E6)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/", "light");
 
@@ -63,7 +63,9 @@ test("mainAction renders GitHub Repository as a brand primary external link (#17
   await expect(ghLink).toHaveAttribute("href", "https://github.com/hoanghuynh296/semi-ui-kit");
   await expect(ghLink).toHaveAttribute("target", "_blank");
   await expect(ghLink).toHaveAttribute("rel", /noopener/);
-  await expect(ghLink).toHaveClass(/bg-primary/);
+  // E6: the fill is on the control tile in front of the label (neutral: the docs' main action is not the brand's), not on the row
+  await expect(ghLink.locator(":scope > span").first()).toHaveClass(/bg-main-button/);
+  await expect(ghLink).not.toHaveClass(/bg-(primary|main-button)\b/);
 });
 
 test("phone drawer supports collapsible nav groups, external mainAction, and bottom CommandDialog trigger (#172, #181)", async ({ page }) => {

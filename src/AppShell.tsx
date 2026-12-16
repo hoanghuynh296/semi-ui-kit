@@ -2,12 +2,13 @@
 
 // The 1.0 frame of a multi-page app (#144, docs/DESIGN_SYSTEM.md §4):
 // - A `canvas` frame (8px padding and gap from sm, none on phones) holding the nav panel and the content column.
-// - Nav panel (`panel`, radius 16, padding 16 / 20): logo + collapse button, the one main action, the groups (24px
-//   spacer with a line, faint 10px labels), the system group, and the strip pinned at the bottom (B1): the account avatar,
-//   the assistant, the header's actions (search…), the product's 32×32 icon tools and a ••• menu. 224px, or the 72px rail.
+// - Nav panel (`panel`, radius 16, padding 16 / 20): logo + collapse button, the one main action (a 32px tile and its label),
+//   the groups (24px spacer with a line, faint 10px labels), and the strip pinned at the bottom (B1, E5): the account avatar,
+//   the system items (Settings) as icon buttons, the assistant, the header's actions (search…), the product's 32×32 icon tools
+//   and a ••• menu, 5 slots at most. 224px, or the 72px rail.
 //   Any empty area of the nav toggles it (B4); at md the expanded nav is a temporary layer over the page.
 // - Content column (`app`, radius 16): the RouteHeader (crumbs, the page's title and actions), then the
-//   content card (`panel`, radius 16, flush, 4px above the bottom). `page="fixed"`: the card does not scroll, its panels do.
+//   content card (`panel`, radius 16, flush, 4px above the bottom). `page="fixed"` (+ `Page fixed`, per route in a shared layout): the card does not scroll, its panels do.
 // - Responsive priority: the rail first (md–lg, where the toggle opens a layer; by default lg–1280, `railBelow`; the user's toggle is one stored
 //   value), then (below md) a page's sub-nav stacks (T7), then the phone drawer and no frame padding.
 // - The rail is CSS: the panel width comes from media queries + the stored choice (set on <html> before paint), and
@@ -45,7 +46,6 @@ import { sheetCovers } from "./sheetInset";
 import { navShortcutKeys, shortcutText, useNavShortcuts } from "./navShortcuts";
 
 export { navShortcutKeys };
-import { BTN_BRAND, BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
@@ -268,9 +268,10 @@ export interface AppShellProps {
    */
   onSelect?: (id: string) => void;
   /**
-   * The nav's one main action, the only brand-filled control in the nav: data (label + icon, a menu, a link or an
-   * action) drawn as an ordinary primary button, or your own slot. In the rail: the icon with a Tooltip. The phone
-   * drawer shows the data form as a row; a slot keeps its one instance in the nav, so give phones its action elsewhere.
+   * The nav's one main action: data (label + icon, a menu, a link or an action) drawn as a 32px tile with the icon on the
+   * main button's fill (the brand's with `brand`, the only brand-filled control in the nav) and the label as plain text
+   * after it, not a filled button; or your own slot. In the rail: the tile alone with a Tooltip. The phone drawer shows
+   * the data form as a row (unchanged); a slot keeps its one instance in the nav, so give phones its action elsewhere.
    */
   mainAction?: ShellAction | ShellSlot;
   /** Optional quiet launcher under the main action (another app, a docs link). */
@@ -288,18 +289,21 @@ export interface AppShellProps {
   /** A group under the main nav (saved views, frequent records). */
   pinned?: ShellPinned;
   /**
-   * Ids of nav items (of `sections`) that are the product's system items: on tablet and desktop the nav shows them apart,
-   * in a group pinned at its bottom under a divider, so they do not scroll with the main items and do not crowd them.
-   * They are normal items (active state, link, badge, shortcut); a section left with none of its own is not drawn. Phones
-   * are unchanged: the tab bar, its More sheet and the drawer keep them where `sections` puts them. Default: the item
-   * `settingsId` names. `[]`: none, every item stays in its section.
+   * Ids of nav items (of `sections`) that are the product's system items: on tablet and desktop they are not in the list
+   * but icon buttons in the strip at the bottom of the nav, right after the account avatar (the route link, the active
+   * fill, the `count` / `dot` mark and a tooltip with the label and shortcut; a `menu` item opens its menu). They stay normal
+   * items in the data: a section left with none of its own is not drawn, the shortcuts still number them, and phones are
+   * unchanged (the tab bar, its More sheet and the drawer keep them where `sections` puts them). The strip has at most 5
+   * slots including the avatar; what does not fit is in its "more" menu with labels. Default: the item `settingsId` names.
+   * `[]`: none, every item stays in its section.
    */
   systemIds?: string[];
   /**
-   * The product's own tools in the strip pinned at the bottom of the nav, after the account, the assistant and the header's
-   * actions: 32×32 ghost icon buttons (help, notifications; `count` is a badge in both layouts), a row in the expanded nav, one
-   * vertical column in the rail (tooltips to the right). What does not fit (measured: the row's width, a share of the rail's height) goes
-   * into the ••• menu with `toolsMenu`. The phone drawer lists them at its bottom.
+   * The product's own tools in the strip pinned at the bottom of the nav, after the account, the system items (Settings), the
+   * assistant and the header's actions: 32×32 ghost icon buttons (help, notifications; `count` is a badge in both layouts), a row in
+   * the expanded nav, one vertical column in the rail (tooltips to the right). The strip has 5 slots at most, the avatar
+   * included: with more, the 5th is a "more" menu (••• with `toolsMenu`) that lists the rest with labels; the measured width
+   * or height of a narrow nav is a safety on top. The phone drawer lists them at its bottom.
    */
   tools?: ShellTool[];
   /** The rest of the strip, in a ••• Menu after the tools (the tools that do not fit come first). */
@@ -308,7 +312,10 @@ export interface AppShellProps {
   header?: ShellHeader | false;
   /**
    * `scroll` (default): the content card scrolls. `fixed`: the card fills the column and does not scroll; the page's
-   * panels scroll inside it (list + reader, a pinned bar). Give the page `h-full min-h-0 flex flex-col`.
+   * panels scroll inside it (list + reader, a pinned bar). A fixed screen is a pair: this prop and `<Page fixed>` on the
+   * page (a hand-made page gives itself `h-full min-h-0 flex flex-col`). One AppShell in a layout shared by routes that
+   * scroll differently passes `page` per route, read from the path (`page={path.startsWith("/mail") ? "fixed" : "scroll"}`),
+   * and only the fixed route's page sets `Page fixed`.
    */
   page?: "scroll" | "fixed";
   /** No centred max-width container and no padding around the page: the page layout decides (T7). */
@@ -584,7 +591,7 @@ export function AppShell({
 
   const navItems = sections.flatMap((s) => s.items);
   const allItems = [...navItems, ...(pinned?.items ?? [])];
-  // the system items of a wide nav (A3): the named items, in the order of `sections`, drawn in the bottom group instead of their section
+  // the system items of a wide nav (E5): the named items, in the order of `sections`, drawn as icon buttons in the nav's strip instead of their section
   const systemSet = new Set(systemIds ?? [settingsId]);
   const systemItems = navItems.filter((i) => systemSet.has(i.id));
   const mainSections = systemItems.length ? sections.map((s) => ({ ...s, items: s.items.filter((i) => !systemSet.has(i.id)) })) : sections;
@@ -684,8 +691,6 @@ export function AppShell({
     selMark.ref.current = el;
     scrollFade(el);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // the bottom group of system items is its own host: its selected mark slides there, not into the scrolling list
-  const sysMark = useSlideMark({ shape: "rounded-control" });
   // ─── Nav pieces ─────────────────────────────────────────────────────────────────────────────────────────────
   const tip = (label: string, id?: string) => {
     if (!rail) return null;
@@ -697,6 +702,18 @@ export function AppShell({
       </span>
     ) : (
       label
+    );
+  };
+  // a system item in the strip: its tooltip always (the strip has no labels), with its shortcut
+  const stripTip = (item: ShellNavItem) => {
+    const keys = shortcutMap[item.id];
+    return keys ? (
+      <span className="inline-flex items-center gap-2">
+        {item.label}
+        <span className="text-muted tabular-nums">{shortcutText(keys)}</span>
+      </span>
+    ) : (
+      item.label
     );
   };
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
@@ -938,12 +955,27 @@ export function AppShell({
   const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control motion-safe:active:scale-[0.98] transition-hover", NAV_HIT, FOCUS_RING);
   const brandName = <span className={cn("truncate semi-marks text-control font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
 
-  // the main action: data drawn as a primary button, or the app's own slot (one instance)
+  // the main action (E6): data drawn as a 32px tile with its icon and a plain label after it, or the app's own slot (one instance).
+  // The row is the nav item's hit area; in the rail only the tile is left. The tile has the main button's fill, the brand's for the signature action.
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(action?.brand ? BTN_BRAND : BTN_PRIMARY, "semi-touch-rail-hit w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-control`);
+  const actionClass = cn(
+    "group semi-touch-rail-hit w-full min-w-0 h-control flex items-center gap-2 rounded-control text-control font-medium text-strong text-left cursor-pointer transition-hover motion-safe:active:scale-[0.98]",
+    "semi-touch:min-h-(--semi-touch-target)",
+    NAV_HIT,
+    FOCUS_RING,
+    `@max-[120px]/nav:justify-center`,
+  );
+  const actionTile = cn(
+    "w-control h-control shrink-0 rounded-control flex items-center justify-center transition-hover",
+    action?.brand
+      ? "bg-primary group-hover:bg-primary-hover text-on-primary" // semi-lint-allow brand-colour-use: the signature action (ShellAction.brand)
+      : "bg-main-button group-hover:bg-main-button-hover text-on-main-button",
+  );
   const actionInner = action && (
     <>
-      <Icon name={action.icon ?? "plus"} size="md" className="shrink-0" />
+      <span className={actionTile}>
+        <Icon name={action.icon ?? "plus"} size="md" className="shrink-0" />
+      </span>
       <span className={cn("truncate semi-marks", WRAP_TOUCH, RAIL_SR_ONLY)}>{action.label}</span>
     </>
   );
@@ -1063,7 +1095,7 @@ export function AppShell({
   const floating = headerOn ? headerConf.floatAction : undefined;
   // the header's own nodes (actions, account) are drawn in the strip from md; `right` is the app's own and stays in the header
   const stripHeader = headerOn && !given(headerConf.right) && (given(headerConf.actions) || given(accountSlot));
-  const hasStrip = tools.length > 0 || toolsMenu.length > 0 || Boolean(floating) || stripHeader;
+  const hasStrip = tools.length > 0 || toolsMenu.length > 0 || Boolean(floating) || stripHeader || systemItems.length > 0;
   const headerHome = useMemo(() => ({ store: phoneStore, hidden: tabs }), [phoneStore, tabs]);
   const accountPlace = width === null || width === "phone" ? null : rail ? "rail" : "row";
   const middleSlot = headerConf.middle !== undefined && headerConf.middle !== null ? <SlotHost slot={headerConf.middle} state={slotState} /> : undefined;
@@ -1206,21 +1238,6 @@ export function AppShell({
                 )}
               </div>
 
-              {/* System items (A3): a group pinned under a divider, outside the scrolling list; the rail keeps it */}
-              {systemItems.length > 0 && (
-                <div
-                  ref={sysMark.ref as React.RefObject<HTMLDivElement>}
-                  {...sysMark.hostProps}
-                  data-semi-nav-system=""
-                  className="semi-touch-rail-top relative isolate shrink-0 px-(--semi-nav-pad) py-2 border-t border-divider"
-                >
-                  {sysMark.mark}
-                  <nav aria-label={t.systemMenu} className="semi-touch-rail flex flex-col gap-1">
-                    {renderItems(systemItems)}
-                  </nav>
-                </div>
-              )}
-
               {/* Pinned bottom slot (above tools): stays visible while the nav sections scroll above it */}
               {navFooter && (
                 <div
@@ -1235,8 +1252,25 @@ export function AppShell({
                 </div>
               )}
 
-              {/* The strip (B1): the account, the assistant, the app's actions (search…), the tools and the ••• menu; pinned, never scrolls */}
-              {hasStrip && <NavStrip tools={tools} toolsMenu={toolsMenu} float={floating} store={phoneStore} rail={rail} asideRef={asideRef} onSelect={onSelect} />}
+              {/* The strip (B1, E5): the account, the system items (Settings), the assistant, the app's actions (search…), the tools and the ••• menu, at most 5 slots; pinned, never scrolls */}
+              {hasStrip && (
+                <NavStrip
+                  tools={tools}
+                  toolsMenu={toolsMenu}
+                  system={systemItems}
+                  activeId={activeId}
+                  activeTopId={activeTopId}
+                  tipOf={stripTip}
+                  indexOf={numberOf}
+                  keysShown={keysShown}
+                  fixedSlots={(stripHeader && given(accountSlot) ? 1 : 0) + (stripHeader && given(headerConf.actions) ? 1 : 0)}
+                  float={floating}
+                  store={phoneStore}
+                  rail={rail}
+                  asideRef={asideRef}
+                  onSelect={onSelect}
+                />
+              )}
             </aside>
 
             {/* Phone top bar without a route header: menu button + brand (drawer mode) */}
