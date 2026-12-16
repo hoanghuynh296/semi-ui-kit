@@ -254,7 +254,7 @@
     "id": "search-pill",
     "title": "Search pill",
     "group": "Forms",
-    "description": "The search of a list page (one per page): in the route header's right end on wide AppShell layouts (160px, 320px on focus), in the sticky bar on phones, with an optional round `config` button (filters and sort in one panel, below 640px) and an `actions` slot outside the pill for `<BarActions>` when pinned in StickyContextBar (where the pill stays in the bar). Typing is debounced (250 ms), Escape and the clear button clear at once, an optional key (/) focuses it.",
+    "description": "The search of a list (one per list), placed with what it searches: an icon at the route header's right end for a list alone on a wide AppShell layout, at the top of the list's own panel for a list beside other content, in the sticky bar on phones; with an optional round `config` button (filters and sort in one panel, below 640px) and an `actions` slot outside the pill for `<BarActions>` when pinned in StickyContextBar (where the pill stays in the bar). Typing is debounced (250 ms), Escape and the clear button clear at once, a key (/ for the page's search) focuses it.",
     "components": [
       "SearchPill"
     ]
@@ -1114,7 +1114,7 @@
     "id": "list-page",
     "title": "List page",
     "group": "Blocks",
-    "description": "A 1.0 records page on Page layout=\"work\": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (on md and up the SearchPill is drawn in the route header by itself, 160px at the right end, the bar keeps the filters; sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.",
+    "description": "A 1.0 records page on Page layout=\"work\": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (on md and up the SearchPill of this one list is an icon at the route header's right end, the bar keeps the filters; sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.",
     "components": []
   },
   {

@@ -1,6 +1,7 @@
 // Round 114c, the five parts together (E1 / E3 / E5 / E7 / E8 / E9): one page with a parent (ORDERS above its large title on a tablet),
-// a SubNav with no room beside its list + reader (its dropdown trigger in the route header), the page's search (the header's right
-// end) and two page actions, in the nav's shell with its 5-slot strip. Fixture: tests/prerender-app/app/(header)/hdr/combo.
+// a SubNav with no room beside its list + reader (its dropdown trigger in the route header), the page's search (at the top of the
+// list's panel, round 114d F1; in the header with `?search=header`, `place="header"`) and two page actions, in the nav's shell with
+// its 5-slot strip. Fixture: tests/prerender-app/app/(header)/hdr/combo.
 import { expect, test, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
@@ -31,13 +32,22 @@ const rect = (page: Page, sel: string) =>
   }, sel) as Promise<R | null>;
 const apart = (a: R, b: R) => a.right <= b.x + 0.5 || b.right <= a.x + 0.5 || a.bottom <= b.y + 0.5 || b.bottom <= a.y + 0.5;
 
+/** The header's search holding a query is its 160px field (an icon without one, round 114d F1). */
+async function query(page: Page, path: string, width: number, height: number) {
+  await open(page, `${path}?search=header`, width, height);
+  await page.locator("[data-route-search] button").click();
+  await page.locator(`${FRAME} input`).fill("Return");
+  await page.locator(`${FRAME} input`).blur();
+  await expect.poll(async () => Math.round((await rect(page, FRAME))?.w ?? 0)).toBe(160);
+}
+
 for (const s of SIZES) {
-  test(`header: the parent line, the SubNav trigger, the search and the page's actions together overlap nothing · ${s.name}`, async ({ page }) => {
+  test(`header: the parent line, the SubNav trigger and the page's actions overlap nothing, the search is the list panel's · ${s.name}`, async ({ page }) => {
     await open(page, "combo", s.width, s.height);
     const head = (await rect(page, "[data-route-header]"))!;
-    // E3: the search is at the header's right end, in the header, not in the bar
-    await expect(page.locator(FRAME)).toBeVisible();
-    await expect(page.locator("[data-sticky-bar] [data-field-frame]")).toHaveCount(0);
+    // F1: a list beside a reader has its search in its own panel, none in the header
+    await expect(page.locator("[data-list-panel] [data-sticky-bar] [data-field-frame]")).toBeVisible();
+    await expect(page.locator("[data-route-search] *")).toHaveCount(0);
     // E9: the parent is an overline link in the header, the large title is the page's h1 in the content, desktop included; a fixed
     // page's title never scrolls away, so the header keeps the parent alone
     await expect(page.locator("[data-route-parent-link]")).toContainText("Orders");
@@ -56,21 +66,20 @@ for (const s of SIZES) {
       await page.keyboard.press("Escape");
       await expect(trigger).toBeFocused();
     }
-    // what is drawn in the header: the parent, the title's holder, the trigger, the actions (or ⋯), the search; none over another
+    // what is drawn in the header: the parent, the title's holder, the trigger, the actions (or ⋯); none over another
     const parts = [
       ["parent", "[data-route-parent]"],
       ["title", "[data-route-title]"],
       ["trigger", "[data-route-subnav]"],
       ["actions", "[data-route-page-actions]"],
       ["more", "[data-route-slot=right] button[aria-label='Thao tác khác']"],
-      ["search", "[data-route-search]"],
     ] as const;
     const found: [string, R][] = [];
     for (const [n, sel] of parts) {
       const r = await rect(page, sel);
       if (r) found.push([n, r]);
     }
-    expect(found.map((f) => f[0])).toContain("search");
+    expect(found.length).toBeGreaterThanOrEqual(2);
     for (const [n, r] of found) {
       expect(r.x, n).toBeGreaterThanOrEqual(head.x - 1);
       expect(r.right, n).toBeLessThanOrEqual(head.right + 1);
@@ -89,7 +98,7 @@ for (const s of SIZES) {
 
 // the fold order (useNarrow): as the header gets narrower the page's actions go into ⋯ first, and only then the search becomes an icon
 test("the fold order: the actions go into ⋯ before the search becomes an icon, and the search never shrinks first", async ({ page }) => {
-  await open(page, "combo", 1180, 820);
+  await query(page, "combo", 1180, 820);
   const log: { w: number; inline: boolean; more: boolean; icon: boolean; search: number }[] = [];
   for (let w = 1180; w >= 768; w -= 16) {
     await page.setViewportSize({ width: w, height: 820 });
@@ -159,7 +168,7 @@ test("an empty area toggles the SubNav card and the nav, each by itself; an item
 // the last stage of the fold: a header too narrow for the title beside the trigger and a 160px field: ⋯ for the actions (first), then the
 // search is an icon button (320px open on focus, over what is to its left); the trigger, the title and the parent line stay clear
 test("a narrow header with the parent line and the trigger: actions in ⋯, the search an icon, nothing over anything", async ({ page }) => {
-  await open(page, "combo", 820, 1180);
+  await query(page, "combo", 820, 1180);
   const widths = [560, 500, 440, 380];
   const seen: string[] = [];
   for (const w of widths) {
@@ -183,7 +192,8 @@ test("a narrow header with the parent line and the trigger: actions in ⋯, the 
   await page.locator("[data-route-search] button").click();
   await expect(page.locator(`${FRAME} input`)).toBeFocused();
   await expect.poll(async () => Math.round((await rect(page, FRAME))!.w)).toBe(320);
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape"); // clears
+  await page.keyboard.press("Escape"); // closes
   await expect(page.locator(FRAME)).toHaveCount(0);
 });
 

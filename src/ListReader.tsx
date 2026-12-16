@@ -271,10 +271,14 @@ const SPLIT = {
  * its own: edge to edge down to the tab bar, without the card.
  * Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would
  * open a phone straight on the reader; side by side the reader shows `empty`.
+ * From 768px a `StickyContextBar` of the page (its `SearchPill`, filters and sort) is drawn at the top of the list panel,
+ * since the reader beside it would make a search in the header ambiguous; the page writes nothing for it. A list hidden by
+ * an open record takes it along.
  * On a phone (below 664px) a fixed page with this layout scrolls as one, under `AppShell`: the title scrolls away, a
  * `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar. Nothing to write for it.
  * Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
- * side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively. On a fixed page (here: the card stays and
+ * side by side, the reader sticks (under a bar over the layout; at the top when the bar is in the list panel) and scrolls on
+ * its own, so the bar sticks natively. On a fixed page (here: the card stays and
  * the list pane scrolls) the bar is stuck while the list is scrolled, at every width from 664px; nothing to write.
  * The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven
  * animation from where it sits to the bottom of the view).
@@ -411,7 +415,10 @@ export function ListReaderLayout({
       const list = listRef.current;
       const row =
         (lastRow.current?.isConnected && list?.contains(lastRow.current) ? lastRow.current : null) ??
-        list?.querySelector<HTMLElement>('[aria-current="true"], [aria-selected="true"], a[href], button:not([disabled]), [tabindex="0"]');
+        Array.from(list?.querySelectorAll<HTMLElement>('[aria-current="true"], [aria-selected="true"], a[href], button:not([disabled]), [tabindex="0"]') ?? []).find(
+          // a row, not the search and filters at the panel's top
+          (el) => !el.closest("[data-list-search-slot]"),
+        );
       row?.focus();
     }
   }, [open, listHidden]);
@@ -438,6 +445,8 @@ export function ListReaderLayout({
             }}
             aria-label={listLabel ?? t.listLabel}
             data-reader-list=""
+            // the page's search and filter rows are drawn at the top of this panel (StickyContextBar)
+            data-list-panel=""
             className={cn(
               CARD,
               "min-h-0 flex flex-col overflow-y-auto overscroll-contain divide-y divide-divider",

@@ -310,15 +310,16 @@ test("in the bar: an open sort or overflow menu closes when selection starts or 
   await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
-// the list-page example (views, sort, Chọn, view switch) in its docs preview: its search is in the route header (round 114c, E3: a
-// SearchPill of a StickyContextBar under AppShell's header), so the bar is the filter row alone; nothing passes the bar, the chips keep a width
+// the list-page example (views, sort, Chọn, view switch) in its docs preview: one list, so its search is the route header's icon
+// (round 114d, F1: a SearchPill of a StickyContextBar under AppShell's header) and the bar is the filter row alone; nothing passes
+// the bar, the chips keep a width
 for (const width of [1024, 1280, 1440]) {
   test(`list-page example at ${width}px: the bar is the filter row, nothing passes it, the chips keep a width`, async ({ page }) => {
     await open(page, "/components/list-page/", width);
     const scope = '[data-example="list-page/page"]';
     await page.locator(`${scope} ${BAR}`).scrollIntoViewIfNeeded();
     await expect(page.locator(`${scope} ${BAR} [data-field-frame]`)).toHaveCount(0);
-    await expect(page.locator("[data-route-search] [data-field-frame]")).toBeVisible();
+    await expect(page.locator("[data-route-search] button[aria-expanded]")).toBeVisible();
     const g = await page.evaluate((sel) => {
       const bar = document.querySelector<HTMLElement>(sel)!;
       const controls = [...bar.querySelectorAll("button, input")].filter((e) => {
