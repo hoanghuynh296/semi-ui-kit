@@ -174,7 +174,8 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 - **Overline** (`text-overline`) is the only uppercase text, and only as a **group or section label**: a nav or drawer
   group, a palette group, a mega menu column, a section of a form or detail panel, and the meta line of a `MediaCard`
   (a category or count under the caption, #191). Never the label of one field, a
-  button, a link, a table cell or a heading (`overline-place`).
+  button, a link, a table cell or a heading (`overline-place`). One exception, drawn by Semi and not by a product: the
+  parent crumb of a tablet page's route header is an overline **link** (E9, `data-route-parent`, the header's page-header bullet in §4).
 - Sizes come from the type tokens only, never `text-[13px]` or `text-xs` / `text-sm` / `text-base`. Every size carries
   its line height (about 1.5 for UI and body: 12/18, 14/22, 15/24; 1.1–1.3 for display), so text rarely needs
   `leading-*`. Minimum `text-tag` / `text-badge` (10px, marks only). Sentence case for buttons and labels ("Lưu", "Xem
@@ -425,8 +426,13 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   `rounded-panel`, flush with the column, 4px above its bottom, no border; inside it `bg-app` is the panel colour, since the card sets
   `--semi-app` to `--semi-panel`, so sticky strips that paint `bg-app` match the card). `page="fixed"`: the card does not scroll, its panels do. **A fixed screen is a pair**: the shell's `page="fixed"` (the card) and `<Page fixed>` (the page fills it; §4a). **A layout shared by routes that scroll differently** (one `AppShell` in the root layout, a mail screen next to Settings) **passes `page` per route**, read from the path (`page={path.startsWith("/mail") ? "fixed" : "scroll"}`), and only the fixed route's page sets `Page fixed`; never one `page="fixed"` for the whole shell with scrolling pages in it, never `Page fixed` under `page="scroll"`. `flush`: no centred
   `max-w-[1440px]` container or padding around the page (a `Page` brings the same container itself, §4a). `header={false}` drops the row.
-- **Crumbs:** default group (a link: `section.href`, else its first item) › item › sub-item › the record a detail page
-  names with `useRecordCrumb(label)`; or `header.crumbs`. Every crumb is `text-control` muted 400 with a chevron, the
+- **Crumbs (E8, 1.14.0+):** default group (a link: `section.href`, else its first item) › item › sub-item › the record a detail page
+  names with `useRecordCrumb(label)`; or `header.crumbs`. The trail shows only **levels of the navigation** (a group, an item, a
+  real child route such as "create") and each only once: a name that repeats its neighbour ("Email › Email") is one level; a
+  sub-level the page already shows elsewhere (its `SubNav`'s active item, the active tab, a `?sub=`) is left out, `Page` tells the
+  header what it shows, a page does nothing; a record opened in a reader or an overlay (`?open=`, `ListReaderLayout recordTitle`,
+  `DetailOverlay`) is never a crumb (`ListReaderLayout` calls the internal hook `useRecordOpen`, which tells the shell a record is open and nothing else), a record that is a route of its own (`/orders/DH-1042`, `useRecordCrumb`) is. Mail open shows
+  only "Thư khách". Every crumb is `text-control` muted 400 with a chevron, the
   current one is not highlighted, the trail never wraps (long crumbs truncate). New crumbs enter with
   `animate-crumb-in`, the old ones fade out (`motion-crumb-out`); the shell itself never moves on a route change.
 - **System items (A3, E5; round 114c):** on tablet and desktop (from `md`, the rail included) the product's system items are not in the nav's list: they are **icon buttons
@@ -438,16 +444,28 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   list it where `sections` puts it), and the default crumbs still use its section's label. Put help or account-level items there the same
   way (any item of `sections`; a `mega` item cannot be one); do not hand-draw a bottom item in `navFooter`, which stays for a quick-search or an upsell (a bare
   slot, no active state).
-- **The page header on a wide layout (A7, 1.13.0+):** from `md` the page's title is in the route header, on its one row, at the
-  title's size (22 / 500), not in the content card. Left to right: the muted parents (the trail without its last crumb, each with a
-  chevron; no parent: nothing), the title (one line, an ellipsis when long, its full text as the tooltip), then on the right the
-  page's own `actions` (`Page actions`, plus a two-column item's) at the right end; nothing app-wide (B1, 1.13.0+: the account, the assistant, search
-  and tools are in the nav's strip, below). The title is the current page, so the header's own last crumb is not repeated; a page with no title keeps the trail.
-  The card has no title row: its height goes to the content, and a page may still have tabs, an intro, a toolbar. When the actions
-  do not fit beside the title (the title keeps at least 12rem) they fold into one ⋯ button that opens them as a column in a popover;
-  a page with no actions has no ⋯. Pages change nothing: `Page title` / `actions` is the API; a `PageTitle` outside `Page`, below
+- **The page header on a wide layout (A7, E9, 1.13.0+, 1.14.0+ on a tablet):** from `md` the page's `actions` are in the route header, at its
+  right end (`Page actions`, plus a two-column item's; nothing app-wide there, B1: the account, the assistant, search and tools are in the nav's strip,
+  below). Where the title is depends on the width and on whether the page has a parent (a level of the trail above the page, E8):
+  - **Desktop (`xl` and up, 1280px), and a page with no parent at any width from `md`:** the title is in the route header, on its one row,
+    at the title's size (22 / 500), not in the content card. Left to right: the muted parents (the trail without its last crumb, each with a
+    chevron; no parent: nothing), the title (one line, an ellipsis when long, its full text as the tooltip), the actions. The title is the
+    current page, so the header's own last crumb is not repeated; a page with no title keeps the trail. The card has no title row: its
+    height goes to the content, and a page may still have tabs, an intro, a toolbar.
+  - **Tablet (`md` up to below `xl`, both iPad orientations) and a page WITH a parent:** the header holds the parents as a small
+    uppercase **overline link** (`text-overline`, muted, one line, centred in the row; several parents are one line joined by chevrons) and the page's
+    title is **large in the content** (`text-hero`, 400, the first thing in the card, the page's one `h1`). When the title has
+    scrolled under the header, the header takes a copy of it (22 / 500, one line) with the parents moving up above it: two lines in the 56 / 60px row,
+    the phone's large-title crossfade (`useLargeTitle`, `LargeTitleStore`) lifted to this range. The copy is `aria-hidden` and drawn only while
+    the title is away, so exactly one `h1` is visible at any scroll position; opacity and transform with `--motion-hover`, none under reduced
+    motion. Scrolled back, the title returns and the copy fades. Page actions stay in the header. `Page title` / `actions` is the API for both:
+    a page does nothing. Phones (below `md`) are unchanged.
+  When the actions do not fit beside the title (the title keeps at least 12rem) they fold into one ⋯ button that opens them as a column in a popover;
+  a page with no actions has no ⋯. A `PageTitle` outside `Page`, below
   `md` (phones: the title row, back button, large title and sticky bar are as before) and the server HTML keep the row in the card
-  (hidden from `md` by CSS until the header has the title, so the content does not move). The route header's own `left` slot, big
+  (hidden from `md` by CSS until the header has the title, so the content does not move; on a tablet the shell column's `data-shell-parent`, from the
+  nav's own trail, keeps the large row visible, and a parent that only the client knows, a `useRecordCrumb` record, moves the title in once it
+  is known). The route header's own `left` slot, big
   `TextTabs` as the heading and `header={false}` keep the old layout.
 - **Three header slots (#192):** the RouteHeader always renders three slot containers (`data-route-slot` left / center /
   right), even when one is empty, so emptying one never moves another. Left: the trail (`left` replaces it); centre:

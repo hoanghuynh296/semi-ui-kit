@@ -9,6 +9,9 @@ const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 820, height
 // the large title is below 640px (1.12.0)
 const LARGE = { narrow: { width: 360, height: 740 }, phone: SIZES.phone, edge: { width: 639, height: 900 } };
 const isLarge = (v: { width: number }) => v.width < 640;
+// E9: a tablet (md up to below xl) page with a parent under AppShell: the large title is in the content, the header holds the parents and the copy
+const isTablet = (v: { width: number }) => v.width >= 768 && v.width < 1280;
+const hasParent = (mode: string) => mode.startsWith("shell") && !mode.includes("nocrumb");
 test.use({ viewport: SIZES.phone, hasTouch: true, isMobile: true });
 const fine = { viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false };
 
@@ -129,8 +132,9 @@ for (const [name, viewport] of Object.entries(LARGE))
         }
       });
 
+// a route header of your own (no AppShell): from 640px the title is the work title and the bar has no copy of it
 for (const [name, viewport] of [["tablet", SIZES.tablet], ["wide", SIZES.wide]] as const)
-  for (const frame of ["shell", "doc"])
+  for (const frame of ["doc"])
     test(`${name}, ${frame}, touch from 640px: the work title, no copy in the bar, nothing moves`, async ({ page: p }) => {
       await p.setViewportSize(viewport);
       for (const mode of ["short", "long", "record-banner", "left-long", "actions-long"]) {
@@ -153,6 +157,27 @@ for (const [name, viewport] of [["tablet", SIZES.tablet], ["wide", SIZES.wide]] 
         expect(await p.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0);
       }
     });
+
+// under AppShell, on a tablet, a page with a parent keeps its large title in the content (E9); the bar takes a copy once it has scrolled away
+for (const [name, viewport] of [["tablet", SIZES.tablet], ["wide", SIZES.wide]] as const)
+  test(`${name}, shell: the page with a parent has the large title in the content and the parents in the bar; nothing moves`, async ({ page: p }) => {
+    await p.setViewportSize(viewport);
+    // not shell-left-long: a product's own left slot has no title holder (the header keeps the app's content)
+    for (const mode of ["shell-short", "shell-long", "shell-record-banner", "shell-actions-long"]) {
+      await go(p, mode);
+      await state(p, "rest");
+      expect(await tree(p), mode).toHaveLength(1);
+      expect(parseFloat(await h1(p).evaluate((e) => getComputedStyle(e).fontSize)), mode).toBeGreaterThanOrEqual(30);
+      await p.evaluate(() => void ((window as unknown as { shift: number }).shift = 0));
+      for (const y of [600, 0]) {
+        await scrollTo(p, y);
+        await state(p, y ? "bar" : "rest");
+        expect(await tree(p), mode).toHaveLength(1);
+        expect(await overflow(p)).toBe(0);
+      }
+      expect(await p.evaluate(() => (window as unknown as { shift: number }).shift), mode).toBe(0);
+    }
+  });
 
 test("desktop with a mouse: nothing of it, the header and the title are those without it", async ({ browser }) => {
   for (const frame of ["shell", "doc"])
@@ -255,7 +280,29 @@ test("the current crumb is not repeated while the title is on screen; a bar text
   await expect(copy(p)).toHaveText("Đơn hàng 12 chờ duyệt");
 });
 
-for (const mode of ["shell-record-long", "shell-record-banner", "doc-record-long"])
+for (const mode of ["shell-record-long", "shell-record-banner"])
+  test(`${mode}: on a tablet the parents are the bar's overline, the title is in the content and the bar takes it once it has left; below 640px only the copy`, async ({ page: p }) => {
+    await p.setViewportSize(SIZES.tablet);
+    await go(p, mode);
+    if (mode.endsWith("banner")) await expect(p.locator("[data-route-slot=center] > *")).toBeVisible();
+    const parents = p.locator("[data-semi=RouteHeader] [data-route-parent] li");
+    await state(p, "rest");
+    await expect(parents).toHaveCount(2);
+    await expect(parents.first().getByRole("link")).toHaveAccessibleName("Bán hàng");
+    await expect(parents.last().getByRole("link")).toHaveAccessibleName("Đơn hàng khách sỉ");
+    await scrollTo(p, 600);
+    await state(p, "bar");
+    await expect(parents.first()).toBeVisible();
+    await expect(copy(p)).toHaveText((await h1(p).textContent())!.replace(/\s+/g, " ").trim());
+    // below 640px the trail is the current page only, so the copy has the whole slot
+    await p.setViewportSize(SIZES.phone);
+    await scrollTo(p, 600);
+    await state(p, "bar");
+    await expect(p.locator("[data-semi=RouteHeader] nav li").first()).toBeHidden();
+    expect((await copy(p).boundingBox())!.width).toBeGreaterThan(180);
+  });
+
+for (const mode of ["doc-record-long"])
   test(`${mode}: from 640px the parents stay and the current crumb comes back once the title has left; below, only the copy`, async ({ page: p }) => {
     await p.setViewportSize(SIZES.tablet);
     await go(p, mode);
@@ -300,7 +347,8 @@ test("slots: the app's own left, the banner and the actions keep their boxes", a
 });
 
 test("a crowded trail keeps its boxes, an own left is not a container", async ({ page: p }) => {
-  for (const viewport of Object.values(SIZES)) {
+  // not a tablet's: its page with a parent has its own header (E9, shell-header.spec.ts)
+  for (const viewport of Object.values(SIZES).filter((v) => !isTablet(v))) {
     await p.setViewportSize(viewport);
     const at = async (mode: string) => {
       await go(p, mode);
@@ -411,7 +459,8 @@ test("a list that a reader replaces in the shell gives the bar back, from collap
     await state(p, null);
     // the reader's own header has a copy of its title (113u): not the shell's
     await expect(p.locator("[data-bar-title]:not([data-reader-header] *)")).toHaveCount(0);
-    await expect(crumb).toHaveText("Đơn 2052");
+    // a record opened in a reader is not a level of the trail (E8): the current page stays the page
+    await expect(crumb).toHaveText("Đơn hàng");
     await expect(crumb).toHaveCSS("opacity", "1");
     await p.getByRole("button", { name: /Về danh sách|Back to/i }).click();
     await expect(crumb).toHaveText("Đơn hàng");
@@ -617,7 +666,7 @@ test("the sticky bar: --semi-bar-top under a sticky header in the document, with
     await expect(bar).toHaveCSS("top", "0px");
     await scrollTo(p, 900);
     if (isLarge(viewport)) await expect(header(p)).toBeHidden(); // the header scrolled away with the page
-    else await state(p, null);
+    else await state(p, isTablet(viewport) ? "bar" : null); // a tablet's page with a parent: the header stays and has the title's copy (E9)
     await expect(bar).toBeInViewport();
   }
 });
@@ -710,7 +759,7 @@ test("the server HTML has the whole title; nothing shifts when the page hydrates
     for (const mode of ["shell-short", "doc-record-long", "shell-record-long", "shell-left-long"]) {
       await p.setViewportSize(viewport);
       await go(p, mode);
-      await state(p, isLarge(viewport) ? "rest" : null);
+      await state(p, isLarge(viewport) || (isTablet(viewport) && hasParent(mode)) ? "rest" : null);
       // Hydration, so from the end of parsing: a slow runner paints a half-parsed page, and a button without its text
       // yet moves when the text arrives (#398). Not the right slot's swap either: RouteHeader's SlotSkeleton (w-24) is
       // wider than one icon button, so the slot moves when its content replaces a painted skeleton (a product bug).
@@ -746,7 +795,7 @@ for (const theme of ["light", "dark"])
         await go(p, mode, { theme });
         for (const [y, want] of [[0, "rest"], [500, "bar"]] as const) {
           await scrollTo(p, y);
-          await state(p, isLarge(viewport) ? want : null);
+          await state(p, isLarge(viewport) || (isTablet(viewport) && hasParent(mode)) ? want : null);
           const { violations } = await new AxeBuilder({ page: p }).include("[data-semi=RouteHeader]").include("h1").analyze();
           expect(violations.map((v) => `${v.id} ${v.nodes[0].html}`)).toEqual([]);
         }

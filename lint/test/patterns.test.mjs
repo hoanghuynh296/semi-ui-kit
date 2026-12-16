@@ -132,8 +132,12 @@ test("overline-place (C-032): text-overline on a section label passes; on a butt
     `const LABEL = "text-overline text-muted";`,
     `export function Panel() {\n  return (\n    <aside>\n      <section>\n        <div className="px-3 pt-2 text-overline text-muted">\n          Tài liệu tham khảo\n        </div>\n      </section>\n    </aside>\n  );\n}`,
     `        <div className="flex items-center justify-between">\n          <span className={cn("text-overline", "text-muted")}>Bước 1/3</span>\n        </div>`,
+    // E9: the route header's parent crumb of a tablet page, links inside a list that carries the marker
+    `<ol data-route-parent="" className="flex text-overline text-muted">\n  <li><Link href="/orders" className="py-1">Đơn hàng</Link></li>\n</ol>`,
   ];
   for (const code of PASS) assert.deepEqual(rules(code), [], code);
+  // the marker is for the list that holds the parent crumbs, not for any link
+  assert.deepEqual(rules(`<Link href="/x" className="text-overline">Xem tất cả</Link>`), ["overline-place"]);
 });
 
 test("card-hover-actions-touch: CardActions without a label is a hard error; with a label or a spread it is not", () => {

@@ -25,7 +25,7 @@ import type { MenuItem } from "./Overlay";
 import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
 import { beginScreenPush, pushPlays } from "./pushScreen";
 import { PageTitle } from "./PageTitle";
-import { ShellTitleContext, useWideShell } from "./shellTitle";
+import { ShellTitleContext, useTabletShell, useWideShell } from "./shellTitle";
 import type { RecordState } from "./Badge";
 import { AppearanceContext, AppearanceOpenContext, AppearancePane, AppearanceRow, ShellAccountRow, ShellPhoneContext, useHostAppearance } from "./shellPhone";
 import { SubHeading, SubTitleContext } from "./subTitle";
@@ -747,6 +747,15 @@ function useSubNavNoRoom(cardRef: React.RefObject<HTMLElement | null>, columnRef
   return no;
 }
 
+/** The label of the active tab of a `Tabs` / `TextTabs` / `SegmentedControl` element, when it is plain text (E8). */
+function activeTabLabel(tabs: React.ReactNode): string | undefined {
+  if (!React.isValidElement<{ items?: { key?: unknown; value?: unknown; label?: unknown }[]; value?: unknown }>(tabs)) return undefined;
+  const { items, value } = tabs.props;
+  if (!Array.isArray(items) || value === undefined) return undefined;
+  const on = items.find((i) => (i.key ?? i.value) === value);
+  return typeof on?.label === "string" ? on.label : undefined;
+}
+
 /**
  * The SubNav as a dropdown list, behind a select-like trigger naming the active item (#196; round 114c, E7: a `Menu` under the
  * trigger, no longer a Drawer). Where the page has no room for the card its trigger is in the route header, after the title
@@ -916,7 +925,8 @@ export function Page({
   /**
    * Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`.
    * Under `AppShell` from `md` it is drawn in the route header (one line, an ellipsis when long; the header's trail then shows only the
-   * parents), not in the card; a phone keeps the title row.
+   * parents), not in the card; a phone keeps the title row. On a tablet (`md` up to below `xl`) a page with a parent keeps its title in
+   * the card, large (the header has the parents as a small overline link and takes a copy of the title once it has scrolled away).
    */
   title?: React.ReactNode;
   /** A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. */
@@ -1010,9 +1020,18 @@ export function Page({
   // a wide layout under AppShell's route header: the title and the page's actions are drawn there (shellTitle.tsx), not in the card
   const titleBridge = useContext(ShellTitleContext);
   const wide = useWideShell();
-  const titleUp = Boolean(titleBridge?.titleEl && wide);
+  const tablet = useTabletShell();
+  const headerUp = Boolean(titleBridge?.titleEl && wide);
+  // a tablet's page with a parent keeps its title in the card, large (E9): the title row stays where it is below md; PageTitle draws the header's side of it
+  const contentTitle = headerUp && tablet && Boolean(titleBridge?.parent) && hasTitle && title !== "";
+  const titleUp = headerUp && !contentTitle;
   const titleRow = hasTitle || Boolean(titleEnd);
   const hasHeader = (titleRow && !titleUp) || (hasTabs && !liftTabs) || hasIntro;
+  // what the page shows of its own path (the SubNav's active item, the active tab): the route header's trail leaves those levels out (E8)
+  const shownLabels = [activeItem?.label, activeTabLabel(tabs)].filter((l): l is string => typeof l === "string" && l !== "");
+  const shownKey = shownLabels.join("\u0000");
+  const claimShown = titleBridge?.claimShown;
+  useEffect(() => (headerUp && claimShown ? claimShown(shownKey ? shownKey.split("\u0000") : []) : undefined), [headerUp, claimShown, shownKey]);
   const resolvedVariant = layout === "reading" ? titleVariant : "work";
 
   const large = { largeTitle: largeTitle && !fixed, barTitle };
@@ -1035,11 +1054,11 @@ export function Page({
   }, [shellStore, barBack, screens.back]);
 
   // the dropdown trigger: in the route header while the page has no room for the card (B6), else above the content as before
-  const noRoom = useSubNavNoRoom(subNavRef, columnRef, titleUp && Boolean(screens.subNav), pathname ?? "");
-  const inHeader = titleUp && noRoom && titleBridge?.subNavEl ? titleBridge.subNavEl : null;
+  const noRoom = useSubNavNoRoom(subNavRef, columnRef, headerUp && Boolean(screens.subNav), pathname ?? "");
+  const inHeader = headerUp && noRoom && titleBridge?.subNavEl ? titleBridge.subNavEl : null;
   const claimSubNav = titleBridge?.claimSubNav;
   useEffect(() => (inHeader && claimSubNav ? claimSubNav() : undefined), [inHeader, claimSubNav]);
-  const sheet = screens.subNav && !titleUp ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
+  const sheet = screens.subNav && !headerUp ? <SubNavSheet key="subnav" subNav={screens.subNav} className={hasHeader ? undefined : "mb-4"} /> : null;
   const headerSheet = screens.subNav && inHeader ? createPortal(<SubNavSheet key="subnav" subNav={screens.subNav} inHeader onGone={pane.focusToggle} />, inHeader) : null;
   const tabsInHeader = hasTabs && !liftTabs ? <div className="min-w-0 *:!mb-0">{tabsNode}</div> : null;
 

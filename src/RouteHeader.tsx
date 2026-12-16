@@ -13,6 +13,7 @@ import { Popover } from "./Popover";
 import { Button } from "./Button";
 import { ShellTitleContext, type ShellTitleBridge } from "./shellTitle";
 import { BarTitle, useHasStickyRow, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
+import { StateMark } from "./recordState";
 import { useSemiLocale } from "./locale";
 import { ShellHeaderContext } from "./shellPhone";
 import { useHeaderLeaves } from "./stickyRow";
@@ -69,20 +70,48 @@ export interface ShellAccount {
   preferences?: AccountPreference[];
 }
 
+// ─── What the trail shows ───────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The levels the route header draws (E8): a crumb that reads the same as the next one is one level (a group named like its
+ * only item), and a sub-level the page already shows elsewhere (`shown`: its SubNav's active item, the active tab) is left
+ * out. The first crumb and a last crumb that is the page's own title stay. A record opened in a reader or an overlay is not a
+ * crumb at all (`ListReader` does not name it); a real route's record (`useRecordCrumb`) is one.
+ */
+export function trailOf(crumbs: RouteCrumb[], shown: readonly string[] = [], title?: string): RouteCrumb[] {
+  const levels: RouteCrumb[] = [];
+  for (const c of crumbs) {
+    if (levels.length && levels[levels.length - 1].label === c.label) levels.pop();
+    levels.push(c);
+  }
+  if (!shown.length) return levels;
+  return levels.filter((c, i) => i === 0 || !shown.includes(c.label) || (i === levels.length - 1 && c.label === title));
+}
+
 // ─── Record crumb ───────────────────────────────────────────────────────────────────────────────────────────────
 
-type RecordCrumbState = { label: string | null; set: (label: string | null) => void };
+type RecordCrumbState = { label: string | null; /** The record is a level of the trail (a real route's), not a reader's or an overlay's. Default true. */ crumb?: boolean; set: (label: string | null, crumb?: boolean) => void };
 /** The record a detail page shows (internal: AppShell provides it). */
-export const RecordCrumbContext = createContext<RecordCrumbState>({ label: null, set: () => undefined });
+export const RecordCrumbContext = createContext<RecordCrumbState>({ label: null, crumb: true, set: () => undefined });
 
 /**
  * A detail page names its record ("DH-1042") for the route header's trail while it is on screen; the crumb goes away
- * when the page unmounts or the label becomes empty. Call it in the page, inside AppShell.
+ * when the page unmounts or the label becomes empty. Call it in the page, inside AppShell. For a record that is a route of
+ * its own (`/orders/DH-1042`), not one opened in a reader or an overlay (`?open=`): those are never a crumb (E8).
  */
 export function useRecordCrumb(label: string | null | undefined) {
   const { set } = useContext(RecordCrumbContext);
   useEffect(() => {
-    set(label || null);
+    set(label || null, true);
+    return () => set(null);
+  }, [label, set]);
+}
+
+/** A record is open in a reader or an overlay (internal: `ListReader`): the shell knows a record is on screen, the trail does not get it. */
+export function useRecordOpen(label: string | null | undefined) {
+  const { set } = useContext(RecordCrumbContext);
+  useEffect(() => {
+    set(label || null, false);
     return () => set(null);
   }, [label, set]);
 }
@@ -118,7 +147,7 @@ export function AccountMenu(props: ShellAccount) {
 // ─── Route header ───────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface RouteHeaderProps {
-  /** The trail: group (a link), page, record. Every crumb is muted; the trail never wraps and long crumbs truncate. Below `sm` only the last crumb (the current page) shows. */
+  /** The trail: group (a link), page, a record that is a route of its own (never one opened in a reader or an overlay), without a level the page shows elsewhere or that repeats its neighbour (E8). Every crumb is muted; the trail never wraps and long crumbs truncate. Below `sm` only the last crumb (the current page) shows. */
   crumbs?: RouteCrumb[];
   /** The left slot's content in place of the trail (`crumbs` is then unused). */
   left?: React.ReactNode;
@@ -222,14 +251,55 @@ function Trail({ crumbs, className, label, hidden, large = null, prefix = false 
 }
 
 /**
+ * A tablet's page with a parent (E9): the title is in the content, large. The header holds the parents as a small overline, links
+ * (`data-route-parent`, the one place an overline is a link), centred in the row; once the title has scrolled under the header it takes a copy of the title (22px, aria-hidden:
+ * the content's `h1` is the one heading) and the parents move up above it, two lines in the row. Opacity and transform only, with the hover
+ * motion; none under reduced motion. The two lines share one grid cell, so the box is as wide as the longer one and the row does not move.
+ */
+function ParentTitle({ parents, large, label, grow, className }: { parents: RouteCrumb[]; large: LargeTitleState; label: string; grow: boolean; className?: string }) {
+  const bar = !!large && large.collapsed && large.bar;
+  const move = "motion-safe:[transition:opacity_var(--motion-hover),transform_var(--motion-hover)]";
+  return (
+    <div data-route-parent-title="" data-title-state={bar ? "bar" : "rest"} className={cn("grid min-w-0 items-center", grow ? "flex-1" : "flex-[0_1_auto]", className)}>
+      <nav aria-label={label} className={cn("[grid-area:1/1] min-w-0", move, bar && "-translate-y-[13px]")}>
+        <ol data-route-parent="" className="flex flex-nowrap items-center gap-1 min-w-0 text-overline text-muted">
+          {parents.map((c, i) => (
+            <li key={i} className="flex items-center gap-1 min-w-0 shrink-[4] last:shrink">
+              {c.href ? (
+                <Link data-route-parent-link="" href={c.href} className={cn("inline-flex items-center gap-1 min-w-0 py-1.5 -my-1.5 rounded-chip hover:text-strong transition-hover", FOCUS_RING)}>
+                  <span className="truncate semi-marks">{c.label}</span>
+                </Link>
+              ) : (
+                <span className="truncate semi-marks">{c.label}</span>
+              )}
+              {i < parents.length - 1 && <Icon name="chevron" size="sm" className="shrink-0" />}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {large && (
+        <span aria-hidden data-bar-title="" className={cn("[grid-area:1/1] flex items-center min-w-0 translate-y-[7px] font-sans text-page-title font-medium text-strong pointer-events-none", move, bar ? "opacity-100" : "opacity-0")}>
+          <span className="min-w-0 truncate semi-marks">{large.text}</span>
+          {large.state && <StateMark state={large.state} size="sm" className="ml-1.5" />}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
  * The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's
  * full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left
  * (the trail and the page's title), centre (empty by default) and right (the page's actions; in a frame of your own also `actions` + `account`), so emptying one, e.g. closing a banner, never
  * moves another: the right group stays at the row's right edge. Crumbs enter with
  * `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.
  */
-export function RouteHeader({ crumbs = [], left, middle, right, actions, account, onMenu, menuExpanded, className }: RouteHeaderProps) {
+export function RouteHeader({ crumbs: given = [], left, middle, right, actions, account, onMenu, menuExpanded, className }: RouteHeaderProps) {
   const t = useSemiLocale();
+  // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
+  const bridge = useContext(ShellTitleContext);
+  // the levels that belong to the navigation and that the page does not show elsewhere (E8)
+  const crumbs = trailOf(given, bridge?.shown, bridge?.claimed.text);
   const key = crumbs.map((c) => c.label).join("\u203a");
   // a new trail: the old one fades out on top while the new one slides in (not on the first render). State updated
   // during render (React's pattern for state derived from props), so the new trail paints in the same frame.
@@ -254,9 +324,9 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   const stays = right !== undefined;
   const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("actions", stays)(el), [shell, stays]);
   const accountRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("account")(el), [shell]);
-  // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
-  const bridge = useContext(ShellTitleContext);
   const titled = Boolean(bridge?.claimed.title);
+  // a tablet's page with a parent keeps its title in the content: the header draws the parents and a copy of the title (E9)
+  const content = titled && Boolean(bridge?.claimed.content) && crumbs.length > 1;
   const { narrow, compact } = useNarrow(headerRef, bridge);
   const actionsNode = right !== undefined ? right : actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>;
   const accountNode = right !== undefined ? null : account && (isAccount(account) ? <AccountMenu {...account} /> : account);
@@ -302,7 +372,8 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           </>
         ) : (
           <>
-            {(!titled || crumbs.length > 1) && (
+            {content && bridge && <ParentTitle key={key} parents={crumbs.slice(0, -1)} large={large} label={t.breadcrumb} grow={!bridge.subNavClaimed} className={animate ? "animate-crumb-in" : undefined} />}
+            {!content && (!titled || crumbs.length > 1) && (
               <Trail key={key} crumbs={titled ? crumbs.slice(0, -1) : crumbs} prefix={titled} label={t.breadcrumb} large={titled ? null : large} className={cn("min-w-0", titled ? "shrink-[4]" : large && "flex-1", animate && "animate-crumb-in")} />
             )}
             {/* the title takes what the trigger after it leaves (its ellipsis gives room first); with no trigger it is the same one box */}
@@ -310,7 +381,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
             {/* a page whose SubNav has no room beside the content draws the sheet trigger here (Page.tsx, B6) */}
             {bridge && <div data-route-subnav="" ref={bridge.setSubNavEl} className="ml-3 shrink-0 max-w-[45%] min-w-0 flex items-center empty:hidden" />}
             {large && !titled && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0" />}
-            {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
+            {leaving && !content && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
         )}
       </div>
