@@ -61,9 +61,9 @@ export function PanelTitle({ label, search, children }: { label: React.ReactNode
       <h2 className="min-w-0 break-words text-section font-medium text-strong">{label}</h2>
       {children || search?.on ? (
         // nothing to show (no actions, a holder no search has drawn in): no box, so it never takes a line
-        <div className={cn("ml-auto min-w-0 flex items-center justify-end gap-2 [&:has(>[data-panel-search]:empty:only-child)]:hidden", TOUCH_ROW)}>
+        <div className={cn("ml-auto flex flex-wrap items-center justify-end gap-2 [&:has(>[data-panel-search]:empty:only-child)]:hidden", TOUCH_ROW)}>
           {children ? (
-            <div data-page-panel-actions="" className="min-w-0 flex flex-wrap items-center justify-end gap-2">
+            <div data-page-panel-actions="" className={cn("flex flex-wrap items-center justify-end gap-2", search?.on && "flex-1")}>
               {children}
             </div>
           ) : null}

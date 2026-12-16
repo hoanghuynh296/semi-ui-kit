@@ -206,6 +206,7 @@ const search = (page: Page) =>
     const h2 = document.querySelector<HTMLElement>("[data-page-panel-title] h2")!;
     const hit = [...document.querySelectorAll<HTMLElement>("[data-page-panel-actions] button")].map((b) => b.getBoundingClientRect());
     return {
+      spill: hit.filter((b) => b.left < column.left - 0.5 || b.right > column.right + 0.5).length,
       end: Math.round(Math.abs(holder.right - column.right)),
       inRow: holder.top >= row.top - 1 && holder.bottom <= row.bottom + 1,
       width: Math.round(holder.width),
@@ -227,7 +228,7 @@ for (const size of SIZES)
       await expect(icon).toBeVisible();
       await expect(page.locator("[data-route-header]").getByRole("button", { name })).toHaveCount(0);
       const rest = await search(page);
-      expect(rest).toMatchObject({ end: 0, inRow: true, over: 0, cut: false, overflow: 0 });
+      expect(rest).toMatchObject({ end: 0, inRow: true, over: 0, spill: 0, cut: false, overflow: 0 });
       expect(rest.width).toBeLessThanOrEqual(44);
       await page.keyboard.press("/");
       await expect(field(page)).toBeFocused();
@@ -235,10 +236,10 @@ for (const size of SIZES)
       expect(await search(page)).toMatchObject({ row: rest.row, content: rest.content });
       // a query: the row is as tall, the content where it was, focused or not
       await field(page).pressSequentially("an");
-      expect(await search(page)).toMatchObject({ row: rest.row, content: rest.content, overflow: 0 });
+      expect(await search(page)).toMatchObject({ row: rest.row, content: rest.content, spill: 0, overflow: 0 });
       await field(page).blur();
       await expect.poll(async () => (await search(page)).row).toBe(rest.row);
-      expect(await search(page)).toMatchObject({ end: 0, content: rest.content, over: 0, cut: false, overflow: 0 });
+      expect(await search(page)).toMatchObject({ end: 0, content: rest.content, over: 0, spill: 0, cut: false, overflow: 0 });
       // another sub view and back: no field, no query of the one left
       await pick(page, "Nhân viên");
       await expect(row(page).getByRole("button", { name })).toHaveCount(0);

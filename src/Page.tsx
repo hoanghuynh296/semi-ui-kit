@@ -869,7 +869,7 @@ function SubNavSheet({ subNav, className: place, inHeader = false, onGone }: { s
  *   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
  *   `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom
  *   `subNav` stacks above the content instead. From `md` a content of one panel opens with its own title row (the
- *   active item's name, its `actions` at the right) and is one column 672px wide, left aligned (`SubNavItem.wide`,
+ *   active item's name, its `actions` at the right, then the search of a list its content writes) and is one column 672px wide, left aligned (`SubNavItem.wide`,
  *   `split`); the page header keeps only the page's `title` and `actions`.
  *
  * On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
