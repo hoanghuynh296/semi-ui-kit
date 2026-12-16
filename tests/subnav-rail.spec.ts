@@ -1,6 +1,6 @@
-// The SubNav of a two-column Page (round 114b): B5 it collapses to a rail like the main nav (a toggle in its card, any empty area,
-// Alt+[, remembered per page and set before paint), B6 where the page has no room for the card its sheet trigger is in the route
-// header beside the title. /panes/rail (server-rendered under Next's router) and /demo/list-reader/ (AppShell, static export).
+// The SubNav of a two-column Page (round 114b, 114c): B5 it collapses to a rail like the main nav (E1: no visible icon; a tap on any empty
+// area, Alt+[, one visually hidden toggle for the keyboard; remembered per page and set before paint), B6 / E7 where the page has no
+// room for the card its trigger is in the route header beside the title and opens a dropdown list. /panes/rail (server-rendered under Next's router) and /demo/list-reader/ (AppShell, static export).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -12,6 +12,11 @@ const KEY = "semi:pane:subnav:/panes";
 const card = (page: Page) => page.locator("[data-page-subnav]");
 const column = (page: Page) => page.locator("[data-page-layout=two-column]");
 const toggle = (page: Page) => page.locator('[data-pane-toggle="subnav"] button:visible');
+/** A tap on the card's empty bottom padding: what a person does (the toggle has no icon). */
+async function tapEmpty(page: Page) {
+  const b = (await card(page).boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height - 8);
+}
 const trigger = (page: Page) => page.locator("[data-page-subnav-trigger] button");
 const rail = (page: Page, on: boolean) => expect(page.locator("[data-page-layout=two-column][data-subnav-rail]")).toHaveCount(on ? 1 : 0);
 const width = async (page: Page) => Math.round((await card(page).boundingBox())!.width);
@@ -28,22 +33,28 @@ async function open(page: Page, url: string, w = 1440, h = 900) {
   await hydrated(page);
 }
 
-test("the toggle: Enter collapses to a 64px rail and expands to 240, aria-expanded and the name follow, focus and place stay", async ({ page }) => {
+test("the toggle has no icon: it is visually hidden until it has the focus; Enter collapses to a 64px rail and expands to 240, aria-expanded and the name follow, focus stays", async ({ page }) => {
   await open(page, RAIL);
   const btn = toggle(page);
   await expect(btn).toHaveCount(1);
   await expect(btn).toHaveAccessibleName("Thu gọn menu phụ");
   await expect(btn).toHaveAttribute("aria-expanded", "true");
+  await expect(btn).toHaveAttribute("aria-controls", /semi-pane-/);
   expect(await width(page)).toBe(240);
-  const y = (await btn.boundingBox())!.y;
+  // nothing to see: no icon in the card (a 1px clipped box), and the first row of items is not pushed down by it
+  expect(await page.evaluate(() => { const b = document.querySelector('[data-pane-toggle="subnav"]')!.getBoundingClientRect(); return b.width <= 1 && b.height <= 1; })).toBe(true);
+  await expect(card(page).locator("svg").first()).not.toHaveAttribute("data-icon", "sidebar");
   await btn.focus();
+  // a keyboard user sees what holds the focus
+  const shown = (await btn.boundingBox())!;
+  expect(shown.width).toBeGreaterThan(24);
+  expect(shown.x + shown.width).toBeLessThanOrEqual((await card(page).boundingBox())!.x + 240);
   await page.keyboard.press("Enter");
   await rail(page, true);
   expect(await width(page)).toBe(64);
   await expect(btn).toBeFocused();
   await expect(btn).toHaveAccessibleName("Mở rộng menu phụ");
   await expect(btn).toHaveAttribute("aria-expanded", "false");
-  expect((await btn.boundingBox())!.y).toBe(y);
   // the labels, the group label and the header are out of the rail; every item is still a named control
   await expect(page.locator("[data-subnav-label]")).toBeHidden();
   await expect(page.locator("[data-subnav-header]")).toBeHidden();
@@ -56,7 +67,7 @@ test("the toggle: Enter collapses to a 64px rail and expands to 240, aria-expand
 
 test("the rail's items: the icon, the initials of an item without one, a count and a dot for `meta`, a tooltip on the right", async ({ page }) => {
   await open(page, RAIL);
-  await toggle(page).click();
+  await tapEmpty(page);
   await rail(page, true);
   const item = (name: RegExp | string) => card(page).getByRole("link", { name });
   await expect(item(/Tài khoản/).locator("svg").first()).toBeVisible();
@@ -75,7 +86,7 @@ test("the rail's items: the icon, the initials of an item without one, a count a
   expect((await tip.boundingBox())!.x).toBeGreaterThanOrEqual(box.x + box.width);
   // expanded again: no initials, the label and the meta show
   await page.mouse.move(700, 600);
-  await toggle(page).click();
+  await tapEmpty(page);
   await expect(card(page).locator("[data-subnav-initials]")).toBeHidden();
   await expect(item(/Tài khoản/).getByText("Tài khoản")).toBeVisible();
   await expect(card(page).locator("[data-subnav-mark]:visible")).toHaveCount(0);
@@ -84,6 +95,13 @@ test("the rail's items: the icon, the initials of an item without one, a count a
 test("any empty area of the card toggles it; an item, a group label, the header or a layer over it does not, a double tap once", async ({ page }) => {
   await open(page, RAIL);
   await page.waitForTimeout(150);
+  // the card says it is tappable, and a tap runs the toggle itself: the hidden button gets no click
+  await expect(page.locator("aside[data-subnav]")).toHaveCSS("cursor", "pointer");
+  await page.evaluate(() => {
+    const w = window as unknown as { __clicks: number };
+    w.__clicks = 0;
+    document.querySelector('[data-pane-toggle="subnav"] button')!.addEventListener("click", () => w.__clicks++);
+  });
   // the card is as tall as its content: the empty area is its bottom padding and its sides
   const spot = async (where: "bottom" | "side") => {
     const b = (await card(page).boundingBox())!;
@@ -105,8 +123,9 @@ test("any empty area of the card toggles it; an item, a group label, the header 
   await page.locator("[data-subnav-label]").click();
   await page.locator("[data-subnav-header]").click({ position: { x: 3, y: 3 } });
   await rail(page, false);
-  await toggle(page).click();
+  await tapEmpty(page);
   await rail(page, true);
+  expect(await page.evaluate(() => (window as unknown as { __clicks: number }).__clicks)).toBe(0);
   // a layer on top of the card takes the tap (it is not the card)
   await page.evaluate(() => {
     const d = document.createElement("div");
@@ -172,7 +191,7 @@ for (const theme of ["dark", "light"] as const)
       await page.goto(RAIL);
       await hydrated(page);
       for (const collapsed of [false, true]) {
-        if (collapsed) await toggle(page).click();
+        if (collapsed) await tapEmpty(page);
         await page.waitForTimeout(500); // colour transitions of the first paint and of the rail
         const r = await new AxeBuilder({ page }).include("main").analyze();
         expect(r.violations.map((v) => `${w} ${collapsed} ${v.id}: ${v.nodes[0].target}`)).toEqual([]);
@@ -182,15 +201,14 @@ for (const theme of ["dark", "light"] as const)
     }
   });
 
-// B6: the page has no room for the card, the trigger is in the header after the title
+// B6 / E7: the page has no room for the card, the trigger is in the header after the title
 for (const [w, h] of [[820, 1180], [1060, 800], [1024, 768]] as const)
-  test(`the sheet trigger is in the route header beside the title, not above the content · ${w}px`, async ({ page }) => {
+  test(`the dropdown trigger is in the route header beside the title, not above the content · ${w}px`, async ({ page }) => {
     await open(page, DEMO, w, h);
     await expect(card(page)).toBeHidden();
     const t = page.locator("[data-route-subnav] [data-page-subnav-trigger] button");
     await expect(t).toBeVisible();
     await expect(page.locator("[data-page-column] [data-page-subnav-trigger]")).toHaveCount(0); // nothing above the content
-    await expect(t).toHaveAttribute("aria-haspopup", "dialog");
     const head = (await page.locator("[data-route-header]").boundingBox())!;
     const tb = (await t.boundingBox())!;
     const title = (await page.locator("[data-route-title]").boundingBox())!;
@@ -201,11 +219,19 @@ for (const [w, h] of [[820, 1180], [1060, 800], [1024, 768]] as const)
     expect(await page.evaluate(() => { const h = document.querySelector("[data-route-header]")!; return h.scrollWidth <= h.clientWidth; })).toBe(true);
     const act = await page.locator("[data-route-slot=right]").boundingBox();
     expect(tb.x + tb.width).toBeLessThanOrEqual(act!.x + 1);
-    // it opens the sheet with the card's items and the active one marked
+    // E7: it opens a dropdown list under it (a Menu, not a Drawer) with the card's items, the active one checked
+    await expect(t).toHaveAttribute("aria-haspopup", "menu");
     await t.click();
-    const sheet = page.getByRole("dialog", { name: /Thư mục/ });
-    await expect(sheet.getByRole("button", { name: /Hộp thư đến/ })).toBeVisible();
+    const menu = page.getByRole("menu", { name: /Thư mục/ });
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const active = menu.getByRole("menuitemradio", { name: /Hộp thư đến/ });
+    await expect(active).toHaveAttribute("aria-checked", "true");
+    const mb = (await menu.boundingBox())!;
+    expect(mb.y).toBeGreaterThanOrEqual(tb.y + tb.height - 1); // under the trigger
+    expect(Math.abs(mb.x - tb.x)).toBeLessThanOrEqual(2); // anchored to it
     await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
     await expect(t).toBeFocused();
     // room again: the card is back, the trigger is gone, and focus on it went to the card's toggle
     await t.focus();
