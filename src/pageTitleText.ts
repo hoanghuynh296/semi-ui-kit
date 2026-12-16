@@ -1,7 +1,7 @@
 // Type of a page title (internal, not exported from @semi/ui). WorkTitle draws the work one, for PageTitle and SubpageToolbar:
 // PAGE_TITLE_TEXT when it is plain text (it wraps), PAGE_TITLE_LINE when it is anything else (one line, cut; on touch under a text size two).
-// A large title (the phone's opt-in, a page with a parent from md) is never cut or clamped (C-182): it wraps whole. A line clamp also
-// broke it: WebKit counts the lines inside the words' masks (titleWords.tsx) and cut in the second word ("Đơn hàn…").
+// A large title (the phone's opt-in, a page with a parent from md) is never cut or clamped (C-182): it wraps whole. A line clamp and
+// the words' masks (titleWords.tsx) do not go together: WebKit counts the line inside each mask, so a clamped title has none (C-187).
 // 1.0 (#149): a work page's title is text-page-title (22) / 500 in the UI sans, above the 20 / 500 section heading; a one-column reading page can opt into the 44 / 500 display title.
 import { WRAP_TOUCH } from "./wrapTouch";
 export const PAGE_TITLE_TEXT = "font-sans text-page-title font-medium text-strong break-words";

@@ -1078,7 +1078,8 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
   `motion-page-delay` 80ms after the title); the **title words lead it** (`motion-title` 500ms, `motion-title-stagger` 35ms per
   word, rising `motion-title-travel` 60% of the line, no rotation) and **only when the title's text changed**, so switching
   `SubNav` items on a wide screen leaves "Cài đặt" still while the content pane animates, and on a phone the sub-screen title
-  (‹ + the item's name) changes, so it rises. Blocks and rows inside the group do not fade again; only rows that **arrive after a
+  (‹ + the item's name) changes, so it rises. A title clamped at two lines does not lift: it has no word masks, because iOS
+  WebKit counts the line inside each mask and showed only the first of the two (C-187). Blocks and rows inside the group do not fade again; only rows that **arrive after a
   skeleton** rise (`motion-stagger` 30ms apart, at most 8, the delay stops at 150ms). Bars (the page header, tab rows, sticky
   bars, the tab bar) do not blink: they are not animated. Nothing is at opacity 0 for more than ~150ms. `Page` and
   `WorkspaceLayout` wrap themselves in it (`display: contents`: no layout box, fixed-height chains and inner scrollers keep

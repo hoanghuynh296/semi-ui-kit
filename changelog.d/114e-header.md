@@ -1,0 +1,1 @@
+- **Changed: a work title clamped at two lines shows both lines on iOS, and no longer lifts word by word on a page change (C-187).** iOS 26 WebKit counted the line inside each word's mask and showed only line 1. Whole titles (large, parented, in the header) keep their motion. *Apps:* nothing to change.
