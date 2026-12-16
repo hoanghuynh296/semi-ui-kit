@@ -64,6 +64,8 @@ export interface ReaderMainAction {
  * - In a narrow panel (the title would get less than 240px beside a labelled `action`) the object form of `action`
  *   draws its `icon` alone, its `label` still its name and tooltip; without an `icon` it moves into `•••`. A custom
  *   element keeps its own size.
+ * - It renders two siblings, the row and the title under it, so put it straight into the element that scrolls, with no
+ *   `gap` or `space-y-*` in that element.
  * - On a phone (below md) the row holds Back, `•••` and the main action; `title` (large) and `meta` are under it, and
  *   move into it once they have scrolled away. For a conversation with a customer pass their name as `title`: it is the
  *   large title at the top of the thread.

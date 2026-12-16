@@ -459,7 +459,7 @@
     "id": "list-reader",
     "title": "List + reader",
     "group": "Navigation & layout",
-    "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently in `Page fixed` under `AppShell page=\"fixed\"` (a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.",
+    "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky `ReaderHeader` (the whole title at rest beside [•••] and one main action, one line once the content scrolls). Each panel scrolls independently in `Page fixed` under `AppShell page=\"fixed\"` (a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.",
     "components": [
       "ListReaderLayout",
       "ReaderHeader"
