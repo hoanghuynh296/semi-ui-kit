@@ -1,17 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { BarActions, Button, FilterChipRow, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, useDetailParam } from "@semi/ui";
 
 const ROWS = Array.from({ length: 14 }, (_, i) => ({ id: `r-${i + 1}`, title: `Return request ${i + 1}`, from: "Ada" }));
 
 // Round 114c, the three parts together: a page with a parent (E9: ORDERS above the large title on a tablet), a SubNav that has no room
-// beside a list + reader (E7: its trigger is a dropdown in the header) and a search (E3: in the header's right end), plus two page actions
+// beside a list + reader (E7: its trigger is a dropdown in the header) and a search, plus two page actions. Round 114d, F1: beside the
+// reader the search is at the top of the list's panel; `?search=header` puts it in the header (`place="header"`), where its fold is checked
 export default function Combo() {
   const detail = useDetailParam("open");
   const [box, setBox] = useState("open");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string[]>([]);
+  const place = useSyncExternalStore(
+    () => () => undefined,
+    () => (window.location.search.includes("search=header") ? ("header" as const) : ("auto" as const)),
+    () => "auto" as const,
+  );
   const rows = ROWS.filter((r) => r.title.toLowerCase().includes(q.toLowerCase()) && (!sel.length || sel.includes(box)));
   const open = rows.find((r) => r.id === detail.openId) ?? null;
   return (
@@ -35,7 +41,7 @@ export default function Combo() {
       }
       toolbar={
         <StickyContextBar label="Search and filter returns">
-          <SearchPill value={q} onChange={setQ} label="Search returns" debounce={0} focusKey="/" actions={<BarActions actions={[{ key: "refresh", label: "Refresh", icon: "refresh", onSelect: () => {} }]} />} />
+          <SearchPill value={q} onChange={setQ} place={place} label="Search returns" debounce={0} focusKey="/" actions={<BarActions actions={[{ key: "refresh", label: "Refresh", icon: "refresh", onSelect: () => {} }]} />} />
           <FilterChipRow
             className="max-sm:hidden"
             filters={[{ key: "box", label: "Box", options: [{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }], selected: sel }]}

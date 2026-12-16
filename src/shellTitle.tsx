@@ -7,9 +7,10 @@
 // `PageTitle` outside `Page`, and before mount, the title row stays where it always was, so the server HTML has it.
 // A third holder sits after the title: a `Page` whose SubNav has no room beside the content portals the SubNav's sheet
 // trigger there (`subNavEl`) and claims it (`claimSubNav`), so the header's fold maths counts the trigger.
-// A fourth holder is the search at the right end (`searchEl`, round 114c E3): a `SearchPill` of a list page's `StickyContextBar`
-// portals itself there and claims it (`claimSearch`); the header's fold maths then folds the actions into ⋯ first, and turns the
-// search into an icon button (`searchCompact`) when even that leaves no room for the title.
+// A fourth holder is the search at the right end (`searchEl`, round 114c E3, 114d F1): the `SearchPill` of a page with one list
+// and no other content panel portals itself there and claims it (`claimSearch`). It is an icon that opens the field; while it
+// holds a query (`searchHolds`) the field stays, so the header's fold maths makes room for it (the actions into ⋯ first) and
+// keeps the icon (`searchCompact`) when even that leaves no room for the title.
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 export interface ShellTitleClaim {
@@ -18,7 +19,7 @@ export interface ShellTitleClaim {
   /** The page has actions of its own: the header shows them, or a ⋯ that opens them when it is narrow. */
   actions: boolean;
   /**
-   * The title stays in the content (a tablet page with a parent, E9): the header draws the parents as an overline and, once the
+   * The title stays in the content (a page with a parent, from md up): the header draws the parents as an overline and, once the
    * title has scrolled under it, a copy of the title.
    */
   content?: boolean;
@@ -43,13 +44,16 @@ export interface ShellTitleBridge {
   /** A `SearchPill` draws itself in `searchEl`; the returned function takes it back (only if no later claim replaced it). */
   claimSearch: () => () => void;
   searchClaimed: boolean;
-  /** The header has no room for the 160px pill: it is an icon button that opens it (the header sets it). */
+  /** The header's search holds a query: it stays open (the pill sets it). */
+  searchHolds: boolean;
+  setSearchHolds: (v: boolean) => void;
+  /** The header has no room for the field with its query: it stays the icon button (the header sets it). */
   searchCompact: boolean;
   setSearchCompact: (v: boolean) => void;
   claimed: ShellTitleClaim;
   /** The page says what it hands over; the returned function takes it back (only if no later claim replaced it). */
   claim: (c: ShellTitleClaim) => () => void;
-  /** The route has parents above the page (AppShell sets it from the trail): a tablet shows its title in the content then. */
+  /** The route has parents above the page (AppShell sets it from the trail): from md the title is in the content then. */
   parent: boolean;
   /** Labels of the places the page already shows its path (the SubNav's active item, the active tab): the trail leaves them out. */
   shown: readonly string[];
@@ -71,6 +75,7 @@ export function useShellTitleBridge(): ShellTitleBridge {
   const [searchEl, setSearchEl] = useState<HTMLElement | null>(null);
   const [searchClaimed, setSearchClaimed] = useState(false);
   const [searchCompact, setSearchCompact] = useState(false);
+  const [searchHolds, setSearchHolds] = useState(false);
   const [claimed, setClaimed] = useState<ShellTitleClaim>(NONE);
   const [shown, setShown] = useState<readonly string[]>(NO_LABELS);
   const shownToken = useRef(0);
@@ -81,7 +86,9 @@ export function useShellTitleBridge(): ShellTitleBridge {
     const mine = ++searchToken.current;
     setSearchClaimed(true);
     return () => {
-      if (searchToken.current === mine) setSearchClaimed(false);
+      if (searchToken.current !== mine) return;
+      setSearchClaimed(false);
+      setSearchHolds(false);
     };
   }, []);
   const claimSubNav = useCallback(() => {
@@ -107,8 +114,8 @@ export function useShellTitleBridge(): ShellTitleBridge {
   }, []);
   // `parent` is AppShell's to set (it knows the trail): `useBridgeWithParent` puts it in
   return useMemo(
-    () => ({ titleEl, setTitleEl, actionsEl, setActionsEl, subNavEl, setSubNavEl, claimSubNav, subNavClaimed, searchEl, setSearchEl, claimSearch, searchClaimed, searchCompact, setSearchCompact, claimed, claim, parent: false, shown, claimShown }),
-    [titleEl, actionsEl, subNavEl, claimSubNav, subNavClaimed, searchEl, claimSearch, searchClaimed, searchCompact, claimed, claim, shown, claimShown],
+    () => ({ titleEl, setTitleEl, actionsEl, setActionsEl, subNavEl, setSubNavEl, claimSubNav, subNavClaimed, searchEl, setSearchEl, claimSearch, searchClaimed, searchHolds, setSearchHolds, searchCompact, setSearchCompact, claimed, claim, parent: false, shown, claimShown }),
+    [titleEl, actionsEl, subNavEl, claimSubNav, subNavClaimed, searchEl, claimSearch, searchClaimed, searchHolds, searchCompact, claimed, claim, shown, claimShown],
   );
 }
 
@@ -117,25 +124,14 @@ export function useBridgeWithParent(bridge: ShellTitleBridge, parent: boolean): 
   return useMemo(() => (bridge.parent === parent ? bridge : { ...bridge, parent }), [bridge, parent]);
 }
 
-const QUERY = "(min-width: 48rem)";
+/** md and up: every iPad orientation and a desktop. */
+export const WIDE_QUERY = "(min-width: 48rem)";
 const subscribe = (cb: () => void) => {
-  const q = window.matchMedia(QUERY);
+  const q = window.matchMedia(WIDE_QUERY);
   q.addEventListener("change", cb);
   return () => q.removeEventListener("change", cb);
 };
 /** md and up (false on the server and in the first client render, so the hydrated HTML matches). */
 export function useWideShell(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
-}
-
-/** A tablet (E9): md up to below xl, both iPad orientations. Desktop and phone keep their title where it was. */
-export const TABLET_QUERY = "(48rem <= width < 80rem)";
-const subscribeTablet = (cb: () => void) => {
-  const q = window.matchMedia(TABLET_QUERY);
-  q.addEventListener("change", cb);
-  return () => q.removeEventListener("change", cb);
-};
-/** Whether the width is a tablet's (false on the server and in the first client render, so the hydrated HTML matches). */
-export function useTabletShell(): boolean {
-  return useSyncExternalStore(subscribeTablet, () => window.matchMedia(TABLET_QUERY).matches, () => false);
+  return useSyncExternalStore(subscribe, () => window.matchMedia(WIDE_QUERY).matches, () => false);
 }

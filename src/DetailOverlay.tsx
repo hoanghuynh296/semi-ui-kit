@@ -4,9 +4,10 @@
 // through the current result set with "n / N", close / Esc / Back returns to the list at the same scroll position
 // (the list never unmounts). `actions` (the main one + ⋯) top the side column from 1024px and are a bar pinned at the bottom
 // below it, so the main one is always on screen; `side` holds the facts. Existing detail routes stay as deep-link
-// targets. On a phone (below md) it is a screen: edge to edge, the header holds ‹, ⋯ and the main action (top right),
-// the title and subtitle are large on top of the body and show in the header once scrolled away, and ‹ › are a
-// floating pill at the bottom.
+// targets. From md the header is a fixed 56px row: at rest the whole title is on it (the content's first block, drawn up
+// into it, rowTitle.ts), once scrolled the row holds it on one line (C-180). On a phone (below md) it is a screen: edge to
+// edge, the header holds ‹, ⋯ and the main action (top right), the title and subtitle are large on top of the body and
+// show in the header once scrolled away, and ‹ › are a floating pill at the bottom.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, createContext, useContext } from "react";
 import { pushTabScreen } from "./tabRetap";
 import { createPortal } from "react-dom";
@@ -15,10 +16,10 @@ import { useDialog, useScrollLock } from "./a11y";
 import { afterLayers } from "./historyLayer";
 import { inertBehind } from "./inertBehind";
 import { LargeTitleStore, useLargeTitle, useLargeTitleBar } from "./largeTitle";
-import { BarLines, phoneOrder, usePhone, useShownText } from "./phoneHeader";
+import { BarLines, phoneOrder, usePhone, useScrolledPast, useShownText } from "./phoneHeader";
+import { scrolledUnder, useTitleSlot } from "./rowTitle";
 import { currentSearch, isStep, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams } from "./urlState";
 import { useSemiLocale } from "./locale";
-import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { cn } from "../styles/utils";
 import { scrollFade } from "./scrollFade";
 import type { RecordState } from "./Badge";
@@ -147,8 +148,8 @@ export function DetailOverlay({
    */
   onClose: () => void;
   /**
-   * The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196).
-   * Below md it is whole and large on top of the body, and once scrolled past, one line in the header.
+   * The record's title, whole at rest however long: from md on the header's row (further lines go down into the body),
+   * below md large on top of the body. Once the content scrolls, one line in the header.
    */
   title: React.ReactNode;
   /**
@@ -157,8 +158,8 @@ export function DetailOverlay({
    */
   state?: RecordState;
   /**
-   * One line under the title: who and when (the buyer, the sender and the time), the region, the category. Below md it is
-   * under the large title, and once scrolled past, one line under the header's copy.
+   * The sub line under the title: who and when (the buyer, the sender and the time), the region, the category. Whole under
+   * the title at rest; once scrolled, one line under the header's copy.
    */
   subtitle?: React.ReactNode;
   /** Place of the item in the current result set (0-based) and its size: shows "n / N". */
@@ -173,7 +174,7 @@ export function DetailOverlay({
   label?: string;
   /** @deprecated No effect: below md every record has its title large on top of the body; from md never. */
   largeTitle?: boolean;
-  /** The text in a phone's header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). */
+  /** The text in the header once scrolled, when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). */
   barTitle?: string;
   /** The item itself. */
   children: React.ReactNode;
@@ -198,9 +199,6 @@ export function DetailOverlay({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const shown = open && mounted;
-  // a cut title (one line, or 3 in a narrow dialog) gets a toggle that shows it in full (no tooltip on touch, #196);
-  // collapsed again for another item or a new opening
-  const clamp = useClampToggle<HTMLHeadingElement>(`${shown}:${index ?? ""}:${typeof title === "string" ? title : ""}`);
   // over a tab bar it is not modal: the bar is a way out, so no trap, and everything else is inert instead
   const keepTabBar = useContext(KeepTabBarContext);
   const tabBar = useTabBarUnder(shown && keepTabBar);
@@ -235,6 +233,22 @@ export function DetailOverlay({
   const phone = usePhone();
   const largeRef = useLargeTitle(phone, barTitle, store, true, state);
   const subRef = useRef<HTMLDivElement>(null);
+  // from md: the title is the content's first block, on the header's row until something scrolls
+  const headRef = useRef<HTMLDivElement | null>(null);
+  const blockRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLHeadingElement>(null);
+  const past = useScrolledPast(headRef, blockRef, shown && !phone, scrolledUnder);
+  const slot = useTitleSlot(headRef, blockRef, shown && !phone);
+  const titleText = useShownText(textRef);
+  const subText = useShownText(subRef);
+  const { setBar } = store;
+  const setHead = useCallback(
+    (el: HTMLDivElement | null) => {
+      headRef.current = el;
+      setBar(el);
+    },
+    [setBar],
+  );
 
   // the list keeps its scroll: remember it on open, put it back if anything moved it while the overlay was up
   useLayoutEffect(() => {
@@ -334,9 +348,21 @@ export function DetailOverlay({
         aria-label={label}
         className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 md:rounded-panel max-md:pt-[env(safe-area-inset-top)] shadow-overlay overflow-hidden"
       >
-        {/* One row (56px) while the title keeps 60% of it; in a narrow dialog the counter and ‹ › wrap to a row under
-            the title, which then may take up to 3 lines (#188). A phone: one row, ‹, the copy of a scrolled title, the actions (more than fit wrap, never clipped) */}
-        <div ref={store.setBar} data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0">
+        {/* From md one row (56px) that never resizes: close, the one-line copy of a scrolled title, the counter and ‹ ›; clear
+            at rest, over the title under it. A phone: ‹, the copy, the actions (more than fit wrap, never clipped) */}
+        <div
+          ref={setHead}
+          data-detail-header=""
+          className={cn(
+            "flex items-center gap-2 px-3 sm:px-4 border-b shrink-0",
+            phone
+              ? "flex-wrap min-h-14 py-1 border-divider"
+              : cn(
+                  "relative z-sticky h-14 motion-safe:[transition:background-color_var(--motion-hover),border-color_var(--motion-hover)]",
+                  past ? "bg-panel-3 border-divider" : "border-transparent pointer-events-none [&>button]:pointer-events-auto [&>[data-detail-nav]]:pointer-events-auto",
+                ),
+          )}
+        >
           {/* a phone's screen is left by ‹, as every record screen there; a dialog is closed by × */}
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={cn(NAV, "max-md:bg-transparent max-md:hover:bg-item-hover max-md:-ml-1")}>
             <Icon name="close" size="sm" className="icon-unset-4 max-md:hidden" />
@@ -345,26 +371,7 @@ export function DetailOverlay({
           {phone ? (
             <DetailBarTitle store={store} subRef={subRef} />
           ) : (
-            <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1">
-              <div className="flex items-end gap-1 min-w-0">
-                <h2
-                  ref={clamp.ref}
-                  id={titleId}
-                  title={typeof title === "string" ? title : undefined}
-                  className={cn(
-                    state ? "min-w-0 text-ui font-medium text-strong" : "flex-1 min-w-0 text-ui font-medium text-strong",
-                    clamp.expanded
-                      ? "whitespace-normal break-words"
-                      : "truncate semi-marks @max-[36rem]/detail-header:whitespace-normal @max-[36rem]/detail-header:break-words @max-[36rem]/detail-header:line-clamp-3",
-                  )}
-                >
-                  {title}
-                </h2>
-                {state && <StateMark state={state} size="sm" className="self-start text-ui ml-0.5" />}
-                {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} />}
-              </div>
-              {subtitle && <div className="text-ui text-muted truncate semi-marks">{subtitle}</div>}
-            </div>
+            <BarLines title={barTitle ?? titleText} state={state} sub={subText} on={past} size="text-lead" className="flex-1 basis-0 px-1" />
           )}
           {phone ? (
             phoneActions && (
@@ -383,8 +390,20 @@ export function DetailOverlay({
             </div>
           )}
         </div>
-        <div ref={scrollRef} className={cn("flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]", phone && (stepper ? "pb-[calc(5rem+env(safe-area-inset-bottom))] scroll-pb-24" : !tabBar && "pb-[env(safe-area-inset-bottom)]"))}>
-          <div ref={scrollFade} data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
+        <div ref={scrollRef} className={cn("flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]", phone ? (stepper ? "pb-[calc(5rem+env(safe-area-inset-bottom))] scroll-pb-24" : !tabBar && "pb-[env(safe-area-inset-bottom)]") : "-mt-14 scroll-pt-14")}>
+          <div ref={scrollFade} data-detail-scroll className={cn("lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0", !phone && "scroll-pt-14")}>
+            {!phone && (
+              // up to the dialog's top, out of the column's padding: the header's row is over it, clear until it scrolls
+              <div ref={blockRef} data-detail-title="" style={slot ? { paddingLeft: slot.paddingLeft, paddingRight: slot.paddingRight } : undefined} className="shrink-0 -mt-6 -mx-6 px-6 min-h-14 pb-3 border-b border-divider text-lead pt-[calc((3.5rem-1px-1lh)/2)] wrap-anywhere">
+                <div className="flex items-start gap-2 min-w-0">
+                  <h2 ref={textRef} id={titleId} className="min-w-0 text-lead font-semibold text-strong semi-marks">
+                    {title}
+                  </h2>
+                  {state && <StateMark state={state} size="sm" className="text-lead" />}
+                </div>
+                {subtitle && <div ref={subRef} className="mt-0.5 text-ui text-muted">{subtitle}</div>}
+              </div>
+            )}
             {phone && (
               <div data-detail-large-title="" className="wrap-anywhere">
                 <div className="flex items-start gap-2 min-w-0">
@@ -400,7 +419,7 @@ export function DetailOverlay({
             {related}
           </div>
           {(side || (actions && wide)) && (
-            <aside ref={scrollFade} data-detail-scroll aria-label={actions ? undefined : t.actions} className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 lg:bg-panel-4 flex flex-col gap-5 max-lg:border-t max-lg:border-divider">
+            <aside ref={scrollFade} data-detail-scroll aria-label={actions ? undefined : t.actions} className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 lg:bg-panel-4 flex flex-col gap-5 border-t border-divider lg:mt-[calc(3.5rem-1px)]">
               {actions && wide && (
                 <div role="group" aria-label={t.actions} data-detail-actions="" className="flex flex-col gap-3">
                   {actions}

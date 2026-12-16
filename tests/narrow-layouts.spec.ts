@@ -1,6 +1,6 @@
-// Narrow layouts (#188): the reader / detail header keeps the title at least 60% of the pane (actions wrap under it),
-// the route header shows only the current page below sm and uses the content's 16px inset, and ListReaderLayout only
-// sits side by side while the reader keeps 360px (else the reader replaces the list). Phone, tablet and small laptop.
+// Narrow layouts (#188): the reader header shows its title whole (C-180, the rest: detail-title.spec.ts), the route
+// header shows only the current page below sm and uses the content's 16px inset, and ListReaderLayout only sits side by
+// side while the reader keeps 360px (else the reader replaces the list). Phone, tablet and small laptop.
 import { expect, test, type Browser } from "@playwright/test";
 
 const SIZES = [
@@ -43,18 +43,17 @@ for (const path of ["/demo/list-reader/?open=m-1", "/demo/sticky-reader/?open=m-
       const list = page.locator("[data-reader-list]");
       // a phone (below md, 113u): the title is large under the header row, whole
       const phone = size.width < 768;
-      const title = pane.locator(phone ? "[data-reader-title] h2" : "[data-reader-header] h2");
+      const title = pane.locator("[data-reader-title] h2");
       await expect(title).toBeVisible();
 
-      // the heading itself keeps at least 60% of the reader pane, beside its expand toggle when it is cut (#196); the
-      // actions wrap under it when they do not fit
+      // the whole title, no line limit
       const paneBox = (await pane.boundingBox())!;
-      const titleBox = (await title.boundingBox())!;
-      expect(titleBox.width).toBeGreaterThanOrEqual(paneBox.width * 0.6);
-      // long titles clamp to 3 lines (line height 24px), the full text stays in the tooltip
-      if (!phone) {
-        expect(titleBox.height).toBeLessThanOrEqual(3 * 24 + 1);
-        expect(await title.getAttribute("title")).toBeTruthy();
+      expect(await title.evaluate((el) => [getComputedStyle(el).webkitLineClamp, el.scrollHeight > el.clientHeight + 1, el.scrollWidth > el.clientWidth + 1])).toEqual(["none", false, false]);
+      // on a phone it is under the row, the pane's width; from md on the row, clear of the actions
+      if (phone) expect((await title.boundingBox())!.width).toBeGreaterThanOrEqual(paneBox.width * 0.6);
+      else {
+        const [t, a] = [(await title.boundingBox())!, (await pane.locator("[data-reader-actions]").boundingBox())!];
+        expect(t.x + t.width).toBeLessThanOrEqual(a.x);
       }
 
       // side by side only while the reader keeps 360px; else the reader replaces the list
@@ -216,52 +215,6 @@ test("SubNav stays a card where list + reader + SubNav fit (1440) (#196)", async
   await page.context().close();
 });
 
-// #196: a cut title can be read in full on touch (no native tooltip there): a toggle with aria-expanded, by keyboard.
-async function expandByKeyboard(page: import("@playwright/test").Page, title: import("@playwright/test").Locator, toggle: import("@playwright/test").Locator) {
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect(await toggle.getAttribute("aria-controls")).toBe(await title.getAttribute("id"));
-  const cut = (await title.boundingBox())!.height;
-  await toggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect.poll(async () => (await title.boundingBox())!.height).toBeGreaterThan(cut + 1);
-  // the whole text shows: nothing cut any more
-  expect(await title.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  await page.keyboard.press("Space");
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect.poll(async () => Math.round((await title.boundingBox())!.height)).toBe(Math.round(cut));
-}
-
-// from md: a phone's title is large and whole (113u, phone-headers.spec.ts)
-for (const size of [SIZES[2]]) {
-  test(`ReaderHeader: a title cut at 3 lines expands by keyboard · ${size.width}px (#196)`, async ({ browser }) => {
-    const page = await newPage(browser, size);
-    await page.goto("/demo/list-reader/?open=m-2");
-    const header = page.locator("[data-reader-pane] [data-reader-header]");
-    const title = header.locator("h2");
-    await expect(title).toBeVisible();
-    // three lines of its own line height (v1.4.0's 24px, or dense's since #287), whatever its room for marks above them
-    expect(await title.evaluate((el) => Math.round((el.getBoundingClientRect().height - parseFloat(getComputedStyle(el).paddingTop)) / parseFloat(getComputedStyle(el).lineHeight)))).toBeLessThanOrEqual(3);
-    await expandByKeyboard(page, title, header.getByRole("button", { name: "Xem đủ tiêu đề" }));
-    await page.context().close();
-  });
-
-  test(`DetailOverlay: a cut title expands by keyboard, a title that fits has no toggle · ${size.width}px (#196)`, async ({ browser }) => {
-    const page = await newPage(browser, size);
-    await page.goto("/components/detail-overlay/?item=DH-1046");
-    const header = page.getByRole("dialog").locator("[data-detail-header]");
-    const title = header.locator("[data-detail-title] h2");
-    await expect(title).toBeVisible();
-    await expandByKeyboard(page, title, header.getByRole("button", { name: "Xem đủ tiêu đề" }));
-    // ‹ to DH-1045 (short title): the toggle goes away
-    await header.getByRole("button", { name: "Mục trước" }).click();
-    await expect(page).toHaveURL(/item=DH-1045/);
-    await expect(header.locator("[data-title-toggle]")).toHaveCount(0);
-    await page.context().close();
-  });
-}
-
 test("SubNav dropdown: a link item navigates by keyboard and closes the list · 1024px (#196)", async ({ browser }) => {
   const page = await newPage(browser, SIZES[2]);
   await page.goto("/demo/sticky-reader/");
@@ -298,31 +251,3 @@ test("a phone width (744): the SubNav is the list screen, a link item navigates 
   await page.context().close();
 });
 
-// #196 review: a constant long title (the heading mounts only when the overlay opens) still gets its toggle, and a new
-// opening starts collapsed.
-for (const size of [SIZES[2]]) {
-  test(`DetailOverlay with a constant title: the toggle shows on every opening · ${size.width}px (#196)`, async ({ browser }) => {
-    const page = await newPage(browser, size);
-    await page.goto("/demo/title-toggle/");
-    const opener = page.getByRole("button", { name: "Mở chi tiết" });
-    const dialog = page.getByRole("dialog");
-    await expect(async () => {
-      await opener.click();
-      await expect(dialog).toBeVisible({ timeout: 500 });
-    }).toPass();
-    const header = dialog.locator("[data-detail-header]");
-    const title = header.locator("h2");
-    const toggle = header.getByRole("button", { name: "Xem đủ tiêu đề" });
-    await expandByKeyboard(page, title, toggle);
-    await toggle.focus();
-    await page.keyboard.press("Enter");
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await opener.click();
-    await expect(dialog).toBeVisible();
-    await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await page.context().close();
-  });
-}

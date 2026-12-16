@@ -17,7 +17,7 @@ import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { BelowTitle, MovesBelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellDeeper, useShellTitle } from "./shellPhone";
 import { PAGE_HEADING_GIVES_WAY, SubHeading, SubTitleContext, useNavFit } from "./subTitle";
 import { WorkTitle } from "./workTitle";
-import { ShellTitleContext, useTabletShell, useWideShell } from "./shellTitle";
+import { ShellTitleContext, useWideShell } from "./shellTitle";
 import { TitleWords } from "./titleWords";
 import { cn, TOUCH_ROW } from "../styles/utils";
 
@@ -66,8 +66,8 @@ export function PageTitle({
   variant?: "work" | "reading";
   /**
    * Below 640px the title is large (`text-hero`) at rest, and the route
-   * header shows the same text on one line once it has scrolled away (1.5.0+). A long title of plain text takes three
-   * lines, with the toggle past that. The header's copy is hidden from assistive technology: this `h1` stays the one
+   * header shows the same text on one line once it has scrolled away (1.5.0+). A large title is never cut or clamped: it
+   * wraps whole, however long (C-182). The header's copy is hidden from assistive technology: this `h1` stays the one
    * heading. `variant="reading"` keeps its size and only collapses. Elsewhere nothing changes. Needs a `RouteHeader` in
    * the same `AppShell` or `LargeTitleScope`.
    * @default false
@@ -77,9 +77,9 @@ export function PageTitle({
   barTitle?: string;
   /**
    * @internal `Page` sets it: under `AppShell`'s route header from md up the title and the `actions` are drawn in the header's
-   * row (the page's actions before the app-wide tools) and this row is not in the card; on a tablet (md up to below xl) a page with a
-   * parent keeps its title in this row, large, and the header draws the parents and a copy of the title once it has scrolled away
-   * (E9). A `PageTitle` of your own keeps its row.
+   * row (the page's actions before the app-wide tools) and this row is not in the card; a page with a parent keeps its title in
+   * this row, large, and the header draws the parents and a copy of the title once it has scrolled away (E9). A `PageTitle` of your
+   * own keeps its row.
    */
   inHeader?: boolean;
   className?: string;
@@ -87,11 +87,10 @@ export function PageTitle({
   // the route header holds the title and the actions on a wide layout (shellTitle.tsx); the row below is the phone's and the server's
   const bridge = useContext(ShellTitleContext);
   const wide = useWideShell();
-  const tablet = useTabletShell();
   const up = Boolean(inHeader && bridge && wide && bridge.titleEl);
   const hasHeading = title !== "" && title !== null && title !== undefined && title !== false;
-  // a tablet's page with a parent keeps its title in the content, large; the header has the parents and, once it has scrolled away, a copy (E9)
-  const content = Boolean(up && bridge?.parent && tablet && hasHeading);
+  // a page with a parent keeps its title in the content, large; the header has the parents and, once it has scrolled away, a copy (E9)
+  const content = Boolean(up && bridge?.parent && hasHeading);
   const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle || content, state, content);
   // a phone under AppShell's tab bar (C-105): the way back and, on the home screen, the header's actions join this row.
   // There the heading's basis is its text: what does not fit beside it wraps under it, never above, and the title is not
@@ -120,7 +119,7 @@ export function PageTitle({
   const item = sub && <SubHeading label={sub.label} back={sub.back} largeTitle={largeTitle} />;
   const heading = (layout?: string) =>
     variant !== "reading" ? (
-      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} state={state} row tablet={content} />
+      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} state={state} row parented={content} />
     ) : state ? (
       <div data-work-title="" className={cn("flex items-start gap-2 min-w-0", layout)}>
         <h1 ref={reading} className={cn("min-w-0", PAGE_TITLE_READING_TEXT)}><TitleWords title={title} /></h1>
@@ -173,7 +172,7 @@ export function PageTitle({
 function HeaderTitle({ title, state }: { title: React.ReactNode; state?: RecordState }) {
   const plain = typeof title === "string" ? title : undefined;
   const h1 = (
-    <h1 data-header-title="" title={plain} className={cn("min-w-0 font-sans text-page-title font-medium text-strong truncate semi-marks", !state && "flex-1")}>
+    <h1 data-header-title="" title={plain} className={cn("min-w-0 font-sans text-page-title font-medium text-strong truncate semi-marks pb-(--semi-marks) -mb-(--semi-marks)", !state && "flex-1")}>
       {title}
     </h1>
   );

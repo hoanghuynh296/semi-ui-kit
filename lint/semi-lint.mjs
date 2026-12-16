@@ -376,7 +376,7 @@ export const WARN = [
   ["motion-raw", "Motion comes from the tokens: transition-hover / --motion-hover / --motion-slide. Not transition-all, and not a raw duration-* or ease-* on a control or surface."],
   ["raw-pill-button", "A round icon button is <Button iconOnly shape=\"round\" icon aria-label> from @semi/ui (it keeps the focus ring, the title and the hit area), not a hand-made rounded-full button with a tint / field fill."],
   ["detail-overlay-url", "A DetailOverlay is driven by the URL (L9): const { openId, open, close } = useDetailParam(); open={openId !== null} onClose={close}, so the record has a link, Back closes it and the list keeps its scroll."],
-  ["overline-place", "text-overline is allowed only as a group or section label (nav / sub-nav groups, palette groups, form and detail panel sections, typed in sentence case) and as the parent crumb of a tablet page's route header (Semi draws it, `data-route-parent`); never as a single field's label, button, link, title, badge, table cell or sentence."],
+  ["overline-place", "text-overline is allowed only as a group or section label (nav / sub-nav groups, palette groups, form and detail panel sections, typed in sentence case) and as the parent crumb in the route header of a page with a parent (Semi draws it, `data-route-parent`); never as a single field's label, button, link, title, badge, table cell or sentence."],
   // 1.0 design rules (#145, T3): warnings first; opt in a specific owner-approved case with `// semi-lint-allow <rule>: <reason>` or `skip` with a reason in semi-lint.json.
   [
     "one-brand-button",
@@ -806,7 +806,7 @@ export function patternHits(code) {
     const clickable = /\s(?:onClick|href|htmlFor|tabIndex)=|\srole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|switch)["']/.test(host.text);
     // the element's own text up to its first child or expression ({col.title} is a label passed in)
     const text = /^([^<{]*)/.exec(code.slice(host.end, host.end + 400))[1].replace(/\s+/g, " ").trim();
-    // the route header's parent crumb of a tablet page (E9): `data-route-parent` on the list that holds the overline links
+    // the route header's parent crumb of a page with a parent (E9): `data-route-parent` on the list that holds the overline links
     if (/\sdata-route-parent(?=[\s=/>])/.test(host.text)) continue;
     if (!OVERLINE_TAGS.test(host.name) || clickable || text.length > OVERLINE_LABEL_MAX) push("overline-place", m.index);
   }

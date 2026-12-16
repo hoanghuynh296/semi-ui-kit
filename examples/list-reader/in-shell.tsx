@@ -70,6 +70,7 @@ export default function ListReaderInShell() {
           </Button>
         }
         // the list's search and filters sit where every list page has them: above both panes, never inside one
+        // from md the bar is drawn at the top of the list panel: beside a mail, the search is the list's
         toolbar={
           <StickyContextBar label="Tìm thư">
             <SearchPill value={q} onChange={setQ} label="Tìm thư" placeholder="Tìm tiêu đề, người gửi…" focusKey="/" />

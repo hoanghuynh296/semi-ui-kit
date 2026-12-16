@@ -1,7 +1,7 @@
 {
   "title": "List page",
   "group": "Blocks",
-  "description": "A 1.0 records page on Page layout=\"work\": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (on md and up the SearchPill is drawn in the route header by itself, 160px at the right end, the bar keeps the filters; sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.",
+  "description": "A 1.0 records page on Page layout=\"work\": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (on md and up the SearchPill of this one list is an icon at the route header's right end, the bar keeps the filters; sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.",
   "components": [],
   "when": [
     "Orders, customers, products, jobs: any page whose job is to find and act on records."
@@ -17,7 +17,7 @@
     }
   ],
   "a11y": [
-    "The title row is the page h1 with its action; the search is the route header's on wide layouts (a field named for the page, 320px on focus or the / key) and the bar's on phones, the bar under the title is a search landmark named for the page; the table has a caption; bulk actions appear as a labelled region.",
+    "The title row is the page h1 with its action; the search is the route header's on wide layouts (an icon named for what it searches, a click or the / key opens the field) and the bar's on phones, the bar under the title is a search landmark named for the page; the table has a caption; bulk actions appear as a labelled region.",
     "Views are a radiogroup (SegmentedControl) from sm and a row of the config sheet on phones; a single-choice filter chip opens a menu of radio items."
   ],
   "examples": [
