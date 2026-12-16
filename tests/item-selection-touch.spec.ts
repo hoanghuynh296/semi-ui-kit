@@ -8,7 +8,7 @@ const boxVisible = (page: Page, i: number) =>
   rows(page).nth(i).locator("[data-item-check]").evaluate((el) => getComputedStyle(el).position !== "absolute" && el.getBoundingClientRect().width > 4);
 
 async function press(page: Page, i: number, { hold = 700, drift = 0 }: { hold?: number; drift?: number } = {}) {
-  const box = (await rows(page).nth(i).locator("[data-semi=Icon], span.font-medium").first().boundingBox())!;
+  const box = (await rows(page).nth(i).locator("span.font-medium").first().boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
