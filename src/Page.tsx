@@ -7,7 +7,7 @@
 // - `layout="reading"`: the same, for article pages: opts into the display title (`titleVariant`).
 // - `layout="two-column"`: the same container and header; under them a 240px (`md:w-60`) sub-nav card beside the content
 //   (16px gap), so the title is where every page's is. Below `md` the SubNav is the page's list screen (C-102). From `md` the
-//   card collapses to a rail (B5, round 114b); where the page has no room for it, its sheet trigger is in the route header (B6).
+//   card collapses to a rail (B5, round 114b); where the page has no room for it, a trigger opening it as a dropdown list is in the route header (B6, E7).
 // - Vertical rhythm owned by the layout: 16 / 24px from the card top to the header block, 28px from the title or tabs to
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
@@ -106,8 +106,9 @@ const hasMeta = (meta: React.ReactNode) => meta !== undefined && meta !== null &
  *
  * From `md`, inside a `Page layout="two-column"`, the card collapses to a rail like the main nav (round 114b): icons only (an item
  * without an icon shows the initials of its label, like the main nav), the label as a tooltip on the right, `meta` as a quiet count
- * or dot, the group labels and `header` hidden. A toggle sits in the card; so does any empty area of it. The choice is remembered
- * per page and set before paint. Below `md` the card is the phone's list screen and is never a rail.
+ * or dot, the group labels and `header` hidden. The card has no collapse icon (round 114c, E1): a tap or click on any empty area of it
+ * toggles it, Alt / ⌥ + `[` too, and one visually hidden button (`aria-expanded`, `aria-controls`) is there for the keyboard and
+ * screen readers. The choice is remembered per page and set before paint. Below `md` the card is the phone's list screen and is never a rail.
  */
 export function SubNav({
   sections,
@@ -377,7 +378,7 @@ export type PageLayout = "work" | "reading" | "two-column";
 
 // #196: a two-column page that holds a ListReaderLayout gives the list and the reader the room first. While the page's
 // content box is narrower than the SubNav (240px) + 16px gap + the layout's side-by-side width (664 / 728 / 776px for
-// listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger opens it in a sheet. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
+// listWidth sm / md / lg, ListReader.tsx), the SubNav card hides and a trigger opens its items as a dropdown. Container query on the page + :has() on the layout's data-list-width: pure CSS, so
 // the server HTML is exact; the page's observer (useSubNavNoRoom) reads that result and draws the trigger in the route header, after the title (B6). Literal classes for Tailwind.
 // From md only: below md (phones) the SubNav is the page's list screen instead (SUB_SCREEN below).
 const SUBNAV_COLLAPSE = {
@@ -827,7 +828,7 @@ function SubNavSheet({ subNav, className: place, inHeader = false, onGone }: { s
  *   columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content.
  *   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
  *   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
- *   `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens it in a sheet. A custom
+ *   `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom
  *   `subNav` stacks above the content instead.
  *
  * On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
@@ -896,16 +897,18 @@ export function Page({
    * again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record
    * (`useDetailParam`): the app writes nothing for that.
    * `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in
-   * the page, it turns into a sheet trigger beside the title (in the route header) while list + reader + SubNav do not fit (920 / 984 / 1032px
-   * of page content for `listWidth` sm / md / lg, #196). From `md` the card collapses to an icon rail (a toggle in the card, any empty
-   * area of it, Alt / ⌥ + `[`), remembered per page.
+   * the page, it turns into a trigger beside the title (in the route header) that opens a dropdown list of its items (groups, icon or `leading`
+   * mark, `meta`, a check on the active one; not the `header`, the sections' `actions` or the appearance row: a `header` that is the
+   * page's main action also goes in `actions`) while list + reader + SubNav do not fit (920 / 984 / 1032px
+   * of page content for `listWidth` sm / md / lg, #196). From `md` the card collapses to an icon rail (no icon: tap any empty
+   * area of it, or Alt / ⌥ + `[`; one visually hidden toggle button for the keyboard), remembered per page.
    */
   subNav?: React.ReactNode;
   /**
-   * Kept as an alias (since round 114b the `SubNav` of a two-column page always collapses to a rail while it sits beside the content: a
-   * toggle in its card, any empty area, Alt / ⌥ + `[`, remembered per page): `hideSubNav` no longer adds the toggle. Pass options to start
+   * Kept as an alias (since round 114b the `SubNav` of a two-column page always collapses to a rail while it sits beside the content: a tap on
+   * any empty area of its card, Alt / ⌥ + `[`, remembered per page): `hideSubNav` no longer adds the toggle. Pass options to start
    * collapsed (`defaultHidden`), to name the remembered choice (`storageKey`, default: one per page), to turn the shortcut off or to be told
-   * of a change; `false` takes the toggle and the shortcut away (the card stays 240px). On a phone's screens or as a sheet trigger nothing changes.
+   * of a change; `false` takes the toggle and the shortcut away (the card stays 240px). On a phone's screens or as a header trigger nothing changes.
    * @default true
    */
   hideSubNav?: boolean | PaneHideOptions;
@@ -1030,7 +1033,7 @@ export function Page({
     if (barBack !== undefined) return shellStore?.setItem({ label: barBack, back: screens.back });
   }, [shellStore, barBack, screens.back]);
 
-  // the sheet trigger: in the route header while the page has no room for the card (B6), else above the content as before
+  // the dropdown trigger: in the route header while the page has no room for the card (B6), else above the content as before
   const noRoom = useSubNavNoRoom(subNavRef, columnRef, titleUp && Boolean(screens.subNav), pathname ?? "");
   const inHeader = titleUp && noRoom && titleBridge?.subNavEl ? titleBridge.subNavEl : null;
   const claimSubNav = titleBridge?.claimSubNav;
