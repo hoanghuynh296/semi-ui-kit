@@ -310,7 +310,7 @@ A two-line cell: a title and one secondary line (12px, muted).
 
 ## Notes
 
-- The checkbox column shows by default once the app takes the selection (`selected`, `onSelectedChange` or `bulkActions`), with no "Select" button; bulk actions follow the ticks. On a touch device (every phone and iPad, any width) the boxes are hidden until a row is long-pressed (500ms, moving more than 10px cancels; the press is invisible, so add a hint: a first-use tip or a "Chọn" button): that ticks it, then a tap ticks, and unticking the last one leaves.
+- The checkbox column shows by default once the app takes the selection (`selected`, `onSelectedChange` or `bulkActions`), with no "Select" button; bulk actions follow the ticks. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.
 - Folding is measured on the table's own box (not the viewport), from each column's one-line width: a table in a split view or next to the rail folds as soon as it is too narrow. Folding happens after hydration: the server HTML shows every column, so a table with priorities may shift once on first load at tablet width.
 - The order the table shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (or read it from `onResultsChange`): use it to step through the results in a DetailOverlay (‹ ›, “n / N”), see the detail-overlay docs.
 - A new `search`, sort or `pageSize` starts at page 1. When rows go away and no longer reach the current page (deleted, filtered by the app), the table shows the last page that has some; a list emptied for a moment (a reload) keeps its page.

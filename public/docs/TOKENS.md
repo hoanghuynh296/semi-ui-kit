@@ -361,6 +361,7 @@ Each token is a duration and an easing, usable in a `transition` or `animation` 
 | Token | Value | Use |
 |---|---|---|
 | `--motion-hover` | 150ms ease-in-out | colours on hover / active and the press scale of buttons and controls (`transition-hover`, `PRESS`) |
+| `--motion-press-icon` / `--motion-press` / `--motion-press-row` | 0.95 / 0.98 / 0.99 (1 under reduced motion) | the press scale of what is pressed, about a 2px shrink whatever the width (CSS cannot divide by it): an icon-only control under about 48px (`PRESS_ICON`) / a button, chip, toggle, tab (`PRESS`) / a wide row of 160px and up (`PRESS_ROW`; a nav item through `[data-nav-item]`); on the element itself, never its text |
 | `--motion-nav` | 150ms cubic-bezier(0.4,0,0.2,1) | nav active background (`transition-nav`) |
 | `--motion-crumb-in` | 220ms cubic-bezier(0.22,1,0.36,1) | breadcrumb entering: opacity + translateX(−6px → 0) (`animate-crumb-in`) |
 | `--motion-crumb-out` | 160ms cubic-bezier(0.4,0,1,1) | breadcrumb leaving |
@@ -375,7 +376,7 @@ Each token is a duration and an easing, usable in a `transition` or `animation` 
 | `--motion-pulse` | 2.5s ease-in-out | skeleton opacity 1 → 0.6 → 1 (`animate-pulse`) |
 | `--motion-tooltip` | 200ms cubic-bezier(0.16,1,0.3,1) | opacity + scale(0.96 → 1) (`animate-tooltip-in`) |
 | `--motion-disclosure` / `--motion-disclosure-close` | 300ms ease-out / ease-in | disclosure open / close; a bottom sheet with `detents` opening / closing (1.5.0+) |
-| `--motion-select` / `--motion-select-scale` | 160ms cubic-bezier(0.2,0.8,0.2,1) / 0.96 (1 under reduced motion) | a nav tab, `SubNav` item or tab bar item settling: its content scale(0.96 → 1) when pressed and when chosen, and the selected mark popping once (`[data-nav-item]`); always on, never layout |
+| `--motion-select` | 160ms cubic-bezier(0.2,0.8,0.2,1) | a nav tab, `SubNav` item or tab bar item (`[data-nav-item]`) coming back from its press scale, and settling once when something other than a press chose it; always on, never layout |
 | `--motion-slide` | 300ms ease-out | sliding active pill (`transition-slide`); a bottom sheet settling on a detent (1.5.0+) |
 | `--motion-push` | 320ms cubic-bezier(0.02,0.7,0.28,1) | a phone's pushed screen coming in (iOS push, measured on iOS Settings): it slides in from the right edge; the screen under it follows in step (`[data-push]`, `[data-push-under]`) |
 | `--motion-pop` | 380ms cubic-bezier(0.27,0.91,0.35,1) | the pushed screen leaving to the right, the screen under it coming back |
