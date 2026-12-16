@@ -266,9 +266,9 @@ export default function DetailOverlayLarge() {
 |---|---|---|---|
 | `open` * | `boolean` |  | Drive it from the URL: `open={openId !== null}` with useDetailParam. |
 | `onClose` * | `() => void` |  | Close button, Escape and a click on the backdrop. With useDetailParam pass its `close`. Below md the dialog is a full screen over AppShell's tab bar and the button is ‹. |
-| `title` * | `React.ReactNode` |  | The record's title: one line (3 in a narrow dialog); when cut, a chevron toggle beside it shows it whole (#196). Below md it is whole and large on top of the body, and once scrolled past, one line in the header. |
+| `title` * | `React.ReactNode` |  | The record's title, whole at rest however long: from md on the header's row (further lines go down into the body), below md large on top of the body. Once the content scrolls, one line in the header. |
 | `state` | `RecordState` |  | The record's state: its icon beside the title, also in the header once scrolled past. Pass it for every record that has one, and give the state row in the body (a `Badge`) the same tone, icon and word. |
-| `subtitle` | `React.ReactNode` |  | One line under the title: who and when (the buyer, the sender and the time), the region, the category. Below md it is under the large title, and once scrolled past, one line under the header's copy. |
+| `subtitle` | `React.ReactNode` |  | The sub line under the title: who and when (the buyer, the sender and the time), the region, the category. Whole under the title at rest; once scrolled, one line under the header's copy. |
 | `index` | `number` |  | Place of the item in the current result set (0-based) and its size: shows "n / N". |
 | `total` | `number` |  |  |
 | `onPrev` | `() => void` |  | Previous / next item of the result set; leave out at the ends (the button is disabled). ← → do the same. |
@@ -276,7 +276,7 @@ export default function DetailOverlayLarge() {
 | `onCopyLink` | `() => void` |  | Shows a "copy link" button (the URL already opens this item). |
 | `label` | `string` |  | Accessible name of the dialog when `title` is not plain text. |
 | `largeTitle` | `boolean` |  |  |
-| `barTitle` | `string` |  | The text in a phone's header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
+| `barTitle` | `string` |  | The text in the header once scrolled, when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
 | `children` * | `React.ReactNode` |  | The item itself. |
 | `actions` | `React.ReactNode` |  | The record's actions: the main `Button` or `SplitButton` (reply, the status change) first, then one ⋯ `Menu` with the rest. From 1024px they top the side column, from md they are a bar pinned at the bottom of the dialog (the first one takes the room left), below md they are in the header at the top right, the main one last with ⋯ left of it (keep extra icon buttons in the menu: the header is one row). So the main action is on screen whatever the record's length. Never also in `side` or `children`: what is there is not moved to the header. |
 | `side` | `React.ReactNode` |  | Facts beside the record. Right column from `lg`, below the content before. |
@@ -286,7 +286,7 @@ export default function DetailOverlayLarge() {
 
 - A modal dialog named by its title (an h2), focus trapped and returned to the row that opened it; Escape closes.
 - ‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N”; ← → do not fire inside inputs, menus or sliders.
-- On a phone the h2 in the body stays the one heading and the dialog's name; the header's copy is aria-hidden and changes opacity only (none of the fade under reduced motion).
+- The h2 in the body (from md drawn on the header's row) stays the one heading and the dialog's name; the header's copy is aria-hidden and fades only (no fade under reduced motion).
 - ‹ › are 44px from centre to centre; on touch from 640px each takes its own 44px, drawn 34px.
 
 ## Notes
@@ -296,7 +296,7 @@ export default function DetailOverlayLarge() {
 - Open a record from elsewhere on the same route (a CommandPalette item, a notification) with the hook's `open(id)` or `openDetail(id)`, not `router.push("?open=…")`: browsers without the Navigation API (Firefox, Safari < 26) do not tell the hook about Next's own same-route navigation, so the overlay would not open unless the list re-renders. To another route, navigate with the param in the URL; the hook reads it when the list mounts.
 - Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.
 - Walk the results the list shows: for a DataTable build them with its own helpers, `sortRows(searchRows(rows, columns, search), columns, sort)` (all pages, the table's comparator), never a copy of the comparator. Keep filters and the query in the URL too (useFilterParams), so ‹ › and a shared link walk the same results.
-- From md a cut title (one line, or 3 in a narrow dialog) gets a chevron toggle (aria-expanded, aria-controls the heading) that shows it whole, for touch screens where the native tooltip never shows (#196); open DH-1046 to see it.
-- A phone (below md) needs nothing: the title and subtitle wrap on top of the body (a long word breaks), ⋯ and the main action are in the header, ‹ › are a floating pill at the bottom and the content scrolls clear of it. The header is the overlay's own bar: it does not drive the route header of the page behind. The title collapses with the overlay's own scroller: content that scrolls inside a scroller of its own leaves it at rest. Give a title with a `Badge` a `barTitle`, or the header shows its whole text. Memoise a title that is a node (`useMemo`): a new node on a render scrolls the content to its top. An overlay whose `children` start with the same title drops that one. `largeTitle` has no effect.
+- From md the header is one 56px row: at rest the whole title is on it, however long (further lines go down into the record), and once the record scrolls it shows one line with … (C-180); open DH-1046 to see it. Nothing to write.
+- A phone (below md) needs nothing: the title and subtitle wrap on top of the body (a long word breaks), ⋯ and the main action are in the header, ‹ › are a floating pill at the bottom and the content scrolls clear of it. The header is the overlay's own bar: it does not drive the route header of the page behind. The title collapses with the overlay's own scroller: content that scrolls inside a scroller of its own leaves it at rest. Give a title with a `Badge` a `barTitle` (the header's one line at every width), or the header shows its whole text. Memoise a title that is a node (`useMemo`): a new node on a render scrolls the content to its top. An overlay whose `children` start with the same title drops that one. `largeTitle` has no effect.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/detail-overlay/ and the types in src/ -->

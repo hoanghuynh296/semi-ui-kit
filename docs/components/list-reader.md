@@ -1,6 +1,6 @@
 # List + reader
 
-A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently in `Page fixed` under `AppShell page="fixed"` (a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.
+A list card beside a reader card (`ListReaderLayout`) with a sticky `ReaderHeader` (the whole title at rest beside [•••] and one main action, one line once the content scrolls). Each panel scrolls independently in `Page fixed` under `AppShell page="fixed"` (a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.
 
 ## When to use
 
@@ -641,22 +641,29 @@ animation from where it sits to the bottom of the view).
 
 ### ReaderHeader
 
-Sticky one-row header of a reader pane (general pattern for mail, tickets, chat; owner decision 2026-11-23):
+Sticky header of a detail panel (general pattern for mail, tickets, chat; C-180): one row of fixed height that never
+resizes while the body scrolls.
 - Left: Back button while the reader replaces the list (wired automatically from `ListReaderLayout`'s `onClose`;
-  below `lg` with your own `onBack`) + wrapping `title` (at least 70% of the row; clamped to 3 lines, the full text
-  in the native tooltip when it is a string) and optional muted `meta` line underneath.
-- Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top-aligned (`items-start`),
-  both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title,
-  they move to their own row under the title, on the right (#188).
-- Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath.
-- On a phone (below md) the sticky header is one row, Back, then `•••` and the main action at the top right; `title`
-  and `meta` are under it, the title large, and scroll with the body. Once they have scrolled away the header shows them
-  between Back and the actions, one line each. For a conversation with a customer pass their name as `title`: it is
-  the large title at the top of the thread.
+  below `lg` with your own `onBack`).
+- Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top right, both buttons at
+  identical `md` (`h-control`) height.
+- At rest the whole `title` is between them, on their row, however long (no line limit), with `meta` under it and the
+  `state` mark beside it; its further lines go down into the body.
+- Once the body scrolls, the row turns solid and shows the title and `meta`, one line each, cut with … (a crossfade;
+  none under reduced motion). The row stays stuck (`sticky top-0 z-sticky bg-app`). A thread that opens at its newest
+  message starts this way.
+- In a narrow panel (the title would get less than 240px beside a labelled `action`) the object form of `action`
+  draws its `icon` alone, its `label` still its name and tooltip; without an `icon` it moves into `•••`. A custom
+  element keeps its own size.
+- It renders two siblings, the row and the title under it, so put it straight into the element that scrolls, with no
+  `gap` or `space-y-*` in that element.
+- On a phone (below md) the row holds Back, `•••` and the main action; `title` (large) and `meta` are under it, and
+  move into it once they have scrolled away. For a conversation with a customer pass their name as `title`: it is the
+  large title at the top of the thread.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `title` * | `React.ReactNode` |  | Subject or record title (a thread: the customer's name) on the left; wraps, at most 3 lines (a string also shows in full as the native tooltip; a cut title gets a toggle that shows it whole, #196). Below md: large and whole, under the header's row. |
+| `title` * | `React.ReactNode` |  | Subject or record title (a thread: the customer's name). Whole at rest, however long: from md beside the actions, below md large under the header's row. Once the body scrolls, one line in the header. |
 | `state` | `RecordState` |  | The record's state (a ticket, an order): its icon beside the title, also in the header once scrolled past. Give the state row in the body (a `Badge`) the same tone, icon and word. |
 | `meta` | `React.ReactNode` |  | Optional quiet meta line directly under the title (sender and time, channel, ticket id). |
 | `action` | `ReaderMainAction \| React.ReactNode` |  | The one main action on the right (e.g. Trả lời / Reply), or a custom button element at `size="md"`. |
@@ -670,7 +677,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 ## Accessibility
 
 - List and reader are named <section> landmarks; the open item marks aria-current="true" on its row; while the reader replaces the list (narrow layout) the Back button returns to the list and closes ?open=.
-- ReaderHeader keeps [•••] and the main action top-aligned at identical height with every secondary action inside •••.
+- ReaderHeader keeps [•••] and the main action at the top right at identical height with every secondary action inside •••; a narrow panel's icon-only main action keeps its label as name and tooltip, and the scrolled header's copy of the title is hidden from assistive technology (one heading).
 - `hideList` (1.5.0+): one toggle in the reader hides and brings back the list, so focus stays on it; its name says what it does now (Ẩn / Hiện danh sách). A hidden list is out of the tab order. Hidden by the shortcut from inside the list, focus moves to the toggle; closing the record shows the list and focuses its row.
 
 ## Notes
@@ -678,7 +685,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - **Its search is the list's (round 114d, F1).** Write `StickyContextBar` + `SearchPill` (and filters) in `Page toolbar`: from 768px Semi draws the bar at the top of the list panel, the panel's width, so a search never reads as "find in this mail". Only the search leaves on a scroll down; a list hidden by an open record takes it along. Nothing to write.
 - On a phone (below 664px, under AppShell) a `Page fixed` with this layout scrolls as one, as any list page: the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar; a record is a screen of its own and Back returns to the list's place. Nothing to write; wide screens keep independent panes.
 - On a phone (below md) `ReaderHeader` is one sticky row, Back, then ⋯ and the main action at the top right; `title` (large) and `meta` are under it and move into the row, one line each, once scrolled away. In a chat the `title` is the person's name. Nothing to write.
-- General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
+- General pattern for every list + reader (mail, tickets, chat): [•••] plus one main action at the top right, the whole title beside them at rest, one line with … once the content scrolls; every other action goes into •••. Give `action` an `icon`: in a narrow panel it is drawn alone (without one the action moves into •••). `ReaderHeader` is the first thing in the reader, with no `gap` between it and the body.
 - In a two-column Page, choosing another SubNav item closes the open record and drops its history entry by itself: write no `close()` in `onSelect`. `close()` keeps the item shown.
 - Open only what the person picked (`?open=`): never preselect the first item, which opens a phone straight on the reader. Side by side the reader shows `empty`.
 - Email, tickets written as documents and other long reading are not chats (the inbox example): large title with sender and time, then recipients, the text and `Attachment`s, read from the top; "Trả lời" is the header's main action and opens the composer form (reply all, forward, new mail too), never a box under the text; a send is `toast.undo` holding it until `onCommit`.
@@ -686,7 +693,7 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - The list's rows are one line each (`Item truncate`, on by default here): a long subject or message is cut with an ellipsis.
 - A chat's reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. A chat has no "Trả lời" action in its header: one way to start one job.
 - `recordTitle` (the open record's name) tells the shell a record is open (a phone's record screen has its own header); it is not a breadcrumb: the route header's trail never names a record opened in a reader (round 114c, E8). A record that is a route of its own uses `useRecordCrumb`.
-- A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a trigger in the route header, after the title, that opens the SubNav's items as a dropdown list; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
+- Inside Page two-column with a SubNav, the SubNav gives way first (from md a trigger in the route header, after the title, that opens the SubNav's items as a dropdown list; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
 - Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one.
 - A thread or record with a state (open ticket, shipped order) passes `ReaderHeader state`: its icon beside the title, also once scrolled away; the body keeps the state row.
