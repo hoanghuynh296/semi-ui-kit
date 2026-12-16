@@ -364,7 +364,7 @@ export const WARN = [
     "A list, grid or table that is loading shows its own shape (§13b, L16): DataTable / List `loading`, SkeletonList, SkeletonTable, SkeletonDetail, SkeletonRows or SkeletonGrid (shaped like the rows), not a Spinner or \"Đang tải\" text in place of the rows. A Spinner stays inside the button or field that runs its own action.",
   ],
   ["filter-chip-wrap", "Filter chips are one line (L4, C-026): FilterChipRow + useFilterParams from @semi/ui (it scrolls sideways and keeps the state in the URL), not hand-made chip buttons in a flex-wrap that grows to several rows."],
-  ["hand-press", "One press for buttons and controls (#218, DESIGN_SYSTEM.md §4g): PRESS from @semi/ui/styles (motion-safe:active:scale-[0.98], none under reduced motion), already on every Semi control. Rows, cards, list items and tiles never shrink: they keep their hover fill while pressed (PRESSABLE). Not a hand-written active:scale-*."],
+  ["hand-press", "One press for buttons and controls (#218, DESIGN_SYSTEM.md §4g), in three sizes by what is pressed: PRESS_ICON (an icon-only control under about 48px, 0.95), PRESS (a button, chip, toggle, tab, 0.98) or PRESS_ROW (a wide row of 160px and up, 0.99) from @semi/ui/styles, none under reduced motion, already on every Semi control. Rows, cards, list items and tiles never shrink: they keep their hover fill while pressed (PRESSABLE). Not a literal active:scale-* (scale-[0.98], scale-95): a label never shifts, and every widget shrinks by about the same 2px."],
   // Apple consistency (#357): warnings first, errors in 1.0 (C-021); detection lands in the lint PR of the group.
   ["height-token", "A control's height is a token: h-control or h-field (a field), which follow the region's size tier (28 / 34 / 40), 44 on touch through --semi-touch-target; sm 28, pill 24 and lg 40 stay the size classes. Not a raw h-8 / h-9 / h-10 / h-12 on a button, field or row you press (icon tiles and avatars are not controls)."],
   // Control size tiers (#383): warning first, error in 1.0 (C-021).
@@ -780,9 +780,10 @@ export function patternHits(code) {
   // motion-raw (#357): transition-all, and a raw duration-* / ease-* instead of the --motion-* tokens.
   for (const m of code.matchAll(/(?<![\w-])(?:[\w[\]:()-]+:)?(?:transition-all|duration-(?!0(?!\d))\d+|ease-(?:in|out|in-out|linear))(?![\w-])/g)) push("motion-raw", m.index);
 
-  // hand-press (#218): a hand-written press scale; PRESS (motion-safe:active:scale-[0.98]) is the one press, disabled: / aria-disabled: may undo it.
+  // hand-press (#218, E4 / C-173): a literal press scale (active:scale-95, scale-[0.98]); the press is PRESS / PRESS_ICON / PRESS_ROW
+  // (motion-safe:active:scale-(--motion-press*), the three tokens), disabled: / aria-disabled: may undo it (`scale-100`).
   for (const m of code.matchAll(/(?<![\w:\[-])((?:[\w-]+:)*active:!?scale-[\w.\[\]-]+)/g)) {
-    if (m[1] === "motion-safe:active:scale-[0.98]" || /^(?:aria-)?disabled:/.test(m[1])) continue;
+    if (/^(?:aria-)?disabled:/.test(m[1])) continue;
     push("hand-press", m.index);
   }
 

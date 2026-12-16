@@ -47,7 +47,7 @@ export function Alert({
           type="button"
           aria-label={t.dismiss}
           onClick={onDismiss}
-          className={cn("relative w-6 h-6 rounded-control text-muted hover:text-strong motion-safe:active:scale-[0.98] flex items-center justify-center transition shrink-0 cursor-pointer", HIT_AREA, FOCUS_RING)}
+          className={cn("relative w-6 h-6 rounded-control text-muted hover:text-strong motion-safe:active:scale-(--motion-press-icon) flex items-center justify-center transition shrink-0 cursor-pointer", HIT_AREA, FOCUS_RING)}
         >
           <Icon name="close" size="sm" />
         </button>

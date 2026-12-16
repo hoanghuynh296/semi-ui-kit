@@ -114,7 +114,7 @@ export function DataTable<T>({
   onResultsChange?: (rows: T[]) => void;
   /**
    * The checkbox column. Default: shown when the app takes the selection (`selected`, `onSelectedChange` or
-   * `bulkActions`); `false` hides it. On phones (below 640px) it is hidden until a row is long-pressed (as `Item`).
+   * `bulkActions`); `false` hides it. On a touch device (every phone and iPad) it is hidden until a row is long-pressed (as `Item`).
    */
   selectable?: boolean;
   selected?: string[];
@@ -354,10 +354,10 @@ export function DataTable<T>({
   const toggleRow = (id: string, on: boolean) => setSelected(on ? [...selected, id] : selected.filter((x) => x !== id));
   const togglePage = (on: boolean) => setSelected(on ? [...new Set([...selected, ...visibleIds])] : selected.filter((id) => !visibleIds.includes(id)));
 
-  // phones: the checkbox column takes no room until something is ticked; a focused box still shows (keyboard way in)
+  // touch device: the checkbox column takes no room until something is ticked; a focused box still shows (keyboard way in)
   const phoneHidden = selected.length === 0;
-  const checkCell = phoneHidden && "max-sm:not-focus-within:w-0! max-sm:not-focus-within:p-0!";
-  const checkBox = phoneHidden && "max-sm:[td:not(:focus-within)>&]:sr-only max-sm:[th:not(:focus-within)>&]:sr-only";
+  const checkCell = phoneHidden && "touch:not-focus-within:w-0! touch:not-focus-within:p-0!";
+  const checkBox = phoneHidden && "touch:[td:not(:focus-within)>&]:sr-only touch:[th:not(:focus-within)>&]:sr-only";
 
   return (
     <div data-semi="DataTable" data-control-size={controlSize} className={cn("space-y-3", className)}>
@@ -415,7 +415,7 @@ export function DataTable<T>({
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
-                          className={cn("relative inline-flex items-center gap-1 align-top semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] motion-safe:active:scale-[0.98] transition-hover rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
+                          className={cn("relative inline-flex items-center gap-1 align-top semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] motion-safe:active:scale-(--motion-press) transition-hover rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
                         >
                           {c.header}
                           <Icon name={active && sort!.dir === "desc" ? "chevronDown" : "chevronUp"} size="sm" className={active ? "opacity-100" : "opacity-40"} />
@@ -463,7 +463,7 @@ export function DataTable<T>({
                           : undefined)}
                         aria-selected={selectable ? isSel : undefined}
                         aria-current={isOpen ? "true" : undefined}
-                        className={cn("group/row", selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]")}
+                        className={cn("group/row", selectable && "touch:select-none touch:[-webkit-touch-callout:none]")}
                       >
                         {selectable && (
                           <TD data-check="" onClick={(e) => e.stopPropagation()} {...pinned(false, 0)} className={cn(checkCell, pinned(false, 0).className)}>

@@ -1166,35 +1166,29 @@ html[data-shell-screen] body {
   transition-property: none;
 }
 
-/* Nav selection reaction (round 113z, Z3): a nav tab, SubNav item or tab bar item carries `data-nav-item`. Pressed, its
-   content (the icon and the label, never the row) settles to --motion-select-scale; once chosen it settles back from there
-   (src/navSelect.ts sets `data-nav-pop` for one animation) and the host's selected mark pops once (`data-mark-pop`).
-   `data-nav-item="tab"` is a small tab that scales itself. Always on (no page-motion setting), none under reduced motion
-   (the scale token is 1 there and the rules sit in no-preference), never on a disabled item, no layout shift. */
+/* Nav item press (round 113z Z3, one reaction since round 114c E4): a nav item carries `data-nav-item`. Pressed, the ITEM itself
+   (never its text span, so a label cannot shift) scales to its press token: `--motion-press-row` (0.99) for a wide row (the
+   sidebar, a SubNav, the drawer), `--motion-press` (0.98) for a tab (`data-nav-item="tab"`) and a tab bar item
+   (`"bar"`). Released, it settles back. When an item BECOMES the selected one without the person pressing it (a shortcut,
+   Back, a link elsewhere) it settles from the same scale once (src/navSelect.ts sets `data-nav-pop`); the item that was
+   pressed never replays, and the selected mark only moves (no pop). Always on (no page-motion setting), none under
+   reduced motion (the tokens are 1 there and the rules sit in no-preference), never on a disabled item, no layout shift. */
 @keyframes semi-select {
-  from { scale: var(--motion-select-scale); }
+  from { scale: var(--semi-nav-press); }
   to { scale: 1; }
 }
-[data-nav-item] > * {
-  transition: scale var(--motion-select);
-}
-[data-nav-item="tab"] {
+[data-nav-item] {
+  --semi-nav-press: var(--motion-press-row);
   transition: color var(--motion-hover), background-color var(--motion-hover), border-color var(--motion-hover), opacity var(--motion-hover), scale var(--motion-select);
 }
+[data-nav-item="tab"], [data-nav-item="bar"] {
+  --semi-nav-press: var(--motion-press);
+}
 @media (prefers-reduced-motion: no-preference) {
-  [data-nav-item]:not(:disabled, [aria-disabled="true"]):active > * {
-    scale: var(--motion-select-scale);
+  [data-nav-item]:not(:disabled, [aria-disabled="true"]):active {
+    scale: var(--semi-nav-press);
   }
-  [data-nav-item="tab"]:not(:disabled, [aria-disabled="true"]):active {
-    scale: var(--motion-select-scale);
-  }
-  [data-nav-item][data-nav-pop] > * {
-    animation: semi-select var(--motion-select) backwards;
-  }
-  [data-nav-item="tab"][data-nav-pop] {
-    animation: semi-select var(--motion-select) backwards;
-  }
-  [data-slide-mark][data-mark-pop] {
+  [data-nav-item][data-nav-pop] {
     animation: semi-select var(--motion-select) backwards;
   }
 }

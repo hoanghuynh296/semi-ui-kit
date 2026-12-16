@@ -10,7 +10,7 @@
  * BTN_HIT: Button adds the phone touch size; a BTN_* on a Link adds BTN_HIT itself.
  */
 const CORE =
-  "inline-flex items-center justify-center gap-1.5 rounded-control pointer-coarse:max-sm:rounded-full semi-touch:rounded-full font-medium transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus cursor-pointer shrink-0 whitespace-nowrap " +
+  "inline-flex items-center justify-center gap-1.5 rounded-control pointer-coarse:max-sm:rounded-full semi-touch:rounded-full font-medium transition-hover motion-safe:active:scale-(--motion-press) outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus cursor-pointer shrink-0 whitespace-nowrap " +
   "disabled:cursor-not-allowed disabled:!bg-subtle-button disabled:!text-muted disabled:!border-transparent disabled:active:!scale-100 aria-disabled:active:!scale-100";
 const BASE = `${CORE} h-control text-ui`;
 
@@ -47,7 +47,7 @@ export const BTN_DANGER_SUBTLE = `${BASE} px-3 bg-danger-bg hover:bg-danger-bg-h
 
 /** Icon-only button: add to any BTN_* constant (square, h-control); keep `title` + `aria-label`. Carries the phone touch
  * size (BTN_HIT: 44 × 44px on a touch phone), so a hand-built icon button (`${BTN_SUBTLE} ${BTN_ICON}`) gets it too. */
-export const BTN_ICON = "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
+export const BTN_ICON = "semi-icon-btn motion-safe:active:scale-(--motion-press-icon) transition-hover w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
 /** Compact (28px, text-control 12px) for dense rows and toolbars: add to any BTN_* constant. */
 export const BTN_SM = "!h-control-sm !px-2.5 !text-control";
@@ -113,7 +113,7 @@ const MODAL: Record<ButtonVariantName, string> = {
 /** The size classes added to a variant's md constant. */
 const SIZE: Record<Exclude<ButtonSizeName, "md" | "modal">, string> = { pill: BTN_PILL, xs: BTN_XS, sm: BTN_SM, lg: BTN_LG };
 /** Icon-only width per size (square; pill is a circle), and the size TOUCH_ROW spaces it for (#250). */
-const ICON_W: Partial<Record<ButtonSizeName, string>> = { pill: "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover-xs !w-[24px]", xs: "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover-xs !w-[24px]", sm: "semi-icon-btn motion-safe:active:scale-[0.98] transition-hover-sm !w-control-sm", lg: "!w-control-lg" };
+const ICON_W: Partial<Record<ButtonSizeName, string>> = { pill: "semi-icon-btn motion-safe:active:scale-(--motion-press-icon) transition-hover-xs !w-[24px]", xs: "semi-icon-btn motion-safe:active:scale-(--motion-press-icon) transition-hover-xs !w-[24px]", sm: "semi-icon-btn motion-safe:active:scale-(--motion-press-icon) transition-hover-sm !w-control-sm", lg: "!w-control-lg" };
 /** A className that positions the button itself (then it is already a containing block: no `relative`). */
 const POSITIONED = /(^|\s)(?:[\w-]+:)*(absolute|fixed|sticky)(?=\s|$)/;
 

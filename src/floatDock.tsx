@@ -211,7 +211,7 @@ function FloatButton({ id, label, icon, href, onPress, popup }: { id: string; la
     // neutral, never the brand fill: the page keeps its one brand button
     className: cn(
       "md:hidden print:hidden fixed right-[max(1rem,env(safe-area-inset-right))] size-14 rounded-full flex items-center justify-center cursor-pointer",
-      "bg-inverted text-on-inverted shadow-overlay motion-safe:active:scale-[0.96] motion-safe:[transition:transform_var(--motion-hover)]",
+      "bg-inverted text-on-inverted shadow-overlay motion-safe:active:scale-(--motion-press) motion-safe:[transition:transform_var(--motion-hover),scale_var(--motion-hover)]",
       covered === "over" ? "z-[calc(var(--z-modal)+1)]" : "z-drawer",
       !shown && "invisible",
       FOCUS_RING,
