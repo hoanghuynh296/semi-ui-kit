@@ -95,7 +95,8 @@ function ShopForm({ saved, onSave }: Saved<typeof SHOP>) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-stack"
+      // beside the SubNav the column can be narrower than the screen (iPad upright): the pair follows the column
+      className="@container flex flex-col gap-stack"
       onSubmit={(e) => {
         e.preventDefault();
         if (form.validate()) shop.save();
@@ -104,7 +105,7 @@ function ShopForm({ saved, onSave }: Saved<typeof SHOP>) {
       <Field label="Tên cửa hàng" required error={form.errors.name}>
         <Input value={shop.values.name} onChange={(e) => shop.set("name", e.target.value)} onBlur={form.blur("name")} />
       </Field>
-      <div className="grid gap-stack sm:grid-cols-2">
+      <div className="grid gap-stack @md:grid-cols-2">
         <Field label="Số điện thoại" kind="tel">
           <Input value={shop.values.phone} onChange={(e) => shop.set("phone", e.target.value)} />
         </Field>
