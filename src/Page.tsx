@@ -34,10 +34,11 @@ import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
-import { BADGE_SURFACE, SHELL_CONTAINER } from "../styles/surfaces";
+import { BADGE_SURFACE, PANEL_COLUMN, SHELL_CONTAINER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 import { useSlideMark } from "./slideMark";
 import { StickyBackContext, StickyStrip } from "./stickyRow";
+import { PanelTitle } from "./panelTitle";
 import { LIST_SECTION, NO_SECTION, leaveSection, setSectionLanding, setSectionOnScreen } from "./guardSection";
 import { entryId, hasStep, isPopping, isStep, APPEARANCE_SUB, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
 
@@ -65,11 +66,19 @@ export interface SubNavItem {
   /** Quiet trailing count or short meta (`text-chrome tabular-nums`). */
   meta?: React.ReactNode;
   /**
-   * The actions of this item's own ("Mời người" of a team), for `Page layout="two-column"`: at the end of the title row,
-   * after the page's `actions`, while this item is the active one, and never on a phone's list screen. No `section ===`
-   * test in the page's `actions` and no `useSubScreen()` for them. The row draws them, `SubNav` does not.
+   * The actions of this item's own ("Mời người" of a team), for `Page layout="two-column"`, while this item is the active
+   * one. From `md` at the right end of the content panel's title row (the item's name, drawn by the Page); over a split
+   * content (`ListReaderLayout`, `Page split`) after the page's `actions`; on a phone on the item screen's title row,
+   * never on its list screen. No `section ===` test in the page's `actions` and no `useSubScreen()` for them. The Page
+   * draws them, `SubNav` does not.
    */
   actions?: React.ReactNode;
+  /**
+   * The content of this item is wide (a data table, a grid of cards): from `md` it takes the whole width beside the
+   * sub-nav. Without it the content is one column as wide as a page form (672px), the same for every item.
+   * @default false
+   */
+  wide?: boolean;
 }
 
 /** A 16px icon action on the right of a `SubNavSection` group label (e.g. `+` to create a mail group). */
@@ -695,6 +704,27 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
   return { back, screen, appearance: appearanceOpen, subNav: wrapped, script: on ? subScreenScript(hrefs, appearanceOn) : null };
 }
 
+/**
+ * What makes a two-column page's content more than one panel: a list + reader or a `WorkspaceLayout` at any depth, or
+ * horizontal `ResizablePanels` as a direct child of the body. The same selector is in styles/base-global.css, which draws
+ * the server's HTML.
+ */
+const SPLIT_CONTENT = "[data-list-reader], [data-workspace-panes], [data-page-body] > [data-panels]";
+
+function useSplitContent(mainRef: React.RefObject<HTMLDivElement | null>, on: boolean) {
+  const [split, setSplit] = useState(false);
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!on || !main) return;
+    const read = () => setSplit(Boolean(main.querySelector(SPLIT_CONTENT)));
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-panels"] });
+    return () => mo.disconnect();
+  }, [mainRef, on]);
+  return on && split;
+}
+
 /** The remembered rail choice of a page: one key per page, the folder the SubNav's route items share (`/settings` for `/settings/profile`, `/settings/billing`), else the route. */
 function subNavKey(subNav: React.ReactElement<React.ComponentProps<typeof SubNav>>, pathname: string) {
   const paths = routeHrefs(subNav.props.sections.flatMap((s) => s.items)).map((h) => h.split(/[?#]/)[0].split("/"));
@@ -838,7 +868,9 @@ function SubNavSheet({ subNav, className: place, inHeader = false, onGone }: { s
  *   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
  *   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
  *   `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom
- *   `subNav` stacks above the content instead.
+ *   `subNav` stacks above the content instead. From `md` a content of one panel opens with its own title row (the
+ *   active item's name, its `actions` at the right) and is one column 672px wide, left aligned (`SubNavItem.wide`,
+ *   `split`); the page header keeps only the page's `title` and `actions`.
  *
  * On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
  * list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the
@@ -855,6 +887,7 @@ export function Page({
   enter = true,
   subNav,
   hideSubNav,
+  split = false,
   title,
   state,
   titleVariant = "work",
@@ -923,6 +956,14 @@ export function Page({
    */
   hideSubNav?: boolean | PaneHideOptions;
   /**
+   * The content beside the `SubNav` is a split layout of your own (more than one panel): no panel title row, no 672px
+   * column, and the active item's `actions` stay in the page's title row. Nothing to pass for a `ListReaderLayout` or a
+   * `WorkspaceLayout`, or for horizontal `ResizablePanels` that are a direct child of the page. Only for one item:
+   * `split={active === "board"}`.
+   * @default false
+   */
+  split?: boolean;
+  /**
    * Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`.
    * Under `AppShell` from `md` it is drawn in the route header (one line, an ellipsis when long; the header's trail then shows only the
    * parents), not in the card; a phone keeps the title row. From `md`, desktop included, a page with a parent keeps its title in
@@ -944,7 +985,8 @@ export function Page({
   /**
    * Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`).
    * Under `AppShell` from `md` they are in the route header, before the app-wide tools, and fold into a ⋯ when they do not fit beside the title.
-   * Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`).
+   * Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`): here only what works for
+   * the whole area.
    */
   actions?: React.ReactNode;
   /**
@@ -989,15 +1031,22 @@ export function Page({
   const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
   const items = screens.subNav?.props.sections.flatMap((s) => s.items) ?? [];
   const activeItem = items.find((i) => i.id === screens.subNav?.props.activeId);
-  // the active item's own actions follow the page's. The same nodes for every item of a page that has any, so the title
-  // is not mounted anew on a switch; a phone's list screen hides them
+  // one content panel beside the SubNav (C-184): from md it has its own title row, with the active item's actions
+  const mainRef = useRef<HTMLDivElement>(null);
+  const splitContent = useSplitContent(mainRef, isSubNav && !split);
+  const panel = isSubNav && !split && !splitContent;
+  const inPanel = useWideShell() && panel;
+  // else the active item's own actions follow the page's in the title row (a phone's is the "‹ + name" row). The same
+  // nodes for every item of a page that has any, so the title is not mounted anew on a switch; a phone's list screen
+  // hides them
+  const titleItemActions = inPanel ? null : activeItem?.actions;
   const headActions =
-    items.some((i) => i.actions) && (activeItem?.actions || actions || (title !== undefined && title !== null && title !== false)) ? (
+    items.some((i) => i.actions) && (titleItemActions || actions || (title !== undefined && title !== null && title !== false)) ? (
       <>
         {actions}
-        {activeItem?.actions ? (
-          <div key={activeItem.id} data-item-screen-actions="" className="contents max-md:in-data-[sub-screen=list]:hidden in-data-[sub-appearance]:hidden">
-            {activeItem.actions}
+        {titleItemActions ? (
+          <div key={activeItem!.id} data-item-screen-actions="" className="contents max-md:in-data-[sub-screen=list]:hidden in-data-[sub-appearance]:hidden">
+            {titleItemActions}
           </div>
         ) : null}
       </>
@@ -1184,12 +1233,22 @@ export function Page({
                 </SubNavRailContext.Provider>
               </div>
             )}
-            <div data-page-main="" className={cn("@container flex-1 min-w-0 flex flex-col", fixed && "min-h-0", isSubNav && "max-md:in-data-[sub-screen=list]:hidden in-data-[sub-appearance]:hidden")}>
+            <div
+              data-page-main=""
+              data-panel-column={panel && !activeItem?.wide ? "" : undefined}
+              ref={mainRef}
+              className={cn("@container flex-1 min-w-0 flex flex-col", panel && !activeItem?.wide && PANEL_COLUMN, fixed && "min-h-0", isSubNav && "max-md:in-data-[sub-screen=list]:hidden in-data-[sub-appearance]:hidden")}
+            >
+              {panel && activeItem && (
+                <PanelTitle label={activeItem.label}>
+                  {inPanel && activeItem.actions ? <React.Fragment key={activeItem.id}>{activeItem.actions}</React.Fragment> : null}
+                </PanelTitle>
+              )}
               {bodyNode}
               {footerNode}
             </div>
             {/* "Giao diện": the pane of an item the shell adds to the page's own (shown by `data-sub-appearance`, on every device) */}
-            {appearanceOn && <AppearancePane className="hidden in-data-[sub-appearance]:flex flex-1" />}
+            {appearanceOn && <AppearancePane className={cn("hidden in-data-[sub-appearance]:flex flex-1", PANEL_COLUMN)} />}
           </div>
         </div>
         </StickyBackContext.Provider>

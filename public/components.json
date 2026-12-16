@@ -2535,7 +2535,7 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom `subNav` stacks above the content instead. On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the screen, edge to edge on a phone. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
+      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom `subNav` stacks above the content instead. From `md` a content of one panel opens with its own title row (the active item's name, its `actions` at the right) and is one column 672px wide, left aligned (`SubNavItem.wide`, `split`); the page header keeps only the page's `title` and `actions`. On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the screen, edge to edge on a phone. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
       "props": [
         "layout",
         "fixed",
@@ -2543,6 +2543,7 @@
         "enter",
         "subNav",
         "hideSubNav",
+        "split",
         "title",
         "state",
         "titleVariant",
@@ -5245,6 +5246,13 @@
       "module": "styles/surfaces.ts",
       "client": false,
       "summary": "A page form's column (D13): never wider than `max-w-2xl`, fields stacked `gap-stack`, labels above the controls."
+    },
+    {
+      "name": "PANEL_COLUMN",
+      "kind": "constant",
+      "module": "styles/surfaces.ts",
+      "client": false,
+      "summary": "The column of a sub nav page's one content panel (C-186): from `md` as wide as a page form (672px), left aligned, the same for every item; Semi's \"Giao diện\" screen and its card take it too."
     },
     {
       "name": "FORM_ACTIONS",

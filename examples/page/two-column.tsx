@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
+import { Button, Card, Page, SubNav, toast, type SubNavSection } from "@semi/ui";
 import { Logo } from "@semi/ui/logos";
 
 export default function PageTwoColumnExample() {
@@ -25,7 +25,7 @@ export default function PageTwoColumnExample() {
           icon: "tag",
          
           meta: 4,
-          // this item's own action: in the title row while it is shown, never on a phone's list screen
+          // this item's own action: on the panel's title row, never in the page header (a phone: the item screen's row)
           actions: (
             <Button icon="plus" onClick={() => toast({ title: "Thêm nhà cung cấp" })}>
               Thêm nhà cung cấp
@@ -57,11 +57,10 @@ export default function PageTwoColumnExample() {
         </Button>
       }
     >
-      <PageSection title="Danh sách gần đây">
-        <Card>
-          <p className="text-ui text-body">Đang xem mục: {current?.label}.</p>
-        </Card>
-      </PageSection>
+      {/* no heading here: the panel's title row already names the item */}
+      <Card>
+        <p className="text-ui text-body">Đang xem mục: {current?.label}.</p>
+      </Card>
     </Page>
   );
 }
