@@ -383,7 +383,7 @@ export function DataTable<T>({
             <caption className="sr-only">{label}</caption>
             {/* stickyHeader: below the StickyContextBar (--semi-sticky-head); not while the table scrolls sideways, since that
                 box is then the header's scroller */}
-            <THead className={stickyHeader && !edges.scrolls ? cn("[&>tr>th]:sticky [&>tr>th]:top-(--semi-sticky-head,0px) [&>tr>th]:z-sticky", stickyFirstColumn ? "[&>tr>th]:bg-card" : "[&>tr>th]:bg-app") : undefined}>
+            <THead className={stickyHeader && !edges.scrolls ? cn("[&>tr>th]:sticky [&>tr>th]:top-[calc(var(--semi-sticky-head,0px)-var(--semi-search-shift,0px))] [&>tr>th]:z-sticky motion-safe:[&>tr>th]:[transition:top_var(--motion-hover)]", stickyFirstColumn ? "[&>tr>th]:bg-card" : "[&>tr>th]:bg-app") : undefined}>
               <TR>
                 {selectable && (
                   <TH data-check="" {...pinned(false, 0)} className={cn("w-10 max-sm:any-pointer-coarse:h-11 semi-touch:h-(--semi-touch-target)", checkCell, pinned(false, 0).className)}>

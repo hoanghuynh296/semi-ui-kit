@@ -161,7 +161,8 @@ const SHOW_AFTER = 16;
  * The search of a bar at the top of a list panel leaves on a scroll down and returns on a scroll up: `data-search-hidden`
  * on the bar, drawn as a transform (styles/base-global.css), so nothing relayouts and the scroll position is never written.
  * It stays while the list is at its top or too short to scroll that far, while the field has focus and while it holds a
- * query. `--semi-search-hide` is what leaves: the search and the gap after it (`"all"`: the whole bar).
+ * query. `--semi-search-hide` is what leaves: the search and the gap after it (`"all"`: the whole bar). While it is gone the
+ * panel has it as `--semi-search-shift`, so what sticks under the bar (a `DataTable` header) moves up with it.
  */
 export function useSearchHide(barRef: RefObject<HTMLDivElement | null>, slot: HTMLElement | null) {
   useEffect(() => {
@@ -176,6 +177,7 @@ export function useSearchHide(barRef: RefObject<HTMLDivElement | null>, slot: HT
     const show = () => {
       travel = 0;
       bar.removeAttribute("data-search-hidden");
+      panel.style.removeProperty("--semi-search-shift");
     };
     const onScroll = () => {
       const y = top();
@@ -195,6 +197,7 @@ export function useSearchHide(barRef: RefObject<HTMLDivElement | null>, slot: HT
       if (travel >= HIDE_AFTER) {
         bar.style.setProperty("--semi-search-hide", `${gone}px`);
         bar.setAttribute("data-search-hidden", next ? "" : "all");
+        panel.style.setProperty("--semi-search-shift", `${gone}px`);
       } else if (travel <= -SHOW_AFTER) show();
     };
     // "/", a tap or Tab: the search is there while it has focus
