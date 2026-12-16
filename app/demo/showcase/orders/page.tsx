@@ -33,6 +33,7 @@ import {
 import { FOCUS_RING } from "@semi/ui/styles";
 import { ChannelMark } from "../_components/ChannelMark";
 import { OrderActions, OrderBadge, OrderDetail, OrderFacts } from "../_components/OrderDetail";
+import { SelectHint } from "../_components/SelectHint";
 import { BASE, CHANNEL, NEXT, STATUS, TODAY, dayLabel, money, stamp, summary, total, type Order, type Status } from "../_lib/data";
 import { useDemoState, useStore } from "../_lib/store";
 
@@ -298,6 +299,7 @@ export default function OrdersPage() {
         </>
       )}
 
+      <SelectHint />
       <DetailOverlay
         open={openOrder !== null}
         onClose={detail.close}

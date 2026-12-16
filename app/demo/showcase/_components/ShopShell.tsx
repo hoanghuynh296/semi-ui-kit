@@ -78,6 +78,8 @@ function Frame({ children }: { children: React.ReactNode }) {
       logoIcon="store"
       sections={sections}
       activeId={area}
+      // mail and email are fixed screens (their pages set `Page fixed`); the others scroll: one shell, `page` per route
+      page={area === "mail" || area === "email" ? "fixed" : "scroll"}
       mobileNav="tabs"
       mobileTabIds={["today", "orders", "mail", "email", "settings"]}
       mainAction={{ label: "Tạo đơn", icon: "plus", href: `${BASE}orders/new/` }}
