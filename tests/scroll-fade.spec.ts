@@ -114,8 +114,9 @@ test("right to left: the fade spans the whole width; reduced motion changes noth
   }
 });
 
-// A reader panel beside a list under a StickyContextBar sticks the moment the bar sticks and always ends at the bottom
-// of the view, scrolled or not (it used to run past it, or scroll on after the bar).
+// A reader panel beside a list with a StickyContextBar sticks the moment the bar sticks and always ends at the bottom
+// of the view, scrolled or not (it used to run past it, or scroll on after the bar). Round 114d, F1: the bar is at the top
+// of the list's panel, so nothing is over the reader and it sticks at the top of the view.
 test("a reader panel beside a list sticks with the bar and ends at the bottom of the view", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-reader/?open=m-1");
@@ -127,7 +128,7 @@ test("a reader panel beside a list sticks with the bar and ends at the bottom of
       const bar = document.querySelector<HTMLElement>("[data-sticky-bar]")!;
       const m = main.getBoundingClientRect();
       const r = pane.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom, view: m.top + main.clientTop + main.clientHeight, barBottom: bar.getBoundingClientRect().bottom, stuck: bar.hasAttribute("data-stuck"), scroll: main.scrollTop, gap: parseFloat(main.style.getPropertyValue("--sticky-gap")) || 0 };
+      return { top: r.top, bottom: r.bottom, viewTop: m.top + main.clientTop, view: m.top + main.clientTop + main.clientHeight, stuck: bar.hasAttribute("data-stuck"), scroll: main.scrollTop };
     });
   const at = async (y: number) => {
     await page.evaluate((v) => { document.getElementById("main")!.scrollTop = v; }, y);
@@ -142,7 +143,7 @@ test("a reader panel beside a list sticks with the bar and ends at the bottom of
   expect(stuck.stuck).toBe(true);
   const stuck2 = await at(pin + 250);
   expect(Math.abs(stuck2.top - stuck.top), "stops moving the moment the bar sticks").toBeLessThanOrEqual(1);
-  expect(Math.abs(stuck2.top - stuck2.barBottom - stuck2.gap), "under the bar, at the gap the list keeps").toBeLessThanOrEqual(1);
+  expect(Math.abs(stuck2.top - stuck2.viewTop), "at the top of the view, beside the list's bar").toBeLessThanOrEqual(1);
   expect(Math.abs(stuck2.view - stuck2.bottom), "stuck: down to the bottom of the view").toBeLessThanOrEqual(1);
   const end = await at(1e6);
   expect(Math.abs(end.view - end.bottom), "at the end of the page").toBeLessThanOrEqual(1);
