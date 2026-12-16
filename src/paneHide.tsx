@@ -15,7 +15,7 @@ import type { PaneHideOptions } from "./paneHideOptions";
 
 /** The sub-nav's toggle: `sr-only`, and a keyboard user who lands on it sees it (top right of the card, over it). */
 const HIDDEN_TOGGLE =
-  "sr-only focus-within:z-10 focus-within:top-1 focus-within:right-1 focus-within:m-0 focus-within:size-auto focus-within:overflow-visible focus-within:[clip-path:none] focus-within:whitespace-normal focus-within:rounded-control focus-within:bg-card";
+  "sr-only focus-within:z-10 focus-within:top-1! focus-within:left-auto! focus-within:right-1 focus-within:m-0 focus-within:size-auto focus-within:overflow-visible focus-within:[clip-path:none] focus-within:whitespace-normal focus-within:rounded-control focus-within:bg-card";
 
 const KEYS = { list: { code: "Backslash", key: "\\" }, subnav: { code: "BracketLeft", key: "[" } } as const;
 export type PaneKind = keyof typeof KEYS;
