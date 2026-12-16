@@ -2,7 +2,8 @@
 
 // Search and filters (#99, C-032 L2 + L17; 1.0 #150): the sticky context bar of a list page (position: sticky, pinned
 // BarActions slot) and its wide pill search. Search sits with what it searches (round 114d, F1): a list alone has it in
-// the route header as an icon that opens it; a list beside another panel has the bar at the top of its own panel.
+// the route header as an icon that opens it, or on the title row of its sub view's panel (C-188); a list beside another
+// panel has the bar at the top of its own panel.
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
@@ -13,6 +14,7 @@ import { FilterSheet } from "./FilterSheet";
 import type { FilterDef } from "./filterParams";
 import { OneRowBarContext } from "./oneRowBar";
 import { CoveredContext, ShellTitleContext, useWideShell } from "./shellTitle";
+import { PanelSearchContext } from "./panelTitle";
 import { useListPanel, useSearchHide, useStickyBar } from "./stickyBar";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
 import { StuckBack, useStickyRow } from "./stickyRow";
@@ -155,7 +157,8 @@ const SearchHostContext = createContext<"bar" | "panel" | "pending" | null>(null
  * The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it.
  * The page writes it once (a `Page` `toolbar`); **where it is drawn follows what the page holds** (from 768px):
  * - **One list, table or grid and no other content panel:** the bar stays over it with the filter and sort rows, and its
- *   `SearchPill` is an icon at the right end of AppShell's route header.
+ *   `SearchPill` is an icon at the right end of AppShell's route header. In a sub view of a two-column page with one
+ *   content panel, that icon is on the panel's title row instead, beside the sub view's actions.
  * - **A list that shares the page with another panel** (`ListReaderLayout`, or your own pane marked `data-list-panel`): the
  *   whole bar is drawn at the top of that list's panel, the panel's width, search first. It sticks there. A scroll down
  *   takes the search away and a scroll up brings it back (a transform; never at the top, while focused, holding a query, or
@@ -235,6 +238,10 @@ export function StickyContextBar({
  *   closes it; holding a query it stays open (160px at rest, the header then folds the actions into ⋯ first; with still no
  *   room for the title it is the icon, marked as on). Escape clears, then closes and gives the icon focus. `actions`
  *   (BarActions) is not drawn there (the header has the page's actions).
+ * - **In the same bar written by a sub view** (the content of a `Page layout="two-column"` with a `SubNav` and one content
+ *   panel): the same icon on the panel's title row, beside the sub view's actions, not in the route header (C-188). The
+ *   page's own search (its `toolbar`) stays in the header. Keep the query in the sub view (its state, or a URL key of
+ *   its own), so another sub view never shows it.
  * - **In a `StickyContextBar` of a list beside another panel:** at the top of the list's panel, its full width (see
  *   `StickyContextBar`). `actions` is not drawn under AppShell.
  * - **Anywhere else** (a card of a dashboard, your own toolbar), below 768px, in a frame without AppShell's header, or with
@@ -244,7 +251,7 @@ export function StickyContextBar({
  * from an app-wide search in the nav. Typing calls `onChange` after `debounce` ms; the clear button and Escape clear at
  * once. A history push of useFilterParams / useDetailParam / openDetail during the debounce sends the pending text first,
  * so the query stays on the entry it was typed on. `focusKey` focuses it from anywhere on the page (not while typing in
- * another field); in the header and in a list panel it is `/` unless you pass another (`""`: none).
+ * another field); in the header, on a panel's title row and in a list panel it is `/` unless you pass another (`""`: none).
  */
 export function SearchPill({
   value,
@@ -274,7 +281,7 @@ export function SearchPill({
   debounce?: number;
   /**
    * A key that focuses the field from anywhere on the page, e.g. "/". Shown as a key cap while the field is empty. Default
-   * "/" for the page's search in the route header or a list panel, none elsewhere; `""` turns it off.
+   * "/" for the list's search in the route header, on a panel's title row or in a list panel, none elsewhere; `""` turns it off.
    */
   focusKey?: string;
   /** Key cap shown while empty when the app binds the shortcut itself ("⌘K" for a command palette). */
@@ -305,7 +312,7 @@ export function SearchPill({
    */
   actions?: React.ReactNode;
   /**
-   * Where a wide AppShell layout draws it. `"auto"` (default): with what it searches (see above); `"bar"`: it stays in its bar
+   * Where a wide layout draws it. `"auto"` (default): with what it searches (see above); `"bar"`: it stays in its bar
    * (which still goes into a list panel); `"header"`: the route header, also for a pill outside a `StickyContextBar`
    * (e.g. a `Page` `toolbar` of your own) or beside a detail panel. Below 768px it is always where it is rendered.
    */
@@ -317,22 +324,29 @@ export function SearchPill({
   const host = useContext(SearchHostContext);
   const wide = useWideShell();
   const covered = useContext(CoveredContext);
+  const panel = useContext(PanelSearchContext);
+  const alone = !covered && (host === "bar" || host === "pending");
+  // C-188: the search of a sub view (one content panel beside a SubNav) is on that panel's title row, not in the header
+  const inTitle = Boolean(panel?.on && alone && place === "auto");
   // E3, F1: a wide AppShell layout draws the search of a list alone in the route header (the bridge's search holder)
-  const wants = Boolean(bridge && !covered && place !== "bar" && (place === "header" || host === "bar" || host === "pending"));
-  const searchEl = wants && wide && host !== "pending" ? bridge?.searchEl ?? null : null;
-  const claimSearch = bridge?.claimSearch;
+  const wants = inTitle || Boolean(bridge && !covered && place !== "bar" && (place === "header" || alone));
+  const searchEl = wants && wide && host !== "pending" ? (inTitle ? panel?.el : bridge?.searchEl) ?? null : null;
+  const claimSearch = inTitle ? undefined : bridge?.claimSearch;
   useEffect(() => (searchEl && claimSearch ? claimSearch() : undefined), [searchEl, claimSearch]);
   // in a list panel the header has the page's actions: none beside the field
   const beside = host === "panel" && bridge ? undefined : actions;
   // the header's icon opens the field; it stays open while it has focus or holds a query
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(value);
-  const setHolds = bridge?.setSearchHolds;
+  const setHolds = inTitle ? panel?.setHolds : bridge?.setSearchHolds;
   const holds = Boolean(text);
   useEffect(() => {
     if (searchEl) setHolds?.(holds);
   }, [searchEl, setHolds, holds]);
-  const shown = open || (holds && !bridge?.searchCompact);
+  // the title row's holder stays for the next sub view: it forgets this search's query with it
+  const leaveHolds = inTitle && searchEl ? panel?.setHolds : undefined;
+  useEffect(() => (leaveHolds ? () => leaveHolds(false) : undefined), [leaveHolds]);
+  const shown = open || (holds && !(inTitle ? panel?.compact : bridge?.searchCompact));
   const headRef = useRef<HTMLDivElement>(null);
   const backToIcon = useRef(false);
   const key = focusKey ?? (searchEl || host === "panel" ? "/" : undefined);
@@ -370,6 +384,17 @@ export function SearchPill({
     [],
   );
   useEffect(() => cancel, []);
+  // the same search kept mounted across a switch of sub view: nothing of the one left behind (open field, text not yet sent)
+  const item = panel?.item;
+  const itemOf = useRef(item);
+  useEffect(() => {
+    if (itemOf.current === item) return;
+    itemOf.current = item;
+    cancel();
+    sent.current = value;
+    setText(value);
+    setOpen(false);
+  });
   const emit = (next: string, now = false) => {
     cancel();
     const path = window.location.pathname;
@@ -500,7 +525,7 @@ export function SearchPill({
     return createPortal(
       <div
         ref={headRef}
-        data-route-search-pill=""
+        {...{ [inTitle ? "data-panel-search-pill" : "data-route-search-pill"]: "" }}
         data-open={open ? "" : undefined}
         className="group/search"
         onFocus={(e) => {
