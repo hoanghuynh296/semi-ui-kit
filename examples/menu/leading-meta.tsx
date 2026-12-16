@@ -1,6 +1,7 @@
 "use client";
 
-import { Icon, Logo, Menu } from "@semi/ui";
+import { Icon, Menu } from "@semi/ui";
+import { Logo } from "@semi/ui/logos";
 import { useState } from "react";
 
 // `leading` is a mark before the label (a logo, an avatar); `meta` a quiet count; the check of the chosen one is at the end of its row.
