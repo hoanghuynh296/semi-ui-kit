@@ -394,7 +394,7 @@ export function RouteHeader({ crumbs: given = [], left, middle, right, actions, 
       >
         {bridge && <PageActionsHolder bridge={bridge} narrow={narrow} label={t.moreActions} />}
         {/* a list's search (E3, F1): an icon at the right end, after the page's actions, 160px while it holds a query; the field grows leftwards over what is beside it while focused (SearchPill, base-global.css) */}
-        {bridge && <div data-route-search="" ref={bridge.setSearchEl} className={cn("relative shrink-0 h-9 ml-1 max-md:hidden empty:hidden", bridge.searchHolds && !compact ? "w-40" : "w-8 semi-touch:w-(--semi-touch-target)")} />}
+        {bridge && <div data-route-search="" ref={bridge.setSearchEl} className={cn("relative shrink-0 h-9 ml-1 max-md:hidden empty:hidden", bridge.searchHolds && !compact ? "w-40" : "w-control")} />}
         {shell ? (
           // each node alone in a holder of its own that stays here (shellPhone.tsx)
           <>

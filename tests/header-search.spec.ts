@@ -293,6 +293,27 @@ test("under reduced motion the search leaves and returns with no animation", asy
   expect(await page.locator(BAR).evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration))).toBe(0);
 });
 
+test.describe("touch iPad", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const [w, h] of [[820, 1180], [1180, 820]] as const) {
+    test(`${w}x${h}: the header's icon is a header button like the page's action; a tap opens the field`, async ({ page }) => {
+      await open(page, "/demo/sticky-list/", w, h);
+      await expect(page.locator(ICON)).toBeVisible();
+      const icon = (await box(page, ICON))!;
+      const holder = (await box(page, HOLDER))!;
+      const header = (await box(page, "[data-route-header]"))!;
+      const action = (await box(page, "[data-route-page-actions] button:last-of-type"))!;
+      expect(Math.abs(icon.h - action.h)).toBeLessThan(1);
+      expect(Math.abs(holder.w - icon.w)).toBeLessThan(1);
+      expect(Math.abs(header.right - 16 - icon.right)).toBeLessThan(1.5);
+      expect((await box(page, "[data-route-page-actions]"))!.right).toBeLessThanOrEqual(icon.x);
+      await page.locator(ICON).tap();
+      await expect(page.locator(`${FRAME} input`)).toBeFocused();
+      await expect.poll(width(page, FRAME)).toBe(320);
+    });
+  }
+});
+
 test("phones keep the pill in the bar over the list with its config button; so does place=\"bar\" on a wide layout", async ({ page }) => {
   await open(page, "/demo/sticky-list/", 375, 667);
   await expect(page.locator(`${BAR} [data-field-frame]`)).toBeVisible();
