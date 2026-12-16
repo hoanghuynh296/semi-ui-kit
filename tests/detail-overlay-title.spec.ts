@@ -134,12 +134,13 @@ for (const [name, viewport] of [["tablet", SIZES.tablet], ["wide", SIZES.wide]] 
     for (const mode of ["short", "long", "node", "side"]) {
       const shot = () => dialog(p).evaluate((el) => [...el.querySelectorAll("*")].map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName} ${r.x} ${r.y} ${r.width} ${r.height}`; }));
       await open(p, `off-${mode}`);
-      // the title's toggle appears once its text is measured: wait for two equal reads
+      // the title's paddings are measured after the first paint: wait for two equal reads
       let off: string[] = [];
       await expect.poll(async () => { const last = off; off = await shot(); return JSON.stringify(last) === JSON.stringify(off); }, { intervals: [200] }).toBe(true);
       await open(p, mode);
       await expect.poll(shot, { message: mode }).toEqual(off);
-      await expect(dialog(p).locator("[data-bar-title], [data-detail-large-title]")).toHaveCount(0);
+      await expect(dialog(p).locator("[data-detail-large-title]")).toHaveCount(0);
+      await expect(dialog(p).locator("[data-detail-title] h2")).toHaveCount(1);
       await expect(dialog(p).locator("h2")).toHaveCount(1);
     }
   });
@@ -167,7 +168,7 @@ for (const mode of ["short", "long", "node", "side", "alone", "nested"])
       await open(p, mode);
       expect(await shot()).toEqual(off);
       expect((await tree(p)).h2).toHaveLength(1);
-      await expect(dialog(p).locator("[data-bar-title], [data-detail-large-title]")).toHaveCount(0);
+      await expect(dialog(p).locator("[data-detail-large-title]")).toHaveCount(0);
     });
   });
 
@@ -418,7 +419,7 @@ test("320px: one row, room for the title, nothing sideways", async ({ page: p })
 
 test.describe("a window that crosses 768px with a mouse", () => {
   test.use(fine);
-  test("large under it, as today over it, one h2 that names the dialog on both sides", async ({ page: p }) => {
+  test("large under it, on the header's row over it, one h2 that names the dialog on both sides", async ({ page: p }) => {
     await open(p, "long");
     await p.setViewportSize({ width: 600, height: 800 });
     await state(p, "rest");
@@ -428,10 +429,11 @@ test.describe("a window that crosses 768px with a mouse", () => {
     await p.setViewportSize({ width: 767, height: 800 });
     await state(p, "bar");
     await p.setViewportSize({ width: 768, height: 800 });
-    await expect(copy(p)).toHaveCount(0);
-    await expect(head(p).locator("h2")).toBeVisible();
+    await expect(dialog(p).locator("[data-detail-large-title]")).toHaveCount(0);
+    const over = dialog(p).locator("[data-detail-title] h2");
+    await expect(over).toHaveCount(1);
     await expect(dialog(p).locator("h2")).toHaveCount(1);
-    await expect(dialog(p)).toHaveAccessibleName(words(await head(p).locator("h2").textContent()));
+    await expect(dialog(p)).toHaveAccessibleName(words(await over.textContent()));
     await expect(behind(p)).not.toHaveAttribute("data-large-title");
   });
 });

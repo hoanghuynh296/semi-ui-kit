@@ -1,7 +1,7 @@
 "use client";
 
-// #196 review: a DetailOverlay whose long title stays the same across opening and closing (no ?open= in the URL):
-// the heading mounts only when the overlay shows, and its expand toggle must still appear (tests/narrow-layouts.spec.ts).
+// A DetailOverlay whose long title stays the same across opening and closing (no ?open= in the URL), for
+// tests/push-screen.spec.ts.
 import { useState } from "react";
 import { Button, DetailOverlay } from "../../../src";
 
