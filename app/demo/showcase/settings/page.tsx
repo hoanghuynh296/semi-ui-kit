@@ -329,7 +329,7 @@ export default function SettingsPage() {
       <Modal
         open={inviting}
         onClose={closeInvite}
-        title="Mời người vào cửa hàng"
+        title="Mời người"
         closeOnBackdrop={false}
         footer={<FormActions placement="modal" create submitLabel="Gửi lời mời" onCancel={closeInvite} onSubmit={sendInvite} />}
       >
