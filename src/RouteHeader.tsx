@@ -133,7 +133,7 @@ export function AccountMenu(props: ShellAccount) {
       {...(place ? { align: "left" as const, placement: place === "rail" ? ("right" as const) : ("below" as const) } : {})}
       trigger={
         <Tooltip content={name} side={place === "rail" ? "right" : undefined}>
-          <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-[0.98] transition-hover shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
+          <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-(--motion-press-icon) transition-hover shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
             </span>
@@ -210,7 +210,7 @@ function Trail({ crumbs, className, label, hidden, large = null, prefix = false 
             )}
           >
             {c.href && !last ? (
-              <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip motion-safe:active:scale-[0.98] hover:text-strong transition-hover", FOCUS_RING)}>
+              <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip motion-safe:active:scale-(--motion-press) hover:text-strong transition-hover", FOCUS_RING)}>
                 {inner}
               </Link>
             ) : (

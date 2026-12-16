@@ -17,7 +17,7 @@ import type { ShellNavItem, ShellTool } from "./AppShell";
 import { NavMark, navMark } from "./navMark";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
-const TOOL_BASE = "semi-icon-btn motion-safe:active:scale-[0.98] relative w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center transition-hover cursor-pointer";
+const TOOL_BASE = "semi-icon-btn motion-safe:active:scale-(--motion-press-icon) relative w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center transition-hover cursor-pointer";
 const TOOL_CLASS = cn(TOOL_BASE, "text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover", FOCUS_RING);
 /** The system item of the page that is open: the nav's selected fill (the strip has no sliding mark: it is a row of icons). */
 const TOOL_ON = cn(TOOL_BASE, "bg-item-selected text-strong", FOCUS_RING);

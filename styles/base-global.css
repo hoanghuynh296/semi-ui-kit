@@ -1228,8 +1228,8 @@ html[data-shell-screen] body {
 
 /* Nav item press (round 113z Z3, one reaction since round 114c E4): a nav item carries `data-nav-item`. Pressed, the ITEM itself
    (never its text span, so a label cannot shift) scales to its press token: `--motion-press-row` (0.99) for a wide row (the
-   sidebar, a SubNav, the drawer), `--motion-press` (0.98) for a tab (`data-nav-item="tab"`) and a tab bar item
-   (`"bar"`). Released, it settles back. When an item BECOMES the selected one without the person pressing it (a shortcut,
+   sidebar, a SubNav, the drawer), `--motion-press-icon` (0.95) in a rail (icons only), `--motion-press` (0.98) for a tab
+   (`data-nav-item="tab"`) and a tab bar item (`"bar"`). Released, it settles back. When an item BECOMES the selected one without the person pressing it (a shortcut,
    Back, a link elsewhere) it settles from the same scale once (src/navSelect.ts sets `data-nav-pop`); the item that was
    pressed never replays, and the selected mark only moves (no pop). Always on (no page-motion setting), none under
    reduced motion (the tokens are 1 there and the rules sit in no-preference), never on a disabled item, no layout shift. */
@@ -1243,6 +1243,17 @@ html[data-shell-screen] body {
 }
 [data-nav-item="tab"], [data-nav-item="bar"] {
   --semi-nav-press: var(--motion-press);
+}
+/* A rail (the main nav's under 120px, a SubNav's beside the content from md) holds icon-only items: the icon press, 0.95 (E4). */
+@container nav (width < 120px) {
+  [data-nav-item] {
+    --semi-nav-press: var(--motion-press-icon);
+  }
+}
+@media (min-width: 48rem) {
+  [data-subnav-rail] [data-nav-item] {
+    --semi-nav-press: var(--motion-press-icon);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-nav-item]:not(:disabled, [aria-disabled="true"]):active {

@@ -690,7 +690,10 @@ export function AppShell({
   const trailCrumbs = useMemo(() => (record && recordState && !recordState.crumb ? crumbs.slice(0, -1) : crumbs), [crumbs, record, recordState]);
   // the route has parents above the page (E9, a tablet shows such a page's title in the content): what the header draws, more than one level.
   // Before the page has said what it shows elsewhere (SubNav, tabs), the server's answer is the trail without that.
-  const parentTrail = headerOn && trailOf(trailCrumbs, titleBridge.shown, titleBridge.claimed.text).length > 1;
+  // A nav group's label is a heading, not a page: it stays in the trail but is no parent (only a top item with a sub-item, a child route or a record route is).
+  const trailGroup = header && header.crumbs ? undefined : [...sections, ...(pinned ? [pinned] : [])].find((g) => g.items.some((i) => i.id === activeTopId))?.label;
+  const pageCrumbs = trailGroup ? trailCrumbs.filter((c, i) => i > 0 || c.label !== trailGroup) : trailCrumbs;
+  const parentTrail = headerOn && trailOf(pageCrumbs, titleBridge.shown, titleBridge.claimed.text).length > 1;
   const shellBridge = useBridgeWithParent(titleBridge, parentTrail);
 
   // the sidebar's one selected mark: it slides from the old item to the new one (slideMark.tsx); the scroller is its host
@@ -960,14 +963,14 @@ export function AppShell({
       <Icon name={logoIcon} size="md" />
     </span>
   );
-  const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control motion-safe:active:scale-[0.98] transition-hover", NAV_HIT, FOCUS_RING);
+  const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control motion-safe:active:scale-(--motion-press) @max-[120px]/nav:motion-safe:active:scale-(--motion-press-icon) transition-hover", NAV_HIT, FOCUS_RING);
   const brandName = <span className={cn("truncate semi-marks text-control font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
 
   // the main action (E6): data drawn as a 32px tile with its icon and a plain label after it, or the app's own slot (one instance).
   // The row is the nav item's hit area; in the rail only the tile is left. The tile has the main button's fill, the brand's for the signature action.
   const action = isAction(mainAction) ? mainAction : null;
   const actionClass = cn(
-    "group semi-touch-rail-hit w-full min-w-0 h-control flex items-center gap-2 rounded-control text-control font-medium text-strong text-left cursor-pointer transition-hover motion-safe:active:scale-[0.98]",
+    "group semi-touch-rail-hit w-full min-w-0 h-control flex items-center gap-2 rounded-control text-control font-medium text-strong text-left cursor-pointer transition-hover motion-safe:active:scale-(--motion-press-row) @max-[120px]/nav:motion-safe:active:scale-(--motion-press-icon)",
     "semi-touch:min-h-(--semi-touch-target)",
     NAV_HIT,
     FOCUS_RING,
@@ -1432,7 +1435,7 @@ export function AppShell({
                       type="button"
                       onClick={() => setMoreOpen(false)}
                       aria-label={t.close}
-                      className="w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover active:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-[0.98]"
+                      className="w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover active:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-(--motion-press-icon)"
                     >
                       <Icon name="close" size="sm" className="icon-unset-4" />
                     </button>
@@ -1655,7 +1658,7 @@ function PhoneDrawer({
             </span>
           </span>
         )}
-        <button type="button" onClick={onClose} aria-label={t.closeMenu} className={cn("ml-auto w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}>
+        <button type="button" onClick={onClose} aria-label={t.closeMenu} className={cn("ml-auto w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint transition-hover motion-safe:active:scale-(--motion-press-icon) cursor-pointer", FOCUS_RING)}>
           <Icon name="close" size="sm" className="icon-unset-5" />
         </button>
       </div>
@@ -1726,7 +1729,7 @@ function PhoneDrawer({
                       rows: menuRows("__create", create.items!, "plus"),
                     })
                   }
-                  className={cn("mx-1 flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", createFill(create), FOCUS_RING)}
+                  className={cn("mx-1 flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-(--motion-press) cursor-pointer", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" className="shrink-0" />
                   <span className="flex-1 text-left">{create.label}</span>
@@ -1738,7 +1741,7 @@ function PhoneDrawer({
                   target={create.external ? "_blank" : undefined}
                   rel={create.external ? "noopener noreferrer" : undefined}
                   onClick={onClose}
-                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98]", createFill(create), FOCUS_RING)}
+                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-(--motion-press)", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" />
                   {create.label}
@@ -1750,7 +1753,7 @@ function PhoneDrawer({
                     onClose();
                     create.onClick?.();
                   }}
-                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", createFill(create), FOCUS_RING)}
+                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-(--motion-press) cursor-pointer", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" />
                   {create.label}
