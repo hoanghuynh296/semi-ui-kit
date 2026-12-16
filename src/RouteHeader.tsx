@@ -1,7 +1,7 @@
 "use client";
 
 // The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb (and the page's title) on the left, an
-// optional middle, the page's actions on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
+// optional middle, the page's actions and, on a list page, its search (160px, round 114c E3) on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
 // bottom of the nav from md (their nodes are moved there, navStrip.tsx), and stay in this row below md with the drawer. AppShell
 // renders it from its `header` prop; it is exported for a frame that composes its own column, where they stay in the row.
 import React, { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -257,7 +257,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
   const bridge = useContext(ShellTitleContext);
   const titled = Boolean(bridge?.claimed.title);
-  const narrow = useNarrow(headerRef, bridge);
+  const { narrow, compact } = useNarrow(headerRef, bridge);
   const actionsNode = right !== undefined ? right : actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>;
   const accountNode = right !== undefined ? null : account && (isAccount(account) ? <AccountMenu {...account} /> : account);
   // what the trail looked like until now: a crumb that a large title had replaced does not come back to fade out
@@ -322,6 +322,8 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         className={cn("flex shrink-0 min-w-fit items-center justify-end gap-1 md:group-has-[[data-route-slot=center]>*]/route-header:flex-[1_1_0%]", TOUCH_ROW)}
       >
         {bridge && <PageActionsHolder bridge={bridge} narrow={narrow} label={t.moreActions} />}
+        {/* a list page's search (E3): 160px at the right end, after the page's actions; it grows leftwards over what is beside it while focused (SearchPill, base-global.css) */}
+        {bridge && <div data-route-search="" ref={bridge.setSearchEl} className={cn("relative shrink-0 h-9 ml-1 max-md:hidden empty:hidden", compact ? "w-8" : "w-40")} />}
         {shell ? (
           // each node alone in a holder of its own that stays here (shellPhone.tsx)
           <>
@@ -344,46 +346,73 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
 }
 
 /**
- * The header is narrower than the page's actions need: the right group (their natural width, measured while they are inline)
- * plus the room a title must keep (12rem) and the row's padding do not fit. They then move into a ⋯ that opens them.
+ * The header is narrower than the right group needs: the room a title must keep (12rem), the SubNav's trigger and the row's
+ * padding do not fit with it. In two steps, so the search is the last to give way (round 114c, E3): first the page's
+ * actions move into a ⋯ that opens them (`narrow`); if the 160px search still leaves the title less than its room, the
+ * search becomes an icon button that opens it (`compact`). The group's width is measured once with everything inline (stage 0);
+ * the other stages are derived from it, so nothing flaps.
  */
 const TITLE_ROOM = 192;
 const ROW_PAD = 56;
+/** The search holder: 160px, or the 32px icon button; the 8px before it. */
+const SEARCH_W = 160;
+const SEARCH_ICON_W = 32;
+const SEARCH_GAP = 8;
+/** The ⋯ button that holds the page's actions, and the 4px before it. */
+const MORE_W = 36;
 /** The SubNav's sheet trigger after the title (data-route-subnav) takes its width and the 12px before it from the title's room. */
 const subNavRoom = (el: HTMLElement) => {
   const holder = el.querySelector<HTMLElement>("[data-route-subnav]");
   return holder && holder.childElementCount ? holder.getBoundingClientRect().width + 12 : 0;
 };
-function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleBridge | null): boolean {
-  const [narrow, setNarrow] = useState(false);
-  // the right group's width with the actions inline: kept while they are behind the ⋯ (their natural width is not measurable then)
-  const needed = useRef(0);
+function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleBridge | null): { narrow: boolean; compact: boolean } {
+  const [state, setState] = useState({ narrow: false, compact: false });
+  // stage 0: the right group's width with the actions inline and the search at 160px, and the actions' own width: kept while they
+  // are behind the ⋯ (their natural width is not measurable then)
+  const needed = useRef({ full: 0, actions: 0 });
+  const last = useRef(state);
+  last.current = state;
   const has = Boolean(bridge?.claimed.actions);
+  const searched = Boolean(bridge?.searchClaimed);
   const actionsEl = bridge?.actionsEl ?? null;
   const subNavEl = bridge?.subNavEl ?? null;
+  const searchEl = bridge?.searchEl ?? null;
+  const setSearchCompact = bridge?.setSearchCompact;
   useLayoutEffect(() => {
-    if (!has) {
-      needed.current = 0;
-      setNarrow(false);
-    }
-  }, [has]);
+    needed.current = { full: 0, actions: 0 };
+    setState({ narrow: false, compact: false });
+  }, [has, searched]);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !has || typeof ResizeObserver === "undefined") return;
+    if (!el || (!has && !searched) || typeof ResizeObserver === "undefined") return;
     const read = () => {
       const right = el.querySelector<HTMLElement>("[data-route-slot=right]");
       const inline = el.querySelector<HTMLElement>("[data-route-page-actions]");
-      if (right && inline && inline.childElementCount) needed.current = right.getBoundingClientRect().width;
-      setNarrow(needed.current > 0 && el.clientWidth < needed.current + TITLE_ROOM + subNavRoom(el) + ROW_PAD);
+      const search = el.querySelector<HTMLElement>("[data-route-search]");
+      // stage 0 is measurable only while nothing is folded: the actions inline and the search at its full width
+      if (right && !last.current.narrow && !last.current.compact && (!has || Boolean(inline && inline.childElementCount))) {
+        needed.current = { full: right.getBoundingClientRect().width, actions: has && inline ? inline.getBoundingClientRect().width : 0 };
+      }
+      const { full, actions } = needed.current;
+      const room = el.clientWidth - TITLE_ROOM - subNavRoom(el) - ROW_PAD;
+      const folded = has ? full - actions + MORE_W : full;
+      const narrow = has && full > 0 && full > room;
+      const compact = searched && full > 0 && folded > room;
+      setState((p) => (p.narrow === narrow && p.compact === compact ? p : { narrow, compact }));
+      last.current = { narrow, compact };
     };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
     if (actionsEl && el.contains(actionsEl)) ro.observe(actionsEl);
     if (subNavEl && el.contains(subNavEl)) ro.observe(subNavEl);
+    if (searchEl && el.contains(searchEl)) ro.observe(searchEl);
     return () => ro.disconnect();
-  }, [ref, has, actionsEl, subNavEl]);
-  return narrow;
+  }, [ref, has, searched, actionsEl, subNavEl, searchEl]);
+  useLayoutEffect(() => {
+    setSearchCompact?.(searched && state.compact);
+  }, [setSearchCompact, searched, state.compact]);
+  return state;
 }
 
 /**

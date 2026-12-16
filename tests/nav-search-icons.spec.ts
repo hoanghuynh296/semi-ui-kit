@@ -259,11 +259,14 @@ test("/icons/ uses StickyContextBar + SearchPill with / shortcut, clear button, 
   await expect(bar).toHaveAttribute("role", "search");
   await expect(bar).toHaveAttribute("aria-label", "Tìm và lọc icon");
 
-  const searchbox = bar.getByRole("searchbox", { name: "Tìm icon" });
+  // round 114c (E3): from md the search is the route header's, at its right end; the bar keeps the filter row
+  const header = page.locator("[data-route-search]");
+  await expect(bar.getByRole("searchbox")).toHaveCount(0);
+  const searchbox = header.getByRole("searchbox", { name: "Tìm icon" });
   await expect(searchbox).toHaveValue("sparkles");
 
   // Clear button clears the search pill
-  await bar.getByRole("button", { name: /Xoá tìm kiếm|Clear search/i }).click();
+  await header.getByRole("button", { name: /Xoá tìm kiếm|Clear search/i }).click();
   await expect(searchbox).toHaveValue("");
 
   // Blur and press "/" shortcut to focus SearchPill

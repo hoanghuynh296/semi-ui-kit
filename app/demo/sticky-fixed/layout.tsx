@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AppShell, BarActions, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, useDetailParam, type BarAction } from "../../../src";
+import { useSearchPlace } from "../searchPlace";
 
 const row = (i: number) => ({ id: `m-${i + 1}`, subject: `Thư trao đổi #${i + 1} — báo giá và lịch giao hàng`, from: ["Gia vị Tây Nguyên", "HTX Chư Sê", "Hương Quế Yên Bái"][i % 3] });
 
@@ -9,6 +10,7 @@ const row = (i: number) => ({ id: `m-${i + 1}`, subject: `Thư trao đổi #${i 
  * does. It loads rows while it scrolls (`?lazy=1`: 20 more each time the list nears its end), the way a feed does. */
 export default function StickyFixedDemoLayout({ children }: { children: React.ReactNode }) {
   const detail = useDetailParam("open");
+  const place = useSearchPlace();
   const [q, setQ] = useState("");
   const [count, setCount] = useState(40);
   const lazy = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("lazy");
@@ -38,7 +40,7 @@ export default function StickyFixedDemoLayout({ children }: { children: React.Re
         title="Hộp thư"
         toolbar={
           <StickyContextBar label="Tìm thư">
-            <SearchPill value={q} onChange={setQ} label="Tìm thư" focusKey="/" debounce={0} actions={<BarActions actions={actions} />} />
+            <SearchPill value={q} onChange={setQ} label="Tìm thư" place={place} focusKey="/" debounce={0} actions={<BarActions actions={actions} />} />
           </StickyContextBar>
         }
       >
