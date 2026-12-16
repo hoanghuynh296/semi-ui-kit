@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AppShell, Card, Field, Input, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
+import { AppShell, Button, Card, Field, Input, Page, SubNav, toast, type SubNavSection } from "@semi/ui";
 
 /**
  * Settings: a `SubNav` page. On a phone its list screen looks like the list of iOS Settings: the account
@@ -22,11 +22,21 @@ export default function PageSettingsList() {
       items: [
         { id: "payments", label: "Thanh toán", icon: "bag", meta: "2 thẻ" },
         { id: "shipping", label: "Vận chuyển", icon: "send" },
-        { id: "team", label: "Thành viên", icon: "user", meta: 5 },
+        {
+          id: "team",
+          label: "Thành viên",
+          icon: "user",
+          meta: 5,
+          // this item's own action: on the panel's title row, never in the page header
+          actions: (
+            <Button variant="inverse" icon="plus" onClick={() => toast({ title: "Mời thành viên" })}>
+              Mời thành viên
+            </Button>
+          ),
+        },
       ],
     },
   ];
-  const current = sections.flatMap((s) => s.items).find((i) => i.id === active);
   return (
     <AppShell
       productName="Sales Hub"
@@ -44,13 +54,12 @@ export default function PageSettingsList() {
       header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị · hoang@cuahang.vn", items: [{ label: "Đăng xuất", icon: "close", onSelect: () => toast.info("Đăng xuất") }] } }}
     >
       <Page layout="two-column" title="Cài đặt" subNav={<SubNav sections={sections} activeId={active} onSelect={setActive} label="Mục cài đặt" />}>
-        <PageSection title={current?.label}>
-          <Card>
-            <Field label="Tên cửa hàng">
-              <Input defaultValue="Tiệm Lá Xanh" />
-            </Field>
-          </Card>
-        </PageSection>
+        {/* no heading: the Page draws the item's name over its content (a phone: on the item screen's row) */}
+        <Card>
+          <Field label="Tên cửa hàng">
+            <Input defaultValue="Tiệm Lá Xanh" />
+          </Field>
+        </Card>
       </Page>
     </AppShell>
   );
