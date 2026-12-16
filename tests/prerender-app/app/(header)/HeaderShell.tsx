@@ -8,7 +8,8 @@ const filler: ShellNavItem[] = Array.from({ length: 14 }, (_, i) => ({ id: `f${i
 
 export function HeaderShell({ children }: { children: React.ReactNode }) {
   const path = usePathname().replace(/\/$/, "");
-  const activeId = path.endsWith("/parent") ? "open" : path.endsWith("/settings") ? "settings" : "home";
+  // /mail: the nav's sub-item "Inbox" is current and the page's SubNav shows it too (E8); /order: a real route with a record crumb (E9)
+  const activeId = path.endsWith("/parent") ? "open" : path.endsWith("/settings") ? "settings" : path.endsWith("/mail") ? "inbox" : path.endsWith("/order") ? "orders" : "home";
   return (
     <AppShell
       productName="Header"
@@ -18,6 +19,7 @@ export function HeaderShell({ children }: { children: React.ReactNode }) {
           items: [
             { id: "home", label: "Home", icon: "grid", href: "/hdr/plain" },
             { id: "orders", label: "Orders", icon: "bag", href: "/hdr/parent", children: [{ id: "open", label: "Open orders", href: "/hdr/parent" }] },
+            { id: "mail", label: "Mail", icon: "mail", href: "/hdr/mail", children: [{ id: "inbox", label: "Inbox", href: "/hdr/mail" }] },
             ...filler,
           ],
         },
