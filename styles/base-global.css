@@ -654,14 +654,28 @@ html[data-shell-screen] body {
   }
 }
 
-/* Wide layouts (A7): a page's title and actions are drawn in the route header (shellTitle.tsx). The server's title row is
+/* Wide layouts (A7, E9): a page's title and actions are drawn in the route header (shellTitle.tsx). The server's title row is
    not shown from md, and a page header with nothing else in it takes no room, so the content does not move when the
-   title lands in the header. */
+   title lands in the header. On a tablet (md up to below xl) a page that has a parent keeps its title in the content, large
+   (the shell column says so: `data-shell-parent`): the row stays, its actions do not (the header has them). */
 @media (width >= 48rem) {
+  [data-shell-title] [data-title-up] [data-page-actions] {
+    display: none;
+  }
+}
+@media (width >= 80rem) {
   [data-shell-title] [data-title-up] {
     display: none;
   }
   [data-shell-title] [data-page-header]:not(:has(> :not([data-title-up]))) {
+    display: none;
+  }
+}
+@media (48rem <= width < 80rem) {
+  [data-shell-title]:not([data-shell-parent]) [data-title-up] {
+    display: none;
+  }
+  [data-shell-title]:not([data-shell-parent]) [data-page-header]:not(:has(> :not([data-title-up]))) {
     display: none;
   }
 }

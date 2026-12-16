@@ -28,9 +28,9 @@ import { NavStrip } from "./navStrip";
 import { Modal } from "./Modal";
 import { AccountPlaceContext, AppearanceHomeContext } from "./accountMenu";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
-import { ShellTitleContext, useShellTitleBridge } from "./shellTitle";
+import { ShellTitleContext, useBridgeWithParent, useShellTitleBridge } from "./shellTitle";
 import { LargeTitleScope } from "./LargeTitleScope";
-import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
+import { RecordCrumbContext, RouteHeader, trailOf, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { AccountRow, AppearanceContext, AppearanceFlat, AppearancePane, type AppearanceConfig, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
 import { usePageMotionAvailable } from "./pageMotion";
 import { subscribePhone } from "./phoneQuery";
@@ -487,8 +487,10 @@ export function AppShell({
   const [sectionToggles, setSectionToggles] = useState<Record<string, boolean>>({});
   // false on the server and in the first client render: the platform (⌥ or Alt) is known after mount
   const [mounted, setMounted] = useState(false);
-  const [record, setRecord] = useState<string | null>(null);
-  const recordValue = useMemo(() => ({ label: record, set: setRecord }), [record]);
+  const [recordState, setRecordState] = useState<{ label: string; crumb: boolean } | null>(null);
+  const record = recordState?.label ?? null;
+  const setRecord = useCallback((label: string | null, crumb = true) => setRecordState(label ? { label, crumb } : null), []);
+  const recordValue = useMemo(() => ({ label: record, crumb: recordState?.crumb ?? true, set: setRecord }), [record, recordState?.crumb, setRecord]);
   // the page's title and actions in the route header on a wide layout (shellTitle.tsx)
   const titleBridge = useShellTitleBridge();
   const asideRef = useRef<HTMLElement>(null);
@@ -677,6 +679,12 @@ export function AppShell({
     if (record) out.push({ label: record });
     return out;
   }, [header, sections, pinned, activeTopId, activeId, record]);
+  // the route header's levels: a record opened in a reader or an overlay is not one of them (E8); a phone's back target still knows it
+  const trailCrumbs = useMemo(() => (record && recordState && !recordState.crumb ? crumbs.slice(0, -1) : crumbs), [crumbs, record, recordState]);
+  // the route has parents above the page (E9, a tablet shows such a page's title in the content): what the header draws, more than one level.
+  // Before the page has said what it shows elsewhere (SubNav, tabs), the server's answer is the trail without that.
+  const parentTrail = headerOn && trailOf(trailCrumbs, titleBridge.shown, titleBridge.claimed.text).length > 1;
+  const shellBridge = useBridgeWithParent(titleBridge, parentTrail);
 
   // the sidebar's one selected mark: it slides from the old item to the new one (slideMark.tsx); the scroller is its host
   const selMark = useSlideMark({ shape: "rounded-control" });
@@ -1071,7 +1079,7 @@ export function AppShell({
   return (
     <AppShellContext.Provider value={{ submenuVisible: layoutSubmenu, rail: layoutRail, shortcuts: shortcutMap }}>
       <RecordCrumbContext.Provider value={recordValue}>
-        <ShellTitleContext.Provider value={header === false ? null : titleBridge}>
+        <ShellTitleContext.Provider value={header === false ? null : shellBridge}>
         <LargeTitleScope>
         <ShellScreen ground={phone ? "panel" : "app"} />
         <PageActionsProvider>
@@ -1260,13 +1268,13 @@ export function AppShell({
             {/* The content column: the route header, then the content card */}
             {/* data-density-view: the column is the screen, so the density audit counts the content card as the page
                 panel (page panel › card › tile), not as a frame inside the column */}
-            <div data-density-view="" data-shell-column="" data-shell-title={headerOn ? "" : undefined} data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
+            <div data-density-view="" data-shell-column="" data-shell-title={headerOn ? "" : undefined} data-shell-parent={parentTrail ? "" : undefined} data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
               {headerOn && (
                 <AppearanceHomeContext.Provider value={appearanceHome}>
                 <AccountPlaceContext.Provider value={accountPlace}>
                 <ShellHeaderContext.Provider value={headerHome}>
                 <RouteHeader
-                  crumbs={crumbs}
+                  crumbs={trailCrumbs}
                   className="max-md:pt-[env(safe-area-inset-top)] max-md:box-content"
                   onMenu={tabs ? undefined : () => setDrawerOpen(true)}
                   menuExpanded={drawerOpen}

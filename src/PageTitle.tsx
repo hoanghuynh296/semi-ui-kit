@@ -17,7 +17,7 @@ import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { BelowTitle, MovesBelowTitle, ShellActionsSlot, ShellBack, useShellActions, useShellDeeper, useShellTitle } from "./shellPhone";
 import { PAGE_HEADING_GIVES_WAY, SubHeading, SubTitleContext, useNavFit } from "./subTitle";
 import { WorkTitle } from "./workTitle";
-import { ShellTitleContext, useWideShell } from "./shellTitle";
+import { ShellTitleContext, useTabletShell, useWideShell } from "./shellTitle";
 import { TitleWords } from "./titleWords";
 import { cn, TOUCH_ROW } from "../styles/utils";
 
@@ -83,7 +83,15 @@ export function PageTitle({
   inHeader?: boolean;
   className?: string;
 }) {
-  const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle, state);
+  // the route header holds the title and the actions on a wide layout (shellTitle.tsx); the row below is the phone's and the server's
+  const bridge = useContext(ShellTitleContext);
+  const wide = useWideShell();
+  const tablet = useTabletShell();
+  const up = Boolean(inHeader && bridge && wide && bridge.titleEl);
+  const hasHeading = title !== "" && title !== null && title !== undefined && title !== false;
+  // a tablet's page with a parent keeps its title in the content, large; the header has the parents and, once it has scrolled away, a copy (E9)
+  const content = Boolean(up && bridge?.parent && tablet && hasHeading);
+  const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle || content, state, content);
   // a phone under AppShell's tab bar (C-105): the way back and, on the home screen, the header's actions join this row.
   // There the heading's basis is its text: what does not fit beside it wraps under it, never above, and the title is not
   // cut to make room (C-116). The same child positions in both rows, so the heading is not mounted anew.
@@ -94,15 +102,11 @@ export function PageTitle({
   // a page with a back button (styles/base-global.css)
   const deeper = useShellDeeper() && variant === "work" && !sub ? (largeTitle ? "hero" : "large") : undefined;
   const navRow = useNavFit(Boolean(sub));
-  // the route header holds the title and the actions on a wide layout (shellTitle.tsx); the row below is the phone's and the server's
-  const bridge = useContext(ShellTitleContext);
-  const wide = useWideShell();
-  const up = Boolean(inHeader && bridge && wide && bridge.titleEl);
-  const hasHeading = title !== "" && title !== null && title !== undefined && title !== false;
   const claim = bridge?.claim;
   const hasActions = Boolean(actions);
-  useEffect(() => (up && claim ? claim({ title: hasHeading, actions: hasActions }) : undefined), [up, claim, hasHeading, hasActions]);
-  if (up && bridge) {
+  const text = typeof title === "string" ? title : typeof barTitle === "string" ? barTitle : undefined;
+  useEffect(() => (up && claim ? claim({ title: hasHeading, actions: hasActions, content, text }) : undefined), [up, claim, hasHeading, hasActions, content, text]);
+  if (up && bridge && !content) {
     return (
       <>
         {hasHeading && bridge.titleEl && createPortal(<HeaderTitle title={title} state={state} />, bridge.titleEl)}
@@ -115,7 +119,7 @@ export function PageTitle({
   const item = sub && <SubHeading label={sub.label} back={sub.back} largeTitle={largeTitle} />;
   const heading = (layout?: string) =>
     variant !== "reading" ? (
-      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} state={state} row />
+      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} state={state} row tablet={content} />
     ) : state ? (
       <div data-work-title="" className={cn("flex items-start gap-2 min-w-0", layout)}>
         <h1 ref={reading} className={cn("min-w-0", PAGE_TITLE_READING_TEXT)}><TitleWords title={title} /></h1>
@@ -124,8 +128,11 @@ export function PageTitle({
     ) : (
       <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}><TitleWords title={title} /></h1>
     );
-  if (!actions) {
+  // the page's actions of a content title are in the route header (portaled), not beside the title
+  const actionsUp = content && hasActions && bridge?.actionsEl ? createPortal(<NavLabelContext.Provider value={false}>{actions}</NavLabelContext.Provider>, bridge.actionsEl) : null;
+  if (!actions || content) {
     return (
+      <>
       <div data-semi="PageTitle" data-page-title-row="" {...upMark} data-title-deeper={deeper} className={cn("mb-7 min-w-0 flow-root", shell && "max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-2", className)}>
         {null}
         <FormHeaderSlot place="lead" />
@@ -137,6 +144,8 @@ export function PageTitle({
         <FormHeaderSlot place="actions" />
         <BelowTitle />
       </div>
+      {actionsUp}
+      </>
     );
   }
   return (

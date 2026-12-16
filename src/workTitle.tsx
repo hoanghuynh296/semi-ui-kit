@@ -8,7 +8,7 @@ import React, { useCallback, useId } from "react";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useLargeTitle } from "./largeTitle";
 import { isPlainText } from "./buttonText";
-import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT } from "./pageTitleText";
+import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT, TABLET_TITLE_LINE, TABLET_TITLE_TEXT } from "./pageTitleText";
 import type { RecordState } from "./Badge";
 import { StateMark } from "./recordState";
 import { TitleWords } from "./titleWords";
@@ -49,34 +49,36 @@ type WorkTitleProps = {
   row?: boolean;
   /** The record's state, marked right after the title. */
   state?: RecordState;
+  /** A tablet's page with a parent (E9): the title is large in the content, and the route header takes a copy of it once it has scrolled away. */
+  tablet?: boolean;
 };
 
 /** The mark beside a page's work title: a box of the title's own line, so it sits on the first one. */
-function TitleState({ state, large, row }: { state: RecordState; large: boolean; row: boolean }) {
-  return <StateMark state={state} className={cn("text-page-title ml-1", large && "semi-large:text-hero semi-large:leading-[calc(41/34)]", row && "page-title-line")} />;
+function TitleState({ state, large, row, tablet }: { state: RecordState; large: boolean; row: boolean; tablet: boolean }) {
+  return <StateMark state={state} className={cn(tablet ? "text-hero leading-[1.2] ml-1" : "text-page-title ml-1", !tablet && large && "semi-large:text-hero semi-large:leading-[calc(41/34)]", row && !tablet && "page-title-line")} />;
 }
 
 export function WorkTitle(props: WorkTitleProps) {
   return isPlainText(props.title) ? <TextTitle {...props} /> : <NodeTitle {...props} />;
 }
 
-function NodeTitle({ title, className, large = false, barTitle, row = false, state }: WorkTitleProps) {
-  const ref = useLargeTitle(true, barTitle, undefined, large, state);
-  const h1 = <h1 ref={ref} className={cn(state ? "min-w-0" : className, PAGE_TITLE_LINE, row && "page-title-line", large && LARGE_TITLE_TEXT)}><TitleWords title={title} /></h1>;
+function NodeTitle({ title, className, large = false, barTitle, row = false, state, tablet = false }: WorkTitleProps) {
+  const ref = useLargeTitle(true, barTitle, undefined, large || tablet, state, tablet);
+  const h1 = <h1 ref={ref} className={cn(state ? "min-w-0" : className, tablet ? TABLET_TITLE_LINE : PAGE_TITLE_LINE, row && !tablet && "page-title-line", large && !tablet && LARGE_TITLE_TEXT)}><TitleWords title={title} /></h1>;
   if (!state) return h1;
   return (
     <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>
       {h1}
-      <TitleState state={state} large={large} row={row} />
+      <TitleState state={state} large={large} row={row} tablet={tablet} />
     </div>
   );
 }
 
-function TextTitle({ title, sticky = false, className, large = false, barTitle, row = false, state }: WorkTitleProps) {
+function TextTitle({ title, sticky = false, className, large = false, barTitle, row = false, state, tablet = false }: WorkTitleProps) {
   const id = useId();
   const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, measure);
   const clampRef = clamp.ref;
-  const largeRef = useLargeTitle(true, barTitle, undefined, large, state);
+  const largeRef = useLargeTitle(true, barTitle, undefined, large || tablet, state, tablet);
   const ref = useCallback(
     (el: HTMLHeadingElement | null) => {
       clampRef(el);
@@ -93,17 +95,17 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle, 
         tabIndex={scrolls ? 0 : undefined}
         className={cn(
           state ? "min-w-0" : "min-w-0 flex-auto",
-          PAGE_TITLE_TEXT,
-          row && "page-title-line",
-          clamp.expanded ? "semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
-          large && LARGE_TITLE_TEXT,
-          large && !clamp.expanded && "semi-large:line-clamp-3",
+          tablet ? TABLET_TITLE_TEXT : PAGE_TITLE_TEXT,
+          row && !tablet && "page-title-line",
+          clamp.expanded ? "semi-marks" : cn(tablet ? "line-clamp-3" : "line-clamp-2", "text-ellipsis semi-marks"),
+          large && !tablet && LARGE_TITLE_TEXT,
+          large && !tablet && !clamp.expanded && "semi-large:line-clamp-3",
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid rounded-control",
         )}
       >
         <TitleWords title={title} />
       </h1>
-      {state && <TitleState state={state} large={large} row={row} />}
+      {state && <TitleState state={state} large={large} row={row} tablet={tablet} />}
       {clamp.cut && (
         // the 44px hit area grows over the heading, not over the row's buttons
         <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={id} className={cn("before:left-auto! before:right-0 before:translate-x-0!", row && "page-title-toggle")} />
