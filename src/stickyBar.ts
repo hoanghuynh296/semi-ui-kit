@@ -127,7 +127,8 @@ export function useListPanel(barRef: RefObject<HTMLElement | null>, enabled: boo
           slot = document.createElement("div");
           slot.className = "contents";
           slot.setAttribute("data-list-search-slot", "");
-          panel.prepend(slot);
+          // insertBefore, not prepend: Cloudflare Workers types redefine Element.prepend
+          panel.insertBefore(slot, panel.firstChild);
         }
       }
       setState((p) => (p.ready && p.slot === slot ? p : { slot, ready: true }));
