@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "semi": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/mcp/launch.mjs"]
+    }
+  }
+}
