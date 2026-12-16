@@ -11,7 +11,8 @@ function Records({ label, rows }: { label: string; rows: string[] }) {
   const [query, setQuery] = useState("");
   const found = rows.filter((r) => r.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <>
+    // one column of its own: the list sits 16px under the bar (on a phone), which sticks over all of it
+    <div className="flex flex-col">
       <StickyContextBar label={label}>
         <SearchPill value={query} onChange={setQuery} label={label} />
       </StickyContextBar>
@@ -21,7 +22,7 @@ function Records({ label, rows }: { label: string; rows: string[] }) {
         ))}
       </ItemGroup>
       {!found.length && <p className="text-ui text-muted">Không có kết quả</p>}
-    </>
+    </div>
   );
 }
 
