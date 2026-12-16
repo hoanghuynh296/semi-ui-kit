@@ -120,15 +120,18 @@ test("a split content has no panel title and no column: a list + reader, panels 
 
 test("under Giao diện the header keeps nothing of the item left behind: no action of a split content, no list search", async ({ browser }) => {
   const page = await open(browser, "/panel-title/profile", SIZES[3]);
-  for (const [item, own] of [["Bảng điều phối", "Thêm thẻ"], ["Khách hàng", "Tìm khách hàng"]]) {
+  // where each sub view's own thing sits: an action of a split content in the header, a list's search on the title row
+  for (const [item, own, where] of [["Bảng điều phối", "Thêm thẻ", header], ["Khách hàng", "Tìm khách hàng", row]] as const) {
     await pick(page, item);
-    await expect(header(page).getByRole("button", { name: own })).toBeVisible();
+    await expect(where(page).getByRole("button", { name: own })).toBeVisible();
     await pick(page, "Giao diện");
     await expect(row(page).getByRole("heading", { level: 2 })).toHaveText("Giao diện");
-    await expect(header(page).getByRole("button", { name: own })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: own }).filter({ visible: true })).toHaveCount(0);
+    await page.keyboard.press("/");
+    await expect(page.getByRole("searchbox").filter({ visible: true })).toHaveCount(0);
     await expect(header(page).getByRole("button", { name: "Xem cửa hàng" })).toBeVisible();
     await pick(page, item);
-    await expect(header(page).getByRole("button", { name: own })).toBeVisible();
+    await expect(where(page).getByRole("button", { name: own })).toBeVisible();
   }
   await page.context().close();
 });
@@ -137,9 +140,8 @@ test("under Giao diện the header keeps nothing of the item left behind: no act
 for (const size of SIZES)
   test(`${size.width}x${size.height}: the header's user beside page actions, a list search, a middle and a banner`, async ({ browser }) => {
     const page = await open(browser, "/panel-title/profile?who=long&head=banner", size);
-    await pick(page, "Khách hàng");
+    await expect(page.locator("[data-page-panel-title]").filter({ visible: true })).toBeVisible();
     const header = page.locator("header[data-semi=RouteHeader]");
-    await expect(header.getByRole("button", { name: "Tìm khách hàng" })).toBeVisible();
     await expect(header.locator("[data-route-account]")).toBeVisible();
     const state = () =>
       header.evaluate((h) => {
@@ -151,7 +153,7 @@ for (const size of SIZES)
         const cut = [...h.querySelectorAll<HTMLElement>("[data-account-name], [data-account-detail], [data-route-page-actions] button")].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).length;
         return { drawn: boxes.length, over, past, cut };
       });
-    await expect.poll(state).toEqual({ drawn: 5, over: 0, past: 0, cut: 0 });
+    await expect.poll(state).toEqual({ drawn: 4, over: 0, past: 0, cut: 0 });
     await page.context().close();
   });
 
@@ -191,5 +193,84 @@ test("Settings with no SubNav: the Giao diện card and its screen are as wide a
   const flat = page.locator("[data-appearance-flat]");
   await expect(flat).toBeVisible();
   expect((await flat.boundingBox())!.width).toBe(672);
+  await context.close();
+});
+
+// C-188: a sub view's own list search is on its panel's title row, within the column, never in the page header
+const search = (page: Page) =>
+  page.evaluate(() => {
+    const box = (s: string) => [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getClientRects().length)?.getBoundingClientRect();
+    const row = box("[data-page-panel-title]")!;
+    const column = box("[data-page-main]")!;
+    const holder = box("[data-panel-search]")!;
+    const h2 = document.querySelector<HTMLElement>("[data-page-panel-title] h2")!;
+    const hit = [...document.querySelectorAll<HTMLElement>("[data-page-panel-actions] button")].map((b) => b.getBoundingClientRect());
+    return {
+      end: Math.round(Math.abs(holder.right - column.right)),
+      inRow: holder.top >= row.top - 1 && holder.bottom <= row.bottom + 1,
+      width: Math.round(holder.width),
+      over: hit.filter((b) => b.right > holder.left + 0.5 && b.bottom > holder.top && b.top < holder.bottom).length,
+      cut: h2.scrollWidth > h2.clientWidth + 1 || h2.scrollHeight > h2.clientHeight + 1 || [...document.querySelectorAll<HTMLElement>("[data-page-panel-actions] button span")].some((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1),
+      row: Math.round(row.height),
+      content: Math.round(document.querySelector<HTMLElement>("[data-page-body]")!.getBoundingClientRect().top),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+const field = (page: Page) => page.getByRole("searchbox").filter({ visible: true });
+
+for (const size of SIZES)
+  test(`${size.width}x${size.height}: a sub view's search is an icon on the title row; "/" opens it; a query moves nothing under the row`, async ({ browser }) => {
+    const page = await open(browser, "/panel-title/profile?who=long", size);
+    for (const [item, name] of [["Khách hàng", "Tìm khách hàng"], ["Phân quyền nhân viên theo chi nhánh và ca làm việc của cửa hàng", "Tìm vai trò"]]) {
+      await pick(page, item);
+      const icon = row(page).getByRole("button", { name });
+      await expect(icon).toBeVisible();
+      await expect(page.locator("[data-route-header]").getByRole("button", { name })).toHaveCount(0);
+      const rest = await search(page);
+      expect(rest).toMatchObject({ end: 0, inRow: true, over: 0, cut: false, overflow: 0 });
+      expect(rest.width).toBeLessThanOrEqual(44);
+      await page.keyboard.press("/");
+      await expect(field(page)).toBeFocused();
+      await expect.poll(async () => Math.round((await page.locator("[data-panel-search-pill]").boundingBox())!.width)).toBe(320);
+      expect(await search(page)).toMatchObject({ row: rest.row, content: rest.content });
+      // a query: the row is as tall, the content where it was, focused or not
+      await field(page).pressSequentially("an");
+      expect(await search(page)).toMatchObject({ row: rest.row, content: rest.content, overflow: 0 });
+      await field(page).blur();
+      await expect.poll(async () => (await search(page)).row).toBe(rest.row);
+      expect(await search(page)).toMatchObject({ end: 0, content: rest.content, over: 0, cut: false, overflow: 0 });
+      // another sub view and back: no field, no query of the one left
+      await pick(page, "Nhân viên");
+      await expect(row(page).getByRole("button", { name })).toHaveCount(0);
+      await expect(field(page)).toHaveCount(0);
+      await pick(page, item);
+      await expect(row(page).getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
+      await expect(field(page)).toHaveCount(0);
+    }
+    await page.context().close();
+  });
+
+test("a search kept mounted across two sub views forgets the open field; the page's own search stays in the header", async ({ browser }) => {
+  const page = await open(browser, "/panel-title/suppliers?head=toolbar", SIZES[3]);
+  const header = page.locator("header[data-semi=RouteHeader]");
+  await expect(header.getByRole("button", { name: "Tìm trong cài đặt" })).toBeVisible();
+  await row(page).getByRole("button", { name: "Tìm nhà cung cấp" }).click();
+  await expect(row(page).getByRole("searchbox")).toBeFocused();
+  // picked without the field losing focus first, as a key or a script does
+  await page.locator("[data-page-subnav]").getByRole("button", { name: "Đại lý", exact: true }).dispatchEvent("click");
+  await expect(row(page).getByRole("button", { name: "Tìm đại lý" })).toHaveAttribute("aria-expanded", "false");
+  await expect(field(page)).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Tìm trong cài đặt" })).toBeVisible();
+  await page.context().close();
+});
+
+test("375x667: a sub view's search stays in its bar over the list", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  const phone = await context.newPage();
+  await phone.goto(`${APP}/panel-title/profile?sub=list`);
+  await expect(phone.locator("[data-sticky-bar] [data-field-frame]")).toBeVisible();
+  await expect(phone.locator("[data-panel-search-pill]")).toHaveCount(0);
+  await expect(phone.locator("[data-page-panel-title]").filter({ visible: true })).toHaveCount(0);
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
   await context.close();
 });
