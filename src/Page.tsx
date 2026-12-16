@@ -38,7 +38,7 @@ import { BADGE_SURFACE, PANEL_COLUMN, SHELL_CONTAINER } from "../styles/surfaces
 import { scrollFade } from "./scrollFade";
 import { useSlideMark } from "./slideMark";
 import { StickyBackContext, StickyStrip } from "./stickyRow";
-import { PanelTitle } from "./panelTitle";
+import { PanelSearchContext, PanelTitle, usePanelSearch } from "./panelTitle";
 import { LIST_SECTION, NO_SECTION, leaveSection, setSectionLanding, setSectionOnScreen } from "./guardSection";
 import { entryId, hasStep, isPopping, isStep, APPEARANCE_SUB, LIST_STEP, patchSearch, popEntry, recordParams, RECORD_STEP, SUB_PARAM, subscribeUrl, viewParams, writeSearch } from "./urlState";
 
@@ -869,7 +869,7 @@ function SubNavSheet({ subNav, className: place, inHeader = false, onGone }: { s
  *   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
  *   `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom
  *   `subNav` stacks above the content instead. From `md` a content of one panel opens with its own title row (the
- *   active item's name, its `actions` at the right) and is one column 672px wide, left aligned (`SubNavItem.wide`,
+ *   active item's name, its `actions` at the right, then the search of a list its content writes) and is one column 672px wide, left aligned (`SubNavItem.wide`,
  *   `split`); the page header keeps only the page's `title` and `actions`.
  *
  * On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
@@ -1038,6 +1038,8 @@ export function Page({
   const splitContent = useSplitContent(mainRef, isSubNav && !split);
   const panel = isSubNav && !split && !splitContent;
   const inPanel = useWideShell() && panel;
+  // the sub view's own list search sits on that row too (C-188); a search of the page's own (`toolbar`) is outside it
+  const panelSearch = usePanelSearch(panel, activeItem?.id);
   // else the active item's own actions follow the page's in the title row (a phone's is the "‹ + name" row). The same
   // nodes for every item of a page that has any, so the title is not mounted anew on a switch; a phone's list screen
   // hides them. Under "Giao diện" no item is the chosen one (the route header's copy is outside the class that hides it)
@@ -1242,13 +1244,15 @@ export function Page({
               className={cn("@container flex-1 min-w-0 flex flex-col", panel && !activeItem?.wide && PANEL_COLUMN, fixed && "min-h-0", isSubNav && "max-md:in-data-[sub-screen=list]:hidden in-data-[sub-appearance]:hidden")}
             >
               {panel && activeItem && (
-                <PanelTitle label={activeItem.label}>
+                <PanelTitle label={activeItem.label} search={panelSearch}>
                   {inPanel && activeItem.actions ? <React.Fragment key={activeItem.id}>{activeItem.actions}</React.Fragment> : null}
                 </PanelTitle>
               )}
               <CoveredContext.Provider value={screens.appearance}>
-                {bodyNode}
-                {footerNode}
+                <PanelSearchContext.Provider value={screens.subNav ? panelSearch : null}>
+                  {bodyNode}
+                  {footerNode}
+                </PanelSearchContext.Provider>
               </CoveredContext.Provider>
             </div>
             {/* "Giao diện": the pane of an item the shell adds to the page's own (shown by `data-sub-appearance`, on every device) */}

@@ -1,8 +1,9 @@
 "use client";
 
 // Round 114e (C-183, C-184, C-186), tests/panel-title.spec.ts: a two-column settings page whose items cover one content
-// panel (with and without actions, long names), a wide one, a list with a search, and every kind of split content.
-// `?who=long`: a long account name and detail; `?head=middle|banner`: the header's centre is taken.
+// panel (with and without actions, long names), a wide one, lists with a search, and every kind of split content.
+// `?who=long`: a long account name and detail; `?head=middle|banner`: the header's centre is taken; `?head=toolbar`: the
+// page gives a search of its own (C-188: it stays in the header).
 import { useEffect, useState } from "react";
 import { AppShell } from "../../../../../src/AppShell";
 import { Button } from "../../../../../src/Button";
@@ -13,10 +14,25 @@ import { ResizablePanels } from "../../../../../src/Resizable";
 import { SearchPill, StickyContextBar } from "../../../../../src/SearchPill";
 import { WorkspaceLayout } from "../../../../../src/WorkspaceLayout";
 
+/** A sub view's own list: its search and its query go with it. */
+function Records({ label, row }: { label: string; row: string }) {
+  const [query, setQuery] = useState("");
+  return (
+    <>
+      <StickyContextBar label={label}>
+        <SearchPill value={query} onChange={setQuery} label={label} />
+      </StickyContextBar>
+      <Item title={row} />
+    </>
+  );
+}
+
 export function Settings({ start }: { start: string }) {
   const [active, setActive] = useState(start);
   const [query, setQuery] = useState("");
   const [extra, setExtra] = useState({ who: "", head: "" });
+  // one search kept mounted across "Nhà cung cấp" and "Đại lý" (C-188)
+  const shared = active === "suppliers" || active === "dealers";
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setExtra({ who: q.get("who") ?? "", head: q.get("head") ?? "" });
@@ -41,6 +57,13 @@ export function Settings({ start }: { start: string }) {
         title="Cài đặt"
         split={active === "board"}
         actions={<Button variant="secondary">Xem cửa hàng</Button>}
+        toolbar={
+          extra.head === "toolbar" ? (
+            <StickyContextBar label="Tìm trong cài đặt">
+              <SearchPill value={query} onChange={setQuery} label="Tìm trong cài đặt" />
+            </StickyContextBar>
+          ) : undefined
+        }
         subNav={
           <SubNav
             label="Mục cài đặt"
@@ -63,6 +86,8 @@ export function Settings({ start }: { start: string }) {
                     ),
                   },
                   { id: "list", label: "Khách hàng", icon: "user", actions: <Button icon="plus">Thêm khách</Button> },
+                  { id: "suppliers", label: "Nhà cung cấp", icon: "box" },
+                  { id: "dealers", label: "Đại lý", icon: "users" },
                   { id: "stock", label: "Kho hàng", icon: "bag", wide: true, actions: <Button icon="plus">Nhập hàng</Button> },
                   { id: "mail", label: "Thư mẫu", icon: "inbox", actions: <Button icon="plus">Soạn mẫu</Button> },
                   { id: "panes", label: "So sánh", icon: "grid", actions: <Button icon="plus">Thêm cột</Button> },
@@ -75,12 +100,11 @@ export function Settings({ start }: { start: string }) {
         }
       >
         {active === "list" ? (
-          <>
-            <StickyContextBar label="Tìm khách hàng">
-              <SearchPill value={query} onChange={setQuery} label="Tìm khách hàng" />
-            </StickyContextBar>
-            <Item title="Trần Minh" />
-          </>
+          <Records key="list" label="Tìm khách hàng" row="Trần Minh" />
+        ) : active === "long" ? (
+          <Records key="long" label="Tìm vai trò" row="Quản lý cửa hàng" />
+        ) : shared ? (
+          <Records label={active === "dealers" ? "Tìm đại lý" : "Tìm nhà cung cấp"} row={active} />
         ) : active === "mail" ? (
           <ListReaderLayout open={false} onClose={() => {}} listLabel="Thư mẫu" list={<Item title="Xác nhận đơn" />} reader={null} />
         ) : active === "panes" ? (
