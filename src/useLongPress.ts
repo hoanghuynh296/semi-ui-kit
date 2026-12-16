@@ -1,11 +1,11 @@
 "use client";
 
-// Long press on a list row (phones): enters selection mode. Returns a binder, so one hook serves every row of a list.
+// Long press on a list row (a touch device, src/touch.ts: every phone and iPad): enters selection mode. Returns a binder, so one hook serves every row of a list.
 import { useEffect, useRef } from "react";
+import { isTouchDevice } from "./touch";
 
 const HOLD = 500;
 const SLOP = 10;
-const phone = () => window.matchMedia("(width < 40rem)").matches;
 
 /**
  * The release of a long press must not act: not on the pressed row, nor on the one that moved under the finger when the
@@ -52,7 +52,7 @@ export function useLongPress() {
     ignore,
   }: {
     onLongPress: () => void;
-    /** A tap on a phone: return true when it was used (ticked the row), so the row does not also open. */
+    /** A tap on a touch device: return true when it was used (ticked the row), so the row does not also open. */
     onTap: (row: HTMLElement) => boolean;
     /** Parts of the row with their own behaviour (the checkbox, the actions). */
     ignore: string;
@@ -64,7 +64,7 @@ export function useLongPress() {
     return {
       onPointerDown: (e: React.PointerEvent) => {
         cancel();
-        if (e.button !== 0 || !own(e) || !phone()) return;
+        if (e.button !== 0 || !own(e) || !isTouchDevice()) return;
         state.current.x = e.clientX;
         state.current.y = e.clientY;
         const row = e.currentTarget as HTMLElement;
@@ -84,11 +84,11 @@ export function useLongPress() {
       onPointerCancel: cancel,
       // Android's long press would also open the link's menu
       onContextMenu: (e: React.MouseEvent) => {
-        if (own(e) && phone()) e.preventDefault();
+        if (own(e) && isTouchDevice()) e.preventDefault();
       },
       onClickCapture: (e: React.MouseEvent<HTMLElement>) => {
         // detail 0: from the keyboard, which opens the row as ever
-        if (!own(e) || e.detail === 0 || !phone() || !onTap(e.currentTarget)) return;
+        if (!own(e) || e.detail === 0 || !isTouchDevice() || !onTap(e.currentTarget)) return;
         e.preventDefault();
         e.stopPropagation();
       },

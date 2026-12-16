@@ -62,7 +62,7 @@ export function Item({
   onClick?: () => void;
   /**
    * Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown
-   * when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes are hidden until a row is
+   * when `onCheckedChange` is given; `false` hides it. On a touch device (every phone and iPad, `useTouchDevice`) the boxes are hidden until a row is
    * long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show
    * when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their
    * shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list).
@@ -163,7 +163,7 @@ export function Item({
       // 9rem beside one control, 13rem beside two or more (the row's width less a checkbox, when that is less)
       className={cn(
         "group/row relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-hover [--semi-item-main:9rem] [&:has(>[data-item-actions]>:nth-child(2))]:[--semi-item-main:13rem]",
-        selectable && "max-sm:select-none max-sm:[-webkit-touch-callout:none]",
+        selectable && "touch:select-none touch:[-webkit-touch-callout:none]",
         bgCls,
         className,
       )}
@@ -171,8 +171,8 @@ export function Item({
       {selectable && (
         <div
           data-item-check=""
-          // phones: hidden until a row of the list is ticked; the list is the ItemGroup, or for bare rows their parent
-          className="relative z-10 flex shrink-0 items-center max-sm:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only max-sm:[:not(:has([data-item-check]_input:checked))>[data-item-row]>&:not([data-item-list]_*):not(:focus-within)]:sr-only"
+          // touch device: hidden until a row of the list is ticked; the list is the ItemGroup, or for bare rows their parent
+          className="relative z-10 flex shrink-0 items-center touch:[[data-item-list]:not(:has([data-item-check]_input:checked))_&:not(:focus-within)]:sr-only touch:[:not(:has([data-item-check]_input:checked))>[data-item-row]>&:not([data-item-list]_*):not(:focus-within)]:sr-only"
         >
           <Checkbox checked={checked} onChange={(on) => onCheckedChange?.(on)} aria-label={checkboxName} />
         </div>

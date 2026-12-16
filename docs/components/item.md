@@ -40,7 +40,7 @@ export default function ItemSettings() {
 
 ### Selectable rows
 
-onCheckedChange shows the checkboxes; on phones they stay hidden until a long press on a row, in an ItemGroup and for bare rows alike. A NewTag badge follows the title's last word when the title wraps.
+onCheckedChange shows the checkboxes; on a touch device (every phone and iPad, both orientations) they stay hidden until a 500ms long press on a row, in an ItemGroup and for bare rows alike; a mouse or trackpad shows them. The long press is invisible: a product with selection adds a hint (a first-use tip or a "Chọn" button that ticks the first row). A NewTag badge follows the title's last word when the title wraps.
 
 ```tsx
 "use client";
@@ -129,7 +129,7 @@ export default function ItemLocked() {
 | `actions` | `React.ReactNode` |  | Buttons or a Menu at the end (stay clickable on a linked row). Where the text would get too narrow beside them they move to a line of their own under it, at the end. |
 | `href` | `string` |  | Make the whole row a link (next/link). |
 | `onClick` | `() => void` |  | Make the whole row a button. |
-| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On phones (below 640px) the boxes are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). |
+| `selectable` | `boolean` |  | Show a leading selection checkbox as a sibling control (never nested inside the row link / button). Default: shown when `onCheckedChange` is given; `false` hides it. On a touch device (every phone and iPad, any width) the boxes are hidden until a row is long-pressed (that ticks it; then a tap ticks, and unticking the last one leaves); they stay in the tab order and show when focused, the keyboard and screen-reader way in. The list is the rows' `ItemGroup`, or for rows outside one their shared parent: keep selectable rows siblings (a wrapper per row, such as an `li`, needs `data-item-list` on the list). |
 | `checked` | `boolean` | `false` | Checked state in selection mode (`bg-item-checked`). |
 | `onCheckedChange` | `(checked: boolean) => void` |  | Called when the selection checkbox changes. |
 | `selectLabel` | `string` |  | Accessible name for the selection checkbox (defaults to `"Chọn <title>"` when `title` is text). |
@@ -159,7 +159,7 @@ Rows in a card with dividers; `label` names the list for screen readers (and sho
 
 ## Notes
 
-- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves. This holds in an ItemGroup and for bare rows (their shared parent is the list); a wrapper per row (an li) needs data-item-list on the list.
+- A list shows checkboxes by default once `onCheckedChange` is given, with no "Select" button. On a touch device (every phone and iPad, any width) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves. This holds in an ItemGroup and for bare rows (their shared parent is the list); a wrapper per row (an li) needs data-item-list on the list.
 - A mark beside the title ("Mới", a count) goes in `badge`, never inside `title`.
 - A status in `description` is a `<Badge size="sm">` (filled icon + short text), never bare text: `description={<><Badge tone="amber" size="sm">Chờ xử lý</Badge> · Nguyễn An</>}`.
 
