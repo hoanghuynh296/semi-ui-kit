@@ -25,7 +25,7 @@ import type { MenuItem } from "./Overlay";
 import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
 import { beginScreenPush, pushPlays } from "./pushScreen";
 import { PageTitle } from "./PageTitle";
-import { ShellTitleContext, useTabletShell, useWideShell } from "./shellTitle";
+import { ShellTitleContext, useWideShell } from "./shellTitle";
 import type { RecordState } from "./Badge";
 import { AppearanceContext, AppearanceOpenContext, AppearancePane, AppearanceRow, ShellAccountRow, ShellPhoneContext, useHostAppearance } from "./shellPhone";
 import { SubHeading, SubTitleContext } from "./subTitle";
@@ -925,7 +925,7 @@ export function Page({
   /**
    * Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`.
    * Under `AppShell` from `md` it is drawn in the route header (one line, an ellipsis when long; the header's trail then shows only the
-   * parents), not in the card; a phone keeps the title row. On a tablet (`md` up to below `xl`) a page with a parent keeps its title in
+   * parents), not in the card; a phone keeps the title row. From `md`, desktop included, a page with a parent keeps its title in
    * the card, large (the header has the parents as a small overline link and takes a copy of the title once it has scrolled away).
    */
   title?: React.ReactNode;
@@ -1020,10 +1020,9 @@ export function Page({
   // a wide layout under AppShell's route header: the title and the page's actions are drawn there (shellTitle.tsx), not in the card
   const titleBridge = useContext(ShellTitleContext);
   const wide = useWideShell();
-  const tablet = useTabletShell();
   const headerUp = Boolean(titleBridge?.titleEl && wide);
-  // a tablet's page with a parent keeps its title in the card, large (E9): the title row stays where it is below md; PageTitle draws the header's side of it
-  const contentTitle = headerUp && tablet && Boolean(titleBridge?.parent) && hasTitle && title !== "";
+  // a page with a parent keeps its title in the card, large (E9): the title row stays where it is below md; PageTitle draws the header's side of it
+  const contentTitle = headerUp && Boolean(titleBridge?.parent) && hasTitle && title !== "";
   const titleUp = headerUp && !contentTitle;
   const titleRow = hasTitle || Boolean(titleEnd);
   const hasHeader = (titleRow && !titleUp) || (hasTabs && !liftTabs) || hasIntro;

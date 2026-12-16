@@ -18,7 +18,7 @@ export interface ShellTitleClaim {
   /** The page has actions of its own: the header shows them, or a ⋯ that opens them when it is narrow. */
   actions: boolean;
   /**
-   * The title stays in the content (a tablet page with a parent, E9): the header draws the parents as an overline and, once the
+   * The title stays in the content (a page with a parent, from md up): the header draws the parents as an overline and, once the
    * title has scrolled under it, a copy of the title.
    */
   content?: boolean;
@@ -49,7 +49,7 @@ export interface ShellTitleBridge {
   claimed: ShellTitleClaim;
   /** The page says what it hands over; the returned function takes it back (only if no later claim replaced it). */
   claim: (c: ShellTitleClaim) => () => void;
-  /** The route has parents above the page (AppShell sets it from the trail): a tablet shows its title in the content then. */
+  /** The route has parents above the page (AppShell sets it from the trail): from md the title is in the content then. */
   parent: boolean;
   /** Labels of the places the page already shows its path (the SubNav's active item, the active tab): the trail leaves them out. */
   shown: readonly string[];
@@ -117,25 +117,14 @@ export function useBridgeWithParent(bridge: ShellTitleBridge, parent: boolean): 
   return useMemo(() => (bridge.parent === parent ? bridge : { ...bridge, parent }), [bridge, parent]);
 }
 
-const QUERY = "(min-width: 48rem)";
+/** md and up: every iPad orientation and a desktop. */
+export const WIDE_QUERY = "(min-width: 48rem)";
 const subscribe = (cb: () => void) => {
-  const q = window.matchMedia(QUERY);
+  const q = window.matchMedia(WIDE_QUERY);
   q.addEventListener("change", cb);
   return () => q.removeEventListener("change", cb);
 };
 /** md and up (false on the server and in the first client render, so the hydrated HTML matches). */
 export function useWideShell(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
-}
-
-/** A tablet (E9): md up to below xl, both iPad orientations. Desktop and phone keep their title where it was. */
-export const TABLET_QUERY = "(48rem <= width < 80rem)";
-const subscribeTablet = (cb: () => void) => {
-  const q = window.matchMedia(TABLET_QUERY);
-  q.addEventListener("change", cb);
-  return () => q.removeEventListener("change", cb);
-};
-/** Whether the width is a tablet's (false on the server and in the first client render, so the hydrated HTML matches). */
-export function useTabletShell(): boolean {
-  return useSyncExternalStore(subscribeTablet, () => window.matchMedia(TABLET_QUERY).matches, () => false);
+  return useSyncExternalStore(subscribe, () => window.matchMedia(WIDE_QUERY).matches, () => false);
 }

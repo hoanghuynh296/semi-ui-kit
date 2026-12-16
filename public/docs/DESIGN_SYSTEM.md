@@ -175,7 +175,7 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
   group, a palette group, a mega menu column, a section of a form or detail panel, and the meta line of a `MediaCard`
   (a category or count under the caption, #191). Never the label of one field, a
   button, a link, a table cell or a heading (`overline-place`). One exception, drawn by Semi and not by a product: the
-  parent crumb of a tablet page's route header is an overline **link** (E9, `data-route-parent`, the header's page-header bullet in §4).
+  parent crumb in the route header of a page with a parent (from `md`) is an overline **link** (E9, `data-route-parent`, the header's page-header bullet in §4).
 - Sizes come from the type tokens only, never `text-[13px]` or `text-xs` / `text-sm` / `text-base`. Every size carries
   its line height (about 1.5 for UI and body: 12/18, 14/22, 15/24; 1.1–1.3 for display), so text rarely needs
   `leading-*`. Minimum `text-tag` / `text-badge` (10px, marks only). Sentence case for buttons and labels ("Lưu", "Xem
@@ -444,29 +444,35 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   list it where `sections` puts it), and the default crumbs still use its section's label. Put help or account-level items there the same
   way (any item of `sections`; a `mega` item cannot be one); do not hand-draw a bottom item in `navFooter`, which stays for a quick-search or an upsell (a bare
   slot, no active state).
-- **The page header on a wide layout (A7, E9, 1.13.0+, 1.14.0+ on a tablet):** from `md` the page's `actions` are in the route header, at its
+- **The page header on a wide layout (A7, E9, 1.13.0+, 1.14.0+ for a page with a parent):** from `md` the page's `actions` are in the route header, at its
   right end (`Page actions`, plus a two-column item's, then the page's own search, E3, at the very end: §4e; nothing app-wide there, B1: the account, the assistant, the app's search and tools are in the nav's strip,
   below). With the parent line (E9), the SubNav's dropdown trigger (E7) and the search together the header folds in one order: the page's actions into ⋯ first, then the search becomes an icon button; the trigger, the title and the parent line never overlap another part. Where the title is depends on the width and on whether the page has a parent (a page level of the trail above it, E8; a nav group's label is a heading, not a page: it is in the desktop trail but is no parent):
-  - **Desktop (`xl` and up, 1280px), and a page with no parent at any width from `md`:** the title is in the route header, on its one row,
-    at the title's size (22 / 500), not in the content card. Left to right: the muted parents (the trail without its last crumb, each with a
-    chevron; no parent: nothing), the title (one line, an ellipsis when long, its full text as the tooltip), the actions. The title is the
+  - **A page with no parent:** the title is in the route header, on its one row,
+    at the title's size (22 / 500), not in the content card (under a nav group's label alone the muted label stands before it, with a
+    chevron). One line, an ellipsis when long, its full text as the tooltip; then the actions. The title is the
     current page, so the header's own last crumb is not repeated; a page with no title keeps the trail. The card has no title row: its
     height goes to the content, and a page may still have tabs, an intro, a toolbar.
-  - **Tablet (`md` up to below `xl`, both iPad orientations) and a page WITH a parent:** the header holds the parents as a small
+  - **A page WITH a parent (every width from `md`: tablet and desktop):** the header holds the parents as a small
     uppercase **overline link** (`text-overline`, muted, one line, centred in the row; several parents are one line joined by chevrons) and the page's
     title is **large in the content** (`text-hero`, 400, the first thing in the card, the page's one `h1`). When the title has
-    scrolled under the header, the header takes a copy of it (22 / 500, one line) with the parents moving up above it: two lines in the 56 / 60px row,
-    the phone's large-title crossfade (`useLargeTitle`, `LargeTitleStore`) lifted to this range. The copy is `aria-hidden` and drawn only while
+    scrolled under the header, the header takes a copy of it (18px, `text-figure` 500, one line) with the parents moving up above it: two lines in the 56 / 60px row,
+    at least 6px above and below the pair,
+    the phone's large-title crossfade (`useLargeTitle`, `LargeTitleStore`) lifted to these widths. The copy is `aria-hidden` and drawn only while
     the title is away, so exactly one `h1` is visible at any scroll position; opacity and transform with `--motion-hover`, none under reduced
-    motion. Scrolled back, the title returns and the copy fades. Page actions stay in the header. `Page title` / `actions` is the API for both:
+    motion. Scrolled back, the title returns and the copy fades. A title that never scrolls away (a `fixed` page, a short page) leaves the parent
+    alone in the header. Page actions stay in the header. `Page title` / `actions` is the API for both:
     a page does nothing. Phones (below `md`) are unchanged.
+- **The header never cuts its text** (any width, any state): truncation is on the text elements (`truncate` with `semi-marks`, which keeps the
+  room for stacked marks), and no box shorter than the lines clips them: the left slot is as tall as the header. A product's own `left`
+  content follows the same: an ellipsis on the text, no `overflow-hidden` box of its own that is only as tall as one line
+  (WebKit cuts both axes even for `overflow-x-clip`).
   When the actions do not fit beside the title (the title keeps at least 12rem) they fold into one ⋯ button that opens them as a column in a popover;
   a page with no actions has no ⋯. A `PageTitle` outside `Page`, below
   `md` (phones: the title row, back button, large title and sticky bar are as before) and the server HTML keep the row in the card
-  (hidden from `md` by CSS until the header has the title, so the content does not move; on a tablet the shell column's `data-shell-parent`, from the
+  (hidden from `md` by CSS until the header has the title, so the content does not move; on a page with a parent the shell column's `data-shell-parent`, from the
   nav's own trail, keeps the large row visible, and a parent that only the client knows, a `useRecordCrumb` record, moves the title in once it
   is known). The route header's own `left` slot, big
-  `TextTabs` as the heading and `header={false}` keep the old layout.
+  `TextTabs` as the heading and `header={false}` keep the old layout (with a `left` of your own the title stays in the card at the work size).
 - **Three header slots (#192):** the RouteHeader always renders three slot containers (`data-route-slot` left / center /
   right), even when one is empty, so emptying one never moves another. Left: the trail (`left` replaces it); centre:
   empty by default (`middle`, or `header.banner`), hidden below `md`, at most 40% of the row and the first to give way;

@@ -6,7 +6,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { RecordState } from "./Badge";
 import { StateMark } from "./recordState";
-import { TABLET_QUERY } from "./shellTitle";
+import { WIDE_QUERY } from "./shellTitle";
 import { cn } from "../styles/utils";
 
 /** The condition of `semi-large:` (styles/base-global.css). */
@@ -109,10 +109,10 @@ const plain = (s: string) => s.replace(/\s+/g, " ").trim();
 /**
  * The page's side: a ref for the one heading, which is watched and reported to the bar. `text` is the bar's copy;
  * without it the heading's own text. Every title is watched on every width (the bar hides its crumb while it shows);
- * `bar`: it is also a large title, copied into the bar on touch. `own`: as above. `tablet`: the large title of a page with a parent
- * on a tablet (md up to below xl, E9): the bar takes its copy in that range instead of below 640px.
+ * `bar`: it is also a large title, copied into the bar on touch. `own`: as above. `parented`: the large title of a page with a parent
+ * from md up (E9): the bar takes its copy there instead of below 640px.
  */
-export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleStore, bar = true, state?: RecordState, tablet = false) {
+export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleStore, bar = true, state?: RecordState, parented = false) {
   const scope = useContext(LargeTitleContext);
   const store = own ?? scope;
   const label = useRef(text);
@@ -132,7 +132,7 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
     (el: HTMLElement | null) => {
       if (!enabled || !store || !el) return;
       const owner = {};
-      const mq = window.matchMedia?.(tablet ? TABLET_QUERY : LARGE_TITLE_QUERY);
+      const mq = window.matchMedia?.(parented ? WIDE_QUERY : LARGE_TITLE_QUERY);
       if (!mq) return;
       let io: IntersectionObserver | null = null;
       let cover = 0;
@@ -195,7 +195,7 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
         store.put(owner, null);
       };
     },
-    [enabled, bar, store, tablet],
+    [enabled, bar, store, parented],
   );
 }
 

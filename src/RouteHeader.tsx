@@ -251,17 +251,18 @@ function Trail({ crumbs, className, label, hidden, large = null, prefix = false 
 }
 
 /**
- * A tablet's page with a parent (E9): the title is in the content, large. The header holds the parents as a small overline, links
- * (`data-route-parent`, the one place an overline is a link), centred in the row; once the title has scrolled under the header it takes a copy of the title (22px, aria-hidden:
- * the content's `h1` is the one heading) and the parents move up above it, two lines in the row. Opacity and transform only, with the hover
- * motion; none under reduced motion. The two lines share one grid cell, so the box is as wide as the longer one and the row does not move.
+ * A page with a parent, from md up (E9): the title is in the content, large. The header holds the parents as a small overline, links
+ * (`data-route-parent`, the one place an overline is a link), centred in the row; once the title has scrolled under the header it takes a copy of the title (18px, `text-figure`, aria-hidden:
+ * the content's `h1` is the one heading) and the parents move up above it, two lines in the row: each moves by half of the other's line, so the
+ * pair stays centred. Opacity and transform only, with the hover motion; none under reduced motion. The two lines share one grid cell, so the
+ * box is as wide as the longer one and the row does not move. Nothing around them clips: only the text elements truncate.
  */
 function ParentTitle({ parents, large, label, grow, className }: { parents: RouteCrumb[]; large: LargeTitleState; label: string; grow: boolean; className?: string }) {
   const bar = !!large && large.collapsed && large.bar;
   const move = "motion-safe:[transition:opacity_var(--motion-hover),transform_var(--motion-hover)]";
   return (
     <div data-route-parent-title="" data-title-state={bar ? "bar" : "rest"} className={cn("grid min-w-0 items-center", grow ? "flex-1" : "flex-[0_1_auto]", className)}>
-      <nav aria-label={label} className={cn("[grid-area:1/1] min-w-0", move, bar && "-translate-y-[13px]")}>
+      <nav aria-label={label} className={cn("[grid-area:1/1] min-w-0", move, bar && "-translate-y-[calc(var(--text-figure)*var(--text-figure--line-height)/2)]")}>
         <ol data-route-parent="" className="flex flex-nowrap items-center gap-1 min-w-0 text-overline text-muted">
           {parents.map((c, i) => (
             <li key={i} className="flex items-center gap-1 min-w-0 shrink-[4] last:shrink">
@@ -278,8 +279,8 @@ function ParentTitle({ parents, large, label, grow, className }: { parents: Rout
         </ol>
       </nav>
       {large && (
-        <span aria-hidden data-bar-title="" className={cn("[grid-area:1/1] flex items-center min-w-0 translate-y-[7px] font-sans text-page-title font-medium text-strong pointer-events-none", move, bar ? "opacity-100" : "opacity-0")}>
-          <span className="min-w-0 truncate semi-marks">{large.text}</span>
+        <span aria-hidden data-bar-title="" className={cn("[grid-area:1/1] flex items-center min-w-0 translate-y-[calc(var(--text-overline)*var(--text-overline--line-height)/2)] font-sans text-figure font-medium text-strong pointer-events-none", move, bar ? "opacity-100" : "opacity-0")}>
+          <span className="min-w-0 truncate semi-marks pb-(--semi-marks) -mb-(--semi-marks)">{large.text}</span>
           {large.state && <StateMark state={large.state} size="sm" className="ml-1.5" />}
         </span>
       )}
@@ -325,7 +326,7 @@ export function RouteHeader({ crumbs: given = [], left, middle, right, actions, 
   const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("actions", stays)(el), [shell, stays]);
   const accountRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("account")(el), [shell]);
   const titled = Boolean(bridge?.claimed.title);
-  // a tablet's page with a parent keeps its title in the content: the header draws the parents and a copy of the title (E9)
+  // a page with a parent keeps its title in the content: the header draws the parents and a copy of the title (E9)
   const content = titled && Boolean(bridge?.claimed.content) && crumbs.length > 1;
   const { narrow, compact } = useNarrow(headerRef, bridge);
   const actionsNode = right !== undefined ? right : actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>;
@@ -363,7 +364,8 @@ export function RouteHeader({ crumbs: given = [], left, middle, right, actions, 
       {/* Three slots, always in the DOM (#192). Left and right share the space beside a centre that has content, so the
           centre stays in the middle; with an empty centre the right group takes only its own width. The right group is
           justified to the end either way, so its right edge never moves. */}
-      <div data-route-slot="left" className={cn("relative flex-[1_1_0%] min-w-0 flex items-center", large && left === undefined ? "@container/route-left overflow-x-clip" : "overflow-hidden")}>
+      {/* the left slot is as tall as the header: it cuts what runs out of its width, never a line (WebKit cuts both axes even for overflow-x-clip) */}
+      <div data-route-slot="left" className={cn("relative self-stretch flex-[1_1_0%] min-w-0 flex items-center", large && left === undefined ? "@container/route-left overflow-x-clip" : "overflow-hidden")}>
         {left !== undefined ? (
           <>
             {left}
