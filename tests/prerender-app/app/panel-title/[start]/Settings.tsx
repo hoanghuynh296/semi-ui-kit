@@ -1,24 +1,39 @@
 "use client";
 
 // Round 114e (C-183, C-184, C-186), tests/panel-title.spec.ts: a two-column settings page whose items cover one content
-// panel (with and without actions, long names), a wide one, and every kind of split content.
-import { useState } from "react";
+// panel (with and without actions, long names), a wide one, a list with a search, and every kind of split content.
+// `?who=long`: a long account name and detail; `?head=middle|banner`: the header's centre is taken.
+import { useEffect, useState } from "react";
 import { AppShell } from "../../../../../src/AppShell";
 import { Button } from "../../../../../src/Button";
 import { Item } from "../../../../../src/Item";
 import { ListReaderLayout } from "../../../../../src/ListReader";
 import { Page, SubNav } from "../../../../../src/Page";
 import { ResizablePanels } from "../../../../../src/Resizable";
+import { SearchPill, StickyContextBar } from "../../../../../src/SearchPill";
 import { WorkspaceLayout } from "../../../../../src/WorkspaceLayout";
 
 export function Settings({ start }: { start: string }) {
   const [active, setActive] = useState(start);
+  const [query, setQuery] = useState("");
+  const [extra, setExtra] = useState({ who: "", head: "" });
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    setExtra({ who: q.get("who") ?? "", head: q.get("head") ?? "" });
+  }, []);
+  const person = extra.who === "long"
+    ? { name: "Nguyễn Thị Phương Thảo Quỳnh Anh", detail: "Quản lý vận hành khu vực miền Nam · phuongthao@cuahang.vn" }
+    : { name: "Lan Anh", detail: "lan@semi.vn" };
   return (
     <AppShell
       productName="Panels"
       mobileNav="tabs"
       activeId="settings"
-      header={{ account: { name: "Lan Anh", detail: "lan@semi.vn", onSignOut: () => {} } }}
+      header={{
+        account: { ...person, onSignOut: () => {} },
+        middle: extra.head ? <p data-testid="middle" className="truncate text-ui text-body">Chi nhánh Thủ Đức đang mở</p> : undefined,
+        banner: extra.head === "banner" ? { id: "panel-title", text: "Cửa hàng đóng ngày 01/01", cta: { label: "Xem lịch", onClick: () => {} } } : undefined,
+      }}
       sections={[{ items: [{ id: "settings", label: "Cài đặt", icon: "settings", href: "/panel-title/profile" }] }]}
     >
       <Page
@@ -47,6 +62,7 @@ export function Settings({ start }: { start: string }) {
                       </>
                     ),
                   },
+                  { id: "list", label: "Khách hàng", icon: "user", actions: <Button icon="plus">Thêm khách</Button> },
                   { id: "stock", label: "Kho hàng", icon: "bag", wide: true, actions: <Button icon="plus">Nhập hàng</Button> },
                   { id: "mail", label: "Thư mẫu", icon: "inbox", actions: <Button icon="plus">Soạn mẫu</Button> },
                   { id: "panes", label: "So sánh", icon: "grid", actions: <Button icon="plus">Thêm cột</Button> },
@@ -58,7 +74,14 @@ export function Settings({ start }: { start: string }) {
           />
         }
       >
-        {active === "mail" ? (
+        {active === "list" ? (
+          <>
+            <StickyContextBar label="Tìm khách hàng">
+              <SearchPill value={query} onChange={setQuery} label="Tìm khách hàng" />
+            </StickyContextBar>
+            <Item title="Trần Minh" />
+          </>
+        ) : active === "mail" ? (
           <ListReaderLayout open={false} onClose={() => {}} listLabel="Thư mẫu" list={<Item title="Xác nhận đơn" />} reader={null} />
         ) : active === "panes" ? (
           <ResizablePanels>

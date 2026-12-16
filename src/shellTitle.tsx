@@ -63,6 +63,9 @@ export interface ShellTitleBridge {
 
 export const ShellTitleContext = createContext<ShellTitleBridge | null>(null);
 
+/** True in content that is mounted but not on screen (a sub view under the "Giao diện" item): it puts nothing in the header. */
+export const CoveredContext = createContext(false);
+
 const NONE: ShellTitleClaim = { title: false, actions: false };
 const NO_LABELS: readonly string[] = [];
 

@@ -118,6 +118,43 @@ test("a split content has no panel title and no column: a list + reader, panels 
   await page.context().close();
 });
 
+test("under Giao diện the header keeps nothing of the item left behind: no action of a split content, no list search", async ({ browser }) => {
+  const page = await open(browser, "/panel-title/profile", SIZES[3]);
+  for (const [item, own] of [["Bảng điều phối", "Thêm thẻ"], ["Khách hàng", "Tìm khách hàng"]]) {
+    await pick(page, item);
+    await expect(header(page).getByRole("button", { name: own })).toBeVisible();
+    await pick(page, "Giao diện");
+    await expect(row(page).getByRole("heading", { level: 2 })).toHaveText("Giao diện");
+    await expect(header(page).getByRole("button", { name: own })).toHaveCount(0);
+    await expect(header(page).getByRole("button", { name: "Xem cửa hàng" })).toBeVisible();
+    await pick(page, item);
+    await expect(header(page).getByRole("button", { name: own })).toBeVisible();
+  }
+  await page.context().close();
+});
+
+// the header's user beside everything else the header takes: nothing over anything, its own text never cut
+for (const size of SIZES)
+  test(`${size.width}x${size.height}: the header's user beside page actions, a list search, a middle and a banner`, async ({ browser }) => {
+    const page = await open(browser, "/panel-title/profile?who=long&head=banner", size);
+    await pick(page, "Khách hàng");
+    const header = page.locator("header[data-semi=RouteHeader]");
+    await expect(header.getByRole("button", { name: "Tìm khách hàng" })).toBeVisible();
+    await expect(header.locator("[data-route-account]")).toBeVisible();
+    const state = () =>
+      header.evaluate((h) => {
+        const boxes = [...h.querySelectorAll<HTMLElement>("[data-route-title], [data-route-slot=center] > *, [data-route-page-actions], [data-route-search], [data-route-account]")]
+          .filter((e) => e.getClientRects().length)
+          .map((e) => e.getBoundingClientRect());
+        const over = boxes.filter((a, i) => boxes.some((b, j) => j > i && a.right > b.left + 0.5 && b.right > a.left + 0.5)).length;
+        const past = boxes.filter((b) => b.right > h.getBoundingClientRect().right + 0.5).length;
+        const cut = [...h.querySelectorAll<HTMLElement>("[data-account-name], [data-account-detail], [data-route-page-actions] button")].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).length;
+        return { drawn: boxes.length, over, past, cut };
+      });
+    await expect.poll(state).toEqual({ drawn: 5, over: 0, past: 0, cut: 0 });
+    await page.context().close();
+  });
+
 test("the server's HTML already has the row and the column, and neither over a list + reader", async ({ browser }) => {
   const one = await open(browser, "/panel-title/profile", SIZES[3], false);
   await expect(row(one).getByRole("heading", { level: 2 })).toHaveText("Hồ sơ");

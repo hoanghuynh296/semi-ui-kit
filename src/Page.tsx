@@ -25,7 +25,7 @@ import type { MenuItem } from "./Overlay";
 import { PageEnterAuto, PageEnterTurn } from "./pageEnterCore";
 import { beginScreenPush, pushPlays } from "./pushScreen";
 import { PageTitle } from "./PageTitle";
-import { ShellTitleContext, useWideShell } from "./shellTitle";
+import { CoveredContext, ShellTitleContext, useWideShell } from "./shellTitle";
 import type { RecordState } from "./Badge";
 import { AppearanceContext, AppearanceOpenContext, AppearancePane, AppearanceRow, ShellAccountRow, ShellPhoneContext, useHostAppearance } from "./shellPhone";
 import { SubHeading, SubTitleContext } from "./subTitle";
@@ -958,7 +958,9 @@ export function Page({
   /**
    * The content beside the `SubNav` is a split layout of your own (more than one panel): no panel title row, no 672px
    * column, and the active item's `actions` stay in the page's title row. Nothing to pass for a `ListReaderLayout` or a
-   * `WorkspaceLayout`, or for horizontal `ResizablePanels` that are a direct child of the page. Only for one item:
+   * `WorkspaceLayout`, or for horizontal `ResizablePanels` that are a direct child of the page, unless it mounts only after
+   * loading (a spinner or skeleton first): the Page cannot see it until then, so pass `split` for that item from the
+   * start, or the title row and the 672px column show while it loads and then go. Only for one item:
    * `split={active === "board"}`.
    * @default false
    */
@@ -1038,8 +1040,8 @@ export function Page({
   const inPanel = useWideShell() && panel;
   // else the active item's own actions follow the page's in the title row (a phone's is the "‹ + name" row). The same
   // nodes for every item of a page that has any, so the title is not mounted anew on a switch; a phone's list screen
-  // hides them
-  const titleItemActions = inPanel ? null : activeItem?.actions;
+  // hides them. Under "Giao diện" no item is the chosen one (the route header's copy is outside the class that hides it)
+  const titleItemActions = inPanel || screens.appearance ? null : activeItem?.actions;
   const headActions =
     items.some((i) => i.actions) && (titleItemActions || actions || (title !== undefined && title !== null && title !== false)) ? (
       <>
@@ -1244,8 +1246,10 @@ export function Page({
                   {inPanel && activeItem.actions ? <React.Fragment key={activeItem.id}>{activeItem.actions}</React.Fragment> : null}
                 </PanelTitle>
               )}
-              {bodyNode}
-              {footerNode}
+              <CoveredContext.Provider value={screens.appearance}>
+                {bodyNode}
+                {footerNode}
+              </CoveredContext.Provider>
             </div>
             {/* "Giao diện": the pane of an item the shell adds to the page's own (shown by `data-sub-appearance`, on every device) */}
             {appearanceOn && <AppearancePane className={cn("hidden in-data-[sub-appearance]:flex flex-1", PANEL_COLUMN)} />}

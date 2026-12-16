@@ -727,7 +727,10 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
   `SubNavItem.wide`: the whole width beside the `SubNav`, the same title row. **A split content is not one panel** and gets no
   row and no column, its item's `actions` staying after the page's in the header: a `ListReaderLayout` or a
   `WorkspaceLayout` anywhere in the content, and horizontal `ResizablePanels` as a direct child of the `Page` (nothing to pass). A split layout of
-  your own says so with `Page split` (for one item: `split={active === "board"}`). Several sections, cards, a `PageGrid`, a
+  your own says so with `Page split` (for one item: `split={active === "board"}`). **A split content that mounts only after
+  loading** (a spinner or skeleton first, `ListReaderLayout` and `WorkspaceLayout` included) is not seen until then: pass
+  `split` for that item from the start, or the title row and the column show while it loads and then go. Under "Giao diện"
+  the header keeps nothing of the item left behind (its actions over a split content, its list's search). Several sections, cards, a `PageGrid`, a
   `DataTable` or tabs inside the content are still one panel. Phones: no second title and no column; the "‹ + name" row is
   the panel's title row. A settings page built with tabs has no extra panel title: keep its sections `max-w-2xl`.
   **A phone's list screen looks like the list on the iOS Settings main screen** (every `SubNav` page, nothing to write

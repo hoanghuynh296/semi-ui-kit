@@ -12,7 +12,7 @@ import { useSemiLocale } from "./locale";
 import { FilterSheet } from "./FilterSheet";
 import type { FilterDef } from "./filterParams";
 import { OneRowBarContext } from "./oneRowBar";
-import { ShellTitleContext, useWideShell } from "./shellTitle";
+import { CoveredContext, ShellTitleContext, useWideShell } from "./shellTitle";
 import { useListPanel, useSearchHide, useStickyBar } from "./stickyBar";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
 import { StuckBack, useStickyRow } from "./stickyRow";
@@ -316,8 +316,9 @@ export function SearchPill({
   const bridge = useContext(ShellTitleContext);
   const host = useContext(SearchHostContext);
   const wide = useWideShell();
+  const covered = useContext(CoveredContext);
   // E3, F1: a wide AppShell layout draws the search of a list alone in the route header (the bridge's search holder)
-  const wants = Boolean(bridge && place !== "bar" && (place === "header" || host === "bar" || host === "pending"));
+  const wants = Boolean(bridge && !covered && place !== "bar" && (place === "header" || host === "bar" || host === "pending"));
   const searchEl = wants && wide && host !== "pending" ? bridge?.searchEl ?? null : null;
   const claimSearch = bridge?.claimSearch;
   useEffect(() => (searchEl && claimSearch ? claimSearch() : undefined), [searchEl, claimSearch]);
