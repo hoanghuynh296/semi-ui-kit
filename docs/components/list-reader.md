@@ -599,8 +599,8 @@ export default function ListReaderHidePanes() {
 ### ListReaderLayout
 
 List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent
-scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of `AppShell page="fixed"` /
-`Page fixed` with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back
+scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of a fixed screen (`AppShell page="fixed"`
+and `<Page fixed>` together, a pair; a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back
 closes); `recordTitle` tells the shell a record is open (the phone's record screen); it is not a breadcrumb: the trail never
 names a record opened in a reader (`useRecordCrumb` is for a record that is a route of its own).
 When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail,
