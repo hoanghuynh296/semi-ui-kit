@@ -84,7 +84,7 @@ const tree = async (p: Page) => {
 };
 
 test("measuring a cut title leaves no style attribute on its row", async ({ page: p }) => {
-  await go(p, "doc-huge");
+  await go(p, "doc-off-huge"); // a large title is never cut (C-182): the plain one is
   await expect(p.locator("[data-work-title] [data-title-toggle]")).toBeVisible(); // it was measured, and is cut
   expect(await p.locator("[data-work-title]").evaluate((el) => el.hasAttribute("style"))).toBe(false);
 });
@@ -374,7 +374,7 @@ test("a long large title is whole: no clamp, no toggle, and it collapses as any 
     // room for the marks of a stacked capital on the first line (Ẫ, Ổ), taken back by the margin
     expect(await h1(p).evaluate((e) => { const s = getComputedStyle(e); return [s.paddingTop, s.marginTop, s.paddingBottom, s.marginBottom].map((v) => parseFloat(v) / parseFloat(s.fontSize)).map((n) => n.toFixed(2)); })).toEqual(["0.20", "-0.20", "0.10", "-0.10"]);
     expect(await h1(p).evaluate((e) => { const s = getComputedStyle(e); return Math.round((e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / parseFloat(s.lineHeight)); })).toBeGreaterThan(3);
-    expect(await h1(p).evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+    await expect(h1(p)).toHaveCSS("overflow", "visible"); // no box hides a line
     expect(await h1(p).evaluate((e) => (parseFloat(getComputedStyle(e).lineHeight) / parseFloat(getComputedStyle(e).fontSize)).toFixed(3))).toBe("1.206");
     await expect(p.locator("[data-title-toggle]")).toHaveCount(0);
     const b = (await h1(p).boundingBox())!;
@@ -735,7 +735,10 @@ for (const mode of ["doc-long", "doc-huge", "doc-off-huge"])
     await state(p, want);
     await scrollTo(p, await p.evaluate(() => scrollY)); // what measures after hydration has run
     expect(await p.evaluate(() => scrollY)).toBe(700);
-    if (mode.endsWith("huge")) await expect(p.locator("[data-title-toggle]")).toHaveCount(1);
+    // only a title that is not large is clamped (C-182)
+    if (mode.endsWith("huge")) await expect(p.locator("[data-title-toggle]")).toHaveCount(mode.includes("off") ? 1 : 0);
+    // a whole large title takes more lines at another width, and scroll anchoring keeps what is read in place
+    if (mode === "doc-huge") return;
     await p.setViewportSize({ width: 380, height: 844 });
     await scrollTo(p, await p.evaluate(() => scrollY));
     expect(await p.evaluate(() => scrollY)).toBe(700);

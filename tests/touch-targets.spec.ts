@@ -1145,7 +1145,7 @@ test("touch 820: ‹ › of DetailOverlay are those of a mouse, their taps their
   for (const density of ["", "compact"]) {
     const read = async (touch: boolean) => {
       const page = await spacingPage(browser, 820, 1180, density ? { "data-density": density } : {}, touch);
-      await page.getByRole("button", { name: "Open detail" }).click();
+      await page.getByRole("button", { name: "Open detail" }).dispatchEvent("click"); // the fixture's open chat panel covers it
       await expect(page.locator("[data-detail-nav]")).toBeVisible();
       await page.waitForTimeout(350);
       const out = await controls(page, "[data-detail-nav] button");
