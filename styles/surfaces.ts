@@ -247,6 +247,10 @@ export const SCROLL_EDGE = {
 /** A page form's column (D13): never wider than `max-w-2xl`, fields stacked `gap-stack`, labels above the controls. */
 export const FORM_PAGE = "w-full max-w-2xl flex flex-col gap-stack";
 
+/** The column of a sub nav page's one content panel (C-186): from `md` as wide as a page form (672px), left aligned, the
+ * same for every item; Semi's "Giao diện" screen and its card take it too. */
+export const PANEL_COLUMN = "md:max-w-2xl";
+
 /** The action row of a form (`FormActions`): right-aligned, a destructive action alone on the left. Phones get 44px buttons from the component. */
 export const FORM_ACTIONS = "flex items-center justify-end gap-2 flex-wrap";
 
