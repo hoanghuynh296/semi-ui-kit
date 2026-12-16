@@ -406,10 +406,10 @@ html[data-shell-screen] body {
 /* A two-column page's one content panel (Page.tsx, C-184 / C-186) has a title row and a column as wide as a form. A split
    content (a list + reader, panels side by side) has neither. The Page's script decides the same once it runs
    (useSplitContent); these two rules draw the server's HTML. */
-[data-panel-column]:has([data-list-reader], [data-page-body] > [data-panels], [data-page-body] > [data-semi="WorkspaceLayout"]) {
+[data-panel-column]:has([data-list-reader], [data-workspace-panes], [data-page-body] > [data-panels]) {
   max-width: none;
 }
-[data-page-main]:has([data-list-reader], [data-page-body] > [data-panels], [data-page-body] > [data-semi="WorkspaceLayout"]) > [data-page-panel-title] {
+[data-page-main]:has([data-list-reader], [data-workspace-panes], [data-page-body] > [data-panels]) > [data-page-panel-title] {
   display: none;
 }
 /* A card inside a card (also an ItemGroup, or a card in a list + reader pane) has the same fill as what it sits on and

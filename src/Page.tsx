@@ -705,11 +705,11 @@ function useSubScreens(columnRef: React.RefObject<HTMLDivElement | null>, subNav
 }
 
 /**
- * What makes a two-column page's content more than one panel: a list + reader at any depth, or panels side by side
- * (horizontal `ResizablePanels`, `WorkspaceLayout`) as a direct child of the body. The same selector is in
- * styles/base-global.css, which draws the server's HTML.
+ * What makes a two-column page's content more than one panel: a list + reader or a `WorkspaceLayout` at any depth, or
+ * horizontal `ResizablePanels` as a direct child of the body. The same selector is in styles/base-global.css, which draws
+ * the server's HTML.
  */
-const SPLIT_CONTENT = '[data-list-reader], [data-page-body] > [data-panels], [data-page-body] > [data-semi="WorkspaceLayout"]';
+const SPLIT_CONTENT = "[data-list-reader], [data-workspace-panes], [data-page-body] > [data-panels]";
 
 function useSplitContent(mainRef: React.RefObject<HTMLDivElement | null>, on: boolean) {
   const [split, setSplit] = useState(false);
@@ -957,8 +957,8 @@ export function Page({
   hideSubNav?: boolean | PaneHideOptions;
   /**
    * The content beside the `SubNav` is a split layout of your own (more than one panel): no panel title row, no 672px
-   * column, and the active item's `actions` stay in the page's title row. Nothing to pass for a `ListReaderLayout`, or for
-   * horizontal `ResizablePanels` or a `WorkspaceLayout` that is a direct child of the page. Only for one item:
+   * column, and the active item's `actions` stay in the page's title row. Nothing to pass for a `ListReaderLayout` or a
+   * `WorkspaceLayout`, or for horizontal `ResizablePanels` that are a direct child of the page. Only for one item:
    * `split={active === "board"}`.
    * @default false
    */

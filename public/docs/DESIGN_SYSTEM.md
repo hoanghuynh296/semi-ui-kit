@@ -717,8 +717,8 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
   (`FORM_PAGE`'s width), at the left, the same for every item, "Giao diện" included: no `max-w-*` of your own is needed (one
   you have at `max-w-2xl` looks the same). An item whose content is wide (a data table, a grid of cards) sets
   `SubNavItem.wide`: the whole width beside the `SubNav`, the same title row. **A split content is not one panel** and gets no
-  row and no column, its item's `actions` staying after the page's in the header: a `ListReaderLayout` anywhere in the content,
-  and horizontal `ResizablePanels` or a `WorkspaceLayout` as a direct child of the `Page` (nothing to pass). A split layout of
+  row and no column, its item's `actions` staying after the page's in the header: a `ListReaderLayout` or a
+  `WorkspaceLayout` anywhere in the content, and horizontal `ResizablePanels` as a direct child of the `Page` (nothing to pass). A split layout of
   your own says so with `Page split` (for one item: `split={active === "board"}`). Several sections, cards, a `PageGrid`, a
   `DataTable` or tabs inside the content are still one panel. Phones: no second title and no column; the "‹ + name" row is
   the panel's title row. A settings page built with tabs has no extra panel title: keep its sections `max-w-2xl`.
