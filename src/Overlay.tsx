@@ -126,6 +126,11 @@ export function Tooltip(props: {
 export interface MenuItem {
   label: React.ReactNode;
   icon?: IconName;
+  /**
+   * A mark before the label in place of `icon`: a logo, an avatar, a coloured dot (decorative, the label names the item).
+   * A menu with a `leading` item draws every check (`checked`) at the end of its row, so the mark is never replaced by it.
+   */
+  leading?: React.ReactNode;
   /** What the item does. Optional when `href` is given (the link navigates). */
   onSelect?: () => void;
   /** A link item: renders a `next/link` (router navigation, ⌘-click opens a tab). `onSelect` still runs first. */
@@ -165,6 +170,8 @@ export interface MenuItem {
   group?: string;
   /** Keyboard shortcut or short trailing hint shown on the right ("⌘D", ":3000"); the app binds the key itself. */
   shortcut?: string;
+  /** A quiet count or short text at the end of the row, before a check ("12", "Mới"): part of the item's name for a screen reader. */
+  meta?: React.ReactNode;
 }
 
 /** The items as shown: hidden ones left out, danger ones moved last (after a divider), group headings resolved. */
@@ -292,6 +299,8 @@ function MenuPanel({
     onClose(!it.href);
     it.onSelect?.();
   };
+  // a menu with a `leading` mark keeps it: its checks go to the end of the row
+  const trailCheck = items.some((x) => x.leading);
   const menuRole = { id, role: "menu", "aria-label": label, onKeyDown: onKey };
   const wrap = useContext(MenuWrapContext);
   const rowCls = (it: MenuItem) =>
@@ -337,13 +346,20 @@ function MenuPanel({
               onClick: (e: React.MouseEvent) => pick(it, e),
               className: rowCls(it),
             };
-            const lead = it.loading ? (
-              <Spinner className="icon-md icon-unset-3.5 shrink-0" />
-            ) : it.checked !== undefined ? (
+            const checkBox = (
               // in a box as wide as an icon or the spinner, so the labels of a mixed menu line up
               <span className={cn(items.some((x) => x.icon) ? "icon-md icon-unset-3.5" : "w-3.5", "shrink-0 flex items-center justify-center", !it.checked && "invisible")}>
                 <Icon name="check" size="xs" className="icon-unset-3.5" />
               </span>
+            );
+            const lead = it.loading ? (
+              <Spinner className="icon-md icon-unset-3.5 shrink-0" />
+            ) : it.leading ? (
+              <span aria-hidden data-menu-leading="" className="shrink-0 flex items-center justify-center">
+                {it.leading}
+              </span>
+            ) : it.checked !== undefined && !trailCheck ? (
+              checkBox
             ) : (
               it.icon && <Icon name={it.icon} size="md" className="icon-unset-3.5 shrink-0" />
             );
@@ -360,7 +376,9 @@ function MenuPanel({
                     </span>
                   )}
                 </span>
+                {it.meta !== undefined && it.meta !== null && it.meta !== false && <span data-menu-meta="" className="shrink-0 text-chrome text-muted tabular-nums">{it.meta}</span>}
                 {it.shortcut && <span className="text-chrome text-muted tabular-nums">{it.shortcut}</span>}
+                {trailCheck && it.checked !== undefined && !it.loading && checkBox}
               </>
             );
             return (

@@ -2,14 +2,20 @@
 
 // #250: a pane people can hide (the list of ListReaderLayout) or collapse (the sub-nav of a two-column Page). Internal.
 // The list: one toggle that never changes pane: it sits at the start of the pane that stays, hides the other one and brings it
-// back. The sub-nav (round 114b, B5): it never hides, it collapses to a rail; its toggle is in its own card. Either toggle
-// only shows while both panes fit (the caller's container query), so the automatic narrow layout is untouched, and the
-// shortcut follows it: no visible toggle, no shortcut.
+// back. The sub-nav (round 114b, B5): it never hides, it collapses to a rail. Round 114c (E1): its card draws no icon; a tap
+// on an empty area toggles it (Page.tsx), and one visually hidden button stays for the keyboard and screen readers (it shows
+// when it holds the focus, as a skip link does). Either toggle only is there while both panes fit (the caller's container
+// query), so the automatic narrow layout is untouched, and the shortcut follows it: no toggle, no shortcut.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./Button";
+import { cn } from "../styles/utils";
 import { useSemiLocale } from "./locale";
 import { isApple, isEditableTarget, shortcutText } from "./navShortcuts";
 import type { PaneHideOptions } from "./paneHideOptions";
+
+/** The sub-nav's toggle: `sr-only`, and a keyboard user who lands on it sees it (top right of the card, over it). */
+const HIDDEN_TOGGLE =
+  "sr-only focus-within:z-10 focus-within:top-1 focus-within:right-1 focus-within:m-0 focus-within:size-auto focus-within:overflow-visible focus-within:[clip-path:none] focus-within:whitespace-normal focus-within:rounded-control focus-within:bg-card";
 
 const KEYS = { list: { code: "Backslash", key: "\\" }, subnav: { code: "BracketLeft", key: "[" } } as const;
 export type PaneKind = keyof typeof KEYS;
@@ -194,7 +200,10 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
   return { ref, enabled, ready, hidden, toggle, focusToggle, shortcut: enabled && shortcut, id: enabled ? id : undefined };
 }
 
-/** The toggle. `className` carries the caller's container query (shown only while both panes fit). */
+/**
+ * The toggle. `className` carries the caller's container query (there only while both panes fit). The list's is a visible icon
+ * button; the sub-nav's is visually hidden (`sr-only`) until it has the focus: the card collapses by a tap on its empty area.
+ */
 export function PaneToggle({ kind, pane, className }: { kind: PaneKind; pane: ReturnType<typeof usePaneHide>; className?: string }) {
   const t = useSemiLocale();
   const ref = useRef<HTMLSpanElement>(null);
@@ -213,7 +222,7 @@ export function PaneToggle({ kind, pane, className }: { kind: PaneKind; pane: Re
   const label = kind === "list" ? (pane.hidden ? t.showList : t.hideList) : pane.hidden ? t.showSubNav : t.hideSubNav;
   const key = KEYS[kind].key;
   return (
-    <span ref={ref} data-pane-toggle={kind} className={className}>
+    <span ref={ref} data-pane-toggle={kind} className={cn(className, kind === "subnav" && HIDDEN_TOGGLE)}>
       {/* a native title, as on the shell's collapse button: the toggle moves when it is pressed, a Tooltip would stay behind */}
       <Button
         variant="ghost"
