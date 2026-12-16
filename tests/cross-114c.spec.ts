@@ -34,20 +34,17 @@ const apart = (a: R, b: R) => a.right <= b.x + 0.5 || b.right <= a.x + 0.5 || a.
 for (const s of SIZES) {
   test(`header: the parent line, the SubNav trigger, the search and the page's actions together overlap nothing · ${s.name}`, async ({ page }) => {
     await open(page, "combo", s.width, s.height);
-    const tablet = s.width < 1280;
     const head = (await rect(page, "[data-route-header]"))!;
     // E3: the search is at the header's right end, in the header, not in the bar
     await expect(page.locator(FRAME)).toBeVisible();
     await expect(page.locator("[data-sticky-bar] [data-field-frame]")).toHaveCount(0);
-    // E9: a tablet draws the parent as an overline link, the large title is the page's h1 in the content; a desktop has it in the header
-    if (tablet) {
-      await expect(page.locator("[data-route-parent-link]")).toContainText("Orders");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1); // the header's copy is aria-hidden
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Returns");
-    } else {
-      await expect(page.locator("[data-route-parent]")).toHaveCount(0);
-      await expect(page.locator("header[data-semi=RouteHeader] h1")).toHaveText("Returns");
-    }
+    // E9: the parent is an overline link in the header, the large title is the page's h1 in the content, desktop included; a fixed
+    // page's title never scrolls away, so the header keeps the parent alone
+    await expect(page.locator("[data-route-parent-link]")).toContainText("Orders");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1); // the header's copy is aria-hidden
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Returns");
+    await expect(page.locator("main h1:visible")).toHaveText("Returns");
+    await expect(page.locator("[data-route-parent-title]")).toHaveAttribute("data-title-state", "rest");
     // E7: where the card has no room its trigger is in the header and opens a menu (a dropdown), not a drawer
     const trigger = page.locator("[data-route-subnav] button");
     const card = page.locator("[data-page-subnav]");
@@ -59,7 +56,7 @@ for (const s of SIZES) {
       await page.keyboard.press("Escape");
       await expect(trigger).toBeFocused();
     }
-    // what is drawn in the header: the parent (a tablet), the title's holder, the trigger, the actions (or ⋯), the search; none over another
+    // what is drawn in the header: the parent, the title's holder, the trigger, the actions (or ⋯), the search; none over another
     const parts = [
       ["parent", "[data-route-parent]"],
       ["title", "[data-route-title]"],
@@ -82,7 +79,7 @@ for (const s of SIZES) {
     }
     for (let i = 0; i < found.length; i++)
       for (let j = i + 1; j < found.length; j++) {
-        // the title's holder contains the parent line on a tablet (two lines in one holder): that pair is one block
+        // the title's holder contains the parent line (two lines in one holder): that pair is one block
         if (found[i][0] === "parent" && found[j][0] === "title") continue;
         expect(apart(found[i][1], found[j][1]), `${found[i][0]} / ${found[j][0]}`).toBe(true);
       }

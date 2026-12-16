@@ -1,5 +1,5 @@
-// The shell on a wide layout (A3, A7, B1, B4, E5, E6, E8, E9): the page's title, parents and actions in the route header (desktop: the
-// card has no title row; a tablet's page with a parent: the parents are an overline in the header and the large title is in the content),
+// The shell on a wide layout (A3, A7, B1, B4, E5, E6, E8, E9): the page's title, parents and actions in the route header (the card has
+// no title row; a page with a parent: the parents are an overline in the header and the large title is in the content),
 // the trail's levels (E8), and what is app-wide (the account, Settings and the other system items, the assistant, the search, the
 // product's tools, 5 slots at most) in a strip at the bottom of the nav; the main action is a tile and a label. Any empty area of the nav toggles it. Fixture: tests/prerender-app/app/(header),
 // any product's shape: a main nav longer than the window, a system item, a page with a parent, with none, with no title, with a long title.
@@ -12,9 +12,23 @@ const WIDE = [
   { name: "tablet landscape", width: 1180, height: 820 },
   { name: "desktop", width: 1280, height: 800 },
 ];
-// E9: a tablet is md up to below xl (1280); desktop is xl and up
-const TABLET = WIDE.filter((v) => v.width < 1280);
-const DESKTOP = WIDE.filter((v) => v.width >= 1280);
+// E9: from md up, a touch tablet's sizes and a mouse desktop's
+const E9 = [...WIDE, { name: "desktop wide", width: 1440, height: 900 }];
+/** Text of the header that a box around it cuts (a line never leaves the box that clips it, C-182): WebKit cuts both axes even for `overflow-x-clip`. */
+const cut = (p: Page) =>
+  p.evaluate(() => {
+    const header = document.querySelector("header[data-semi=RouteHeader]")!;
+    const out: string[] = [];
+    for (const el of header.querySelectorAll<HTMLElement>("h1, [data-route-parent] .truncate, [data-bar-title] > .truncate")) {
+      const r = el.getBoundingClientRect();
+      for (let a = el.parentElement; a && a !== header.parentElement; a = a.parentElement) {
+        const c = getComputedStyle(a);
+        const box = a.getBoundingClientRect();
+        if ((c.overflowX !== "visible" || c.overflowY !== "visible" || a === header) && (r.top < box.top - 0.1 || r.bottom > box.bottom + 0.1)) out.push(`${el.textContent}: ${r.top}-${r.bottom} in ${box.top}-${box.bottom}`);
+      }
+    }
+    return out;
+  });
 
 async function open(page: Page, path: string, width: number, height: number) {
   await page.setViewportSize({ width, height });
@@ -71,7 +85,7 @@ for (const { name, width, height } of WIDE) {
     const fill = (l: typeof link) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
     const on = await fill(link);
     await expect(link.locator('[data-nav-mark="dot"]')).toHaveCount(1);
-    // the page is the one the item opens: its title is the page's one heading (the route header's on a desktop; a tablet's page under a group has its large title in the content)
+    // the page is the one the item opens: its title is the page's one heading
     await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     // keyboard: Tab reaches it, Enter follows it
     await page.goto(`${BASE}/plain`);
@@ -99,27 +113,17 @@ for (const { name, width, height } of WIDE) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   });
 
-  test(`header: the parents are the muted prefix of the title on the same line, the page's actions at the right end, nothing app-wide · ${name}`, async ({ page }) => {
-    test.skip(width < 1280, "a tablet keeps the title of a page with a parent in the content (E9, below)");
+  test(`header: a page with a parent: the page's actions at the right end of the header's row, nothing app-wide · ${name}`, async ({ page }) => {
     await open(page, "parent", width, height);
-    const trail = header(page).locator("nav li");
-    await expect(trail).toHaveCount(1);
-    await expect(trail.first()).toHaveText("Orders");
-    const h1 = header(page).getByRole("heading", { level: 1, name: "Open orders" });
-    const crumb = await box(trail.first());
-    const title = await box(h1);
-    expect(title.x).toBeGreaterThan(crumb.x + crumb.width - 1);
-    expect(Math.abs(title.y + title.height / 2 - (crumb.y + crumb.height / 2))).toBeLessThanOrEqual(6);
-    // the crumb is muted, the title is not
-    const color = (l: ReturnType<typeof header>) => l.evaluate((el) => getComputedStyle(el).color);
-    expect(await color(trail.first())).not.toBe(await h1.evaluate((el) => getComputedStyle(el).color));
+    const parent = header(page).locator("[data-route-parent] li");
+    await expect(parent).toHaveText("Orders");
     // the page's actions: the right end of the header's row; the search, the assistant, the account and the tools are not here (B1)
     const add = header(page).getByRole("button", { name: "Add order" });
     const exp = header(page).getByRole("button", { name: "Export" });
     const [a, e, hd] = [await box(add), await box(exp), await box(header(page))];
     expect(e.x).toBeLessThan(a.x);
     expect(a.x + a.width).toBeGreaterThanOrEqual(width - 24);
-    for (const b of [a, e, title]) expect(Math.abs(b.y + b.height / 2 - (hd.y + hd.height / 2))).toBeLessThanOrEqual(4);
+    for (const b of [a, e, await box(parent)]) expect(Math.abs(b.y + b.height / 2 - (hd.y + hd.height / 2))).toBeLessThanOrEqual(4);
     for (const n of ["Search", "Assistant", "Notifications 3", /^Tài khoản/]) await expect(header(page).getByRole("button", { name: n })).toHaveCount(0);
     await expect(page.locator("main").getByRole("button", { name: "Add order" })).toHaveCount(0);
     expect(hd.height).toBeLessThanOrEqual(60);
@@ -148,8 +152,8 @@ for (const { name, width, height } of WIDE) {
   });
 }
 
-for (const { name, width, height } of TABLET) {
-  test(`E9 tablet: a page with a parent has the parent as a small uppercase link in the header and its large title in the content, one h1 · ${name}`, async ({ page }) => {
+for (const { name, width, height } of E9) {
+  test(`E9: a page with a parent has the parent as a small uppercase link in the header and its large title in the content, one h1 · ${name}`, async ({ page }) => {
     await open(page, "parent", width, height);
     const parent = header(page).locator("[data-route-parent] a");
     await expect(parent).toHaveCount(1);
@@ -179,7 +183,7 @@ for (const { name, width, height } of TABLET) {
     expect(t.y).toBeGreaterThanOrEqual(hd.y + hd.height);
   });
 
-  test(`E9 tablet: the title scrolls under the header, the header takes it (22px) with the parent above it, and gives it back · ${name}`, async ({ page }) => {
+  test(`E9: the title scrolls under the header, the header takes it (18px) with the parent above it, nothing cut, and gives it back · ${name}`, async ({ page }) => {
     await open(page, "order", width, height);
     const parent = header(page).locator("[data-route-parent] a");
     await expect(parent).toHaveText("Orders");
@@ -197,13 +201,15 @@ for (const { name, width, height } of TABLET) {
     await settle();
     await expect(copy).toHaveCSS("opacity", "1");
     await expect(copy).toHaveText("Order DH-1042");
-    expect(parseFloat(await copy.evaluate((el) => getComputedStyle(el).fontSize))).toBe(22);
-    // two lines inside the header: the parent over the title, nothing cut
-    const [hd, p, c] = [await box(header(page)), await box(parent), await box(copy)];
-    expect(hd.height).toBeLessThanOrEqual(60);
-    expect(p.y).toBeGreaterThanOrEqual(hd.y);
-    expect(p.y + p.height).toBeLessThanOrEqual(c.y + c.height / 2);
-    expect(c.y + c.height).toBeLessThanOrEqual(hd.y + hd.height);
+    expect(parseFloat(await copy.evaluate((el) => getComputedStyle(el).fontSize))).toBe(18);
+    // two lines inside the header: the parent over the title, 6px or more above and below the pair, nothing cut
+    const [hd, p, c] = [await box(header(page)), await box(header(page).locator("[data-route-parent] .truncate")), await box(copy.locator(".truncate"))];
+    expect(hd.height).toBe(width >= 1024 ? 60 : 56);
+    // the text elements carry 0.12em of room for stacked marks above and below their lines (semi-marks)
+    expect(p.y - hd.y).toBeGreaterThanOrEqual(6);
+    expect(hd.y + hd.height - (c.y + c.height)).toBeGreaterThanOrEqual(6 - 0.12 * 18);
+    expect(p.y + p.height).toBeLessThanOrEqual(c.y + c.height / 4);
+    expect(await cut(page)).toEqual([]);
     expect(p.y).toBeLessThan(rest.y);
     // still exactly one heading, the content's; the link still works
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -215,14 +221,14 @@ for (const { name, width, height } of TABLET) {
     expect(Math.abs((await box(parent)).y - rest.y)).toBeLessThanOrEqual(1);
   });
 
-  test(`E9 tablet: reduced motion draws the scrolled header with no transition · ${name}`, async ({ page }) => {
+  test(`E9: reduced motion draws the scrolled header with no transition · ${name}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "order", width, height);
     const t = await header(page).locator("[data-route-parent-title] > *").evaluateAll((els) => els.map((el) => getComputedStyle(el).transitionDuration));
     for (const d of t) expect(d.split(",").every((x) => parseFloat(x) === 0)).toBe(true);
   });
 
-  test(`E9 tablet: a page with no parent keeps its title in the header, none in the content · ${name}`, async ({ page }) => {
+  test(`E9: a page with no parent keeps its title in the header, none in the content · ${name}`, async ({ page }) => {
     await open(page, "plain", width, height);
     await expect(header(page).getByRole("heading", { level: 1, name: "Plain page" })).toBeVisible();
     await expect(page.locator("main h1")).toHaveCount(0);
@@ -237,17 +243,14 @@ for (const { name, width, height } of WIDE) {
     await expect(header(page).getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     await expect(page.locator("main h1")).toHaveCount(0);
     await expect(header(page).locator("[data-route-parent]")).toHaveCount(0);
-    if (width >= 1280) await expect(header(page).locator("nav li").first()).toHaveText("Account");
-  });
-}
-
-for (const { name, width, height } of DESKTOP) {
-  test(`E9: a desktop keeps the title of a page with a parent in the header, after the parents · ${name}`, async ({ page }) => {
-    await open(page, "order", width, height);
-    await expect(header(page).getByRole("heading", { level: 1, name: "Order DH-1042" })).toBeVisible();
-    await expect(page.locator("main h1")).toHaveCount(0);
-    await expect(header(page).locator("[data-route-parent]")).toHaveCount(0);
-    await expect(header(page).locator("nav li").first()).toHaveText("Orders");
+    if (width < 1280) return;
+    const crumb = header(page).locator("nav li").first();
+    await expect(crumb).toHaveText("Account");
+    // a desktop's one line: the muted level, then the title beside it
+    const [c, t] = [await box(crumb), await box(header(page).getByRole("heading", { level: 1 }))];
+    expect(t.x).toBeGreaterThan(c.x + c.width - 1);
+    expect(Math.abs(t.y + t.height / 2 - (c.y + c.height / 2))).toBeLessThanOrEqual(6);
+    expect(await cut(page)).toEqual([]); // the h1 keeps its room for stacked marks
   });
 }
 
@@ -269,7 +272,7 @@ for (const { name, width, height } of WIDE) {
   test(`E8: a real child route keeps its record crumb · ${name}`, async ({ page }) => {
     await open(page, "order", width, height);
     const levels = header(page).locator("nav li");
-    // desktop: Orders then the title; tablet: Orders as the overline, the record is the title
+    // Orders as the overline, the record is the title
     await expect(levels.first()).toHaveText("Orders");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Order DH-1042");
   });
