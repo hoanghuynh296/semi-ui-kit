@@ -212,6 +212,8 @@ export interface ShellHeader {
    * The account avatar menu: who is signed in (the app's items and sign-out in its Menu), or your own slot. From md it is the
    * avatar at the start of the strip at the bottom of the nav, its menu opening beside the strip (right of the rail, above the
    * row), not in the header; below md the home title row's or the Settings account row (tab bar), or the drawer's header bar.
+   * On the pages of the account area (`settingsId` and all under it) the header from md also shows who is signed in (C-185):
+   * `name` and `detail` of the data form, not of a slot.
    */
   account?: ShellAccount | ShellSlot;
 }
@@ -357,6 +359,8 @@ export interface AppShellProps {
    * With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way
    * to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row).
    * With no such item the account sits with the header's actions on the home screen.
+   * On every width it also names the account area: from md the header of that item's pages, and of all under it, shows who is
+   * signed in (C-185).
    * @default "settings"
    */
   settingsId?: string;
