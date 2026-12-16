@@ -688,7 +688,7 @@ export function AppShell({
   }, [header, sections, pinned, activeTopId, activeId, record]);
   // the route header's levels: a record opened in a reader or an overlay is not one of them (E8); a phone's back target still knows it
   const trailCrumbs = useMemo(() => (record && recordState && !recordState.crumb ? crumbs.slice(0, -1) : crumbs), [crumbs, record, recordState]);
-  // the route has parents above the page (E9, a tablet shows such a page's title in the content): what the header draws, more than one level.
+  // the route has parents above the page (E9: such a page's title is in the content from md): what the header draws, more than one level.
   // Before the page has said what it shows elsewhere (SubNav, tabs), the server's answer is the trail without that.
   // A nav group's label is a heading, not a page: it stays in the trail but is no parent (only a top item with a sub-item, a child route or a record route is).
   const trailGroup = header && header.crumbs ? undefined : [...sections, ...(pinned ? [pinned] : [])].find((g) => g.items.some((i) => i.id === activeTopId))?.label;

@@ -6,7 +6,7 @@ export const PAGE_TITLE_TEXT = "font-sans text-page-title font-medium text-stron
 export const PAGE_TITLE_LINE = `font-sans text-page-title font-medium text-strong truncate semi-marks ${WRAP_TOUCH}`;
 /** The large title at rest, on touch (#246), over one of the two above. `semi-large-title`: room for marks and descenders (base-layers.css). */
 export const LARGE_TITLE_TEXT = "semi-large-title semi-large:text-hero semi-large:font-normal";
-/** The large title of a tablet's page with a parent (E9): in the content, as the phone's large title (hero 400), over the same two forms. */
-export const TABLET_TITLE_TEXT = "font-sans text-hero font-normal text-strong break-words leading-[1.2]";
-export const TABLET_TITLE_LINE = `font-sans text-hero font-normal text-strong truncate semi-marks leading-[1.2] ${WRAP_TOUCH}`;
+/** The large title of a page with a parent from md up (E9): in the content, as the phone's large title (hero 400), over the same two forms. */
+export const PARENTED_TITLE_TEXT = "font-sans text-hero font-normal text-strong break-words leading-[1.2]";
+export const PARENTED_TITLE_LINE = `font-sans text-hero font-normal text-strong truncate semi-marks leading-[1.2] ${WRAP_TOUCH}`;
 export const PAGE_TITLE_READING_TEXT = "font-display text-title-xl font-medium text-strong break-words";
