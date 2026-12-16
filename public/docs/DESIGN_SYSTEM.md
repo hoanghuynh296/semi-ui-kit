@@ -445,8 +445,8 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   way (any item of `sections`; a `mega` item cannot be one); do not hand-draw a bottom item in `navFooter`, which stays for a quick-search or an upsell (a bare
   slot, no active state).
 - **The page header on a wide layout (A7, E9, 1.13.0+, 1.14.0+ on a tablet):** from `md` the page's `actions` are in the route header, at its
-  right end (`Page actions`, plus a two-column item's; nothing app-wide there, B1: the account, the assistant, search and tools are in the nav's strip,
-  below). Where the title is depends on the width and on whether the page has a parent (a page level of the trail above it, E8; a nav group's label is a heading, not a page: it is in the desktop trail but is no parent):
+  right end (`Page actions`, plus a two-column item's, then the page's own search, E3, at the very end: §4e; nothing app-wide there, B1: the account, the assistant, the app's search and tools are in the nav's strip,
+  below). With the parent line (E9), the SubNav's dropdown trigger (E7) and the search together the header folds in one order: the page's actions into ⋯ first, then the search becomes an icon button; the trigger, the title and the parent line never overlap another part. Where the title is depends on the width and on whether the page has a parent (a page level of the trail above it, E8; a nav group's label is a heading, not a page: it is in the desktop trail but is no parent):
   - **Desktop (`xl` and up, 1280px), and a page with no parent at any width from `md`:** the title is in the route header, on its one row,
     at the title's size (22 / 500), not in the content card. Left to right: the muted parents (the trail without its last crumb, each with a
     chevron; no parent: nothing), the title (one line, an ellipsis when long, its full text as the tooltip), the actions. The title is the

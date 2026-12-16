@@ -11,7 +11,7 @@ export function HeaderShell({ children }: { children: React.ReactNode }) {
   // variants of the strip (E5) and the main action (E6): the default has more than 5 slots, `lean` exactly 5, `bare` has no avatar, `brand` the signature action
   const variant = path.endsWith("/lean") ? "lean" : path.endsWith("/bare") ? "bare" : path.endsWith("/brand") ? "brand" : "default";
   // /mail: the nav's sub-item "Inbox" is current and the page's SubNav shows it too (E8); /order: a real route with a record crumb (E9)
-  const activeId = path.endsWith("/parent") ? "open" : path.endsWith("/settings") ? "settings" : path.endsWith("/mail") ? "inbox" : path.endsWith("/order") ? "orders" : "home";
+  const activeId = path.endsWith("/parent") ? "open" : path.endsWith("/settings") ? "settings" : path.endsWith("/mail") ? "inbox" : path.endsWith("/order") ? "orders" : path.endsWith("/combo") ? "returns" : "home";
   return (
     <AppShell
       productName="Header"
@@ -20,7 +20,7 @@ export function HeaderShell({ children }: { children: React.ReactNode }) {
         {
           items: [
             { id: "home", label: "Home", icon: "grid", href: "/hdr/plain" },
-            { id: "orders", label: "Orders", icon: "bag", href: "/hdr/parent", children: [{ id: "open", label: "Open orders", href: "/hdr/parent" }] },
+            { id: "orders", label: "Orders", icon: "bag", href: "/hdr/parent", children: [{ id: "open", label: "Open orders", href: "/hdr/parent" }, { id: "returns", label: "Returns", href: "/hdr/combo" }] },
             { id: "mail", label: "Mail", icon: "mail", href: "/hdr/mail", children: [{ id: "inbox", label: "Inbox", href: "/hdr/mail" }] },
             ...filler,
           ],

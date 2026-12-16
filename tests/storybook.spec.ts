@@ -2978,7 +2978,9 @@ test("WorkspaceLayout action bar, SplitButton fullWidth, PageSkeleton workspace,
   const header = readerPane.locator("[data-reader-header]");
   await expect(listPane).toBeVisible();
   await expect(readerPane).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toContainText("Báo giá hạt tiêu đen");
+  // E8: the open record is named by the reader, never by a level of the route header's trail
+  await expect(header).toContainText("Báo giá hạt tiêu đen");
+  await expect(page.locator("header[data-semi=RouteHeader]")).not.toContainText("Báo giá hạt tiêu đen");
 
   const headerBefore = (await header.boundingBox())!.y;
   await listPane.evaluate((el) => { el.scrollTop = 240; });

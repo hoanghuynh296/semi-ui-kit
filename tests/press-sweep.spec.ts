@@ -84,3 +84,27 @@ test("press tokens: 0.95 icon-only, 0.98 button, 0.99 wide row", async ({ page }
   });
   expect(v.map(Number)).toEqual([0.95, 0.98, 0.99]);
 });
+
+// A rail holds icon-only items: the main nav's below 120px and a SubNav's beside the content press to the icon token (E4, 0.95)
+test("rail items press to 0.95, the expanded nav's rows to 0.99", async ({ page }) => {
+  const scaleWhilePressed = async (sel: string) => {
+    const item = page.locator(sel).first();
+    const box = (await item.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(260);
+    const scale = await item.evaluate((el) => getComputedStyle(el).scale);
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+    return scale;
+  };
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto("/demo/app-shell/");
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => document.querySelector("[data-semi-nav-panel]")!.getBoundingClientRect().width)).toBeLessThan(120);
+  expect(await scaleWhilePressed("[data-semi-nav-panel] [data-nav-item]:not([data-nav-on]):visible")).toBe("0.95");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo/app-shell/");
+  await page.waitForLoadState("networkidle");
+  expect(await scaleWhilePressed("[data-semi-nav-panel] [data-nav-item]:not([data-nav-on]):visible")).toBe("0.99");
+});

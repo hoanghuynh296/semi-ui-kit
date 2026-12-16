@@ -24,7 +24,7 @@ const LAYOUT = { list: "[data-list-reader]", subnav: '[data-page-layout="two-col
 /** The pane itself. */
 const OWN = { list: "[data-reader-list]", subnav: "[data-page-subnav]" } as const;
 const LAYER = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
-/** Controls that stand in for a pane: its toggle, and what the narrow layout shows instead (Back, the sheet trigger). */
+/** Controls that stand in for a pane: its toggle, and what the narrow layout shows instead (Back, the dropdown trigger). */
 const NARROW = { list: "[data-reader-header] > button", subnav: "[data-page-subnav-trigger]" } as const;
 
 const layoutOf = (kind: PaneKind, pane: Element | null) => pane?.closest<HTMLElement>(LAYOUT[kind]) ?? null;
@@ -85,7 +85,7 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
     if (hidden && pane?.contains(document.activeElement) && !shown(pane)) visibleToggle(kind, pane)?.focus();
   }, [hidden, kind, paneRef]);
 
-  // a resize, or a layout that mounts in the page, can hide the focused control (the toggle, Back, the sheet trigger, a
+  // a resize, or a layout that mounts in the page, can hide the focused control (the toggle, Back, the dropdown trigger, a
   // row of the pane): focus goes to what took its place. A callback ref: `<Page enter>` draws new nodes per route.
   const ref = useCallback((pane: HTMLElement | null) => {
     paneRef.current = pane;

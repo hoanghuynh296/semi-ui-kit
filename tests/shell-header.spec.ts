@@ -230,6 +230,17 @@ for (const { name, width, height } of TABLET) {
   });
 }
 
+// round 114c, the owner's decision: a nav group's label (the "Account" section of the fixture) is a heading, not a page: no parent for E9
+for (const { name, width, height } of WIDE) {
+  test(`E9: a page under a nav group label alone keeps its title in the header; the label stays in the trail of a desktop · ${name}`, async ({ page }) => {
+    await open(page, "settings", width, height);
+    await expect(header(page).getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.locator("main h1")).toHaveCount(0);
+    await expect(header(page).locator("[data-route-parent]")).toHaveCount(0);
+    if (width >= 1280) await expect(header(page).locator("nav li").first()).toHaveText("Account");
+  });
+}
+
 for (const { name, width, height } of DESKTOP) {
   test(`E9: a desktop keeps the title of a page with a parent in the header, after the parents · ${name}`, async ({ page }) => {
     await open(page, "order", width, height);

@@ -31,7 +31,7 @@ export interface ShellTitleBridge {
   setTitleEl: (el: HTMLElement | null) => void;
   actionsEl: HTMLElement | null;
   setActionsEl: (el: HTMLElement | null) => void;
-  /** After the title in the left slot: the SubNav's sheet trigger of a page that has no room for the card. */
+  /** After the title in the left slot: the SubNav's dropdown trigger of a page that has no room for the card. */
   subNavEl: HTMLElement | null;
   setSubNavEl: (el: HTMLElement | null) => void;
   /** A page draws its SubNav trigger in `subNavEl`; the returned function takes it back (only if no later claim replaced it). */

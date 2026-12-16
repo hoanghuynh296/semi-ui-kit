@@ -124,7 +124,12 @@ test("RouteHeader has no global search; pinned bottom nav trigger stays sticky a
   expect(beforeBox).toBeTruthy();
   expect(asideBox).toBeTruthy();
   expect(beforeBox!.y + beforeBox!.height).toBeLessThanOrEqual(asideBox!.y + asideBox!.height + 1);
-  expect(beforeBox!.y).toBeGreaterThan(asideBox!.y + asideBox!.height - 80);
+  // the footer stands right above the strip (E5: the avatar, Settings and the tools, the nav's last row), which is at the bottom
+  const stripBox = await aside.locator("[data-semi-nav-tools]").boundingBox();
+  expect(stripBox).toBeTruthy();
+  expect(stripBox!.y + stripBox!.height).toBeGreaterThan(asideBox!.y + asideBox!.height - 24);
+  expect(beforeBox!.y + beforeBox!.height).toBeLessThanOrEqual(stripBox!.y + 1);
+  expect(beforeBox!.y).toBeGreaterThan(stripBox!.y - 80);
 
   // Expand multiple component groups so the nav scrolls, then scroll to bottom and confirm trigger stays pinned
   for (const group of ["Actions", "Forms", "Overlays", "Data display"]) {

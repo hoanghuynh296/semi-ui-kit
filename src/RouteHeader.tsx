@@ -378,7 +378,7 @@ export function RouteHeader({ crumbs: given = [], left, middle, right, actions, 
             )}
             {/* the title takes what the trigger after it leaves (its ellipsis gives room first); with no trigger it is the same one box */}
             {bridge && <div data-route-title="" ref={bridge.setTitleEl} className={cn("min-w-0 flex items-center empty:hidden", bridge.subNavClaimed ? "flex-[0_1_auto]" : "flex-1")} />}
-            {/* a page whose SubNav has no room beside the content draws the sheet trigger here (Page.tsx, B6) */}
+            {/* a page whose SubNav has no room beside the content draws the dropdown trigger here (Page.tsx, B6) */}
             {bridge && <div data-route-subnav="" ref={bridge.setSubNavEl} className="ml-3 shrink-0 max-w-[45%] min-w-0 flex items-center empty:hidden" />}
             {large && !titled && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0" />}
             {leaving && !content && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
@@ -431,7 +431,7 @@ const SEARCH_ICON_W = 32;
 const SEARCH_GAP = 8;
 /** The ⋯ button that holds the page's actions, and the 4px before it. */
 const MORE_W = 36;
-/** The SubNav's sheet trigger after the title (data-route-subnav) takes its width and the 12px before it from the title's room. */
+/** The SubNav's dropdown trigger after the title (data-route-subnav) takes its width and the 12px before it from the title's room. */
 const subNavRoom = (el: HTMLElement) => {
   const holder = el.querySelector<HTMLElement>("[data-route-subnav]");
   return holder && holder.childElementCount ? holder.getBoundingClientRect().width + 12 : 0;
