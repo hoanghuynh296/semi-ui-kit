@@ -243,88 +243,87 @@ export default function EmailPage() {
           );
         })}
         <Pagination {...paged.pager} className="justify-center p-card" />
+        {/* in the list, so a phone tells it where the rows are, not on the folder screen */}
+        <SelectHint />
       </>
     );
 
   return (
-    <>
-      <Page
-        layout="two-column"
-        fixed
-        title="Email"
-        subNav={<SubNav sections={sections} activeId={view} onSelect={(id) => setView(id as View)} label="Thư mục email" />}
-        // an empty mailbox offers the same action in its place: one at a time
-        actions={
-          all.length === 0 && view !== "drafts" ? undefined : (
-            <Button variant="inverse" icon="plus" onClick={() => box.compose()}>
-              Soạn thư
-            </Button>
-          )
-        }
-        toolbar={
-          <StickyContextBar label="Tìm và lọc thư">
-            <SearchPill
-              value={q}
-              onChange={(v) => f.setParams({ q: v || null }, "replace")}
-              label="Tìm thư"
-              placeholder="Tìm thư, người gửi, tệp…"
-              focusKey="/"
-              config={view === "drafts" ? undefined : { filters: f.filters, onChange: f.onChange, onClear: f.onClear, resultCount: rows.length }}
-            />
-            {view !== "drafts" && <FilterChipRow className="max-sm:hidden" filters={f.filters} onChange={f.onChange} onClear={f.onClear} selection={selection} />}
-          </StickyContextBar>
-        }
-      >
-        {demo === "loading" ? (
-          <SkeletonList rows={6} avatar />
-        ) : demo === "error" ? (
-          <ErrorState message="Không tải được hộp thư." onRetry={leaveDemo} />
-        ) : (
-          <ListReaderLayout
-            open={open !== null}
-            openKey={open?.id}
-            recordTitle={open?.subject}
-            onClose={detail.close}
-            listLabel={VIEWS[view].label}
-            readerLabel="Nội dung thư"
-            empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
-            list={list}
-            reader={
-              open && (
-                <>
-                  <ReaderHeader
-                    title={open.subject}
-                    meta={open.mails.length > 1 ? `${nameOf(counterpart(open))} · ${open.mails.length} thư` : `${nameOf(last(open).from)} · ${whenLong(last(open).at)}`}
-                    action={
-                      answerable(open)
-                        ? { label: "Trả lời", icon: "reply", onClick: () => box.compose({ conversationId: open.id, mode: "reply" }) }
-                        : { label: "Về hộp thư đến", icon: "inbox", onClick: () => toInbox([open.id]) }
-                    }
-                    moreActions={more(open)}
-                  />
-                  <div className="divide-y divide-line">
-                    {open.mails.map((m) => (
-                      <MailBlock
-                        key={m.id}
-                        heading={open.mails.length > 1 ? `${nameOf(m.from)} · ${whenLong(m.at)}` : undefined}
-                        from={m.from}
-                        to={names(m.to)}
-                        cc={m.cc.length ? names(m.cc) : undefined}
-                        text={m.text}
-                        files={m.attachments}
-                        status={m.failed ? "failed" : m.sending ? "sending" : undefined}
-                        onRetry={() => box.retry(open.id, m.id)}
-                      />
-                    ))}
-                  </div>
-                  {hasDraft && answerable(open) && <DraftNote />}
-                </>
-              )
-            }
+    <Page
+      layout="two-column"
+      fixed
+      title="Email"
+      subNav={<SubNav sections={sections} activeId={view} onSelect={(id) => setView(id as View)} label="Thư mục email" />}
+      // an empty mailbox offers the same action in its place: one at a time
+      actions={
+        all.length === 0 && view !== "drafts" ? undefined : (
+          <Button variant="inverse" icon="plus" onClick={() => box.compose()}>
+            Soạn thư
+          </Button>
+        )
+      }
+      toolbar={
+        <StickyContextBar label="Tìm và lọc thư">
+          <SearchPill
+            value={q}
+            onChange={(v) => f.setParams({ q: v || null }, "replace")}
+            label="Tìm thư"
+            placeholder="Tìm thư, người gửi, tệp…"
+            focusKey="/"
+            config={view === "drafts" ? undefined : { filters: f.filters, onChange: f.onChange, onClear: f.onClear, resultCount: rows.length }}
           />
-        )}
-      </Page>
-      <SelectHint />
-    </>
+          {view !== "drafts" && <FilterChipRow className="max-sm:hidden" filters={f.filters} onChange={f.onChange} onClear={f.onClear} selection={selection} />}
+        </StickyContextBar>
+      }
+    >
+      {demo === "loading" ? (
+        <SkeletonList rows={6} avatar />
+      ) : demo === "error" ? (
+        <ErrorState message="Không tải được hộp thư." onRetry={leaveDemo} />
+      ) : (
+        <ListReaderLayout
+          open={open !== null}
+          openKey={open?.id}
+          recordTitle={open?.subject}
+          onClose={detail.close}
+          listLabel={VIEWS[view].label}
+          readerLabel="Nội dung thư"
+          empty={<EmptyState icon="mail" title="Chọn một thư để đọc" />}
+          list={list}
+          reader={
+            open && (
+              <>
+                <ReaderHeader
+                  title={open.subject}
+                  meta={open.mails.length > 1 ? `${nameOf(counterpart(open))} · ${open.mails.length} thư` : `${nameOf(last(open).from)} · ${whenLong(last(open).at)}`}
+                  action={
+                    answerable(open)
+                      ? { label: "Trả lời", icon: "reply", onClick: () => box.compose({ conversationId: open.id, mode: "reply" }) }
+                      : { label: "Về hộp thư đến", icon: "inbox", onClick: () => toInbox([open.id]) }
+                  }
+                  moreActions={more(open)}
+                />
+                <div className="divide-y divide-line">
+                  {open.mails.map((m) => (
+                    <MailBlock
+                      key={m.id}
+                      heading={open.mails.length > 1 ? `${nameOf(m.from)} · ${whenLong(m.at)}` : undefined}
+                      from={m.from}
+                      to={names(m.to)}
+                      cc={m.cc.length ? names(m.cc) : undefined}
+                      text={m.text}
+                      files={m.attachments}
+                      status={m.failed ? "failed" : m.sending ? "sending" : undefined}
+                      onRetry={() => box.retry(open.id, m.id)}
+                    />
+                  ))}
+                </div>
+                {hasDraft && answerable(open) && <DraftNote />}
+              </>
+            )
+          }
+        />
+      )}
+    </Page>
   );
 }

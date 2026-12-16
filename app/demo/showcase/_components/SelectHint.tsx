@@ -1,6 +1,6 @@
 "use client";
 
-import { FeatureIntro, IconTile, useTouchDevice } from "@semi/ui";
+import { FeatureIntro, IconTile, useSubScreen, useTouchDevice } from "@semi/ui";
 
 /**
  * On a phone or an iPad the check boxes of a list are hidden until a long press, which nothing on the screen says:
@@ -8,7 +8,9 @@ import { FeatureIntro, IconTile, useTouchDevice } from "@semi/ui";
  */
 export function SelectHint() {
   const touch = useTouchDevice();
-  if (!touch) return null;
+  // a two-column page keeps its list mounted under the phone's folder screen: tell it where the rows show
+  const screen = useSubScreen();
+  if (!touch || screen === "list") return null;
   return (
     <FeatureIntro
       id="select-rows"
