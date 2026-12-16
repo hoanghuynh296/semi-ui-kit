@@ -265,7 +265,8 @@ export default function SettingsPage() {
       title="Cài đặt"
       subNav={<SubNav label="Mục cài đặt" sections={sections} activeId={section} onSelect={(id) => setSection(id as Key)} />}
     >
-      <div className="flex w-full max-w-2xl flex-col gap-section">
+      {/* no heading and no width here: the Page draws the item's title row and its column */}
+      <div className="flex flex-col gap-section">
         {section === "shop" && <ShopForm saved={shop} onSave={setShop} />}
 
         {section === "sales" && (

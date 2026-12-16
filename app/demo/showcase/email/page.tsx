@@ -252,6 +252,8 @@ export default function EmailPage() {
     <Page
       layout="two-column"
       fixed
+      // the list and reader mount after loading: said from the start, so no panel title row flashes first
+      split
       title="Email"
       subNav={<SubNav sections={sections} activeId={view} onSelect={(id) => setView(id as View)} label="Thư mục email" />}
       // an empty mailbox offers the same action in its place: one at a time

@@ -203,6 +203,8 @@ export default function MailPage() {
       <Page
         layout="two-column"
         fixed
+        // the list and reader mount after loading: said from the start, so no panel title row flashes first
+        split
         title="Thư khách"
         subNav={<SubNav sections={sections} activeId={src} onSelect={(id) => setSrc(id as Source | "all")} label="Nguồn thư" />}
         // an empty inbox offers the same action in its place: one at a time
