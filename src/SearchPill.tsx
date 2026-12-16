@@ -379,7 +379,7 @@ export function SearchPill({
   // outline-offset-0 is deliberate (the one capsule that does not use offset 2): the focus outline of the pill frame sits ON its
   // border, like every field frame (data-field-frame), instead of floating 2px outside it. DESIGN_SYSTEM, capsule rule.
   const pill = (
-    <div data-semi="SearchPill" data-field-frame="" data-bar-search={actions || searchEl ? undefined : ""} data-search-up={wants && !actions && !searchEl ? "" : undefined} className={cn("flex items-center gap-2 semi-touch:min-h-(--semi-touch-target) ps-4 pe-1.5 rounded-full bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-0 has-[input:focus-visible]:outline-focus transition-colors", searchEl ? "h-9 w-full" : "h-11", className)}>
+    <div data-semi="SearchPill" data-field-frame="" data-bar-search={actions || searchEl ? undefined : ""} data-search-up={wants && !actions && !searchEl ? "" : undefined} className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) ps-4 pe-1.5 rounded-full bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-0 has-[input:focus-visible]:outline-focus transition-colors", searchEl && "!h-9 w-full", className)}>
       <Icon name="search" size="sm" className="[--semi-icon-unset:18px] text-muted shrink-0" />
       <input
         ref={inputRef}
