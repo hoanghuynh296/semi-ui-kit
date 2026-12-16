@@ -1121,7 +1121,7 @@
     "id": "settings-page",
     "title": "Settings page",
     "group": "Blocks",
-    "description": "A 1.0 settings page on Page, left aligned, sections max-w-2xl, one save action per section. Two shapes: `sections` (layout=\"two-column\", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout=\"work\" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.",
+    "description": "A 1.0 settings page on Page, left aligned, one column 672px wide (max-w-2xl), one save action per section. Two shapes: `sections` (layout=\"two-column\", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout=\"work\" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.",
     "components": [
       "Page",
       "SubNav"

@@ -1,6 +1,6 @@
 # Settings page
 
-A 1.0 settings page on Page, left aligned, sections max-w-2xl, one save action per section. Two shapes: `sections` (layout="two-column", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout="work" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.
+A 1.0 settings page on Page, left aligned, one column 672px wide (max-w-2xl), one save action per section. Two shapes: `sections` (layout="two-column", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout="work" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.
 
 ## When to use
 
@@ -177,7 +177,6 @@ import {
   Item,
   ItemGroup,
   Page,
-  PageSection,
   Switch,
   SubNav,
   toast,
@@ -210,31 +209,29 @@ function GeneralSection({ saved, onSave }: { saved: General; onSave: (next: Gene
   useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) });
   const error = draft.name.trim().length < 3 ? "Tên cần ít nhất 3 ký tự." : undefined;
   return (
-    <PageSection className="max-w-2xl" title="Không gian làm việc">
-      <Card className="flex flex-col gap-4">
-        <div className="grid gap-4 @2xl:grid-cols-2">
-          <Field label="Tên" required error={error}>
-            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-          </Field>
-          <Field label="Ngôn ngữ">
-            <CustomSelect
-              variant="field"
-              value={draft.lang}
-              onChange={(lang) => setDraft({ ...draft, lang })}
-              options={[
-                { value: "vi", label: "Tiếng Việt" },
-                { value: "en", label: "English" },
-              ]}
-            />
-          </Field>
-        </div>
-        <div className="flex justify-end">
-          <Button variant="primary" disabled={Boolean(error) || !dirty} onClick={() => onSave(draft)}>
-            Lưu
-          </Button>
-        </div>
-      </Card>
-    </PageSection>
+    <Card className="flex flex-col gap-4">
+      <div className="grid gap-4 @2xl:grid-cols-2">
+        <Field label="Tên" required error={error}>
+          <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+        </Field>
+        <Field label="Ngôn ngữ">
+          <CustomSelect
+            variant="field"
+            value={draft.lang}
+            onChange={(lang) => setDraft({ ...draft, lang })}
+            options={[
+              { value: "vi", label: "Tiếng Việt" },
+              { value: "en", label: "English" },
+            ]}
+          />
+        </Field>
+      </div>
+      <div className="flex justify-end">
+        <Button variant="primary" disabled={Boolean(error) || !dirty} onClick={() => onSave(draft)}>
+          Lưu
+        </Button>
+      </div>
+    </Card>
   );
 }
 
@@ -243,18 +240,16 @@ function IntegrationsSection({ saved, onSave }: { saved: string; onSave: (next: 
   const dirty = draft !== saved;
   useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) });
   return (
-    <PageSection className="max-w-2xl" title="Tích hợp">
-      <Card className="flex flex-col gap-4">
-        <Field label="Webhook nhận sự kiện" kind="url">
-          <Input value={draft} onChange={(e) => setDraft(e.target.value)} />
-        </Field>
-        <div className="flex justify-end">
-          <Button variant="primary" disabled={!dirty} onClick={() => onSave(draft)}>
-            Lưu
-          </Button>
-        </div>
-      </Card>
-    </PageSection>
+    <Card className="flex flex-col gap-4">
+      <Field label="Webhook nhận sự kiện" kind="url">
+        <Input value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </Field>
+      <div className="flex justify-end">
+        <Button variant="primary" disabled={!dirty} onClick={() => onSave(draft)}>
+          Lưu
+        </Button>
+      </div>
+    </Card>
   );
 }
 
@@ -273,49 +268,46 @@ export default function SettingsSections() {
       title="Cấu hình"
       subNav={<SubNav sections={SECTIONS} activeId={active} onSelect={(id) => setActive(id as Id)} label="Mục cấu hình" />}
     >
+      {/* no headings and no widths in a section: the Page draws the item's name and the column */}
       {active === "general" && <GeneralSection saved={general} onSave={setGeneral} />}
 
       {active === "notifications" && (
-        <PageSection className="max-w-2xl" title="Thông báo">
-          <ItemGroup label="Thông báo">
-            <Item
-              icon="bell"
-              title="Khi in xong hoặc lỗi"
-              description="Gửi tới ứng dụng và email"
-              actions={<Switch checked={notify} onChange={setNotify} label={<span className="sr-only">Khi in xong hoặc lỗi</span>} />}
-            />
-            <Item
-              icon="fileText"
-              title="Báo cáo tuần"
-              description="Thứ Hai, 8:00"
-              actions={<Switch checked={digest} onChange={setDigest} label={<span className="sr-only">Báo cáo tuần</span>} />}
-            />
-          </ItemGroup>
-        </PageSection>
+        <ItemGroup label="Thông báo">
+          <Item
+            icon="bell"
+            title="Khi in xong hoặc lỗi"
+            description="Gửi tới ứng dụng và email"
+            actions={<Switch checked={notify} onChange={setNotify} label={<span className="sr-only">Khi in xong hoặc lỗi</span>} />}
+          />
+          <Item
+            icon="fileText"
+            title="Báo cáo tuần"
+            description="Thứ Hai, 8:00"
+            actions={<Switch checked={digest} onChange={setDigest} label={<span className="sr-only">Báo cáo tuần</span>} />}
+          />
+        </ItemGroup>
       )}
 
       {active === "integrations" && <IntegrationsSection saved={webhook} onSave={setWebhook} />}
 
       {active === "danger" && (
-        <PageSection className="max-w-2xl" title="Vùng nguy hiểm">
-          <Card className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-lead font-medium text-strong">Xoá không gian làm việc</h3>
-              <p className="text-ui text-muted">Xoá mọi máy in, đơn và lịch sử. Không thể khôi phục.</p>
-            </div>
-            <Button
-              variant="danger"
-              icon="trash"
-              onClick={async () => {
-                if (await confirmDialog({ title: `Xoá ${general.name}?`, message: "Mọi dữ liệu sẽ bị xoá vĩnh viễn.", confirmLabel: "Xoá", tone: "danger" })) {
-                  toast({ title: "Đã xoá", tone: "danger" });
-                }
-              }}
-            >
-              Xoá
-            </Button>
-          </Card>
-        </PageSection>
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lead font-medium text-strong">Xoá không gian làm việc</h3>
+            <p className="text-ui text-muted">Xoá mọi máy in, đơn và lịch sử. Không thể khôi phục.</p>
+          </div>
+          <Button
+            variant="danger"
+            icon="trash"
+            onClick={async () => {
+              if (await confirmDialog({ title: `Xoá ${general.name}?`, message: "Mọi dữ liệu sẽ bị xoá vĩnh viễn.", confirmLabel: "Xoá", tone: "danger" })) {
+                toast({ title: "Đã xoá", tone: "danger" });
+              }
+            }}
+          >
+            Xoá
+          </Button>
+        </Card>
       )}
     </Page>
   );
@@ -338,7 +330,9 @@ on every page. A page never narrows itself; only a form column or a section insi
   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
   `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom
-  `subNav` stacks above the content instead.
+  `subNav` stacks above the content instead. From `md` a content of one panel opens with its own title row (the
+  active item's name, its `actions` at the right) and is one column 672px wide, left aligned (`SubNavItem.wide`,
+  `split`); the page header keeps only the page's `title` and `actions`.
 
 On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
 list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the
@@ -355,12 +349,13 @@ Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px 
 | `enter` | `string \| boolean` | `true` | The page change animation (`PageEnter`), off until the person turns it on in the shell's settings: when on, a switch of a tab, a nav item or a SubNav item fades the page content in as one group after the title words (which move only when the title's text changed). Not the first open, Back / Forward, other links, a filter, search, sort or `?tab=` change. `false` is never, for this page, also under a layout-level `PageEnter` (an app that wants none anywhere: `<PageEnter disabled>` once in the layout). A string is a custom route key (what makes a page new). Adds no layout box. |
 | `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` and the item's own (`SubNavItem.actions`) at its end (a labelled action with an icon keeps its label while the name still fits its line, else shows the icon alone). In the URL: `?sub=<id>` for an item without `href`, the item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId` in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId` again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record (`useDetailParam`): the app writes nothing for that. `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in the page, it turns into a trigger beside the title (in the route header) that opens a dropdown list of its items (groups, icon or `leading` mark, `meta`, a check on the active one; not the `header`, the sections' `actions` or the appearance row: a `header` that is the page's main action also goes in `actions`) while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). From `md` the card collapses to an icon rail (no icon: tap any empty area of it, or Alt / ⌥ + `[`; one visually hidden toggle button for the keyboard), remembered per page. |
 | `hideSubNav` | `boolean \| PaneHideOptions` | `true` | Kept as an alias (since round 114b the `SubNav` of a two-column page always collapses to a rail while it sits beside the content: a tap on any empty area of its card, Alt / ⌥ + `[`, remembered per page): `hideSubNav` no longer adds the toggle. Pass options to start collapsed (`defaultHidden`), to name the remembered choice (`storageKey`, default: one per page), to turn the shortcut off or to be told of a change; `false` takes the toggle and the shortcut away (the card stays 240px). On a phone's screens or as a header trigger nothing changes. |
+| `split` | `boolean` | `false` | The content beside the `SubNav` is a split layout of your own (more than one panel): no panel title row, no 672px column, and the active item's `actions` stay in the page's title row. Nothing to pass for a `ListReaderLayout`, or for horizontal `ResizablePanels` or a `WorkspaceLayout` that is a direct child of the page. Only for one item: `split={active === "board"}`. |
 | `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. Under `AppShell` from `md` it is drawn in the route header (one line, an ellipsis when long; the header's trail then shows only the parents), not in the card; a phone keeps the title row. From `md`, desktop included, a page with a parent keeps its title in the card, large (the header has the parents as a small overline link and takes a copy of the title once it has scrolled away). |
 | `state` | `RecordState` |  | A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. |
 | `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
 | `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
 | `barTitle` | `string` |  | The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). |
-| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). Under `AppShell` from `md` they are in the route header, before the app-wide tools, and fold into a ⋯ when they do not fit beside the title. Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`). |
+| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). Under `AppShell` from `md` they are in the route header, before the app-wide tools, and fold into a ⋯ when they do not fit beside the title. Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`): here only what works for the whole area. |
 | `tabs` | `React.ReactNode` |  | Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`. |
 | `intro` | `React.ReactNode` |  | Optional lead intro under the title or tabs (28px below). |
 | `toolbar` | `React.ReactNode` |  | Optional sticky toolbar / filter row (`StickyContextBar`, `SubpageToolbar`); content sits 16px below it. |
@@ -398,6 +393,7 @@ screen readers. The choice is remembered per page and set before paint. Below `m
 
 ## Notes
 
+- With a SubNav, write no section heading and no width: the Page draws the item's name over its content and the 672px column, and SubNavItem.actions sit on that row. With PillTabs, give each PageSection its title and max-w-2xl.
 - Where the values live: the saved values above the `Page` (they outlive a section); the typed draft inside the section component (its own `useState` started from the saved values). `dirty` is the draft compared with the saved values; a save writes the draft into the saved values, so `dirty` turns false at once.
 - "Rời đi" always drops the draft (Y4): pass `useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) })`. Semi calls `onDiscard` once when the person confirms, before leaving, on every way out (another item, a phone's way back to its list, a tab, a link, Back). It is needed on a phone, where the section stays mounted (hidden) under the list: without it the typed values are still there on return. Coming back shows the saved values and asks nothing. A section with nothing typed never asks.
 - One `useUnsavedGuard` per section form, several in one page: each guards only while its own section is on screen, and one SubNav choice asks one question however many guarded forms the section holds. A section of switches that apply at once, and the danger zone, call no guard (X2).

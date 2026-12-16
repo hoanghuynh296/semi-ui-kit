@@ -1,7 +1,7 @@
 {
   "title": "Settings page",
   "group": "Blocks",
-  "description": "A 1.0 settings page on Page, left aligned, sections max-w-2xl, one save action per section. Two shapes: `sections` (layout=\"two-column\", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout=\"work\" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.",
+  "description": "A 1.0 settings page on Page, left aligned, one column 672px wide (max-w-2xl), one save action per section. Two shapes: `sections` (layout=\"two-column\", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout=\"work\" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.",
   "components": [
     "Page",
     "SubNav"
@@ -28,6 +28,7 @@
     "With a SubNav, leaving a section whose form is dirty asks (confirm dialog \"Rời đi\" / \"Ở lại\"); a clean section, a section of switches and the danger zone never ask."
   ],
   "notes": [
+    "With a SubNav, write no section heading and no width: the Page draws the item's name over its content and the 672px column, and SubNavItem.actions sit on that row. With PillTabs, give each PageSection its title and max-w-2xl.",
     "Where the values live: the saved values above the `Page` (they outlive a section); the typed draft inside the section component (its own `useState` started from the saved values). `dirty` is the draft compared with the saved values; a save writes the draft into the saved values, so `dirty` turns false at once.",
     "\"Rời đi\" always drops the draft (Y4): pass `useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) })`. Semi calls `onDiscard` once when the person confirms, before leaving, on every way out (another item, a phone's way back to its list, a tab, a link, Back). It is needed on a phone, where the section stays mounted (hidden) under the list: without it the typed values are still there on return. Coming back shows the saved values and asks nothing. A section with nothing typed never asks.",
     "One `useUnsavedGuard` per section form, several in one page: each guards only while its own section is on screen, and one SubNav choice asks one question however many guarded forms the section holds. A section of switches that apply at once, and the danger zone, call no guard (X2).",

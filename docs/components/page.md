@@ -86,7 +86,7 @@ export default function PageReadingExample() {
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
+import { Button, Card, Page, SubNav, toast, type SubNavSection } from "@semi/ui";
 import { Logo } from "@semi/ui/logos";
 
 export default function PageTwoColumnExample() {
@@ -110,7 +110,7 @@ export default function PageTwoColumnExample() {
           icon: "tag",
          
           meta: 4,
-          // this item's own action: in the title row while it is shown, never on a phone's list screen
+          // this item's own action: on the panel's title row, never in the page header (a phone: the item screen's row)
           actions: (
             <Button icon="plus" onClick={() => toast({ title: "Thêm nhà cung cấp" })}>
               Thêm nhà cung cấp
@@ -142,11 +142,10 @@ export default function PageTwoColumnExample() {
         </Button>
       }
     >
-      <PageSection title="Danh sách gần đây">
-        <Card>
-          <p className="text-ui text-body">Đang xem mục: {current?.label}.</p>
-        </Card>
-      </PageSection>
+      {/* no heading here: the panel's title row already names the item */}
+      <Card>
+        <p className="text-ui text-body">Đang xem mục: {current?.label}.</p>
+      </Card>
     </Page>
   );
 }
@@ -160,7 +159,7 @@ SubNav groups with plain icons, values (meta) and the account card from header.a
 "use client";
 
 import { useState } from "react";
-import { AppShell, Card, Field, Input, Page, PageSection, SubNav, toast, type SubNavSection } from "@semi/ui";
+import { AppShell, Button, Card, Field, Input, Page, SubNav, toast, type SubNavSection } from "@semi/ui";
 
 /**
  * Settings: a `SubNav` page. On a phone its list screen looks like the list of iOS Settings: the account
@@ -181,11 +180,21 @@ export default function PageSettingsList() {
       items: [
         { id: "payments", label: "Thanh toán", icon: "bag", meta: "2 thẻ" },
         { id: "shipping", label: "Vận chuyển", icon: "send" },
-        { id: "team", label: "Thành viên", icon: "user", meta: 5 },
+        {
+          id: "team",
+          label: "Thành viên",
+          icon: "user",
+          meta: 5,
+          // this item's own action: on the panel's title row, never in the page header
+          actions: (
+            <Button variant="inverse" icon="plus" onClick={() => toast({ title: "Mời thành viên" })}>
+              Mời thành viên
+            </Button>
+          ),
+        },
       ],
     },
   ];
-  const current = sections.flatMap((s) => s.items).find((i) => i.id === active);
   return (
     <AppShell
       productName="Sales Hub"
@@ -203,13 +212,12 @@ export default function PageSettingsList() {
       header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị · hoang@cuahang.vn", items: [{ label: "Đăng xuất", icon: "close", onSelect: () => toast.info("Đăng xuất") }] } }}
     >
       <Page layout="two-column" title="Cài đặt" subNav={<SubNav sections={sections} activeId={active} onSelect={setActive} label="Mục cài đặt" />}>
-        <PageSection title={current?.label}>
-          <Card>
-            <Field label="Tên cửa hàng">
-              <Input defaultValue="Tiệm Lá Xanh" />
-            </Field>
-          </Card>
-        </PageSection>
+        {/* no heading: the Page draws the item's name over its content (a phone: on the item screen's row) */}
+        <Card>
+          <Field label="Tên cửa hàng">
+            <Input defaultValue="Tiệm Lá Xanh" />
+          </Field>
+        </Card>
       </Page>
     </AppShell>
   );
@@ -232,7 +240,9 @@ on every page. A page never narrows itself; only a form column or a section insi
   Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title
   row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a
   `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom
-  `subNav` stacks above the content instead.
+  `subNav` stacks above the content instead. From `md` a content of one panel opens with its own title row (the
+  active item's name, its `actions` at the right) and is one column 672px wide, left aligned (`SubNavItem.wide`,
+  `split`); the page header keeps only the page's `title` and `actions`.
 
 On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the
 list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the
@@ -249,12 +259,13 @@ Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px 
 | `enter` | `string \| boolean` | `true` | The page change animation (`PageEnter`), off until the person turns it on in the shell's settings: when on, a switch of a tab, a nav item or a SubNav item fades the page content in as one group after the title words (which move only when the title's text changed). Not the first open, Back / Forward, other links, a filter, search, sort or `?tab=` change. `false` is never, for this page, also under a layout-level `PageEnter` (an app that wants none anywhere: `<PageEnter disabled>` once in the layout). A string is a custom route key (what makes a page new). Adds no layout box. |
 | `subNav` | `React.ReactNode` |  | Sub-navigation card for `layout="two-column"` (`<SubNav sections={…} activeId={…} />`). Below `md` it is the page's list screen and a tap opens the item's screen (C-102): its title row is ‹ + the item's name, the page's `actions` and the item's own (`SubNavItem.actions`) at its end (a labelled action with an icon keeps its label while the name still fits its line, else shows the icon alone). In the URL: `?sub=<id>` for an item without `href`, the item's route for one with it; title the page after the area, not the item. `?sub=` is the Page's: keep `activeId` in plain state and set it in `onSelect` (or the item's `onClick`); the Page writes the URL on every width to follow it and calls them for the `?sub=` it is opened with (a link to the page without one selects the first `activeId` again). No `useTabParam` or param of your own for the same choice. Choosing another item closes the open record (`useDetailParam`): the app writes nothing for that. `useSubScreen()` says whether a phone shows the list. From `md`, with a `ListReaderLayout` in the page, it turns into a trigger beside the title (in the route header) that opens a dropdown list of its items (groups, icon or `leading` mark, `meta`, a check on the active one; not the `header`, the sections' `actions` or the appearance row: a `header` that is the page's main action also goes in `actions`) while list + reader + SubNav do not fit (920 / 984 / 1032px of page content for `listWidth` sm / md / lg, #196). From `md` the card collapses to an icon rail (no icon: tap any empty area of it, or Alt / ⌥ + `[`; one visually hidden toggle button for the keyboard), remembered per page. |
 | `hideSubNav` | `boolean \| PaneHideOptions` | `true` | Kept as an alias (since round 114b the `SubNav` of a two-column page always collapses to a rail while it sits beside the content: a tap on any empty area of its card, Alt / ⌥ + `[`, remembered per page): `hideSubNav` no longer adds the toggle. Pass options to start collapsed (`defaultHidden`), to name the remembered choice (`storageKey`, default: one per page), to turn the shortcut off or to be told of a change; `false` takes the toggle and the shortcut away (the card stays 240px). On a phone's screens or as a header trigger nothing changes. |
+| `split` | `boolean` | `false` | The content beside the `SubNav` is a split layout of your own (more than one panel): no panel title row, no 672px column, and the active item's `actions` stay in the page's title row. Nothing to pass for a `ListReaderLayout`, or for horizontal `ResizablePanels` or a `WorkspaceLayout` that is a direct child of the page. Only for one item: `split={active === "board"}`. |
 | `title` | `React.ReactNode` |  | Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. Under `AppShell` from `md` it is drawn in the route header (one line, an ellipsis when long; the header's trail then shows only the parents), not in the card; a phone keeps the title row. From `md`, desktop included, a page with a parent keeps its title in the card, large (the header has the parents as a small overline link and takes a copy of the title once it has scrolled away). |
 | `state` | `RecordState` |  | A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. |
 | `titleVariant` | `'work' \| 'reading'` | `"work"` | On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. |
 | `largeTitle` | `boolean` | `false` | On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`, 1.5.0+). Ignored on a `fixed` page: its title never scrolls. |
 | `barTitle` | `string` |  | The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). |
-| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). Under `AppShell` from `md` they are in the route header, before the app-wide tools, and fold into a ⋯ when they do not fit beside the title. Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`). |
+| `actions` | `React.ReactNode` |  | Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). Under `AppShell` from `md` they are in the route header, before the app-wide tools, and fold into a ⋯ when they do not fit beside the title. Actions of one item of a two-column page's `SubNav` go on that item (`SubNavItem.actions`): here only what works for the whole area. |
 | `tabs` | `React.ReactNode` |  | Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`. |
 | `intro` | `React.ReactNode` |  | Optional lead intro under the title or tabs (28px below). |
 | `toolbar` | `React.ReactNode` |  | Optional sticky toolbar / filter row (`StickyContextBar`, `SubpageToolbar`); content sits 16px below it. |
@@ -353,6 +364,7 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 - Inside AppShell, a direct-child Page automatically overrides the default 1440px container and switches two-column / fixed modes in CSS without remounting AppShell (also works inside a PageEnter).
 - The page change animation is off until the person turns on "Hiệu ứng chuyển trang" (rule X5; the shell adds the switch to the "Giao diện" item of Settings by itself, reduced motion forces it off; it also governs whether the sidebar's and the SubNav's selected mark slides, and the phone's bottom tab bar has no tab-change motion at all). When on, only a Workspace tab, a nav item or a SubNav item plays it: the page content (the body) fades in as one group (450ms, 6px) after the title words, which rise only when the title's text changed, so a SubNav switch on a wide screen leaves the title still. Not the first open, Back / Forward, another link, filter, search, sort or ?tab=. The window starts when the skeleton is gone and rows that arrive after it rise (at most 8), so show a skeleton while a list loads. PageEnter renders display: contents so fixed-height chains and inner scrollers keep working. enter={false} is never for one page; <PageEnter defaultOn> once around the layout's children makes it on for everybody (only when the product owner says so); <PageEnter disabled> removes it and the setting.
 - A page never narrows itself (no max-w-* on Page or its body): only a form column or a section inside it may (max-w-2xl).
+- two-column with one content panel, from md: the Page draws the panel's title row (the active item's label, its SubNavItem.actions at the right) and sets the panel to one 672px column, left aligned, the same for every item (Giao diện included). Write no heading of the item's name and no width; put in Page actions only what works for the whole area. SubNavItem.wide for a data table or grid (whole width, same row). A list + reader (ListReaderLayout), or horizontal ResizablePanels / WorkspaceLayout directly in the Page, has neither and keeps the item's actions in the header; Page split says the same for a split layout of your own.
 - Vertical rhythm from the card top: 16px on phones / 24px from sm to the header block, 28px title/tabs to intro or toolbar, 16px toolbar to list, 32px between blocks, 16px heading to content (PageSection), 8px inside grids (PageGrid).
 - two-column + ListReaderLayout (#196), from md: where list + reader + SubNav do not fit (page narrower than 920 / 984 / 1032px for listWidth sm / md / lg), the SubNav card hides and a trigger naming the active item opens its items as a dropdown list (`Menu`: groups, icon or `leading` mark, `meta`, a check on the active item, arrows, type-ahead, Escape returns the focus; not the `header`, the sections' `actions` or the appearance row: a `header` that is the page's main action also goes in `Page actions`), drawn in the route header after the title (the page's observer reads the card's container query; the title's ellipsis gives room first, and the header's ⋯ fold counts the trigger); at 1024 with the rail, list and reader then sit side by side. Without an AppShell route header the trigger stays above the content. Only a <SubNav> element collapses; pages without a ListReaderLayout keep the card.
 - `hideSubNav` is an alias since round 114b: the rail is always there. Its options tune it: `defaultHidden` starts collapsed, `storageKey` names the remembered choice, `shortcut: false` and `onHiddenChange`; `hideSubNav={false}` takes the hidden toggle and Alt / ⌥ + [ away. The key follows the list's rules (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it) and only works while the SubNav sits beside the content.
