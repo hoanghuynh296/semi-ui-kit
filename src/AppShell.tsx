@@ -28,6 +28,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { NavStrip } from "./navStrip";
 import { Modal } from "./Modal";
 import { AccountPlaceContext, AppearanceHomeContext } from "./accountMenu";
+import { HeaderAccountContext } from "./headerAccount";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { ShellTitleContext, useBridgeWithParent, useShellTitleBridge } from "./shellTitle";
 import { LargeTitleScope } from "./LargeTitleScope";
@@ -1064,6 +1065,8 @@ export function AppShell({
   const given = (v: unknown) => v !== undefined && v !== null && v !== false;
   const hasActions = given(headerConf.right) || given(headerConf.actions);
   const hasAccount = !given(headerConf.right) && given(accountSlot);
+  // the account area (`settingsId` and all under it) says who is signed in, in the header from md (C-185)
+  const headerPerson = hasAccount && isAccount(accountSlot) && activeTopId === settingsId && allItems.some((i) => i.id === settingsId) ? accountSlot : null;
   // only nav items: what a phone under the tab bar can reach (the bar and its Menu sheet)
   const settingsItem = navItems.find((i) => i.id === settingsId);
   const namedHome = homeId === false ? settingsItem : homeId === undefined ? navItems[0] : navItems.find((i) => i.id === homeId);
@@ -1310,6 +1313,7 @@ export function AppShell({
                 <AppearanceHomeContext.Provider value={appearanceHome}>
                 <AccountPlaceContext.Provider value={accountPlace}>
                 <ShellHeaderContext.Provider value={headerHome}>
+                <HeaderAccountContext.Provider value={headerPerson}>
                 <RouteHeader
                   crumbs={trailCrumbs}
                   className="max-md:pt-[env(safe-area-inset-top)] max-md:box-content"
@@ -1334,6 +1338,7 @@ export function AppShell({
                         : <SlotHost slot={accountSlot as ShellSlot} state={slotState} />
                   }
                 />
+                </HeaderAccountContext.Provider>
                 </ShellHeaderContext.Provider>
                 </AccountPlaceContext.Provider>
                 </AppearanceHomeContext.Provider>
