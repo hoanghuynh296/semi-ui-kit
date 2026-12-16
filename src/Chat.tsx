@@ -58,7 +58,7 @@ const COMPOSER_BOX =
 /** The question field: grows with the text up to 45% of the screen, then scrolls inside. */
 const COMPOSER_FIELD =
   "flex-1 min-w-0 block resize-none max-h-[45dvh] overflow-y-auto bg-transparent px-1.5 py-1.5 pointer-coarse:max-sm:py-2.5 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none disabled:opacity-40";
-const SMALL_ACTION = cn("w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control text-muted hover:text-strong motion-safe:active:scale-[0.98] hover:bg-raised flex items-center justify-center transition shrink-0", FOCUS_RING);
+const SMALL_ACTION = cn("w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control text-muted hover:text-strong motion-safe:active:scale-(--motion-press-icon) hover:bg-raised flex items-center justify-center transition shrink-0", FOCUS_RING);
 
 // ─── Messages ────────────────────────────────────────────────────────────────────────────────────────────────────
 

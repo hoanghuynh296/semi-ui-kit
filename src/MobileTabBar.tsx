@@ -105,7 +105,7 @@ export function MobileTabBar({
                   if (on) retap(e, e.currentTarget.href);
                 }}
                 aria-current={on ? "page" : undefined}
-                data-nav-item=""
+                data-nav-item="bar"
               className={itemClass(on)}
               >
                 {renderInner(t.icon, label, on, navMark(t))}
@@ -121,7 +121,7 @@ export function MobileTabBar({
                 if (on) retap(e);
               }}
               aria-current={on ? "page" : undefined}
-              data-nav-item=""
+              data-nav-item="bar"
               className={itemClass(on)}
             >
               {renderInner(t.icon, label, on, navMark(t))}
@@ -133,7 +133,7 @@ export function MobileTabBar({
             type="button"
             onClick={onToggleMore}
             aria-expanded={moreOpen}
-            data-nav-item=""
+            data-nav-item="bar"
             className={itemClass(moreOpen)}
           >
             {renderInner(moreOpen ? "close" : "menu", moreLabel, moreOpen, navMark({ dot: moreDot }))}

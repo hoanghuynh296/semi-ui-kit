@@ -353,7 +353,7 @@ export function MultiCombobox({
                 }}
                 aria-label={label ? `${t.clearSelection} ${label.toLocaleLowerCase("vi")}` : t.clearSelection}
                 title={t.clearSelection}
-                className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer", HIT_AREA)}
+                className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-(--motion-press-icon) outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer", HIT_AREA)}
               >
                 <Icon name="close" size="xs" />
               </button>
@@ -374,7 +374,7 @@ export function MultiCombobox({
             onClick={() => toggle(o.value)}
             aria-label={t.removeChoice(o.label)}
             title={t.removeChoice(o.label)}
-            className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", HIT_AREA)}
+            className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-(--motion-press-icon) outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", HIT_AREA)}
           >
             <Icon name="close" size="xs" />
           </button>
@@ -647,7 +647,7 @@ function FreeEntryField({
               }}
               aria-label={t.removeChoice(text)}
               title={t.removeChoice(text)}
-              className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", bad ? "text-danger-fg" : "text-muted hover:text-strong", HIT_AREA)}
+              className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-item-hover active:bg-item-hover transition-hover motion-safe:active:scale-(--motion-press-icon) outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", bad ? "text-danger-fg" : "text-muted hover:text-strong", HIT_AREA)}
             >
               <Icon name="close" size="xs" />
             </button>

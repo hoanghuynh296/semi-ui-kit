@@ -101,7 +101,7 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `<Card onClick>`. A record of a list opens in a `DetailOverlay` with `useDetailParam` (`?open=`,
   `npx semi example detail-overlay`), not a new page, its actions in `actions` (one primary, a status change included, + ⋯), facts in `side`. Phones need nothing extra: these, `ReaderHeader`'s and a form's `FormActions` actions move to the header's top right by themselves, with large titles (§4 "A phone's headers"): never your own phone header or footer buttons. The ⌘K box is one
   `CommandPalette` in the root layout (pages add items with `useRegisterCommands`).
-- **Hover & press** (`DESIGN_SYSTEM.md` §4g): `PRESS` for a custom control, `PRESSABLE` for the app's own clickable tile
+- **Hover & press** (`DESIGN_SYSTEM.md` §4g): `PRESS` (0.98; `PRESS_ICON` for an icon-only control, `PRESS_ROW` for a wide row, never a literal `active:scale-*`) for a custom control, `PRESSABLE` for the app's own clickable tile
   or row on a link; rows, cards and tiles never shrink.
 - **States** (`DESIGN_SYSTEM.md` §19b, §13c): `EmptyState` (`first-use`, `no-results`), `ErrorState`, `NotFound`,
   `Forbidden`, `PageSkeleton shape`; each route group gets `loading.tsx`, `error.tsx`, `not-found.tsx`
