@@ -7,6 +7,9 @@
 // `PageTitle` outside `Page`, and before mount, the title row stays where it always was, so the server HTML has it.
 // A third holder sits after the title: a `Page` whose SubNav has no room beside the content portals the SubNav's sheet
 // trigger there (`subNavEl`) and claims it (`claimSubNav`), so the header's fold maths counts the trigger.
+// A fourth holder is the search at the right end (`searchEl`, round 114c E3): a `SearchPill` of a list page's `StickyContextBar`
+// portals itself there and claims it (`claimSearch`); the header's fold maths then folds the actions into ⋯ first, and turns the
+// search into an icon button (`searchCompact`) when even that leaves no room for the title.
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 export interface ShellTitleClaim {
@@ -27,6 +30,15 @@ export interface ShellTitleBridge {
   /** A page draws its SubNav trigger in `subNavEl`; the returned function takes it back (only if no later claim replaced it). */
   claimSubNav: () => () => void;
   subNavClaimed: boolean;
+  /** At the right end of the header, after the page's actions: where a list page's `SearchPill` is drawn (E3). */
+  searchEl: HTMLElement | null;
+  setSearchEl: (el: HTMLElement | null) => void;
+  /** A `SearchPill` draws itself in `searchEl`; the returned function takes it back (only if no later claim replaced it). */
+  claimSearch: () => () => void;
+  searchClaimed: boolean;
+  /** The header has no room for the 160px pill: it is an icon button that opens it (the header sets it). */
+  searchCompact: boolean;
+  setSearchCompact: (v: boolean) => void;
   claimed: ShellTitleClaim;
   /** The page says what it hands over; the returned function takes it back (only if no later claim replaced it). */
   claim: (c: ShellTitleClaim) => () => void;
@@ -42,9 +54,20 @@ export function useShellTitleBridge(): ShellTitleBridge {
   const [actionsEl, setActionsEl] = useState<HTMLElement | null>(null);
   const [subNavEl, setSubNavEl] = useState<HTMLElement | null>(null);
   const [subNavClaimed, setSubNavClaimed] = useState(false);
+  const [searchEl, setSearchEl] = useState<HTMLElement | null>(null);
+  const [searchClaimed, setSearchClaimed] = useState(false);
+  const [searchCompact, setSearchCompact] = useState(false);
   const [claimed, setClaimed] = useState<ShellTitleClaim>(NONE);
   const token = useRef(0);
   const subToken = useRef(0);
+  const searchToken = useRef(0);
+  const claimSearch = useCallback(() => {
+    const mine = ++searchToken.current;
+    setSearchClaimed(true);
+    return () => {
+      if (searchToken.current === mine) setSearchClaimed(false);
+    };
+  }, []);
   const claimSubNav = useCallback(() => {
     const mine = ++subToken.current;
     setSubNavClaimed(true);
@@ -60,8 +83,8 @@ export function useShellTitleBridge(): ShellTitleBridge {
     };
   }, []);
   return useMemo(
-    () => ({ titleEl, setTitleEl, actionsEl, setActionsEl, subNavEl, setSubNavEl, claimSubNav, subNavClaimed, claimed, claim }),
-    [titleEl, actionsEl, subNavEl, claimSubNav, subNavClaimed, claimed, claim],
+    () => ({ titleEl, setTitleEl, actionsEl, setActionsEl, subNavEl, setSubNavEl, claimSubNav, subNavClaimed, searchEl, setSearchEl, claimSearch, searchClaimed, searchCompact, setSearchCompact, claimed, claim }),
+    [titleEl, actionsEl, subNavEl, claimSubNav, subNavClaimed, searchEl, claimSearch, searchClaimed, searchCompact, claimed, claim],
   );
 }
 
