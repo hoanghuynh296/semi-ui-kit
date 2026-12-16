@@ -88,9 +88,10 @@ function Frame({ children }: { children: React.ReactNode }) {
       header={{
         // needed on every screen: a header button from md, a float button on phones
         floatAction: { label: "Trợ lý", icon: "sparkles", onClick: openAssistant, opensChat: true },
+        // named for its scope: a page's own search stands beside it (the orders list)
         actions: (
-          <Tooltip content="Tìm (⌘K)">
-            <Button variant="ghost" iconOnly icon="search" aria-label="Tìm đơn hoặc chuyển trang" onClick={() => openCommandPalette()} />
+          <Tooltip content="Tìm trong toàn bộ cửa hàng (⌘K)">
+            <Button variant="ghost" iconOnly icon="search" aria-label="Tìm trong toàn bộ cửa hàng" onClick={() => openCommandPalette()} />
           </Tooltip>
         ),
         account: {

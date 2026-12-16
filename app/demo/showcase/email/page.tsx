@@ -267,9 +267,8 @@ export default function EmailPage() {
           <SearchPill
             value={q}
             onChange={(v) => f.setParams({ q: v || null }, "replace")}
-            label="Tìm thư"
+            label="Tìm email"
             placeholder="Tìm thư, người gửi, tệp…"
-            focusKey="/"
             config={view === "drafts" ? undefined : { filters: f.filters, onChange: f.onChange, onClear: f.onClear, resultCount: rows.length }}
           />
           {view !== "drafts" && <FilterChipRow className="max-sm:hidden" filters={f.filters} onChange={f.onChange} onClear={f.onClear} selection={selection} />}

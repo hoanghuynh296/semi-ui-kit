@@ -15,6 +15,7 @@ import {
   IconTile,
   Input,
   Item,
+  ItemGroup,
   ListReaderLayout,
   MessageThread,
   Modal,
@@ -41,6 +42,7 @@ import {
 import { Logo } from "@semi/ui/logos";
 import { ChannelMark } from "../_components/ChannelMark";
 import { DraftNote, MailBlock } from "../_components/MailBlock";
+import { OrderBadge } from "../_components/OrderDetail";
 import { BASE, CUSTOMERS, OUTBOUND, SOURCE, money, short, total, waits, type Source, type Thread } from "../_lib/data";
 import { SHOP } from "../_lib/email";
 import { useMailbox } from "../_lib/mailbox";
@@ -213,7 +215,7 @@ export default function MailPage() {
         }
         toolbar={
           <StickyContextBar label="Tìm và lọc thư">
-            <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm thư" placeholder="Tìm khách, tiêu đề…" focusKey="/" />
+            <SearchPill value={q} onChange={(v) => f.setParams({ q: v || null }, "replace")} label="Tìm thư khách" placeholder="Tìm khách, tiêu đề…" />
             <FilterChipRow inline filters={f.filters} onChange={f.onChange} onClear={f.onClear} />
           </StickyContextBar>
         }
@@ -291,16 +293,8 @@ export default function MailPage() {
                             : open.subject}
                       </span>
                     }
-                    action={
-                      isMail
-                        ? { label: "Trả lời", icon: "reply", onClick: () => setReplying(open.id) }
-                        : order && (
-                            // quiet: the view's main action is send, in the reply box
-                            <Button href={`${BASE}orders/?open=${order.id}`} icon="bag">
-                              Đơn {order.id}
-                            </Button>
-                          )
-                    }
+                    // a chat's main action is send, in the reply box: none in its header
+                    action={isMail ? { label: "Trả lời", icon: "reply", onClick: () => setReplying(open.id) } : undefined}
                     moreActions={[
                       {
                         label: "Chuyển tiếp",
@@ -308,15 +302,24 @@ export default function MailPage() {
                         hidden: !isMail,
                         onSelect: () => forwardText(open.subject, open.messages.map((m) => m.text).join("\n\n")),
                       },
-                      { label: `Đơn ${order?.id}`, icon: "bag", hidden: !isMail || !order, href: `${BASE}orders/?open=${order?.id}` },
+                      // the order's row is at the top of the thread; here once a long thread has scrolled past it
+                      { label: `Mở đơn ${order?.id}`, icon: "bag", hidden: !order, href: `${BASE}orders/?open=${order?.id}` },
                       { label: "Lưu trữ", icon: "archive", hidden: open.archived, onSelect: () => (archive(open.id), detail.close()) },
                       { label: "Xoá thư", icon: "trash", danger: true, onSelect: () => void remove(open) },
                     ]}
                   />
                   {order && (
-                    <p className="px-card pt-card text-chrome text-muted tabular-nums">
-                      {money(total(order))} · {order.paid ? "đã thu tiền" : "chưa thu tiền"}
-                    </p>
+                    <div className="px-card pt-card">
+                      <ItemGroup label="Đơn của khách">
+                        <Item
+                          icon="bag"
+                          title={`Đơn ${order.id}`}
+                          description={<span className="tabular-nums">{`${money(total(order))} · ${order.paid ? "đã thu tiền" : "chưa thu tiền"}`}</span>}
+                          meta={<OrderBadge status={order.status} size="sm" />}
+                          href={`${BASE}orders/?open=${order.id}`}
+                        />
+                      </ItemGroup>
+                    </div>
                   )}
                   {isMail ? (
                     <>

@@ -46,7 +46,7 @@ export default function TodayPage() {
         onClick={bell.show}
         className="md:hidden"
       />
-      <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus" className="md:hidden">
+      <Button href={`${BASE}orders/new/`} variant="primary" icon="plus" className="md:hidden">
         Tạo đơn
       </Button>
     </>
@@ -67,7 +67,7 @@ export default function TodayPage() {
           icon="bag"
           title="Chưa có đơn nào"
           action={
-            <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus">
+            <Button href={`${BASE}orders/new/`} variant="primary" icon="plus">
               Tạo đơn đầu tiên
             </Button>
           }

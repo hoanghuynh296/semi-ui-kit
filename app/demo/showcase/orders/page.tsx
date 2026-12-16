@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import {
   Button,
+  CellStack,
   DataTable,
   DetailOverlay,
   EmptyState,
@@ -30,7 +31,7 @@ import {
   type FilterSpec,
   type ListSelection,
 } from "@semi/ui";
-import { FOCUS_RING } from "@semi/ui/styles";
+import { FOCUS_RING, PRESS } from "@semi/ui/styles";
 import { ChannelMark } from "../_components/ChannelMark";
 import { OrderActions, OrderBadge, OrderDetail, OrderFacts } from "../_components/OrderDetail";
 import { SelectHint } from "../_components/SelectHint";
@@ -65,9 +66,9 @@ const SPECS: (FilterSpec & { key: "channel" | "period" | "unpaid" })[] = [
 ];
 
 const COLUMNS: DataTableColumn<Order>[] = [
-  { key: "id", header: "Đơn", sortable: true, cell: (o) => <button type="button" className={cn("rounded-chip font-medium text-strong tabular-nums transition-hover active:opacity-70", FOCUS_RING)}>{o.id}</button> },
-  { key: "customer", header: "Khách", sortable: true, value: (o) => o.customer.name },
-  { key: "items", header: "Sản phẩm", priority: 1, value: (o) => summary(o) },
+  { key: "id", header: "Đơn", sortable: true, cell: (o) => <button type="button" className={cn("rounded-chip font-medium text-strong tabular-nums transition-hover", PRESS, FOCUS_RING)}>{o.id}</button> },
+  // the products are the customer's second line, not a column: on an iPad in portrait a folded column would wrap under the order's narrow code
+  { key: "customer", header: "Khách", sortable: true, value: (o) => o.customer.name, cell: (o) => <CellStack title={o.customer.name} secondary={summary(o)} /> },
   { key: "status", header: "Trạng thái", value: (o) => STATUS[o.status].label, cell: (o) => <OrderBadge status={o.status} /> },
   { key: "channel", header: "Kênh", priority: 2, value: (o) => CHANNEL[o.channel], cell: (o) => <ChannelMark source={o.channel} /> },
   { key: "date", header: "Đặt lúc", sortable: true, priority: 3, value: (o) => `${o.date} ${o.time}`, cell: (o) => stamp(o.date, o.time) },
@@ -183,7 +184,7 @@ export default function OrdersPage() {
       icon="bag"
       title="Chưa có đơn nào"
       action={
-        <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus">
+        <Button href={`${BASE}orders/new/`} variant="primary" icon="plus">
           Tạo đơn đầu tiên
         </Button>
       }
@@ -200,7 +201,7 @@ export default function OrdersPage() {
         demo === "empty" ? undefined : (
           <>
             <RefreshButton onRefresh={() => new Promise((r) => setTimeout(r, 600))} />
-            <Button href={`${BASE}orders/new/`} variant="inverse" icon="plus" className="md:hidden">
+            <Button href={`${BASE}orders/new/`} variant="primary" icon="plus" className="md:hidden">
               Tạo đơn
             </Button>
           </>
@@ -211,9 +212,8 @@ export default function OrdersPage() {
           <SearchPill
             value={q}
             onChange={(v) => f.setParams({ q: v || null }, "replace")}
-            label="Tìm đơn"
+            label="Tìm đơn hàng"
             placeholder="Mã đơn, tên, số điện thoại…"
-            focusKey="/"
             config={{
               filters: f.filters,
               onChange: f.onChange,
