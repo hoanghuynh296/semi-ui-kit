@@ -3,6 +3,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const BASE = "/demo/header-account";
+// the nav's rail / full change is not animated: the header has its width at once
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 const header = (p: Page) => p.locator("header[data-semi=RouteHeader]");
 const who = (p: Page) => header(p).locator("[data-route-account]");
 
@@ -77,13 +79,15 @@ for (const path of ["/?who=long", "/?who=long&title=long", "/team/?who=long"]) {
     const forms: string[] = [];
     for (let width = 1600; width >= 768; width -= 52) {
       await page.setViewportSize({ width, height: 900 });
-      // never at the title's cost: a title in the header is cut only once the account is the avatar alone
-      const state = async () => ({ cut: await cut(page), title: !path.startsWith("/team/") && (await who(page).getAttribute("data-form")) !== "avatar" && (await titleCut(page)) });
-      await expect.poll(state, { message: `${width}` }).toEqual({ cut: [], title: false });
+      // one read of the form and what it draws; never at the title's cost: a title in the header is cut only once the account is the avatar alone
+      const state = async () => {
+        const drawn = await who(page).evaluate((el) => ({ form: el.getAttribute("data-form")!, name: el.querySelectorAll("[data-account-name]").length, detail: el.querySelectorAll("[data-account-detail]").length }));
+        const title = !path.startsWith("/team/") && drawn.form !== "avatar" && (await titleCut(page));
+        return { cut: await cut(page), title, lines: drawn.name + drawn.detail - ({ full: 2, name: 1, avatar: 0 } as Record<string, number>)[drawn.form] };
+      };
+      await expect.poll(state, { message: `${width}` }).toEqual({ cut: [], title: false, lines: 0 });
       const form = (await who(page).getAttribute("data-form"))!;
       if (forms.at(-1) !== form) forms.push(form);
-      await expect(who(page).locator("[data-account-detail]")).toHaveCount(form === "full" ? 1 : 0);
-      await expect(who(page).locator("[data-account-name]")).toHaveCount(form === "avatar" ? 0 : 1);
       await expect(who(page).getByRole("button", { name: /Phương Thảo/ })).toBeVisible();
     }
     // the detail line goes first (not in one order over the widths: the row is wider again where the nav turns into its rail)

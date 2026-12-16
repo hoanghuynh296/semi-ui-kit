@@ -123,7 +123,7 @@
    only the first line (C-187). A large title is whole below 40rem and keeps them there. */
 [data-title-clamp] :is([data-title-word], [data-title-word] > span) { display: inline; }
 @media (width < 40rem) {
-  [data-title-clamp="large"] :is([data-title-word], [data-title-word] > span) { display: inline-block; }
+  [data-title-clamp].semi-large-title :is([data-title-word], [data-title-word] > span) { display: inline-block; }
 }
 [data-title-piece] > span { @variant semi-touch { display: inline; } }
 [data-motion-enter="active"] :is([data-title-word], [data-title-piece]):not([data-title-still]) > span {

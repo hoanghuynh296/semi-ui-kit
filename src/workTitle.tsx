@@ -94,7 +94,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle, 
         ref={ref}
         id={id}
         tabIndex={scrolls ? 0 : undefined}
-        data-title-clamp={clamped ? (large ? "large" : "") : undefined}
+        data-title-clamp={clamped ? "" : undefined}
         className={cn(
           state ? "min-w-0" : "min-w-0 flex-auto",
           parented ? PARENTED_TITLE_TEXT : PAGE_TITLE_TEXT,
