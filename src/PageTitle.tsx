@@ -77,8 +77,9 @@ export function PageTitle({
   barTitle?: string;
   /**
    * @internal `Page` sets it: under `AppShell`'s route header from md up the title and the `actions` are drawn in the header's
-   * row (the large title, the page's actions before the app-wide tools) and this row is not in the card. A `PageTitle` of
-   * your own keeps its row.
+   * row (the page's actions before the app-wide tools) and this row is not in the card; on a tablet (md up to below xl) a page with a
+   * parent keeps its title in this row, large, and the header draws the parents and a copy of the title once it has scrolled away
+   * (E9). A `PageTitle` of your own keeps its row.
    */
   inHeader?: boolean;
   className?: string;

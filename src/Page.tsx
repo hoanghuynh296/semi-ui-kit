@@ -916,7 +916,8 @@ export function Page({
   /**
    * Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`.
    * Under `AppShell` from `md` it is drawn in the route header (one line, an ellipsis when long; the header's trail then shows only the
-   * parents), not in the card; a phone keeps the title row.
+   * parents), not in the card; a phone keeps the title row. On a tablet (`md` up to below `xl`) a page with a parent keeps its title in
+   * the card, large (the header has the parents as a small overline link and takes a copy of the title once it has scrolled away).
    */
   title?: React.ReactNode;
   /** A record's detail page: its state, marked beside the title (`PageTitle state`). Ignored with big `TextTabs`. */

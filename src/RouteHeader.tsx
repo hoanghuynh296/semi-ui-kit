@@ -147,7 +147,7 @@ export function AccountMenu(props: ShellAccount) {
 // ─── Route header ───────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface RouteHeaderProps {
-  /** The trail: group (a link), page, record. Every crumb is muted; the trail never wraps and long crumbs truncate. Below `sm` only the last crumb (the current page) shows. */
+  /** The trail: group (a link), page, a record that is a route of its own (never one opened in a reader or an overlay), without a level the page shows elsewhere or that repeats its neighbour (E8). Every crumb is muted; the trail never wraps and long crumbs truncate. Below `sm` only the last crumb (the current page) shows. */
   crumbs?: RouteCrumb[];
   /** The left slot's content in place of the trail (`crumbs` is then unused). */
   left?: React.ReactNode;
@@ -267,10 +267,10 @@ function ParentTitle({ parents, large, label, grow, className }: { parents: Rout
             <li key={i} className="flex items-center gap-1 min-w-0 shrink-[4] last:shrink">
               {c.href ? (
                 <Link data-route-parent-link="" href={c.href} className={cn("inline-flex items-center gap-1 min-w-0 py-1.5 -my-1.5 rounded-chip hover:text-strong transition-hover", FOCUS_RING)}>
-                  <span className="truncate">{c.label}</span>
+                  <span className="truncate semi-marks">{c.label}</span>
                 </Link>
               ) : (
-                <span className="truncate">{c.label}</span>
+                <span className="truncate semi-marks">{c.label}</span>
               )}
               {i < parents.length - 1 && <Icon name="chevron" size="sm" className="shrink-0" />}
             </li>
