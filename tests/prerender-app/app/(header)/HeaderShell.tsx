@@ -10,8 +10,8 @@ export function HeaderShell({ children }: { children: React.ReactNode }) {
   const path = usePathname().replace(/\/$/, "");
   // variants of the strip (E5) and the main action (E6): the default has more than 5 slots, `lean` exactly 5, `bare` has no avatar, `brand` the signature action
   const variant = path.endsWith("/lean") ? "lean" : path.endsWith("/bare") ? "bare" : path.endsWith("/brand") ? "brand" : "default";
-  // /mail: the nav's sub-item "Inbox" is current and the page's SubNav shows it too (E8); /order: a real route with a record crumb (E9)
-  const activeId = path.endsWith("/parent") ? "open" : path.endsWith("/settings") ? "settings" : path.endsWith("/mail") ? "inbox" : path.endsWith("/order") ? "orders" : path.endsWith("/combo") ? "returns" : "home";
+  // /state: a record with a state mark and a long title; /mail: the nav's sub-item "Inbox" is current and the page's SubNav shows it too (E8); /order: a real route with a record crumb (E9)
+  const activeId = path.endsWith("/parent") ? "open" : path.endsWith("/settings") ? "settings" : path.endsWith("/mail") ? "inbox" : path.endsWith("/order") || path.endsWith("/state") ? "orders" : path.endsWith("/combo") ? "returns" : "home";
   return (
     <AppShell
       productName="Header"

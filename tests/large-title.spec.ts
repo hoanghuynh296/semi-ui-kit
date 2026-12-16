@@ -193,7 +193,7 @@ test("desktop with a mouse: nothing of the prop, the header and the title are th
         const parented = hasParent(`${frame}-${on}`);
         await state(p, parented ? "bar" : null);
         expect(await p.locator("[data-bar-title]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== "0").length)).toBe(parented ? 1 : 0);
-        const plain = (l: ReturnType<typeof h1>) => l.evaluate((e) => e.outerHTML.replace(/<!--.*?-->/g, "").replace(/_r_\w+_|_R_\w+_/g, "").replace(/ semi-large[:-][^\s"]+/g, ""));
+        const plain = (l: ReturnType<typeof h1>) => l.evaluate((e) => e.outerHTML.replace(/<!--.*?-->/g, "").replace(/_r_\w+_|_R_\w+_/g, "").replace(/ semi-large[:-][^\s"]+/g, "").replace(/--w: ?(\d+);?/g, "--w:$1")); // a server's style and a client's read differently
         out.push([await plain(header(p)), await plain(h1(p)), await h1(p).evaluate((e) => [getComputedStyle(e).font, getComputedStyle(e).webkitLineClamp, getComputedStyle(e).padding, getComputedStyle(e).margin, ...Object.values(e.getBoundingClientRect().toJSON())].join(" "))]);
         await p.context().close();
       }

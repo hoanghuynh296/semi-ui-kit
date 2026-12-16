@@ -221,6 +221,22 @@ for (const { name, width, height } of E9) {
     expect(Math.abs((await box(parent)).y - rest.y)).toBeLessThanOrEqual(1);
   });
 
+  test(`E9: a long parent and a long title with a state mark keep to their lines, clear of the actions, nothing cut · ${name}`, async ({ page }) => {
+    await open(page, "state", width, height);
+    const parent = header(page).locator("[data-route-parent] .truncate");
+    await expect(page.locator("main h1")).toBeVisible();
+    await page.evaluate(() => (document.querySelector("main[data-shell-card]") ?? document.scrollingElement!).scrollTo(0, 600));
+    await expect(header(page)).toHaveAttribute("data-large-title", "bar");
+    const copy = header(page).locator("[data-bar-title] > .truncate");
+    // texts longer than any of these widths, written over the fixture's
+    await parent.evaluate((el) => (el.textContent = "ĐẶT HÀNG ỦY QUYỀN VÀ PHÂN PHỐI KHU VỰC PHÍA NAM ".repeat(5)));
+    await copy.evaluate((el) => (el.textContent = "Ổ cứng Ấn Độ đặt hàng ủy quyền cho đại lý phía Nam ".repeat(5)));
+    for (const l of [parent, copy]) expect(await l.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === "ellipsis")).toBe(true);
+    const [right, mark, p, c] = [await box(header(page).locator("[data-route-slot=right]")), await box(header(page).locator("[data-bar-title] [data-record-state]")), await box(parent), await box(copy)];
+    for (const r of [mark, p, c]) expect(r.x + r.width).toBeLessThanOrEqual(right.x + 0.5);
+    expect(await cut(page)).toEqual([]);
+  });
+
   test(`E9: reduced motion draws the scrolled header with no transition · ${name}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "order", width, height);
