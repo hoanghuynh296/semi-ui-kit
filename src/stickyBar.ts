@@ -9,7 +9,9 @@
 // - `--semi-sticky-head` (the bar's height, where a DataTable header sticks) and the reader panel's room vars.
 // On a page that does not scroll as a whole (`Page fixed`: the card stays, a pane scrolls) the bar is not in the scroller:
 // the stuck state then follows the pane that scrolls (`trackPane`), at every width from 664px (round 114a, A1).
-import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
+// A list that shares the page with another panel (round 114d, F1): the bar is drawn at the top of that list's panel
+// (`useListPanel`) and sticks in it; only its search leaves on a scroll down (`useSearchHide`, a transform in CSS).
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 
 /** Scroll position of the top edge sticky children stick to: the scroller's border + padding (position: sticky
  * keeps `top` inside the padding box edge, so a padded scroller sticks its bar `padding-top` below the border). */
@@ -84,6 +86,127 @@ export function findScroller(bar: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** The mark of a panel that holds a list and shares the page with other content: `ListReaderLayout`'s list, or a pane of
+ * a product's own split. */
+const LIST_PANEL = "[data-list-panel]";
+
+/**
+ * Where the bar of a list page is drawn (round 114d, F1): at the top of the page's list panel, when there is one (by
+ * structure: hidden or beside the other panel, it is the same), else where it is rendered (`slot` null). `ready` is false
+ * until the page has been looked at, so the search does not go to the header first and then move. A panel that comes or
+ * goes later moves the bar.
+ */
+export function useListPanel(barRef: RefObject<HTMLElement | null>, enabled: boolean): { slot: HTMLElement | null; ready: boolean } {
+  const [state, setState] = useState<{ slot: HTMLElement | null; ready: boolean }>({ slot: null, ready: false });
+  // taken where the bar is rendered: once it has moved into a panel, the page is still this one
+  const place = useRef<{ page: Element; own: HTMLElement | null } | null>(null);
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    const bar = barRef.current;
+    if (bar && !place.current?.page.isConnected) {
+      const page = bar.closest("[data-page-layout], [data-shell-container]") ?? bar.parentElement;
+      place.current = page ? { page, own: bar.closest<HTMLElement>(LIST_PANEL) } : null;
+    }
+    if (!place.current) return setState({ slot: null, ready: true });
+    const { page, own } = place.current;
+    let panel: HTMLElement | null = null;
+    let slot: HTMLElement | null = null;
+    // a panel in a dialog of the page is that dialog's, not the page's
+    const ofPage = (el: HTMLElement) => {
+      const dialog = el.closest('[role="dialog"]');
+      return !dialog || dialog.contains(page);
+    };
+    const find = () => {
+      const next = own?.isConnected ? own : (Array.from(page.querySelectorAll<HTMLElement>(LIST_PANEL)).find(ofPage) ?? null);
+      if (next !== panel) {
+        slot?.remove();
+        panel = next;
+        slot = null;
+        if (panel) {
+          slot = document.createElement("div");
+          slot.className = "contents";
+          slot.setAttribute("data-list-search-slot", "");
+          panel.prepend(slot);
+        }
+      }
+      setState((p) => (p.ready && p.slot === slot ? p : { slot, ready: true }));
+    };
+    find();
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(find);
+    mo?.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-list-panel"] });
+    return () => {
+      mo?.disconnect();
+      slot?.remove();
+      setState({ slot: null, ready: false });
+    };
+  }, [barRef, enabled]);
+  return enabled ? state : { slot: null, ready: false };
+}
+
+/** The box a bar in a list panel sticks in: the panel when it scrolls on its own, else what scrolls around it. A
+ * `ListReaderLayout`'s list on a page that scrolls flows in that page (styles/base-global.css `[data-sticky-host]`). */
+function panelScroller(bar: HTMLElement, panel: HTMLElement): HTMLElement | null {
+  const flowing = !fixedPage(bar) && panel.matches("[data-reader-list]");
+  return (flowing ? findScroller(panel) : null) ?? findScroller(bar);
+}
+
+/** How far a list scrolls down before its search leaves, and back up before it returns: a finger at rest, or the bounce at
+ * an end, moves neither. */
+const HIDE_AFTER = 24;
+const SHOW_AFTER = 16;
+
+/**
+ * The search of a bar at the top of a list panel leaves on a scroll down and returns on a scroll up: `data-search-hidden`
+ * on the bar, drawn as a transform (styles/base-global.css), so nothing relayouts and the scroll position is never written.
+ * It stays while the list is at its top or too short to scroll that far, while the field has focus and while it holds a
+ * query. `--semi-search-hide` is what leaves: the search and the gap after it (`"all"`: the whole bar).
+ */
+export function useSearchHide(barRef: RefObject<HTMLDivElement | null>, slot: HTMLElement | null) {
+  useEffect(() => {
+    const bar = barRef.current;
+    const panel = slot?.parentElement;
+    if (!bar || !panel) return;
+    const scroller = panelScroller(bar, panel);
+    if (!scroller) return;
+    const top = () => Math.min(Math.max(0, scroller.scrollTop), Math.max(0, scroller.scrollHeight - scroller.clientHeight));
+    let last = top();
+    let travel = 0;
+    const show = () => {
+      travel = 0;
+      bar.removeAttribute("data-search-hidden");
+    };
+    const onScroll = () => {
+      const y = top();
+      const d = y - last;
+      last = y;
+      if (!d) return;
+      travel = Math.sign(d) === Math.sign(travel) ? travel + d : d;
+      const search = bar.querySelector<HTMLElement>(":scope > [data-bar-search]");
+      if (!search) return show();
+      let next = search.nextElementSibling as HTMLElement | null;
+      while (next && !next.getClientRects().length) next = next.nextElementSibling as HTMLElement | null;
+      const gone = next ? next.offsetTop - search.offsetTop : bar.offsetHeight;
+      // how far the list has gone under the bar: less than what leaves would open a gap under it
+      const held = scroller === panel ? y : stickEdge(scroller) + (parseFloat(getComputedStyle(bar).top) || 0) - panel.getBoundingClientRect().top;
+      const field = search.querySelector("input");
+      if (held < gone || field?.value || (field && document.activeElement === field)) return show();
+      if (travel >= HIDE_AFTER) {
+        bar.style.setProperty("--semi-search-hide", `${gone}px`);
+        bar.setAttribute("data-search-hidden", next ? "" : "all");
+      } else if (travel <= -SHOW_AFTER) show();
+    };
+    // "/", a tap or Tab: the search is there while it has focus
+    bar.addEventListener("focusin", show);
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      bar.removeEventListener("focusin", show);
+      scroller.removeEventListener("scroll", onScroll);
+      show();
+      bar.style.removeProperty("--semi-search-hide");
+    };
+  }, [barRef, slot]);
+}
+
 function isSearchField(target: EventTarget | null, bar: HTMLElement): target is HTMLInputElement {
   return (
     target instanceof HTMLInputElement &&
@@ -148,7 +271,7 @@ function trackPane(bar: HTMLElement, page: HTMLElement, again: () => void): () =
  * `-top0`, `-top1`, `-dist`, `-room`) on the scroller. Cleans up everything on unmount. The bar itself is `position: sticky`
  * (STICKY_TOOLBAR): the browser sticks it; this never moves it or the page.
  */
-export function useStickyBar(barRef: RefObject<HTMLDivElement | null>, enabled = true) {
+export function useStickyBar(barRef: RefObject<HTMLDivElement | null>, enabled = true, slot: HTMLElement | null = null) {
   // the scroller changes with the phone layout (the card on a phone's list + reader, a pane from 664px)
   const flow = useSyncExternalStore(subscribeFlow, flows, () => false);
   const [found, setFound] = useState(0);
@@ -156,11 +279,14 @@ export function useStickyBar(barRef: RefObject<HTMLDivElement | null>, enabled =
     if (!enabled) return;
     const bar = barRef.current;
     if (!bar) return;
-    // a fixed page: the bar is not in what scrolls
+    // in a list panel the bar is in what scrolls, on a fixed page too
+    const panel = slot?.parentElement ?? null;
     const fixed = fixedPage(bar);
-    if (fixed) return trackPane(bar, fixed, () => setFound((n) => n + 1));
-    const scroller = findScroller(bar);
+    if (fixed && !panel) return trackPane(bar, fixed, () => setFound((n) => n + 1));
+    const scroller = panel ? panelScroller(bar, panel) : findScroller(bar);
     if (!scroller) return;
+    // the page scrolls a list panel that flows in it: a reader beside it has nothing over it, so it sticks at the top
+    const beside = Boolean(panel && panel !== scroller);
 
     scroller.setAttribute("data-sticky-host", "");
 
@@ -189,7 +315,7 @@ export function useStickyBar(barRef: RefObject<HTMLDivElement | null>, enabled =
     const driven = typeof CSS !== "undefined" && CSS.supports?.("animation-timeline: scroll()");
     const measureRoom = () => {
       if (layoutTop === null) return;
-      const top1 = stickyTop() + bar.offsetHeight + gap;
+      const top1 = stickyTop() + (beside ? 0 : bar.offsetHeight) + gap;
       if (driven) {
         setVar("--sticky-top0", `${Math.round(layoutTop)}px`);
         setVar("--sticky-top1", `${Math.round(top1)}px`);
@@ -201,8 +327,9 @@ export function useStickyBar(barRef: RefObject<HTMLDivElement | null>, enabled =
     const measure = () => {
       if (!bar.getClientRects().length) return; // an open record in place of the list: the numbers stay as they were
       setVar("--sticky-view", `${scroller.clientHeight}px`);
-      // where a sticky table header sits: under the stuck bar
-      setVar("--semi-sticky-head", `${Math.round(stickyTop() + bar.offsetHeight)}px`);
+      // where a sticky table header sits: under the stuck bar (in a list panel that flows, only for what is in the panel)
+      setVar("--semi-sticky-head", `${Math.round(stickyTop() + (beside ? 0 : bar.offsetHeight))}px`);
+      if (beside) panel!.style.setProperty("--semi-sticky-head", `${Math.round(stickyTop() + bar.offsetHeight)}px`);
       const layout = scroller.querySelector<HTMLElement>("[data-list-reader]");
       if (!layout) return clearLayout();
       const box = scroller.getBoundingClientRect();
@@ -211,7 +338,7 @@ export function useStickyBar(barRef: RefObject<HTMLDivElement | null>, enabled =
       // what the page keeps below a ListReader (its padding): a reader panel sticking beside the list is no taller than the
       // view minus this, or the end of the list would push it up while the page reaches its end
       setVar("--sticky-tail", `${Math.max(0, Math.round(scroller.scrollHeight - (lr.bottom - box.top - scroller.clientTop + scroller.scrollTop)))}px`);
-      if (!stuck()) gap = Math.max(0, Math.round(lr.top - bar.getBoundingClientRect().bottom));
+      if (!beside && !stuck()) gap = Math.max(0, Math.round(lr.top - bar.getBoundingClientRect().bottom));
       setVar("--sticky-gap", `${gap}px`);
       measureRoom();
     };
@@ -220,6 +347,8 @@ export function useStickyBar(barRef: RefObject<HTMLDivElement | null>, enabled =
       const now = isStuck(bar, scroller);
       if (stuck() === now) return;
       bar.toggleAttribute("data-stuck", now);
+      // a fixed page's title row, with the page's actions, stays: the pinned bar adds none
+      if (fixed) bar.toggleAttribute("data-stuck-pane", now);
       if (!now) measure(); // back in its place: where the layout sits under it is readable again
     };
     const onScroll = () => {
@@ -257,8 +386,10 @@ export function useStickyBar(barRef: RefObject<HTMLDivElement | null>, enabled =
       scroller.style.removeProperty("--sticky-view");
       clearLayout();
       scroller.style.removeProperty("--semi-sticky-head");
+      if (beside) panel!.style.removeProperty("--semi-sticky-head");
       bar.removeAttribute("data-stuck");
+      bar.removeAttribute("data-stuck-pane");
       bar.removeAttribute("data-searching");
     };
-  }, [barRef, enabled, flow, found]);
+  }, [barRef, enabled, flow, found, slot]);
 }

@@ -22,7 +22,7 @@ export const StickyBackContext = createContext<SubTitle | null>(null);
 /** Tells the page's title bar that a sticky row is on screen (not in a hidden pane, not in a dialog), so it keeps no title.
  * A record open in place of its list hides the row but keeps the page one with a row: nothing above it moves and the list
  * comes back where it was. */
-export function useStickyRow(ref: RefObject<HTMLElement | null>, enabled = true) {
+export function useStickyRow(ref: RefObject<HTMLElement | null>, enabled = true, moved: HTMLElement | null = null) {
   const store = useContext(LargeTitleContext);
   useEffect(() => {
     const el = ref.current;
@@ -39,7 +39,8 @@ export function useStickyRow(ref: RefObject<HTMLElement | null>, enabled = true)
       ro?.disconnect();
       store.setRow(owner, false);
     };
-  }, [ref, enabled, store]);
+    // `moved`: the row is another element once it is drawn elsewhere
+  }, [ref, enabled, store, moved]);
 }
 
 /**

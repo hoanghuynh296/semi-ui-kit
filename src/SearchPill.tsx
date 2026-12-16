@@ -1,7 +1,8 @@
 "use client";
 
-// Search and filters (#99, C-032 L2 + L17; 1.0 #150): the sticky context bar of a list page (position: sticky,
-// focus-pin in 250ms ease-out, pinned BarActions slot) and its wide pill search.
+// Search and filters (#99, C-032 L2 + L17; 1.0 #150): the sticky context bar of a list page (position: sticky, pinned
+// BarActions slot) and its wide pill search. Search sits with what it searches (round 114d, F1): a list alone has it in
+// the route header as an icon that opens it; a list beside another panel has the bar at the top of its own panel.
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
@@ -12,7 +13,7 @@ import { FilterSheet } from "./FilterSheet";
 import type { FilterDef } from "./filterParams";
 import { OneRowBarContext } from "./oneRowBar";
 import { ShellTitleContext, useWideShell } from "./shellTitle";
-import { useStickyBar } from "./stickyBar";
+import { useListPanel, useSearchHide, useStickyBar } from "./stickyBar";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
 import { StuckBack, useStickyRow } from "./stickyRow";
 import { cn, HIT_AREA } from "../styles/utils";
@@ -140,28 +141,43 @@ export function BarActions({
 const SAME_ROW =
   "lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3 lg:[&>[data-bar-search]]:flex-[1_1_16rem] lg:[&>[data-bar-search]]:min-w-0 lg:[&>:not([data-bar-search])]:flex-[999_1_16rem] lg:[&>:not([data-bar-search])]:min-w-auto lg:[&>:not([data-bar-search])]:max-w-full lg:[&>:not([data-bar-search]):has([data-filter-chips])]:basis-auto lg:[&>:not([data-bar-search]):has([data-filter-chips])]:min-w-0 lg:[&>:not([data-bar-search]):has([data-filter-chips])]:w-auto";
 
-/** Tells a `SearchPill` it is in a list page's bar: on a wide AppShell layout it is drawn in the route header (E3). */
-const SearchHostContext = createContext(false);
+// The bar at the top of a list panel: rows stacked, the panel's colour, nothing outside the panel's edges.
+const IN_PANEL = "sticky top-0 z-sticky shrink-0 flex flex-col gap-2 p-2 bg-card rounded-t-card border-b border-divider";
+
+/**
+ * Where a `SearchPill` is: in no list page's bar (`null`), in a bar over the page (`"bar"`: on a wide AppShell layout it is
+ * drawn in the route header), in a bar at the top of a list panel (`"panel"`: it stays there), or in a bar that is not
+ * placed yet (`"pending"`, the first client render of a wide layout).
+ */
+const SearchHostContext = createContext<"bar" | "panel" | "pending" | null>(null);
 
 /**
  * The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it.
+ * The page writes it once (a `Page` `toolbar`); **where it is drawn follows what the page holds** (from 768px):
+ * - **One list, table or grid and no other content panel:** the bar stays over it with the filter and sort rows, and its
+ *   `SearchPill` is an icon at the right end of AppShell's route header.
+ * - **A list that shares the page with another panel** (`ListReaderLayout`, or your own pane marked `data-list-panel`): the
+ *   whole bar is drawn at the top of that list's panel, the panel's width, search first. It sticks there. A scroll down
+ *   takes the search away and a scroll up brings it back (a transform; never at the top, while focused, holding a query, or
+ *   when the list is too short); a hidden panel takes the bar with it. Decided by structure, not by the width: an empty
+ *   reader counts, a navigation panel (`SubNav`) or a detail over the list (`DetailOverlay`, a drawer) does not.
+ * - Several lists on one page (a dashboard): no page bar; each card has its own `SearchPill`.
+ * - Below 768px the bar is over the list as before, the search its first row.
  *
  * Sticky behaviour (#150, round 114b B2): native, nothing else.
- * - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
- *   its reader sticks beside it): the browser sticks and scrolls it on every input. Semi never writes the scroll position,
- *   never snaps the page (no pin on focus, no hold after new results, no page-height floor) and has no wheel listener. A
- *   reader beside a list scrolls on its own and never changes the sticky state.
+ * - `position: sticky` in the scroller it is drawn in: the browser sticks and scrolls it on every input. Semi never writes
+ *   the scroll position, never snaps the page (no pin on focus, no hold after new results, no page-height floor) and has no
+ *   wheel listener. A reader beside a list scrolls on its own and never changes the sticky state.
  * - `data-stuck` on the bar while it is held at the top (the shadow, the compact `BarActions`), read from its position.
  * - On a `Page fixed` (the card stays, a pane scrolls: a mail or ticket screen) the bar is stuck while that pane (the list of a
  *   `ListReaderLayout`) is scrolled, at every width from 664px; nothing to write.
  * - Filter, sort and search changes touch nothing: the page keeps its scroll position (the browser's), and a result list
  *   shorter than the view just ends sooner.
- * - Wide layouts under AppShell (768px and up): the bar holds only the filter and sort rows; the `SearchPill` in it is drawn in the
- *   route header (E3, below). Without AppShell, or below 768px, the search is the bar's first row as before.
- * - From 1024px without a header search: the filter slot sits beside the search while all of it shows (#380, #429), else under it.
- * - Exposes `data-stuck` (and `data-stuck-pane` on a fixed page) and `data-searching` (the search field has focus) on the
- *   bar, `data-sticky-host` on the scroller and `--semi-sticky-head` (the bar's height, where a `DataTable` header sticks)
- *   on it, clearing them on unmount.
+ * - From 1024px, a bar over the page without a header search: the filter slot sits beside the search while all of it shows
+ *   (#380, #429), else under it.
+ * - Exposes `data-stuck` (and `data-stuck-pane` on a fixed page), `data-searching` (the search field has focus),
+ *   `data-list-search` (drawn in a list panel) and `data-search-hidden` on the bar, `data-sticky-host` on the scroller and
+ *   `--semi-sticky-head` (the bar's height, where a `DataTable` header sticks) on it, clearing them on unmount.
  */
 export function StickyContextBar({
   children,
@@ -186,37 +202,49 @@ export function StickyContextBar({
   className?: string;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
-  useStickyBar(barRef, pin);
-  useStickyRow(barRef, pin);
+  const wide = useWideShell();
+  const { slot, ready } = useListPanel(barRef, wide);
+  useStickyBar(barRef, pin, slot);
+  useStickyRow(barRef, pin, slot);
+  useSearchHide(barRef, slot);
   // STICKY_TOOLBAR has py-2.5 (10px bottom padding) + -my-2.5; mb-1.5 (6px) leaves 16px from the filter row to the list.
-  return (
+  const bar = (
     <div data-semi="StickyContextBar"
       ref={barRef}
       data-sticky-bar=""
+      data-list-search={slot ? "" : undefined}
       role={label ? "search" : undefined}
       aria-label={label}
-      className={cn(STICKY_TOOLBAR, "shrink-0 flex flex-col gap-2 mb-1.5", SAME_ROW, className)}
+      className={cn(slot ? IN_PANEL : cn(STICKY_TOOLBAR, "shrink-0 flex flex-col gap-2 mb-1.5", SAME_ROW), className)}
     >
       <StuckBack />
-      <SearchHostContext.Provider value>
+      <SearchHostContext.Provider value={slot ? "panel" : wide && !ready ? "pending" : "bar"}>
         <OneRowBarContext.Provider value>{children}</OneRowBarContext.Provider>
       </SearchHostContext.Provider>
     </div>
   );
+  return slot ? createPortal(bar, slot) : bar;
 }
 
 /**
- * The search of a list page: one per page, it feeds the list (or DataTable). **On a wide AppShell layout (768px and up) a
- * `SearchPill` in a `StickyContextBar` is drawn in the route header, at its right end** (the page does nothing): 160px, the
- * page's actions to its left; focus (or the `focusKey`) grows it to 320px leftwards over what is beside it, with a short
- * motion and no relayout (an overlay; none under reduced motion), Escape on an empty field or leaving it shrinks it. The header
- * folds the page's actions into ⋯ before the search shrinks, and turns it into an icon button that opens it when even that
- * leaves the title less than its room. The bar then holds only the filter and sort rows. `actions` (BarActions) is not drawn
- * there (the header has the page's actions). Below 768px, in a frame without AppShell's header, or with `place="bar"` it
- * stays the bar's first row. Typing calls `onChange` after
- * `debounce` ms; the clear button and Escape clear at once. A history push of useFilterParams / useDetailParam /
- * openDetail during the debounce sends the pending text first, so the query stays on the entry it was typed on. `focusKey` ("/") focuses it from anywhere on the page
- * (not while typing in another field).
+ * The search of a list: one per list, it feeds the list (or DataTable). **It sits with what it searches** (from 768px; the
+ * page does nothing):
+ * - **In a `StickyContextBar` of a page with one list and no other content panel**, under AppShell: an icon button at the
+ *   route header's right end, the page's actions to its left. A click, a tap or `/` opens the field, 320px, growing
+ *   leftwards over what is beside it with a short motion and no relayout (none under reduced motion). Leaving it empty
+ *   closes it; holding a query it stays open (160px at rest, the header then folds the actions into ⋯ first; with still no
+ *   room for the title it is the icon, marked as on). Escape clears, then closes and gives the icon focus. `actions`
+ *   (BarActions) is not drawn there (the header has the page's actions).
+ * - **In a `StickyContextBar` of a list beside another panel:** at the top of the list's panel, its full width (see
+ *   `StickyContextBar`). `actions` is not drawn under AppShell.
+ * - **Anywhere else** (a card of a dashboard, your own toolbar), below 768px, in a frame without AppShell's header, or with
+ *   `place="bar"`: where it is rendered.
+ *
+ * Its `label` names what it searches ("Tìm đơn hàng"): it is the field's and the icon's name and tooltip, and what tells it
+ * from an app-wide search in the nav. Typing calls `onChange` after `debounce` ms; the clear button and Escape clear at
+ * once. A history push of useFilterParams / useDetailParam / openDetail during the debounce sends the pending text first,
+ * so the query stays on the entry it was typed on. `focusKey` focuses it from anywhere on the page (not while typing in
+ * another field); in the header and in a list panel it is `/` unless you pass another (`""`: none).
  */
 export function SearchPill({
   value,
@@ -244,7 +272,10 @@ export function SearchPill({
   placeholder?: string;
   /** Milliseconds to wait after the last key before `onChange` (0: every key). */
   debounce?: number;
-  /** A key that focuses the field from anywhere on the page, e.g. "/". Shown as a key cap while the field is empty. */
+  /**
+   * A key that focuses the field from anywhere on the page, e.g. "/". Shown as a key cap while the field is empty. Default
+   * "/" for the page's search in the route header or a list panel, none elsewhere; `""` turns it off.
+   */
   focusKey?: string;
   /** Key cap shown while empty when the app binds the shortcut itself ("⌘K" for a command palette). */
   shortcut?: string;
@@ -274,26 +305,36 @@ export function SearchPill({
    */
   actions?: React.ReactNode;
   /**
-   * Where a wide AppShell layout draws it. `"auto"` (default): a pill in a `StickyContextBar` goes to the route header (see above);
-   * `"bar"`: it stays where it is rendered; `"header"`: the route header also for a pill outside a `StickyContextBar`
-   * (e.g. a `Page` `toolbar` of your own). Below 768px it is always where it is rendered.
+   * Where a wide AppShell layout draws it. `"auto"` (default): with what it searches (see above); `"bar"`: it stays in its bar
+   * (which still goes into a list panel); `"header"`: the route header, also for a pill outside a `StickyContextBar`
+   * (e.g. a `Page` `toolbar` of your own) or beside a detail panel. Below 768px it is always where it is rendered.
    */
   place?: "auto" | "bar" | "header";
   className?: string;
 }) {
   const t = useSemiLocale();
   const bridge = useContext(ShellTitleContext);
-  const inBar = useContext(SearchHostContext);
+  const host = useContext(SearchHostContext);
   const wide = useWideShell();
-  // E3: a wide AppShell layout draws the page's search in the route header (the bridge's search holder)
-  const wants = Boolean(bridge && place !== "bar" && (place === "header" || inBar));
-  const searchEl = wants && wide ? bridge?.searchEl ?? null : null;
-  const compact = Boolean(searchEl && bridge?.searchCompact);
+  // E3, F1: a wide AppShell layout draws the search of a list alone in the route header (the bridge's search holder)
+  const wants = Boolean(bridge && place !== "bar" && (place === "header" || host === "bar" || host === "pending"));
+  const searchEl = wants && wide && host !== "pending" ? bridge?.searchEl ?? null : null;
   const claimSearch = bridge?.claimSearch;
   useEffect(() => (searchEl && claimSearch ? claimSearch() : undefined), [searchEl, claimSearch]);
-  // the icon button of a header with no room for the pill opens it, as long as it has focus
+  // in a list panel the header has the page's actions: none beside the field
+  const beside = host === "panel" && bridge ? undefined : actions;
+  // the header's icon opens the field; it stays open while it has focus or holds a query
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(value);
+  const setHolds = bridge?.setSearchHolds;
+  const holds = Boolean(text);
+  useEffect(() => {
+    if (searchEl) setHolds?.(holds);
+  }, [searchEl, setHolds, holds]);
+  const shown = open || (holds && !bridge?.searchCompact);
+  const headRef = useRef<HTMLDivElement>(null);
+  const backToIcon = useRef(false);
+  const key = focusKey ?? (searchEl || host === "panel" ? "/" : undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // the pending send: held by the shared URL state, so a push (opening a row, a filter chip) sends it first onto the
@@ -343,34 +384,41 @@ export function SearchPill({
       pending.current = { release: holdPending(send), path };
     }
   };
+  const headEl = useRef(searchEl);
+  headEl.current = searchEl;
   useEffect(() => {
-    if (!focusKey) return;
+    if (!key) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== focusKey || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      if (e.key !== key || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      e.preventDefault();
-      if (compactRef.current) setOpen(true);
-      else inputRef.current?.focus();
+      const input = inputRef.current;
+      if (input) {
+        // a list hidden behind an open record has no search on screen
+        if (!input.getClientRects().length) return;
+        e.preventDefault();
+        // a search scrolled out of its list panel comes back with the focus; the list must not move for it
+        input.focus({ preventScroll: Boolean(input.closest("[data-search-hidden]")) });
+      } else if (headEl.current) {
+        e.preventDefault();
+        setOpen(true);
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [focusKey]);
-  const compactRef = useRef(compact);
-  compactRef.current = compact;
+  }, [key]);
   useEffect(() => {
     if (open) inputRef.current?.focus();
+    else if (backToIcon.current) headRef.current?.querySelector("button")?.focus();
+    backToIcon.current = false;
   }, [open]);
-  useEffect(() => {
-    if (!compact) setOpen(false);
-  }, [compact]);
   const [sheet, setSheet] = useState(false);
   const own = config && "filters" in config ? config : undefined;
   const custom = config && !("filters" in config) ? config : undefined;
   const changed = (d: SortDef | ViewDef | undefined) => Number(Boolean(d && d.options[0] && d.value !== d.options[0].value));
   const badge = own ? own.filters.filter((f) => f.selected.length > 0).length + changed(own.sort) + changed(own.views) : custom?.badge;
   const expanded = own ? sheet : (custom?.open ?? false);
-  const hint = shortcut ?? focusKey;
+  const hint = shortcut ?? key;
   const clear = () => {
     setText("");
     emit("", true);
@@ -379,7 +427,7 @@ export function SearchPill({
   // outline-offset-0 is deliberate (the one capsule that does not use offset 2): the focus outline of the pill frame sits ON its
   // border, like every field frame (data-field-frame), instead of floating 2px outside it. DESIGN_SYSTEM, capsule rule.
   const pill = (
-    <div data-semi="SearchPill" data-field-frame="" data-bar-search={actions || searchEl ? undefined : ""} data-search-up={wants && !actions && !searchEl ? "" : undefined} className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) ps-4 pe-1.5 rounded-full bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-0 has-[input:focus-visible]:outline-focus transition-colors", searchEl && "!h-9 w-full", className)}>
+    <div data-semi="SearchPill" data-field-frame="" data-query={holds ? "" : undefined} data-bar-search={beside || searchEl ? undefined : ""} data-search-up={wants && !beside && !searchEl ? "" : undefined} className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) ps-4 pe-1.5 rounded-full bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-0 has-[input:focus-visible]:outline-focus transition-colors", searchEl && "!h-9 w-full", className)}>
       <Icon name="search" size="sm" className="[--semi-icon-unset:18px] text-muted shrink-0" />
       <input
         ref={inputRef}
@@ -395,8 +443,11 @@ export function SearchPill({
             e.stopPropagation();
             clear();
           } else if (e.key === "Enter") emit(text, true);
-          // in the header an empty field's Escape lets go of it: the pill shrinks back
-          else if (e.key === "Escape" && searchEl) inputRef.current?.blur();
+          // in the header an empty field's Escape closes it, back to its icon
+          else if (e.key === "Escape" && searchEl) {
+            backToIcon.current = true;
+            inputRef.current?.blur();
+          }
         }}
         placeholder={placeholder ?? label}
         aria-label={label}
@@ -443,33 +494,37 @@ export function SearchPill({
     </div>
   );
   if (searchEl) {
-    // the header's holder is 160px (or the 32px icon button); the pill is an overlay on its right edge that grows leftwards on focus
-    // (styles/base-global.css [data-route-search-pill]): nothing beside it moves
+    // the header's holder is the icon button (160px while it holds a query); the field is an overlay on its right edge that
+    // grows leftwards on focus (styles/base-global.css [data-route-search-pill]): nothing beside it moves
     return createPortal(
       <div
+        ref={headRef}
         data-route-search-pill=""
-        data-open={compact ? (open ? "" : undefined) : undefined}
+        data-open={open ? "" : undefined}
         className="group/search"
+        onFocus={(e) => {
+          if (e.target instanceof HTMLInputElement) setOpen(true);
+        }}
         onBlur={(e) => {
-          if (compact && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
         }}
       >
-        {compact && !open ? (
-          <Tooltip content={label}>
-            <Button variant={text ? "subtle" : "ghost"} iconOnly icon="search" aria-label={label} aria-haspopup="true" aria-expanded={false} onClick={() => setOpen(true)} />
-          </Tooltip>
-        ) : (
+        {shown ? (
           pill
+        ) : (
+          <Tooltip content={label}>
+            <Button variant={holds ? "subtle" : "ghost"} iconOnly icon="search" aria-label={label} aria-expanded={false} onClick={() => setOpen(true)} />
+          </Tooltip>
         )}
       </div>,
       searchEl,
     );
   }
-  if (!actions) return pill;
+  if (!beside) return pill;
   return (
     <div data-bar-search="" data-search-up={wants ? "" : undefined} className="flex items-center gap-2">
       <div className="min-w-0 flex-1">{pill}</div>
-      {actions}
+      {beside}
     </div>
   );
 }

@@ -860,6 +860,26 @@ html[data-shell-screen] body {
 [data-sticky-bar][data-stuck] {
   box-shadow: var(--shadow-card);
 }
+/* A list beside another panel (round 114d, F1; src/stickyBar.ts): its bar is at the top of that panel. Only the search
+   leaves on a scroll down (data-search-hidden): the bar moves up by it and the part past the panel's edge is clipped. No
+   layout changes and nothing writes the scroll. Never while the field has focus or holds a query. */
+[data-list-search] {
+  clip-path: inset(0 -1rem -1rem);
+  transition: transform var(--motion-hover, 150ms ease-in-out), clip-path var(--motion-hover, 150ms ease-in-out), box-shadow var(--motion-hover, 150ms ease-in-out);
+}
+[data-list-search][data-search-hidden]:not(:has([data-query], input:focus)) {
+  transform: translateY(calc(-1 * var(--semi-search-hide)));
+  clip-path: inset(var(--semi-search-hide) -1rem -1rem);
+}
+/* a bar with nothing but the search leaves whole, its shadow too */
+[data-sticky-bar][data-list-search][data-search-hidden="all"] {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-list-search] {
+    transition: none;
+  }
+}
 /* Under a sticky RouteHeader in the document scroller (#246) the frame sets --semi-bar-top, the header's height, in its
    style attribute. A Page fixed does not scroll under it. */
 [style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
@@ -985,11 +1005,11 @@ html[data-shell-screen] body {
       visibility 0s;
   }
 }
-/* The page's search in the route header (round 114c, E3; src/SearchPill.tsx, src/RouteHeader.tsx): from md a SearchPill of a
-   StickyContextBar is drawn in the header's holder, 160px (or the 32px icon button when the header has no room). The holder keeps
-   its size; the pill is an overlay on the holder's right edge that grows leftwards to 20rem on focus, over what is beside it, so
-   nothing relayouts (the holder is layout-contained). The in-bar copy that the server renders is hidden from md, as is a bar that
-   then holds nothing else. */
+/* The page's search in the route header (round 114c, E3; 114d, F1; src/SearchPill.tsx, src/RouteHeader.tsx): from md the
+   SearchPill of a StickyContextBar on a page with one list is drawn in the header's holder, an icon button (the 160px field
+   while it holds a query). The holder keeps its size; the field is an overlay on the holder's right edge that grows leftwards
+   to 20rem on focus, over what is beside it, so nothing relayouts (the holder is layout-contained). The in-bar copy that the
+   server renders is hidden from md, as is a bar that then holds nothing else. */
 @media (width >= 48rem) {
   [data-sticky-bar] > [data-search-up] {
     display: none;
@@ -1007,6 +1027,7 @@ html[data-shell-screen] body {
     z-index: 10;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     width: 100%;
     max-width: calc(100vw - 8rem);
     transition: width var(--motion-tooltip);
