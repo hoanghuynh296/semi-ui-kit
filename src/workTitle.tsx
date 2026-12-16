@@ -1,14 +1,14 @@
 "use client";
 
-// Internal (not exported from index): the h1 of a work page, shared by PageTitle and SubpageToolbar (#242). A long title of
-// plain text takes a second line; past two the toggle of Modal and Drawer titles shows it in full. Any other title is cut on
+// Internal (not exported from index): the h1 of a work page, shared by PageTitle and SubpageToolbar (#242). A large title is
+// whole (C-182). Any other long title of plain text takes a second line; past two the toggle of Modal and Drawer titles shows it in full. Any other title is cut on
 // one line as on 1.4 (two on touch under a text size, #262). Decided from the React children, so the server HTML is final. Not used by DetailOverlay,
 // ReaderHeader or AppHeader: their titles have rows and rules of their own.
 import React, { useCallback, useId } from "react";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useLargeTitle } from "./largeTitle";
 import { isPlainText } from "./buttonText";
-import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT, PARENTED_TITLE_LINE, PARENTED_TITLE_TEXT } from "./pageTitleText";
+import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT, PARENTED_TITLE_TEXT } from "./pageTitleText";
 import type { RecordState } from "./Badge";
 import { StateMark } from "./recordState";
 import { TitleWords } from "./titleWords";
@@ -41,7 +41,7 @@ type WorkTitleProps = {
   sticky?: boolean;
   /** Layout of the heading in its parent (with the toggle, when it is plain text). */
   className?: string;
-  /** Large on touch, three lines at most, collapsing into the bar (#246). */
+  /** Large on touch, whole however long, collapsing into the bar (#246). */
   large?: boolean;
   /** The bar's text when the heading's own is not it. */
   barTitle?: string;
@@ -64,7 +64,7 @@ export function WorkTitle(props: WorkTitleProps) {
 
 function NodeTitle({ title, className, large = false, barTitle, row = false, state, parented = false }: WorkTitleProps) {
   const ref = useLargeTitle(true, barTitle, undefined, large || parented, state, parented);
-  const h1 = <h1 ref={ref} className={cn(state ? "min-w-0" : className, parented ? PARENTED_TITLE_LINE : PAGE_TITLE_LINE, row && !parented && "page-title-line", large && !parented && LARGE_TITLE_TEXT)}><TitleWords title={title} /></h1>;
+  const h1 = <h1 ref={ref} className={cn(state ? "min-w-0" : className, parented ? cn(PARENTED_TITLE_TEXT, "semi-marks") : PAGE_TITLE_LINE, row && !parented && "page-title-line", large && !parented && LARGE_TITLE_TEXT)}><TitleWords title={title} /></h1>;
   if (!state) return h1;
   return (
     <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>
@@ -97,9 +97,8 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle, 
           state ? "min-w-0" : "min-w-0 flex-auto",
           parented ? PARENTED_TITLE_TEXT : PAGE_TITLE_TEXT,
           row && !parented && "page-title-line",
-          clamp.expanded ? "semi-marks" : parented ? "line-clamp-3 text-ellipsis semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
+          clamp.expanded || parented ? "semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
           large && !parented && LARGE_TITLE_TEXT,
-          large && !parented && !clamp.expanded && "semi-large:line-clamp-3",
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid rounded-control",
         )}
       >

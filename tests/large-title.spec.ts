@@ -366,35 +366,23 @@ test("a crowded trail keeps its boxes, an own left is not a container", async ({
   await expect(copy(p).locator("span")).toHaveCSS("padding-left", "8px"); // the gap to it, inside the copy
 });
 
-test("a long title: three lines at rest and the toggle; it opens in full and keeps the keyboard", async ({ page: p }) => {
+test("a long large title is whole: no clamp, no toggle, and it collapses as any other", async ({ page: p }) => {
   for (const size of [null, "legacy"]) {
     await go(p, "shell-huge", { size });
     await state(p, "rest");
-    await expect(h1(p)).toHaveCSS("-webkit-line-clamp", "3");
+    await expect(h1(p)).toHaveCSS("-webkit-line-clamp", "none");
     // room for the marks of a stacked capital on the first line (Ẫ, Ổ), taken back by the margin
     expect(await h1(p).evaluate((e) => { const s = getComputedStyle(e); return [s.paddingTop, s.marginTop, s.paddingBottom, s.marginBottom].map((v) => parseFloat(v) / parseFloat(s.fontSize)).map((n) => n.toFixed(2)); })).toEqual(["0.20", "-0.20", "0.10", "-0.10"]);
-    const lines = () => h1(p).evaluate((e) => { const s = getComputedStyle(e); return Math.round((e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / parseFloat(s.lineHeight)); });
-    expect(await lines()).toBe(3);
+    expect(await h1(p).evaluate((e) => { const s = getComputedStyle(e); return Math.round((e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / parseFloat(s.lineHeight)); })).toBeGreaterThan(3);
+    expect(await h1(p).evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
     expect(await h1(p).evaluate((e) => (parseFloat(getComputedStyle(e).lineHeight) / parseFloat(getComputedStyle(e).fontSize)).toFixed(3))).toBe("1.206");
-    const toggle = p.locator("[data-title-toggle]");
-    await toggle.focus();
-    await p.keyboard.press("Enter");
-    expect(await lines()).toBeGreaterThan(3);
-    await expect(toggle).toBeFocused();
-    await state(p, "rest");
+    await expect(p.locator("[data-title-toggle]")).toHaveCount(0);
     const b = (await h1(p).boundingBox())!;
     await scrollTo(p, b.y + b.height);
     await state(p, "bar");
     await scrollTo(p, 0);
     await state(p, "rest");
-    await p.keyboard.press("Enter");
-    expect(await lines()).toBe(3);
   }
-  // three lines in any system font: no toggle
-  await p.setViewportSize({ width: 480, height: 844 });
-  await go(p, "shell-long");
-  expect(await h1(p).evaluate((e) => Math.round((e.clientHeight - 0.3 * parseFloat(getComputedStyle(e).fontSize)) / parseFloat(getComputedStyle(e).lineHeight)))).toBe(3);
-  await expect(p.locator("[data-title-toggle]")).toHaveCount(0);
 });
 
 test("page actions: beside a short title, under one that does not fit", async ({ page: p }) => {

@@ -66,8 +66,8 @@ export function PageTitle({
   variant?: "work" | "reading";
   /**
    * Below 640px the title is large (`text-hero`) at rest, and the route
-   * header shows the same text on one line once it has scrolled away (1.5.0+). A long title of plain text takes three
-   * lines, with the toggle past that. The header's copy is hidden from assistive technology: this `h1` stays the one
+   * header shows the same text on one line once it has scrolled away (1.5.0+). A large title is never cut or clamped: it
+   * wraps whole, however long (C-182). The header's copy is hidden from assistive technology: this `h1` stays the one
    * heading. `variant="reading"` keeps its size and only collapses. Elsewhere nothing changes. Needs a `RouteHeader` in
    * the same `AppShell` or `LargeTitleScope`.
    * @default false
