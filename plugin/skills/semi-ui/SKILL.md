@@ -122,9 +122,12 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
 - **List pages** (`DESIGN_SYSTEM.md` §4d): a list people search and filter opens with `StickyContextBar` (`SearchPill`
   with `BarActions` in `actions`, `FilterChipRow` with `sort` and `selection` from `sm`; on phones filters, sort and
   views sit behind the one `config` button in the search field), no `ResultLine`, filter and sort state in the URL
-  (`useFilterParams`), chips on one line, never wrapped rows; on md and up under `AppShell` the `SearchPill` in the bar
-  is drawn in the route header (160px at its right end, the page's actions to its left, it grows to 320px on focus or "/"):
-  write nothing for it, and the bar is the filters and sort alone; never lay them out by hand; on a phone the stuck row stands alone (no title, no `BarActions`, `‹` added by Semi; `SubpageToolbar` scrolls away), and a mail-style `Page fixed` + `ListReaderLayout` + `toolbar` scrolls as one by itself; the filter bar is the one sticky layer (a
+  (`useFilterParams`), chips on one line, never wrapped rows; **search sits with what it searches**, decided from what
+  the page holds, so write it in `Page toolbar` either way: a list alone under `AppShell` has it from md as an icon at
+  the header's right end (`/` opens it); a list beside a reader or another content panel (`ListReaderLayout`, or your own
+  list pane marked `data-list-panel`) has the whole bar at the top of its panel; a `SubNav` or a `DetailOverlay` is no
+  such panel; several lists on one page each search inside their own card (never a page bar); name the `label` after
+  what it searches. Never lay them out by hand; on a phone the stuck row stands alone (no title, no `BarActions`, `‹` added by Semi; `SubpageToolbar` scrolls away), and a mail-style `Page fixed` + `ListReaderLayout` + `toolbar` scrolls as one by itself; the filter bar is the one sticky layer (a
   table's `stickyHeader` and a tab bar's `sticky` only when nothing else holds the top). Checkboxes show by default, no
   "Select" button: bulk actions swap in place on the filter row as rows are ticked (`useListSelection`); on phones a long
   press on a row starts. One sort: `useFilterParams`' `sort` gives `sortDef` (row and `config`) and `sort` / `setSort`

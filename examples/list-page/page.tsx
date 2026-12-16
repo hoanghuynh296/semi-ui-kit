@@ -147,7 +147,7 @@ export default function ListPage() {
       }
       toolbar={
         <StickyContextBar label="Tìm và lọc đơn hàng">
-          {/* md and up under AppShell: this search is drawn in the route header by itself (160px, 320px on focus); the bar keeps the filter row */}
+          {/* md and up under AppShell: one list, so this search is an icon at the route header's end ("/" opens it); the bar keeps the filter row */}
           <SearchPill
             value={q}
             onChange={(v) => f.setParams({ q: v || null }, "replace")}

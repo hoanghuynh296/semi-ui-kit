@@ -111,8 +111,9 @@ export function useListPanel(barRef: RefObject<HTMLElement | null>, enabled: boo
     const { page, own } = place.current;
     let panel: HTMLElement | null = null;
     let slot: HTMLElement | null = null;
-    // a panel in a dialog of the page is that dialog's, not the page's
+    // a panel in a dialog of the page is that dialog's, not the page's; one in an unshown tab is not on the page
     const ofPage = (el: HTMLElement) => {
+      if (el.closest("[hidden]")) return false;
       const dialog = el.closest('[role="dialog"]');
       return !dialog || dialog.contains(page);
     };
@@ -133,7 +134,7 @@ export function useListPanel(barRef: RefObject<HTMLElement | null>, enabled: boo
     };
     find();
     const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(find);
-    mo?.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-list-panel"] });
+    mo?.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-list-panel", "hidden"] });
     return () => {
       mo?.disconnect();
       slot?.remove();
