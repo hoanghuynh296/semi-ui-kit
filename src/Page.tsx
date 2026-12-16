@@ -862,7 +862,8 @@ export function Page({
   layout?: PageLayout;
   /**
    * Fixed-height page: fills the content column without scrolling the card so inner panels (`ListReaderLayout`, a
-   * pinned list) scroll independently. Works inside `<AppShell page="fixed">` or a shared `<AppShell>`.
+   * pinned list) scroll independently. A fixed screen is a pair: this prop and `page="fixed"` on the `AppShell` (a layout
+   * shared by routes that scroll differently passes `page` per route, read from the path); never `fixed` under `page="scroll"`.
    */
   fixed?: boolean;
   /**

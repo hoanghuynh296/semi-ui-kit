@@ -8,7 +8,7 @@
 //   and a ••• menu, 5 slots at most. 224px, or the 72px rail.
 //   Any empty area of the nav toggles it (B4); at md the expanded nav is a temporary layer over the page.
 // - Content column (`app`, radius 16): the RouteHeader (crumbs, the page's title and actions), then the
-//   content card (`panel`, radius 16, flush, 4px above the bottom). `page="fixed"`: the card does not scroll, its panels do.
+//   content card (`panel`, radius 16, flush, 4px above the bottom). `page="fixed"` (+ `Page fixed`, per route in a shared layout): the card does not scroll, its panels do.
 // - Responsive priority: the rail first (md–lg, where the toggle opens a layer; by default lg–1280, `railBelow`; the user's toggle is one stored
 //   value), then (below md) a page's sub-nav stacks (T7), then the phone drawer and no frame padding.
 // - The rail is CSS: the panel width comes from media queries + the stored choice (set on <html> before paint), and
@@ -312,7 +312,10 @@ export interface AppShellProps {
   header?: ShellHeader | false;
   /**
    * `scroll` (default): the content card scrolls. `fixed`: the card fills the column and does not scroll; the page's
-   * panels scroll inside it (list + reader, a pinned bar). Give the page `h-full min-h-0 flex flex-col`.
+   * panels scroll inside it (list + reader, a pinned bar). A fixed screen is a pair: this prop and `<Page fixed>` on the
+   * page (a hand-made page gives itself `h-full min-h-0 flex flex-col`). One AppShell in a layout shared by routes that
+   * scroll differently passes `page` per route, read from the path (`page={path.startsWith("/mail") ? "fixed" : "scroll"}`),
+   * and only the fixed route's page sets `Page fixed`.
    */
   page?: "scroll" | "fixed";
   /** No centred max-width container and no padding around the page: the page layout decides (T7). */

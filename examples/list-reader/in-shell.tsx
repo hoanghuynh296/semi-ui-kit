@@ -23,7 +23,7 @@ const THREADS: Thread[] = Array.from({ length: 24 }, (_, i) => ({
   ),
 }));
 
-/** Full-height ListReaderLayout inside AppShell page="fixed" + Page layout="two-column" fixed (zero calc()). */
+/** Full-height ListReaderLayout: AppShell page="fixed" + Page layout="two-column" fixed, the pair of a fixed screen (zero calc()). A layout shared with scrolling routes passes `page` per route. */
 export default function ListReaderInShell() {
   const detail = useDetailParam("open");
   const [folder, setFolder] = useState("inbox");

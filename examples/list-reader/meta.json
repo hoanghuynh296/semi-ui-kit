@@ -1,7 +1,7 @@
 {
   "title": "List + reader",
   "group": "Navigation & layout",
-  "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.",
+  "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently in `Page fixed` under `AppShell page=\"fixed\"` (a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.",
   "components": [
     "ListReaderLayout",
     "ReaderHeader"
@@ -56,13 +56,13 @@
     {
       "file": "reply-shell",
       "title": "The reply box in an app",
-      "description": "AppShell page=\"fixed\": on a phone the thread is a screen and only the box rises over the keyboard.",
+      "description": "`Page fixed` under `AppShell page=\"fixed\"`: on a phone the thread is a screen and only the box rises over the keyboard.",
       "preview": "none"
     },
     {
       "file": "in-shell",
-      "title": "In AppShell page=\"fixed\"",
-      "description": "Full-height list + reader inside AppShell page=\"fixed\" and Page layout=\"two-column\" fixed (zero calc()). Full screen at /demo/list-reader/.",
+      "title": "In a fixed AppShell (page=\"fixed\" + Page fixed)",
+      "description": "Full-height list + reader: `AppShell page=\"fixed\"` with `Page layout=\"two-column\" fixed` (zero calc()). Full screen at /demo/list-reader/.",
       "preview": "none"
     },
     {
