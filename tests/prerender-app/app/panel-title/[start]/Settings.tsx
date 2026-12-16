@@ -9,6 +9,7 @@ import { Item } from "../../../../../src/Item";
 import { ListReaderLayout } from "../../../../../src/ListReader";
 import { Page, SubNav } from "../../../../../src/Page";
 import { ResizablePanels } from "../../../../../src/Resizable";
+import { WorkspaceLayout } from "../../../../../src/WorkspaceLayout";
 
 export function Settings({ start }: { start: string }) {
   const [active, setActive] = useState(start);
@@ -49,6 +50,7 @@ export function Settings({ start }: { start: string }) {
                   { id: "stock", label: "Kho hàng", icon: "bag", wide: true, actions: <Button icon="plus">Nhập hàng</Button> },
                   { id: "mail", label: "Thư mẫu", icon: "inbox", actions: <Button icon="plus">Soạn mẫu</Button> },
                   { id: "panes", label: "So sánh", icon: "grid", actions: <Button icon="plus">Thêm cột</Button> },
+                  { id: "tool", label: "Công cụ", icon: "zap", actions: <Button icon="plus">Thêm mẫu</Button> },
                   { id: "board", label: "Bảng điều phối", icon: "chart", actions: <Button icon="plus">Thêm thẻ</Button> },
                 ],
               },
@@ -63,6 +65,8 @@ export function Settings({ start }: { start: string }) {
             <p className="p-4">Trái</p>
             <p className="p-4">Phải</p>
           </ResizablePanels>
+        ) : active === "tool" ? (
+          <WorkspaceLayout panel={<p>Điều khiển</p>} result={<p>Kết quả</p>} />
         ) : (
           <div data-testid="content" className="rounded-card bg-card p-4 text-ui text-body">
             Nội dung: {active}

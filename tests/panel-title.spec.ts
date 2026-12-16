@@ -102,9 +102,9 @@ for (const size of SIZES) {
   });
 }
 
-test("a split content has no panel title and no column: a list + reader, panels side by side, `split`", async ({ browser }) => {
+test("a split content has no panel title and no column: a list + reader, panels side by side, a workspace, `split`", async ({ browser }) => {
   const page = await open(browser, "/panel-title/profile", SIZES[3]);
-  for (const [item, action] of [["Thư mẫu", "Soạn mẫu"], ["So sánh", "Thêm cột"], ["Bảng điều phối", "Thêm thẻ"]]) {
+  for (const [item, action] of [["Thư mẫu", "Soạn mẫu"], ["So sánh", "Thêm cột"], ["Công cụ", "Thêm mẫu"], ["Bảng điều phối", "Thêm thẻ"]]) {
     await pick(page, item);
     await expect(header(page).getByRole("button", { name: action })).toBeVisible();
     await expect(page.getByRole("button", { name: action })).toHaveCount(1);
