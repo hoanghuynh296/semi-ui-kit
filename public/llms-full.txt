@@ -203,7 +203,7 @@ or `variant="brand"` (one signature action). Otherwise `bg-primary` / `bg-second
 underline, attention count badges (a "Mới" tag is neutral grey), or a case the app's owner asks for. **When to use which** (buttons, tabs, page layouts): `DESIGN_SYSTEM.md` §0. Moving from
 0.x: `MIGRATION-1.0.md`. All T1–T9 1.0 components, tokens, lint rules and motion are shipped; never build a local stand-in.
 Shell: `AppShell` (the nav panel and the content column on `bg-canvas`; the route header with crumbs and the account
-avatar menu above the content card; from `md` the avatar, Settings, the assistant, search and the tools are the strip at the bottom of the nav, 5 slots at most, B1 / E5), every route view a `Page` (title and `actions` through `Page`; a `SubpageToolbar title`
+avatar menu above the content card (on the account area's pages the header also shows who is signed in, from `header.account`, C-185); from `md` the avatar, Settings, the assistant, search and the tools are the strip at the bottom of the nav, 5 slots at most, B1 / E5), every route view a `Page` (title and `actions` through `Page`; a `SubpageToolbar title`
 inside it), list pages with `StickyContextBar`. Phones (`< md`) get the route header's menu button and the full-screen
 drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, with `mobileTabIds` naming its items. Which one: tabs when the product owner says phones are a main way of use; when they say nothing, 5 nav items or fewer: tabs, more than 5: the drawer; an explicit request from the owner wins. With tabs the page where the main job starts carries `mainAction` in its title row on phones (`md:hidden`).
 
@@ -899,7 +899,7 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   slot, no active state).
 - **The page header on a wide layout (A7, E9, 1.13.0+, 1.14.0+ for a page with a parent):** from `md` the page's `actions` are in the route header, at its
   right end (`Page actions`, plus a two-column item's only over a split content, §4, then the page's own search, E3, at the very end: §4e; nothing app-wide there, B1: the account, the assistant, the app's search and tools are in the nav's strip,
-  below). With the parent line (E9), the SubNav's dropdown trigger (E7) and the search together the header folds in one order: the page's actions into ⋯ first, then the search becomes an icon button; the trigger, the title and the parent line never overlap another part. Where the title is depends on the width and on whether the page has a parent (a page level of the trail above it, E8; a nav group's label is a heading, not a page: it is in the desktop trail but is no parent):
+  below; the one exception is who is signed in, on the account area's pages). With the parent line (E9), the SubNav's dropdown trigger (E7) and the search together the header folds in one order: the page's actions into ⋯ first, then the search becomes an icon button; the trigger, the title and the parent line never overlap another part. Where the title is depends on the width and on whether the page has a parent (a page level of the trail above it, E8; a nav group's label is a heading, not a page: it is in the desktop trail but is no parent):
   - **A page with no parent:** the title is in the route header, on its one row,
     at the title's size (22 / 500), not in the content card (under a nav group's label alone the muted label stands before it, with a
     chevron). One line, an ellipsis when long, its full text as the tooltip; then the actions. The title is the
@@ -926,10 +926,18 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   nav's own trail, keeps the large row visible, and a parent that only the client knows, a `useRecordCrumb` record, moves the title in once it
   is known). The route header's own `left` slot, big
   `TextTabs` as the heading and `header={false}` keep the old layout (with a `left` of your own the title stays in the card at the work size).
+- **Who is signed in, on the account area (C-185):** from `md`, on the pages of the nav item `settingsId` names and all under it
+  (its sub-items and child routes; a `SubNav` page, a page with tabs or a plain one), the route header shows the signed-in
+  user at its right end, after the page's actions and search: the avatar, `name` and `detail` of `header.account`. It opens
+  the same account menu as the avatar of the nav's strip, which stays. A product writes nothing: pass `header.account` as
+  data and set `settingsId` when the Settings item has another id. It never cuts text: when the row is short the detail line
+  goes first, then the name (the avatar alone keeps the name for screen readers and as its tooltip), before the page's
+  actions fold into ⋯. Nothing is shown on other pages, with no `account`, with an `account` slot of your own, or with
+  `header.right`; phones are unchanged. Do not add your own copy of the user to such a page's header or content.
 - **Three header slots (#192):** the RouteHeader always renders three slot containers (`data-route-slot` left / center /
   right), even when one is empty, so emptying one never moves another. Left: the trail (`left` replaces it); centre:
   empty by default (`middle`, or `header.banner`), hidden below `md`, at most 40% of the row and the first to give way;
-  right: `actions` + account (`right` replaces both), always justified to the row's end. Beside a centre with content,
+  right: `actions` + account (`right` replaces both), from `md` the page's actions, search and, on the account area, who is signed in; always justified to the row's end. Beside a centre with content,
   left and right share the rest equally (the centre stays centred); with an empty centre the right group takes only its
   own width. The right group's right edge is the same with and without a centre. Never lay the row out as a grid whose
   cells come and go (a 3-column grid that loses its centre cell slides the right group into the middle).
@@ -1545,7 +1553,8 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
   `motion-page-delay` 80ms after the title); the **title words lead it** (`motion-title` 500ms, `motion-title-stagger` 35ms per
   word, rising `motion-title-travel` 60% of the line, no rotation) and **only when the title's text changed**, so switching
   `SubNav` items on a wide screen leaves "Cài đặt" still while the content pane animates, and on a phone the sub-screen title
-  (‹ + the item's name) changes, so it rises. Blocks and rows inside the group do not fade again; only rows that **arrive after a
+  (‹ + the item's name) changes, so it rises. A title clamped at two lines does not lift: it has no word masks, because iOS
+  WebKit counts the line inside each mask and showed only the first of the two (C-187). Blocks and rows inside the group do not fade again; only rows that **arrive after a
   skeleton** rise (`motion-stagger` 30ms apart, at most 8, the delay stops at 150ms). Bars (the page header, tab rows, sticky
   bars, the tab bar) do not blink: they are not animated. Nothing is at opacity 0 for more than ~150ms. `Page` and
   `WorkspaceLayout` wrap themselves in it (`display: contents`: no layout box, fixed-height chains and inner scrollers keep
@@ -4529,7 +4538,7 @@ Each token is a duration and an easing, usable in a `transition` or `animation` 
 | `--motion-page` | 450ms cubic-bezier(0.16,1,0.3,1) | page change: the page content as one group, opacity + translateY(`--motion-page-distance`, 6px → 0), and the rows that arrive after a skeleton |
 | `--motion-page-delay` | 80ms | the page content starts this long after the title words |
 | `--motion-page-distance` | 6px (0 under reduced motion) | the rise of the page content and of rows |
-| `--motion-title` | 500ms cubic-bezier(0.16,1,0.3,1) | page title words rising out of their masks, only when the title's text changed |
+| `--motion-title` | 500ms cubic-bezier(0.16,1,0.3,1) | page title words rising out of their masks, only when the title's text changed; a title clamped at two lines stays still |
 | `--motion-title-stagger` | 35ms | delay between the words of a title |
 | `--motion-title-travel` | 60% | how far below its line a title word starts (no rotation) |
 | `--motion-stagger` | 30ms | per row that arrives after a skeleton (at most 8; the delay stops growing at 150ms) |
@@ -12254,7 +12263,7 @@ export default function OwnThemeShell({ initialMode = "system", children }: { in
 | `mobileNav` | `'drawer' \| 'tabs'` |  | Phone navigation: `drawer` (a full-screen menu from the header's menu button) or `tabs` (MobileTabBar, the items in `mobileTabIds`). Default: `tabs` when `mobileTabIds` is set, else `drawer`. Choose `tabs` when the product owner says phones are a main way of use; when they say nothing, `tabs` for 5 nav items or fewer and the drawer above 5; an explicit request from the owner wins. With `tabs` there is no `mainAction` on phones: the page where that job starts carries it in its title row (`md:hidden`). With `tabs` a phone has no header bar: the way back (the parent crumb) is in the title row, the header's `actions` (or `right`; not `floatAction`, which floats on every screen) are in the title row of the home screen (`homeId`; before the page's `actions`, under the title when they do not fit: nothing is above a title on a phone, the header's `banner` neither), the account menu is a row on top of Settings (`settingsId`), the theme and `account.preferences` are "Giao diện", an item of Settings on every device with a screen of its own (the avatar menu keeps account things only), and a title that scrolls away collapses into a thin bar. `header.left` and `header.middle` are not shown there. From md, and with the drawer, the route header is as ever. |
 | `mobileTabIds` | `string[]` |  | With `mobileNav="tabs"`: the ids of the items on the tab bar (up to 5; the rest go in its More sheet). |
 | `homeId` | `string \| false` |  | With the tab bar, on phones: the nav item whose title row holds the header's actions (search…): they open from that screen only (the app's main one, such as the assistant, is `header.floatAction`). Default: the first nav item. `false`: the app has no dashboard, they go on the Settings screen. |
-| `settingsId` | `string` | `"settings"` | With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row). With no such item the account sits with the header's actions on the home screen. |
+| `settingsId` | `string` | `"settings"` | With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row). With no such item the account sits with the header's actions on the home screen. On every width it also names the account area: from md the header of that item's pages, and of all under it, shows who is signed in (C-185). |
 | `storageKey` | `string` | `"semi-nav"` | localStorage key of the user's collapse choice ("rail" / "full"; one value from lg up; the layer at md is not stored). A 0.x value ("1" / "0", in this key or in the old default key `semi_sidebar_collapsed`) is upgraded once on load. |
 | `children` * | `React.ReactNode` |  |  |
 | `containerClassName` | `string` | `""` | Classes added to the page container inside the content card. |
@@ -12345,6 +12354,7 @@ first screen scrolls the page to the top; `onSelect` still runs.
 - Nav marks: `dot` for something new or waiting, else nothing; a number (`count`) only when the app's owner asks for one. Semi draws them in the nav, rail, tab bar and drawer and names them; never a number of your own in `right`. In tab-bar mode the shell draws no mainAction on phones: the page carries it as its title-row action.
 - Two levels at most in the nav: an area and its sub-items (children have no children). What is deeper belongs to the page: a list page when people look for one of many records, a SubNav (Page layout="two-column") for a fixed set of places. One area has either sub-items or a SubNav, not both.
 - A page with `largeTitle` (1.5.0+, touch) collapses into the route header: the title takes the current crumb's place; actions, your own `left` and the banner keep theirs (see Page title).
+- Account area (C-185): from md the header of the pages of the `settingsId` item, and of all under it, shows who is signed in (avatar, name, detail of header.account) at its right end and opens the account menu; it drops the detail line, then the name, when the row is short. Write no copy of your own; no account, a slot account or header.right: nothing.
 - System items (round 114c): from md the item `settingsId` names (default "settings") is an icon button in the strip at the bottom of the nav, right after the avatar (a link with the active fill, the dot or count and a tooltip), not in the list; there is no pinned group any more. `systemIds` names others (help, an account-level page), `systemIds={[]}` keeps all in their sections. A `mega` item cannot be one. Phones are unchanged, so keep the item in `sections`. Do not hand-draw a bottom item in `navFooter` (no active state, no link).
 - From md the page's actions (`Page actions`) are in the route header at its right end, and the page's title: for a page with no parent, in the header (one line, ellipsis); a page WITH a parent (a top item with a sub-item, a child route, a record route; a nav group's label is not a parent), tablet and desktop alike, has the parents in the header as a small uppercase link and its large title in the content, which the header takes (18px, parents above it) once it has scrolled away (E9; the page does nothing). Actions that do not fit fold into a ⋯. The header holds nothing app-wide: the account, Settings, the assistant, search and tools are in the nav's strip (1.13.0+, Settings and 5 slots from round 114c). The card of a page with no parent has no title row.
 

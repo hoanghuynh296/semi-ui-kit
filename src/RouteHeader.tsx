@@ -2,7 +2,8 @@
 
 // The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb (and the page's title) on the left, an
 // optional middle, the page's actions and, on a page with one list, its search (an icon that opens it, round 114d F1) on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
-// bottom of the nav from md (their nodes are moved there, navStrip.tsx), and stay in this row below md with the drawer. AppShell
+// bottom of the nav from md (their nodes are moved there, navStrip.tsx), and stay in this row below md with the drawer; on the
+// pages of the account area the signed-in user is also at this row's right end (headerAccount.tsx, C-185). AppShell
 // renders it from its `header` prop; it is exported for a frame that composes its own column, where they stay in the row.
 import React, { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -18,6 +19,7 @@ import { useSemiLocale } from "./locale";
 import { ShellHeaderContext } from "./shellPhone";
 import { useHeaderLeaves } from "./stickyRow";
 import { AccountPlaceContext, useAccountMenu } from "./accountMenu";
+import { HeaderAccount, HeaderAccountContext } from "./headerAccount";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 /** One crumb of the route header. Every crumb is muted; the last is the current page and needs no `href`. */
@@ -328,7 +330,9 @@ export function RouteHeader({ crumbs: given = [], left, middle, right, actions, 
   const titled = Boolean(bridge?.claimed.title);
   // a page with a parent keeps its title in the content: the header draws the parents and a copy of the title (E9)
   const content = titled && Boolean(bridge?.claimed.content) && crumbs.length > 1;
-  const { narrow, compact } = useNarrow(headerRef, bridge);
+  // AppShell's: who is signed in, on the pages of the account area (C-185)
+  const person = useContext(HeaderAccountContext);
+  const { narrow, compact } = useNarrow(headerRef, bridge, Boolean(person));
   const actionsNode = right !== undefined ? right : actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>;
   const accountNode = right !== undefined ? null : account && (isAccount(account) ? <AccountMenu {...account} /> : account);
   // what the trail looked like until now: a crumb that a large title had replaced does not come back to fade out
@@ -397,6 +401,7 @@ export function RouteHeader({ crumbs: given = [], left, middle, right, actions, 
         {bridge && <PageActionsHolder bridge={bridge} narrow={narrow} label={t.moreActions} />}
         {/* a list's search (E3, F1): an icon at the right end, after the page's actions, 160px while it holds a query; the field grows leftwards over what is beside it while focused (SearchPill, base-global.css) */}
         {bridge && <div data-route-search="" ref={bridge.setSearchEl} className={cn("relative shrink-0 h-9 ml-1 max-md:hidden empty:hidden", bridge.searchHolds && !compact ? "w-40" : "w-control")} />}
+        {person && <HeaderAccount account={person} bar={headerRef} narrow={narrow} />}
         {shell ? (
           // each node alone in a holder of its own that stays here (shellPhone.tsx)
           <>
@@ -436,7 +441,7 @@ const subNavRoom = (el: HTMLElement) => {
   const holder = el.querySelector<HTMLElement>("[data-route-subnav]");
   return holder && holder.childElementCount ? holder.getBoundingClientRect().width + 12 : 0;
 };
-function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleBridge | null): { narrow: boolean; compact: boolean } {
+function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleBridge | null, person: boolean): { narrow: boolean; compact: boolean } {
   const [state, setState] = useState({ narrow: false, compact: false });
   // stage 0: the right group's width without the search and with the actions inline, and the actions' own width: kept while
   // they are behind the ⋯ (their natural width is not measurable then)
@@ -453,7 +458,7 @@ function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleB
   useLayoutEffect(() => {
     needed.current = { rest: 0, actions: 0 };
     setState({ narrow: false, compact: false });
-  }, [has, searched]);
+  }, [has, searched, person]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || (!has && !searched) || typeof ResizeObserver === "undefined") return;
@@ -464,7 +469,10 @@ function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleB
       const holder = search?.getBoundingClientRect().width ?? 0;
       // stage 0 is measurable only while the actions are inline
       if (right && !last.current.narrow && (!has || Boolean(inline && inline.childElementCount))) {
-        needed.current = { rest: right.getBoundingClientRect().width - holder, actions: has && inline ? inline.getBoundingClientRect().width : 0 };
+        // the signed-in user counts as the avatar alone: its text gives way before the actions fold (headerAccount.tsx)
+        const who = el.querySelector<HTMLElement>("[data-route-account]");
+        const spare = who ? who.getBoundingClientRect().width - (who.querySelector("button")?.offsetHeight ?? 0) : 0;
+        needed.current = { rest: right.getBoundingClientRect().width - holder - Math.max(0, spare), actions: has && inline ? inline.getBoundingClientRect().width : 0 };
       }
       const { rest, actions } = needed.current;
       const room = el.clientWidth - TITLE_ROOM - subNavRoom(el) - ROW_PAD;
@@ -482,7 +490,7 @@ function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleB
     if (subNavEl && el.contains(subNavEl)) ro.observe(subNavEl);
     if (searchEl && el.contains(searchEl)) ro.observe(searchEl);
     return () => ro.disconnect();
-  }, [ref, has, searched, holds, actionsEl, subNavEl, searchEl]);
+  }, [ref, has, searched, person, holds, actionsEl, subNavEl, searchEl]);
   useLayoutEffect(() => {
     setSearchCompact?.(searched && state.compact);
   }, [setSearchCompact, searched, state.compact]);

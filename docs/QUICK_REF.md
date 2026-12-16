@@ -17,7 +17,7 @@ or `variant="brand"` (one signature action). Otherwise `bg-primary` / `bg-second
 underline, attention count badges (a "Mới" tag is neutral grey), or a case the app's owner asks for. **When to use which** (buttons, tabs, page layouts): `DESIGN_SYSTEM.md` §0. Moving from
 0.x: `MIGRATION-1.0.md`. All T1–T9 1.0 components, tokens, lint rules and motion are shipped; never build a local stand-in.
 Shell: `AppShell` (the nav panel and the content column on `bg-canvas`; the route header with crumbs and the account
-avatar menu above the content card; from `md` the avatar, Settings, the assistant, search and the tools are the strip at the bottom of the nav, 5 slots at most, B1 / E5), every route view a `Page` (title and `actions` through `Page`; a `SubpageToolbar title`
+avatar menu above the content card (on the account area's pages the header also shows who is signed in, from `header.account`, C-185); from `md` the avatar, Settings, the assistant, search and the tools are the strip at the bottom of the nav, 5 slots at most, B1 / E5), every route view a `Page` (title and `actions` through `Page`; a `SubpageToolbar title`
 inside it), list pages with `StickyContextBar`. Phones (`< md`) get the route header's menu button and the full-screen
 drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, with `mobileTabIds` naming its items. Which one: tabs when the product owner says phones are a main way of use; when they say nothing, 5 nav items or fewer: tabs, more than 5: the drawer; an explicit request from the owner wins. With tabs the page where the main job starts carries `mainAction` in its title row on phones (`md:hidden`).
 

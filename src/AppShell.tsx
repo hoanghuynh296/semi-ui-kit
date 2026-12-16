@@ -28,6 +28,7 @@ import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { NavStrip } from "./navStrip";
 import { Modal } from "./Modal";
 import { AccountPlaceContext, AppearanceHomeContext } from "./accountMenu";
+import { HeaderAccountContext } from "./headerAccount";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { ShellTitleContext, useBridgeWithParent, useShellTitleBridge } from "./shellTitle";
 import { LargeTitleScope } from "./LargeTitleScope";
@@ -211,6 +212,8 @@ export interface ShellHeader {
    * The account avatar menu: who is signed in (the app's items and sign-out in its Menu), or your own slot. From md it is the
    * avatar at the start of the strip at the bottom of the nav, its menu opening beside the strip (right of the rail, above the
    * row), not in the header; below md the home title row's or the Settings account row (tab bar), or the drawer's header bar.
+   * On the pages of the account area (`settingsId` and all under it) the header from md also shows who is signed in (C-185):
+   * `name` and `detail` of the data form, not of a slot.
    */
   account?: ShellAccount | ShellSlot;
 }
@@ -356,6 +359,8 @@ export interface AppShellProps {
    * With the tab bar, on phones: the nav item that is Settings; the account menu is a row on top of it (a menu, not a way
    * to a screen: list the profile in the Settings `SubNav`; an `account.items` link into Settings is left out of the row).
    * With no such item the account sits with the header's actions on the home screen.
+   * On every width it also names the account area: from md the header of that item's pages, and of all under it, shows who is
+   * signed in (C-185).
    * @default "settings"
    */
   settingsId?: string;
@@ -1064,6 +1069,8 @@ export function AppShell({
   const given = (v: unknown) => v !== undefined && v !== null && v !== false;
   const hasActions = given(headerConf.right) || given(headerConf.actions);
   const hasAccount = !given(headerConf.right) && given(accountSlot);
+  // the account area (`settingsId` and all under it) says who is signed in, in the header from md (C-185)
+  const headerPerson = hasAccount && isAccount(accountSlot) && activeTopId === settingsId && allItems.some((i) => i.id === settingsId) ? accountSlot : null;
   // only nav items: what a phone under the tab bar can reach (the bar and its Menu sheet)
   const settingsItem = navItems.find((i) => i.id === settingsId);
   const namedHome = homeId === false ? settingsItem : homeId === undefined ? navItems[0] : navItems.find((i) => i.id === homeId);
@@ -1310,6 +1317,7 @@ export function AppShell({
                 <AppearanceHomeContext.Provider value={appearanceHome}>
                 <AccountPlaceContext.Provider value={accountPlace}>
                 <ShellHeaderContext.Provider value={headerHome}>
+                <HeaderAccountContext.Provider value={headerPerson}>
                 <RouteHeader
                   crumbs={trailCrumbs}
                   className="max-md:pt-[env(safe-area-inset-top)] max-md:box-content"
@@ -1334,6 +1342,7 @@ export function AppShell({
                         : <SlotHost slot={accountSlot as ShellSlot} state={slotState} />
                   }
                 />
+                </HeaderAccountContext.Provider>
                 </ShellHeaderContext.Provider>
                 </AccountPlaceContext.Provider>
                 </AppearanceHomeContext.Provider>

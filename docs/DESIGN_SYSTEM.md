@@ -446,7 +446,7 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   slot, no active state).
 - **The page header on a wide layout (A7, E9, 1.13.0+, 1.14.0+ for a page with a parent):** from `md` the page's `actions` are in the route header, at its
   right end (`Page actions`, plus a two-column item's only over a split content, §4, then the page's own search, E3, at the very end: §4e; nothing app-wide there, B1: the account, the assistant, the app's search and tools are in the nav's strip,
-  below). With the parent line (E9), the SubNav's dropdown trigger (E7) and the search together the header folds in one order: the page's actions into ⋯ first, then the search becomes an icon button; the trigger, the title and the parent line never overlap another part. Where the title is depends on the width and on whether the page has a parent (a page level of the trail above it, E8; a nav group's label is a heading, not a page: it is in the desktop trail but is no parent):
+  below; the one exception is who is signed in, on the account area's pages). With the parent line (E9), the SubNav's dropdown trigger (E7) and the search together the header folds in one order: the page's actions into ⋯ first, then the search becomes an icon button; the trigger, the title and the parent line never overlap another part. Where the title is depends on the width and on whether the page has a parent (a page level of the trail above it, E8; a nav group's label is a heading, not a page: it is in the desktop trail but is no parent):
   - **A page with no parent:** the title is in the route header, on its one row,
     at the title's size (22 / 500), not in the content card (under a nav group's label alone the muted label stands before it, with a
     chevron). One line, an ellipsis when long, its full text as the tooltip; then the actions. The title is the
@@ -473,10 +473,18 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   nav's own trail, keeps the large row visible, and a parent that only the client knows, a `useRecordCrumb` record, moves the title in once it
   is known). The route header's own `left` slot, big
   `TextTabs` as the heading and `header={false}` keep the old layout (with a `left` of your own the title stays in the card at the work size).
+- **Who is signed in, on the account area (C-185):** from `md`, on the pages of the nav item `settingsId` names and all under it
+  (its sub-items and child routes; a `SubNav` page, a page with tabs or a plain one), the route header shows the signed-in
+  user at its right end, after the page's actions and search: the avatar, `name` and `detail` of `header.account`. It opens
+  the same account menu as the avatar of the nav's strip, which stays. A product writes nothing: pass `header.account` as
+  data and set `settingsId` when the Settings item has another id. It never cuts text: when the row is short the detail line
+  goes first, then the name (the avatar alone keeps the name for screen readers and as its tooltip), before the page's
+  actions fold into ⋯. Nothing is shown on other pages, with no `account`, with an `account` slot of your own, or with
+  `header.right`; phones are unchanged. Do not add your own copy of the user to such a page's header or content.
 - **Three header slots (#192):** the RouteHeader always renders three slot containers (`data-route-slot` left / center /
   right), even when one is empty, so emptying one never moves another. Left: the trail (`left` replaces it); centre:
   empty by default (`middle`, or `header.banner`), hidden below `md`, at most 40% of the row and the first to give way;
-  right: `actions` + account (`right` replaces both), always justified to the row's end. Beside a centre with content,
+  right: `actions` + account (`right` replaces both), from `md` the page's actions, search and, on the account area, who is signed in; always justified to the row's end. Beside a centre with content,
   left and right share the rest equally (the centre stays centred); with an empty centre the right group takes only its
   own width. The right group's right edge is the same with and without a centre. Never lay the row out as a grid whose
   cells come and go (a 3-column grid that loses its centre cell slides the right group into the middle).
@@ -1092,7 +1100,8 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
   `motion-page-delay` 80ms after the title); the **title words lead it** (`motion-title` 500ms, `motion-title-stagger` 35ms per
   word, rising `motion-title-travel` 60% of the line, no rotation) and **only when the title's text changed**, so switching
   `SubNav` items on a wide screen leaves "Cài đặt" still while the content pane animates, and on a phone the sub-screen title
-  (‹ + the item's name) changes, so it rises. Blocks and rows inside the group do not fade again; only rows that **arrive after a
+  (‹ + the item's name) changes, so it rises. A title clamped at two lines does not lift: it has no word masks, because iOS
+  WebKit counts the line inside each mask and showed only the first of the two (C-187). Blocks and rows inside the group do not fade again; only rows that **arrive after a
   skeleton** rise (`motion-stagger` 30ms apart, at most 8, the delay stops at 150ms). Bars (the page header, tab rows, sticky
   bars, the tab bar) do not blink: they are not animated. Nothing is at opacity 0 for more than ~150ms. `Page` and
   `WorkspaceLayout` wrap themselves in it (`display: contents`: no layout box, fixed-height chains and inner scrollers keep
