@@ -1,6 +1,6 @@
 # List + reader
 
-A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page="fixed"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.
+A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently in `Page fixed` under `AppShell page="fixed"` (a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.
 
 ## When to use
 
@@ -274,7 +274,7 @@ export default function ListReaderReplyExample() {
 
 ### The reply box in an app
 
-AppShell page="fixed": on a phone the thread is a screen and only the box rises over the keyboard.
+`Page fixed` under `AppShell page="fixed"`: on a phone the thread is a screen and only the box rises over the keyboard.
 
 ```tsx
 "use client";
@@ -349,9 +349,9 @@ export default function ListReaderReplyShell() {
 }
 ```
 
-### In AppShell page="fixed"
+### In a fixed AppShell (page="fixed" + Page fixed)
 
-Full-height list + reader inside AppShell page="fixed" and Page layout="two-column" fixed (zero calc()). Full screen at /demo/list-reader/.
+Full-height list + reader: `AppShell page="fixed"` with `Page layout="two-column" fixed` (zero calc()). Full screen at /demo/list-reader/.
 
 ```tsx
 "use client";
@@ -379,7 +379,7 @@ const THREADS: Thread[] = Array.from({ length: 24 }, (_, i) => ({
   ),
 }));
 
-/** Full-height ListReaderLayout inside AppShell page="fixed" + Page layout="two-column" fixed (zero calc()). */
+/** Full-height ListReaderLayout: AppShell page="fixed" + Page layout="two-column" fixed, the pair of a fixed screen (zero calc()). A layout shared with scrolling routes passes `page` per route. */
 export default function ListReaderInShell() {
   const detail = useDetailParam("open");
   const [folder, setFolder] = useState("inbox");
@@ -599,9 +599,10 @@ export default function ListReaderHidePanes() {
 ### ListReaderLayout
 
 List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent
-scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of `AppShell page="fixed"` /
-`Page fixed` with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back
-closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`.
+scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of a fixed screen (`AppShell page="fixed"`
+and `<Page fixed>` together, a pair; a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back
+closes); `recordTitle` tells the shell a record is open (the phone's record screen); it is not a breadcrumb: the trail never
+names a record opened in a reader (`useRecordCrumb` is for a record that is a route of its own).
 When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail,
 a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
 Back button), so the reader never drops below 360px (#188). As a direct child of a `Page` body it then also takes the
@@ -624,7 +625,7 @@ animation from where it sits to the bottom of the view).
 | `open` * | `boolean` |  | True while an item is open (`openId !== null` from `useDetailParam()`). Never preselect an item: see above. |
 | `openKey` | `null \| string` |  | Identifier of the open item (resets reader scroll to top when switching items). |
 | `onClose` | `() => void` |  | Close handler (`useDetailParam().close`, wired to `ReaderHeader`'s Back button while the reader replaces the list). |
-| `recordTitle` | `null \| string` |  | Open record label pushed into `RouteHeader` breadcrumbs via `useRecordCrumb` while `open` is true. |
+| `recordTitle` | `null \| string` |  | The open record's name, while `open` is true: the shell knows a record is on screen (a phone's record screen has its own header). It is not a breadcrumb. |
 | `empty` | `React.ReactNode` |  | Empty state shown in the reader card, while list and reader sit side by side, when no item is open. |
 | `listWidth` | `'sm' \| 'md' \| 'lg'` | `"md"` | Width of the list card side by side: `"sm"` 288px, `"md"` 352px (default), `"lg"` 400px. Side by side from 664 / 728 / 776px of layout width. |
 | `hideList` | `boolean \| PaneHideOptions` | `false` | Lets people hide the list while it sits beside an open record (1.5.0+): a toggle at the start of the reader (in `ReaderHeader`, or in a row of its own without one) and Alt / ⌥ + `\`. The toggle brings the list back; with nothing open the list always shows, and the next opening hides it again. While the reader replaces the list (narrow) there is no toggle. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
@@ -678,8 +679,8 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 - A chat in the reader is `MessageThread` + `ThreadMessage` (doc message-thread): it opens at the newest message, never past its start.
 - The list's rows are one line each (`Item truncate`, on by default here): a long subject or message is cut with an ellipsis.
 - A chat's reply box is `ChatComposer sticky`, the last child of the reader: one box with send inside, `emptyAction` ("Soạn giúp") in send's place while it is empty, `triggers` for / snippets; never a `Textarea` beside a button. On a phone with the keyboard up only the box rises: the reader's header stays and the messages scroll. A chat has no "Trả lời" action in its header: one way to start one job.
-- Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
-- A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a sheet trigger in the route header, after the title; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
+- `recordTitle` (the open record's name) tells the shell a record is open (a phone's record screen has its own header); it is not a breadcrumb: the route header's trail never names a record opened in a reader (round 114c, E8). A record that is a route of its own uses `useRecordCrumb`.
+- A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (from md a trigger in the route header, after the title, that opens the SubNav's items as a dropdown list; on a phone the SubNav is the list screen and a folder opens its list) before the reader replaces the list.
 - `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers, menus and open selects, while a dialog elsewhere is open, and when the app took the key; with several layouts the one that holds the focus takes it). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
 - Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one.
 - A thread or record with a state (open ticket, shipped order) passes `ReaderHeader state`: its icon beside the title, also once scrolled away; the body keeps the state row.

@@ -364,7 +364,7 @@ export const WARN = [
     "A list, grid or table that is loading shows its own shape (§13b, L16): DataTable / List `loading`, SkeletonList, SkeletonTable, SkeletonDetail, SkeletonRows or SkeletonGrid (shaped like the rows), not a Spinner or \"Đang tải\" text in place of the rows. A Spinner stays inside the button or field that runs its own action.",
   ],
   ["filter-chip-wrap", "Filter chips are one line (L4, C-026): FilterChipRow + useFilterParams from @semi/ui (it scrolls sideways and keeps the state in the URL), not hand-made chip buttons in a flex-wrap that grows to several rows."],
-  ["hand-press", "One press for buttons and controls (#218, DESIGN_SYSTEM.md §4g): PRESS from @semi/ui/styles (motion-safe:active:scale-[0.98], none under reduced motion), already on every Semi control. Rows, cards, list items and tiles never shrink: they keep their hover fill while pressed (PRESSABLE). Not a hand-written active:scale-*."],
+  ["hand-press", "One press for buttons and controls (#218, DESIGN_SYSTEM.md §4g), in three sizes by what is pressed: PRESS_ICON (an icon-only control under about 48px, 0.95), PRESS (a button, chip, toggle, tab, 0.98) or PRESS_ROW (a wide row of 160px and up, 0.99) from @semi/ui/styles, none under reduced motion, already on every Semi control. Rows, cards, list items and tiles never shrink: they keep their hover fill while pressed (PRESSABLE). Not a literal active:scale-* (scale-[0.98], scale-95): a label never shifts, and every widget shrinks by about the same 2px."],
   // Apple consistency (#357): warnings first, errors in 1.0 (C-021); detection lands in the lint PR of the group.
   ["height-token", "A control's height is a token: h-control or h-field (a field), which follow the region's size tier (28 / 34 / 40), 44 on touch through --semi-touch-target; sm 28, pill 24 and lg 40 stay the size classes. Not a raw h-8 / h-9 / h-10 / h-12 on a button, field or row you press (icon tiles and avatars are not controls)."],
   // Control size tiers (#383): warning first, error in 1.0 (C-021).
@@ -376,7 +376,7 @@ export const WARN = [
   ["motion-raw", "Motion comes from the tokens: transition-hover / --motion-hover / --motion-slide. Not transition-all, and not a raw duration-* or ease-* on a control or surface."],
   ["raw-pill-button", "A round icon button is <Button iconOnly shape=\"round\" icon aria-label> from @semi/ui (it keeps the focus ring, the title and the hit area), not a hand-made rounded-full button with a tint / field fill."],
   ["detail-overlay-url", "A DetailOverlay is driven by the URL (L9): const { openId, open, close } = useDetailParam(); open={openId !== null} onClose={close}, so the record has a link, Back closes it and the list keeps its scroll."],
-  ["overline-place", "text-overline is allowed only as a group or section label (nav / sub-nav groups, palette groups, form and detail panel sections, typed in sentence case); never as a single field's label, button, link, title, badge, table cell or sentence."],
+  ["overline-place", "text-overline is allowed only as a group or section label (nav / sub-nav groups, palette groups, form and detail panel sections, typed in sentence case) and as the parent crumb of a tablet page's route header (Semi draws it, `data-route-parent`); never as a single field's label, button, link, title, badge, table cell or sentence."],
   // 1.0 design rules (#145, T3): warnings first; opt in a specific owner-approved case with `// semi-lint-allow <rule>: <reason>` or `skip` with a reason in semi-lint.json.
   [
     "one-brand-button",
@@ -780,9 +780,10 @@ export function patternHits(code) {
   // motion-raw (#357): transition-all, and a raw duration-* / ease-* instead of the --motion-* tokens.
   for (const m of code.matchAll(/(?<![\w-])(?:[\w[\]:()-]+:)?(?:transition-all|duration-(?!0(?!\d))\d+|ease-(?:in|out|in-out|linear))(?![\w-])/g)) push("motion-raw", m.index);
 
-  // hand-press (#218): a hand-written press scale; PRESS (motion-safe:active:scale-[0.98]) is the one press, disabled: / aria-disabled: may undo it.
+  // hand-press (#218, E4 / C-173): a literal press scale (active:scale-95, scale-[0.98]); the press is PRESS / PRESS_ICON / PRESS_ROW
+  // (motion-safe:active:scale-(--motion-press*), the three tokens), disabled: / aria-disabled: may undo it (`scale-100`).
   for (const m of code.matchAll(/(?<![\w:\[-])((?:[\w-]+:)*active:!?scale-[\w.\[\]-]+)/g)) {
-    if (m[1] === "motion-safe:active:scale-[0.98]" || /^(?:aria-)?disabled:/.test(m[1])) continue;
+    if (/^(?:aria-)?disabled:/.test(m[1])) continue;
     push("hand-press", m.index);
   }
 
@@ -805,6 +806,8 @@ export function patternHits(code) {
     const clickable = /\s(?:onClick|href|htmlFor|tabIndex)=|\srole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|switch)["']/.test(host.text);
     // the element's own text up to its first child or expression ({col.title} is a label passed in)
     const text = /^([^<{]*)/.exec(code.slice(host.end, host.end + 400))[1].replace(/\s+/g, " ").trim();
+    // the route header's parent crumb of a tablet page (E9): `data-route-parent` on the list that holds the overline links
+    if (/\sdata-route-parent(?=[\s=/>])/.test(host.text)) continue;
     if (!OVERLINE_TAGS.test(host.name) || clickable || text.length > OVERLINE_LABEL_MAX) push("overline-place", m.index);
   }
   return out;

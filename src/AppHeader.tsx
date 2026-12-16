@@ -59,7 +59,7 @@ export function AppHeader({
     </>
   );
   const brandClass =
-    "min-w-0 shrink flex items-center gap-2 semi-touch:min-h-(--semi-touch-target) rounded-control -mx-1.5 px-1.5 py-1 hover:bg-raised transition-hover motion-safe:active:scale-[0.98]";
+    "min-w-0 shrink flex items-center gap-2 semi-touch:min-h-(--semi-touch-target) rounded-control -mx-1.5 px-1.5 py-1 hover:bg-raised transition-hover motion-safe:active:scale-(--motion-press)";
   return (
     <header data-semi="AppHeader"
       className={`${app ? "block" : "hidden md:block"} sticky top-0 bg-app/95 backdrop-blur-xl border-b border-divider z-sticky shrink-0 select-none ${className}`}

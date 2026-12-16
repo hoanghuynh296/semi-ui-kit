@@ -277,7 +277,7 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 | `defaultSort` | `DataTableSort` |  |  |
 | `onSortChange` | `(sort: DataTableSort \| null) => void` |  |  |
 | `onResultsChange` | `(rows: T[]) => void` |  | Called with the searched + sorted rows (all pages) whenever the result order changes, so a DetailOverlay's ‹ › walks the table's exact order. |
-| `selectable` | `boolean` |  | The checkbox column. Default: shown when the app takes the selection (`selected`, `onSelectedChange` or `bulkActions`); `false` hides it. On phones (below 640px) it is hidden until a row is long-pressed (as `Item`). |
+| `selectable` | `boolean` |  | The checkbox column. Default: shown when the app takes the selection (`selected`, `onSelectedChange` or `bulkActions`); `false` hides it. On a touch device (every phone and iPad) it is hidden until a row is long-pressed (as `Item`). |
 | `selected` | `string[]` |  |  |
 | `onSelectedChange` | `(ids: string[]) => void` |  |  |
 | `activeRowId` | `null \| string` |  | ID of the currently open record (`useDetailParam().openId`): paints that row `bg-item-selected` (`aria-current="true"`), distinct from checked rows (`bg-item-checked`). |

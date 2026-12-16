@@ -734,20 +734,22 @@ for (const size of ["legacy", ""] as const)
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(create).toBeFocused();
-  // the bottom row stacks: 34×34 tools one above the other, a count badge, the ••• menu by keyboard
+  // the bottom row stacks (5 slots at most with the avatar, E5): 34×34 buttons one above the other, a count badge; the tool that does not fit
+  // (the help) and the product's menu are in the ••• menu, opened by keyboard
   const bell = aside.getByRole("button", { name: "Thông báo 12" });
-  const help = aside.getByRole("button", { name: "Trợ giúp" });
-  const [bb, hb] = [await bell.boundingBox(), await help.boundingBox()];
-  expect(bb).toMatchObject({ width: 34, height: 34 }); // touch sizes are below 640px only
-  expect(hb!.y).toBe(bb!.y + 34 + 4);
-  await expect(bell.getByText("12")).toBeVisible();
-  await help.focus();
-  await expect(tip).toHaveText("Trợ giúp");
   const more = aside.getByRole("button", { name: "Thêm" });
+  await expect(aside.getByRole("button", { name: "Trợ giúp" })).toHaveCount(0);
+  const [bb, mb0] = [await bell.boundingBox(), await more.boundingBox()];
+  expect(bb).toMatchObject({ width: 34, height: 34 }); // touch sizes are below 640px only
+  expect(mb0!.y).toBe(bb!.y + 34 + 4);
+  await expect(bell.getByText("12")).toBeVisible();
+  await bell.focus();
+  await expect(tip).toHaveText("Thông báo");
   await more.focus();
   await page.keyboard.press("Enter");
   const moreMenu = page.getByRole("menu", { name: "Thêm" });
-  await expect(moreMenu.getByRole("menuitem", { name: "Cài đặt" })).toBeFocused();
+  await expect(moreMenu.getByRole("menuitem", { name: "Trợ giúp" })).toBeVisible();
+  await expect(moreMenu.getByRole("menuitem", { name: "Cài đặt" })).toBeVisible();
   // opened from the bottom row, the Menu stays on screen
   const mb = await moreMenu.boundingBox();
   expect(mb!.y + mb!.height).toBeLessThanOrEqual(1194);
@@ -2976,7 +2978,9 @@ test("WorkspaceLayout action bar, SplitButton fullWidth, PageSkeleton workspace,
   const header = readerPane.locator("[data-reader-header]");
   await expect(listPane).toBeVisible();
   await expect(readerPane).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toContainText("Báo giá hạt tiêu đen");
+  // E8: the open record is named by the reader, never by a level of the route header's trail
+  await expect(header).toContainText("Báo giá hạt tiêu đen");
+  await expect(page.locator("header[data-semi=RouteHeader]")).not.toContainText("Báo giá hạt tiêu đen");
 
   const headerBefore = (await header.boundingBox())!.y;
   await listPane.evaluate((el) => { el.scrollTop = 240; });

@@ -212,7 +212,7 @@ export function Citation({ n, source }: { /** 1-based, matching the Sources list
       <ExternalLink
         href={source.href}
         aria-label={`${t.source(n)}: ${source.title}`}
-        className={cn("relative inline-flex items-center justify-center min-w-4 h-4 motion-safe:active:scale-[0.98] transition-hover px-1 mx-1 align-[0.15em] rounded-chip bg-field border border-line text-chrome leading-none text-muted hover:text-strong tabular-nums no-underline", CITATION_HIT, FOCUS_RING)}
+        className={cn("relative inline-flex items-center justify-center min-w-4 h-4 motion-safe:active:scale-(--motion-press) transition-hover px-1 mx-1 align-[0.15em] rounded-chip bg-field border border-line text-chrome leading-none text-muted hover:text-strong tabular-nums no-underline", CITATION_HIT, FOCUS_RING)}
       >
         {n}
       </ExternalLink>

@@ -2,9 +2,9 @@
 
 // 1.0 list + reader layout and general reader header (#149, #118, owner decision 2026-11-23):
 // - List card + reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the content
-//   column's remaining height on `AppShell page="fixed"` / `Page fixed` (zero hand-tuned calc in apps).
-// - Open item lives in the URL (`useDetailParam` → `?open=`, Back closes) and feeds `RouteHeader` breadcrumbs via
-//   `useRecordCrumb(recordTitle)`.
+//   column's remaining height on a fixed screen (`AppShell page="fixed"` and `<Page fixed>` together, a pair; zero hand-tuned calc in apps).
+// - Open item lives in the URL (`useDetailParam` → `?open=`, Back closes); `recordTitle` tells the shell a record is open via
+//   `useRecordOpen(recordTitle)` (not a crumb).
 // - When the layout is narrower than list + 16px + a 360px reader (a container query on the layout, #188), the reader
 //   replaces the list with a Back button (`ReaderHeader` reads `onClose` from context).
 // - Reader header (general pattern for mail, tickets, chat): one row, wrapping title on the left (at least 70% of the
@@ -16,7 +16,7 @@ import { Button } from "./Button";
 import { EmptyState } from "./Feedback";
 import type { IconName } from "./Icon";
 import { Menu, type MenuItem } from "./Overlay";
-import { useRecordCrumb } from "./RouteHeader";
+import { useRecordOpen } from "./RouteHeader";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useSemiLocale } from "./locale";
 import { BarLines, usePhone, useScrolledPast, useShownText } from "./phoneHeader";
@@ -260,9 +260,10 @@ const SPLIT = {
 
 /**
  * List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent
- * scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of `AppShell page="fixed"` /
- * `Page fixed` with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back
- * closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`.
+ * scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of a fixed screen (`AppShell page="fixed"`
+ * and `<Page fixed>` together, a pair; a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back
+ * closes); `recordTitle` tells the shell a record is open (the phone's record screen); it is not a breadcrumb: the trail never
+ * names a record opened in a reader (`useRecordCrumb` is for a record that is a route of its own).
  * When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail,
  * a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
  * Back button), so the reader never drops below 360px (#188). As a direct child of a `Page` body it then also takes the
@@ -303,7 +304,7 @@ export function ListReaderLayout({
   openKey?: string | null;
   /** Close handler (`useDetailParam().close`, wired to `ReaderHeader`'s Back button while the reader replaces the list). */
   onClose?: () => void;
-  /** Open record label pushed into `RouteHeader` breadcrumbs via `useRecordCrumb` while `open` is true. */
+  /** The open record's name, while `open` is true: the shell knows a record is on screen (a phone's record screen has its own header). It is not a breadcrumb. */
   recordTitle?: string | null;
   /** Empty state shown in the reader card, while list and reader sit side by side, when no item is open. */
   empty?: React.ReactNode;
@@ -371,7 +372,7 @@ export function ListReaderLayout({
     el?.addEventListener("click", onClick, true);
     return () => el?.removeEventListener("click", onClick, true);
   }, [pane.enabled]);
-  useRecordCrumb(open ? recordTitle : null);
+  useRecordOpen(open ? recordTitle : null);
 
   useEffect(() => {
     // a thread opens at its newest message (MessageThread)

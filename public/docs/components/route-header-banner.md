@@ -115,7 +115,7 @@ status region; it is in place when it appears (after mount), so screen readers a
 | `store` | `RouteHeaderBannerStore` | `localBannerStore` | Where "dismissed" is read and written (default `localBannerStore`). A new store is read again (e.g. a per-account store after sign-in): keep it stable (a module constant or `useMemo`), or it is read on every render. |
 | `fallback` | `React.ReactNode` | `null` | Shown in the banner's place while it is not (before the store answers, and after it is closed). AppShell passes `header.middle` here, so the app's centre content comes back once the banner is closed. |
 | `onDismiss` | `() => void` |  | After it is closed (either copy) and stored as dismissed. |
-| `placement` | `'inline' \| 'header'` | `"header"` | `header` (default): the pill for the route header's centre slot. `inline`: the row at the top of the page content, shown below `md` only. AppShell's `header.banner` renders both; a frame of your own renders both itself. |
+| `placement` | `'header' \| 'inline'` | `"header"` | `header` (default): the pill for the route header's centre slot. `inline`: the row at the top of the page content, shown below `md` only. AppShell's `header.banner` renders both; a frame of your own renders both itself. |
 | `closeLabel` | `string` |  | The close button's name; default "Đóng thông báo" (locale `bannerClose`). |
 | `className` | `string` |  |  |
 

@@ -536,8 +536,16 @@ export const FOUNDATIONS = {
       "value": "160ms cubic-bezier(0.2, 0.8, 0.2, 1)"
     },
     {
-      "name": "motion-select-scale",
-      "value": "0.96"
+      "name": "motion-press-icon",
+      "value": "0.95"
+    },
+    {
+      "name": "motion-press",
+      "value": "0.98"
+    },
+    {
+      "name": "motion-press-row",
+      "value": "0.99"
     },
     {
       "name": "motion-push",

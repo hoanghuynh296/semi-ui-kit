@@ -132,8 +132,12 @@ test("overline-place (C-032): text-overline on a section label passes; on a butt
     `const LABEL = "text-overline text-muted";`,
     `export function Panel() {\n  return (\n    <aside>\n      <section>\n        <div className="px-3 pt-2 text-overline text-muted">\n          Tài liệu tham khảo\n        </div>\n      </section>\n    </aside>\n  );\n}`,
     `        <div className="flex items-center justify-between">\n          <span className={cn("text-overline", "text-muted")}>Bước 1/3</span>\n        </div>`,
+    // E9: the route header's parent crumb of a tablet page, links inside a list that carries the marker
+    `<ol data-route-parent="" className="flex text-overline text-muted">\n  <li><Link href="/orders" className="py-1">Đơn hàng</Link></li>\n</ol>`,
   ];
   for (const code of PASS) assert.deepEqual(rules(code), [], code);
+  // the marker is for the list that holds the parent crumbs, not for any link
+  assert.deepEqual(rules(`<Link href="/x" className="text-overline">Xem tất cả</Link>`), ["overline-place"]);
 });
 
 test("card-hover-actions-touch: CardActions without a label is a hard error; with a label or a spread it is not", () => {
@@ -161,17 +165,19 @@ test("card-hover-actions-touch: CardActions without a label is a hard error; wit
   assert.deepEqual(rule(`// <CardActions actions={a} />\nconst a = 1;`), []);
 });
 
-test("hand-press: a hand-written active:scale warns; PRESS and a disabled: / aria-disabled: reset do not (#218, #238)", () => {
+test("hand-press: a literal active:scale warns (also 0.98); the three press tokens and a disabled: / aria-disabled: reset do not (#218, #238)", () => {
   for (const code of [
     `<Link className="rounded-control hover:bg-item-hover active:scale-95" href="/a" />`,
     `const TILE = "p-3 active:scale-[0.99] transition-hover";`,
     `<Link className="motion-safe:active:scale-90" href="/a" />`,
+    `const X = "motion-safe:active:scale-[0.98] transition-hover";`,
   ])
     assert.deepEqual(rules(code), ["hand-press"], code);
   for (const code of [
     `<Link className={\`\${PRESSABLE} rounded-card p-card\`} href="/a" />`,
-    `const X = "motion-safe:active:scale-[0.98] disabled:active:!scale-100";`,
-    `const X = "motion-safe:active:scale-[0.98] aria-disabled:active:!scale-100";`,
+    `const X = "motion-safe:active:scale-(--motion-press) disabled:active:!scale-100";`,
+    `const X = "motion-safe:active:scale-(--motion-press-icon) aria-disabled:active:!scale-100";`,
+    `const X = "motion-safe:active:scale-(--motion-press-row)";`,
     `<Link className="hover:scale-105" href="/a" />`,
   ])
     assert.deepEqual(rules(code), [], code);

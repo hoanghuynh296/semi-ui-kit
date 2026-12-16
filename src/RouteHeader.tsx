@@ -1,7 +1,7 @@
 "use client";
 
 // The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb (and the page's title) on the left, an
-// optional middle, the page's actions on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
+// optional middle, the page's actions and, on a list page, its search (160px, round 114c E3) on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
 // bottom of the nav from md (their nodes are moved there, navStrip.tsx), and stay in this row below md with the drawer. AppShell
 // renders it from its `header` prop; it is exported for a frame that composes its own column, where they stay in the row.
 import React, { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { Popover } from "./Popover";
 import { Button } from "./Button";
 import { ShellTitleContext, type ShellTitleBridge } from "./shellTitle";
 import { BarTitle, useHasStickyRow, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
+import { StateMark } from "./recordState";
 import { useSemiLocale } from "./locale";
 import { ShellHeaderContext } from "./shellPhone";
 import { useHeaderLeaves } from "./stickyRow";
@@ -69,20 +70,48 @@ export interface ShellAccount {
   preferences?: AccountPreference[];
 }
 
+// ─── What the trail shows ───────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The levels the route header draws (E8): a crumb that reads the same as the next one is one level (a group named like its
+ * only item), and a sub-level the page already shows elsewhere (`shown`: its SubNav's active item, the active tab) is left
+ * out. The first crumb and a last crumb that is the page's own title stay. A record opened in a reader or an overlay is not a
+ * crumb at all (`ListReader` does not name it); a real route's record (`useRecordCrumb`) is one.
+ */
+export function trailOf(crumbs: RouteCrumb[], shown: readonly string[] = [], title?: string): RouteCrumb[] {
+  const levels: RouteCrumb[] = [];
+  for (const c of crumbs) {
+    if (levels.length && levels[levels.length - 1].label === c.label) levels.pop();
+    levels.push(c);
+  }
+  if (!shown.length) return levels;
+  return levels.filter((c, i) => i === 0 || !shown.includes(c.label) || (i === levels.length - 1 && c.label === title));
+}
+
 // ─── Record crumb ───────────────────────────────────────────────────────────────────────────────────────────────
 
-type RecordCrumbState = { label: string | null; set: (label: string | null) => void };
+type RecordCrumbState = { label: string | null; /** The record is a level of the trail (a real route's), not a reader's or an overlay's. Default true. */ crumb?: boolean; set: (label: string | null, crumb?: boolean) => void };
 /** The record a detail page shows (internal: AppShell provides it). */
-export const RecordCrumbContext = createContext<RecordCrumbState>({ label: null, set: () => undefined });
+export const RecordCrumbContext = createContext<RecordCrumbState>({ label: null, crumb: true, set: () => undefined });
 
 /**
  * A detail page names its record ("DH-1042") for the route header's trail while it is on screen; the crumb goes away
- * when the page unmounts or the label becomes empty. Call it in the page, inside AppShell.
+ * when the page unmounts or the label becomes empty. Call it in the page, inside AppShell. For a record that is a route of
+ * its own (`/orders/DH-1042`), not one opened in a reader or an overlay (`?open=`): those are never a crumb (E8).
  */
 export function useRecordCrumb(label: string | null | undefined) {
   const { set } = useContext(RecordCrumbContext);
   useEffect(() => {
-    set(label || null);
+    set(label || null, true);
+    return () => set(null);
+  }, [label, set]);
+}
+
+/** A record is open in a reader or an overlay (internal: `ListReader`): the shell knows a record is on screen, the trail does not get it. */
+export function useRecordOpen(label: string | null | undefined) {
+  const { set } = useContext(RecordCrumbContext);
+  useEffect(() => {
+    set(label || null, false);
     return () => set(null);
   }, [label, set]);
 }
@@ -104,7 +133,7 @@ export function AccountMenu(props: ShellAccount) {
       {...(place ? { align: "left" as const, placement: place === "rail" ? ("right" as const) : ("below" as const) } : {})}
       trigger={
         <Tooltip content={name} side={place === "rail" ? "right" : undefined}>
-          <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-[0.98] transition-hover shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
+          <button type="button" aria-label={menu.label} className={cn("semi-icon-btn w-control h-control max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-(--motion-press-icon) transition-hover shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
             </span>
@@ -118,7 +147,7 @@ export function AccountMenu(props: ShellAccount) {
 // ─── Route header ───────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface RouteHeaderProps {
-  /** The trail: group (a link), page, record. Every crumb is muted; the trail never wraps and long crumbs truncate. Below `sm` only the last crumb (the current page) shows. */
+  /** The trail: group (a link), page, a record that is a route of its own (never one opened in a reader or an overlay), without a level the page shows elsewhere or that repeats its neighbour (E8). Every crumb is muted; the trail never wraps and long crumbs truncate. Below `sm` only the last crumb (the current page) shows. */
   crumbs?: RouteCrumb[];
   /** The left slot's content in place of the trail (`crumbs` is then unused). */
   left?: React.ReactNode;
@@ -181,7 +210,7 @@ function Trail({ crumbs, className, label, hidden, large = null, prefix = false 
             )}
           >
             {c.href && !last ? (
-              <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip motion-safe:active:scale-[0.98] hover:text-strong transition-hover", FOCUS_RING)}>
+              <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip motion-safe:active:scale-(--motion-press) hover:text-strong transition-hover", FOCUS_RING)}>
                 {inner}
               </Link>
             ) : (
@@ -222,14 +251,55 @@ function Trail({ crumbs, className, label, hidden, large = null, prefix = false 
 }
 
 /**
+ * A tablet's page with a parent (E9): the title is in the content, large. The header holds the parents as a small overline, links
+ * (`data-route-parent`, the one place an overline is a link), centred in the row; once the title has scrolled under the header it takes a copy of the title (22px, aria-hidden:
+ * the content's `h1` is the one heading) and the parents move up above it, two lines in the row. Opacity and transform only, with the hover
+ * motion; none under reduced motion. The two lines share one grid cell, so the box is as wide as the longer one and the row does not move.
+ */
+function ParentTitle({ parents, large, label, grow, className }: { parents: RouteCrumb[]; large: LargeTitleState; label: string; grow: boolean; className?: string }) {
+  const bar = !!large && large.collapsed && large.bar;
+  const move = "motion-safe:[transition:opacity_var(--motion-hover),transform_var(--motion-hover)]";
+  return (
+    <div data-route-parent-title="" data-title-state={bar ? "bar" : "rest"} className={cn("grid min-w-0 items-center", grow ? "flex-1" : "flex-[0_1_auto]", className)}>
+      <nav aria-label={label} className={cn("[grid-area:1/1] min-w-0", move, bar && "-translate-y-[13px]")}>
+        <ol data-route-parent="" className="flex flex-nowrap items-center gap-1 min-w-0 text-overline text-muted">
+          {parents.map((c, i) => (
+            <li key={i} className="flex items-center gap-1 min-w-0 shrink-[4] last:shrink">
+              {c.href ? (
+                <Link data-route-parent-link="" href={c.href} className={cn("inline-flex items-center gap-1 min-w-0 py-1.5 -my-1.5 rounded-chip hover:text-strong transition-hover", FOCUS_RING)}>
+                  <span className="truncate semi-marks">{c.label}</span>
+                </Link>
+              ) : (
+                <span className="truncate semi-marks">{c.label}</span>
+              )}
+              {i < parents.length - 1 && <Icon name="chevron" size="sm" className="shrink-0" />}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {large && (
+        <span aria-hidden data-bar-title="" className={cn("[grid-area:1/1] flex items-center min-w-0 translate-y-[7px] font-sans text-page-title font-medium text-strong pointer-events-none", move, bar ? "opacity-100" : "opacity-0")}>
+          <span className="min-w-0 truncate semi-marks">{large.text}</span>
+          {large.state && <StateMark state={large.state} size="sm" className="ml-1.5" />}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
  * The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's
  * full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left
  * (the trail and the page's title), centre (empty by default) and right (the page's actions; in a frame of your own also `actions` + `account`), so emptying one, e.g. closing a banner, never
  * moves another: the right group stays at the row's right edge. Crumbs enter with
  * `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.
  */
-export function RouteHeader({ crumbs = [], left, middle, right, actions, account, onMenu, menuExpanded, className }: RouteHeaderProps) {
+export function RouteHeader({ crumbs: given = [], left, middle, right, actions, account, onMenu, menuExpanded, className }: RouteHeaderProps) {
   const t = useSemiLocale();
+  // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
+  const bridge = useContext(ShellTitleContext);
+  // the levels that belong to the navigation and that the page does not show elsewhere (E8)
+  const crumbs = trailOf(given, bridge?.shown, bridge?.claimed.text);
   const key = crumbs.map((c) => c.label).join("\u203a");
   // a new trail: the old one fades out on top while the new one slides in (not on the first render). State updated
   // during render (React's pattern for state derived from props), so the new trail paints in the same frame.
@@ -254,10 +324,10 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   const stays = right !== undefined;
   const actionsRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("actions", stays)(el), [shell, stays]);
   const accountRef = useCallback((el: HTMLDivElement | null) => shell?.store.node("account")(el), [shell]);
-  // a wide layout's page title and actions (shellTitle.tsx): the trail keeps the parents, the title is the current page
-  const bridge = useContext(ShellTitleContext);
   const titled = Boolean(bridge?.claimed.title);
-  const narrow = useNarrow(headerRef, bridge);
+  // a tablet's page with a parent keeps its title in the content: the header draws the parents and a copy of the title (E9)
+  const content = titled && Boolean(bridge?.claimed.content) && crumbs.length > 1;
+  const { narrow, compact } = useNarrow(headerRef, bridge);
   const actionsNode = right !== undefined ? right : actions && <Suspense fallback={<SlotSkeleton />}>{actions}</Suspense>;
   const accountNode = right !== undefined ? null : account && (isAccount(account) ? <AccountMenu {...account} /> : account);
   // what the trail looked like until now: a crumb that a large title had replaced does not come back to fade out
@@ -302,15 +372,16 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           </>
         ) : (
           <>
-            {(!titled || crumbs.length > 1) && (
+            {content && bridge && <ParentTitle key={key} parents={crumbs.slice(0, -1)} large={large} label={t.breadcrumb} grow={!bridge.subNavClaimed} className={animate ? "animate-crumb-in" : undefined} />}
+            {!content && (!titled || crumbs.length > 1) && (
               <Trail key={key} crumbs={titled ? crumbs.slice(0, -1) : crumbs} prefix={titled} label={t.breadcrumb} large={titled ? null : large} className={cn("min-w-0", titled ? "shrink-[4]" : large && "flex-1", animate && "animate-crumb-in")} />
             )}
             {/* the title takes what the trigger after it leaves (its ellipsis gives room first); with no trigger it is the same one box */}
             {bridge && <div data-route-title="" ref={bridge.setTitleEl} className={cn("min-w-0 flex items-center empty:hidden", bridge.subNavClaimed ? "flex-[0_1_auto]" : "flex-1")} />}
-            {/* a page whose SubNav has no room beside the content draws the sheet trigger here (Page.tsx, B6) */}
+            {/* a page whose SubNav has no room beside the content draws the dropdown trigger here (Page.tsx, B6) */}
             {bridge && <div data-route-subnav="" ref={bridge.setSubNavEl} className="ml-3 shrink-0 max-w-[45%] min-w-0 flex items-center empty:hidden" />}
             {large && !titled && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0" />}
-            {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
+            {leaving && !content && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
         )}
       </div>
@@ -322,6 +393,8 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         className={cn("flex shrink-0 min-w-fit items-center justify-end gap-1 md:group-has-[[data-route-slot=center]>*]/route-header:flex-[1_1_0%]", TOUCH_ROW)}
       >
         {bridge && <PageActionsHolder bridge={bridge} narrow={narrow} label={t.moreActions} />}
+        {/* a list page's search (E3): 160px at the right end, after the page's actions; it grows leftwards over what is beside it while focused (SearchPill, base-global.css) */}
+        {bridge && <div data-route-search="" ref={bridge.setSearchEl} className={cn("relative shrink-0 h-9 ml-1 max-md:hidden empty:hidden", compact ? "w-8" : "w-40")} />}
         {shell ? (
           // each node alone in a holder of its own that stays here (shellPhone.tsx)
           <>
@@ -344,46 +417,73 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
 }
 
 /**
- * The header is narrower than the page's actions need: the right group (their natural width, measured while they are inline)
- * plus the room a title must keep (12rem) and the row's padding do not fit. They then move into a ⋯ that opens them.
+ * The header is narrower than the right group needs: the room a title must keep (12rem), the SubNav's trigger and the row's
+ * padding do not fit with it. In two steps, so the search is the last to give way (round 114c, E3): first the page's
+ * actions move into a ⋯ that opens them (`narrow`); if the 160px search still leaves the title less than its room, the
+ * search becomes an icon button that opens it (`compact`). The group's width is measured once with everything inline (stage 0);
+ * the other stages are derived from it, so nothing flaps.
  */
 const TITLE_ROOM = 192;
 const ROW_PAD = 56;
-/** The SubNav's sheet trigger after the title (data-route-subnav) takes its width and the 12px before it from the title's room. */
+/** The search holder: 160px, or the 32px icon button; the 8px before it. */
+const SEARCH_W = 160;
+const SEARCH_ICON_W = 32;
+const SEARCH_GAP = 8;
+/** The ⋯ button that holds the page's actions, and the 4px before it. */
+const MORE_W = 36;
+/** The SubNav's dropdown trigger after the title (data-route-subnav) takes its width and the 12px before it from the title's room. */
 const subNavRoom = (el: HTMLElement) => {
   const holder = el.querySelector<HTMLElement>("[data-route-subnav]");
   return holder && holder.childElementCount ? holder.getBoundingClientRect().width + 12 : 0;
 };
-function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleBridge | null): boolean {
-  const [narrow, setNarrow] = useState(false);
-  // the right group's width with the actions inline: kept while they are behind the ⋯ (their natural width is not measurable then)
-  const needed = useRef(0);
+function useNarrow(ref: React.RefObject<HTMLElement | null>, bridge: ShellTitleBridge | null): { narrow: boolean; compact: boolean } {
+  const [state, setState] = useState({ narrow: false, compact: false });
+  // stage 0: the right group's width with the actions inline and the search at 160px, and the actions' own width: kept while they
+  // are behind the ⋯ (their natural width is not measurable then)
+  const needed = useRef({ full: 0, actions: 0 });
+  const last = useRef(state);
+  last.current = state;
   const has = Boolean(bridge?.claimed.actions);
+  const searched = Boolean(bridge?.searchClaimed);
   const actionsEl = bridge?.actionsEl ?? null;
   const subNavEl = bridge?.subNavEl ?? null;
+  const searchEl = bridge?.searchEl ?? null;
+  const setSearchCompact = bridge?.setSearchCompact;
   useLayoutEffect(() => {
-    if (!has) {
-      needed.current = 0;
-      setNarrow(false);
-    }
-  }, [has]);
+    needed.current = { full: 0, actions: 0 };
+    setState({ narrow: false, compact: false });
+  }, [has, searched]);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !has || typeof ResizeObserver === "undefined") return;
+    if (!el || (!has && !searched) || typeof ResizeObserver === "undefined") return;
     const read = () => {
       const right = el.querySelector<HTMLElement>("[data-route-slot=right]");
       const inline = el.querySelector<HTMLElement>("[data-route-page-actions]");
-      if (right && inline && inline.childElementCount) needed.current = right.getBoundingClientRect().width;
-      setNarrow(needed.current > 0 && el.clientWidth < needed.current + TITLE_ROOM + subNavRoom(el) + ROW_PAD);
+      const search = el.querySelector<HTMLElement>("[data-route-search]");
+      // stage 0 is measurable only while nothing is folded: the actions inline and the search at its full width
+      if (right && !last.current.narrow && !last.current.compact && (!has || Boolean(inline && inline.childElementCount))) {
+        needed.current = { full: right.getBoundingClientRect().width, actions: has && inline ? inline.getBoundingClientRect().width : 0 };
+      }
+      const { full, actions } = needed.current;
+      const room = el.clientWidth - TITLE_ROOM - subNavRoom(el) - ROW_PAD;
+      const folded = has ? full - actions + MORE_W : full;
+      const narrow = has && full > 0 && full > room;
+      const compact = searched && full > 0 && folded > room;
+      setState((p) => (p.narrow === narrow && p.compact === compact ? p : { narrow, compact }));
+      last.current = { narrow, compact };
     };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
     if (actionsEl && el.contains(actionsEl)) ro.observe(actionsEl);
     if (subNavEl && el.contains(subNavEl)) ro.observe(subNavEl);
+    if (searchEl && el.contains(searchEl)) ro.observe(searchEl);
     return () => ro.disconnect();
-  }, [ref, has, actionsEl, subNavEl]);
-  return narrow;
+  }, [ref, has, searched, actionsEl, subNavEl, searchEl]);
+  useLayoutEffect(() => {
+    setSearchCompact?.(searched && state.compact);
+  }, [setSearchCompact, searched, state.compact]);
+  return state;
 }
 
 /**

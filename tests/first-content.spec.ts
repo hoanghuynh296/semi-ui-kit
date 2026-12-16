@@ -42,7 +42,9 @@ async function firstContent(page: Page) {
       const r = e.getBoundingClientRect();
       if (cs.visibility === "hidden" || cs.display === "none" || cs.position === "fixed" || r.width < 8 || r.height < 8) return null;
       if (e.closest("[aria-hidden=true],[hidden],[inert]") || (cs.pointerEvents === "none" && cs.position === "absolute")) return null;
-      if (e.matches("input,button,select,textarea,img,canvas,table,h1,h2,h3,h4,[role=tablist]")) return r.top;
+      // a heading's `semi-marks` room above its text (padding-top, undone by a negative margin) is not part of its look
+      if (e.matches("h1,h2,h3,h4")) return r.top + parseFloat(cs.paddingTop);
+      if (e.matches("input,button,select,textarea,img,canvas,table,[role=tablist]")) return r.top;
       for (const n of Array.from(e.childNodes)) {
         if (n.nodeType !== 3 || !n.textContent?.trim()) continue;
         const range = document.createRange();

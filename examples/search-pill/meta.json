@@ -1,7 +1,7 @@
 {
   "title": "Search pill",
   "group": "Forms",
-  "description": "The wide pill search of a list page (one per page), with an optional round `config` button (filters and sort in one panel, below 640px) and an `actions` slot outside the pill for `<BarActions>` when pinned in StickyContextBar. Typing is debounced (250 ms), Escape and the clear button clear at once, an optional key (/) focuses it.",
+  "description": "The search of a list page (one per page): in the route header's right end on wide AppShell layouts (160px, 320px on focus), in the sticky bar on phones, with an optional round `config` button (filters and sort in one panel, below 640px) and an `actions` slot outside the pill for `<BarActions>` when pinned in StickyContextBar (where the pill stays in the bar). Typing is debounced (250 ms), Escape and the clear button clear at once, an optional key (/) focuses it.",
   "components": [
     "SearchPill"
   ],
@@ -24,10 +24,12 @@
   ],
   "a11y": [
     "label is required: it names the field (type=search) and is the placeholder when none is given.",
-    "focusKey is ignored while typing in another field and with ⌘ / Ctrl / Alt; the key cap is hidden from screen readers."
+    "focusKey is ignored while typing in another field and with ⌘ / Ctrl / Alt; the key cap is hidden from screen readers.",
+    "In the route header it keeps its name (`label`); as an icon button it is a button of that name with a tooltip, and the opened field takes focus. Escape returns focus to the page."
   ],
   "notes": [
-    "**Same row on wide screens.** From 1024px (`lg`) `StickyContextBar` puts the filters beside the search (then 16rem) while everything fits, else under it (see Sticky context bar). Below 640px the pill has `config` (one button for filters, sort and views) and the filter row is `max-sm:hidden` (except a `FilterChipRow inline`, which stays).",
+    "**In the route header on wide layouts (round 114c, E3).** From 768px (`md`), under `AppShell`'s route header, a pill in a `StickyContextBar` is drawn in the header's right end by itself (the page does nothing): 160px, the page's actions to its left; focus or `focusKey` grows it to 320px leftwards over what is beside it (no relayout; the `--motion-tooltip` transition, none under reduced motion); Escape clears the text, then lets go of the field. The header folds the page's actions into ⋯ first; with still no room for the title the pill is an icon button (its `label`) that opens it. `actions` (BarActions) is not drawn there (the header has the page's actions). `place=\"bar\"` keeps it in the bar, `place=\"header\"` also sends a pill that is not in a `StickyContextBar`. Phones and a frame without AppShell's header keep it in the bar.",
+    "**Same row where the pill stays in the bar (a frame without AppShell's header, `place=\"bar\"`).** From 1024px (`lg`) `StickyContextBar` puts the filters beside the search (then 16rem) while everything fits, else under it (see Sticky context bar). Below 640px the pill has `config` (one button for filters, sort and views) and the filter row is `max-sm:hidden` (except a `FilterChipRow inline`, which stays).",
     "`config` is the phone's one filters-and-sort button (below 640px, also with views and selection; the panel has no search field, the pill is the search). Give it `{ filters, onChange, onClear, sort, views, resultCount }` and the pill owns the FilterSheet and the badge: the filter groups with a selection, plus 1 for a sort and 1 for a view that is not the default. From 640px the page shows FilterChipRow instead.",
     "`actions` takes `<BarActions />`: outside the pill at its right, only while the bar is stuck and the field has no focus. One action is a round button, several are one round `•••` menu; the primary is first and icon-only on phones unless its `showLabel` is set (where the icon alone is unclear, could be mistaken or several look alike).",
     "Controlled: keep the query in the URL (?q=) so a reload or a shared link keeps it; the field shows a value changed from outside (Back, Xoá lọc).",

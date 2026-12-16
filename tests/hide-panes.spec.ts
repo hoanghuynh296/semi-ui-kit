@@ -15,6 +15,13 @@ const nav = (page: Page) => page.locator("[data-page-subnav]");
 const railed = (page: Page) => page.locator("[data-page-layout=two-column][data-subnav-rail]");
 const rail = (page: Page, on: boolean) => expect(railed(page)).toHaveCount(on ? 1 : 0);
 const toggle = (page: Page, kind: "list" | "subnav") => page.locator(`[data-pane-toggle="${kind}"] button:visible`);
+/** The sub-nav has no icon (round 114c, E1): a person taps an empty area of its card (the bottom padding). */
+const tapCard = async (page: Page) => {
+  const b = (await page.locator("aside[data-subnav]").first().boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height - 8);
+};
+/** Flip a pane the way a person does: the list's icon, the sub-nav's empty area. */
+const flipPane = async (page: Page, kind: "list" | "subnav") => (kind === "list" ? toggle(page, kind).click() : tapCard(page));
 const focusIn = (page: Page, sel: string) => page.evaluate((s) => Boolean(document.activeElement?.closest(s)), sel);
 /** No element wider than the window (the page's own scrollWidth hides what an overflow box clips). */
 const noOverflow = async (page: Page, at = "") =>
@@ -153,7 +160,7 @@ test("nothing open: the list shows, by keyboard the next opening hides it again 
   expect(await toggle(page, "subnav").count()).toBe(1); // the card's toggle
 });
 
-test("hidden / collapsed on a wide window, then narrow: Back, the sheet trigger and a phone's screens are as without the props; wide again, still so", async ({ page }) => {
+test("hidden / collapsed on a wide window, then narrow: Back, the dropdown trigger and a phone's screens are as without the props; wide again, still so", async ({ page }) => {
   await open(page, DEMO);
   await page.keyboard.press("Alt+Backslash");
   await page.keyboard.press("Alt+BracketLeft");
@@ -204,14 +211,14 @@ test("the list is not remembered without a storageKey, the sub-nav is, per page;
   await expect(list(page)).toBeHidden();
   await rail(page, true);
   await expect(page.getByTestId("log")).toHaveText(""); // reading is not a change by the person
-  await toggle(page, "subnav").click();
+  await tapCard(page);
   await open(page, `${BASE}/panes/remember?open=m-1`);
   await expect(list(page)).toBeHidden();
   await rail(page, false);
   expect(errors).toEqual([]);
 });
 
-test("a server page: the sub-nav starts as a rail in the server HTML, also without scripts, and a toggle in its card", async ({ browser }) => {
+test("a server page: the sub-nav starts as a rail in the server HTML, also without scripts, and a hidden toggle in its card", async ({ browser }) => {
   for (const js of [false, true]) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: js });
     const page = await ctx.newPage();
@@ -224,10 +231,10 @@ test("a server page: the sub-nav starts as a rail in the server HTML, also witho
       await expect(toggle(page, "subnav")).toHaveAttribute("title", "Mở rộng menu phụ"); // the shortcut is off
       await page.keyboard.press("Alt+BracketLeft");
       await rail(page, true);
-      await toggle(page, "subnav").click();
+      await tapCard(page);
       await rail(page, false);
       expect((await nav(page).boundingBox())!.width).toBe(240);
-      await toggle(page, "subnav").click();
+      await tapCard(page);
       await rail(page, true);
     }
     await page.setViewportSize({ width: 700, height: 900 });
@@ -282,7 +289,7 @@ for (const theme of ["dark", "light"] as const)
       await list(page).getByRole("button").first().click();
       await page.waitForTimeout(800); // the breadcrumb fade
       for (const hide of [false, true]) {
-        if (hide) for (const kind of ["list", "subnav"] as const) if (await toggle(page, kind).count()) await toggle(page, kind).click();
+        if (hide) for (const kind of ["list", "subnav"] as const) if (await toggle(page, kind).count()) await flipPane(page, kind);
         if (hide && width === 1440) await expect(list(page)).toBeHidden();
         await noOverflow(page, `${width} ${hide}`);
         const r = await new AxeBuilder({ page }).include("main").analyze();
@@ -486,7 +493,7 @@ test("storage blocked: both toggles work for the visit, the rail starts as its o
   await expect(list(page)).toBeVisible();
   await page.keyboard.press("Alt+BracketLeft");
   await rail(page, true);
-  await toggle(page, "subnav").click();
+  await tapCard(page);
   await rail(page, false);
   await expect(page.getByTestId("log")).toHaveText("HS");
   expect(errors).toEqual([]);
@@ -584,8 +591,8 @@ test("options that arrive late apply: a subNav after the options, defaultHidden 
   await rail(page, true);
   await flip(page, "hidden");
   await rail(page, false);
-  await toggle(page, "subnav").click();
-  await toggle(page, "subnav").click();
+  await tapCard(page);
+  await tapCard(page);
   await flip(page, "hidden");
   await rail(page, false);
   for (let i = 0; i < 2; i++) await flip(page, "sub");
@@ -603,7 +610,7 @@ test("storageKey: read late it wins over defaultHidden, not over the person; ano
   await rail(page, false);
   await flip(page, "hidden");
   await rail(page, true);
-  await toggle(page, "subnav").click();
+  await tapCard(page);
   await rail(page, false);
   await flip(page, "key2");
   await rail(page, true);
@@ -670,7 +677,7 @@ test("the toggle changes its place (title, ReaderHeader): a focused one hands th
   }
 });
 
-test("a ListReaderLayout that mounts collapses the sub-nav without a resize: the sheet trigger is in the header and takes the focus", async ({ page }) => {
+test("a ListReaderLayout that mounts collapses the sub-nav without a resize: the dropdown trigger is in the header and takes the focus", async ({ page }) => {
   for (const hidden of [false, true]) {
     await late(page, "sub", "title", "hide", ...(hidden ? ["hidden"] : []));
     await page.setViewportSize({ width: 1000, height: 900 });

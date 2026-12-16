@@ -1,0 +1,62 @@
+"use client";
+
+import { useState } from "react";
+import { BarActions, Button, FilterChipRow, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, useDetailParam } from "@semi/ui";
+
+const ROWS = Array.from({ length: 14 }, (_, i) => ({ id: `r-${i + 1}`, title: `Return request ${i + 1}`, from: "Ada" }));
+
+// Round 114c, the three parts together: a page with a parent (E9: ORDERS above the large title on a tablet), a SubNav that has no room
+// beside a list + reader (E7: its trigger is a dropdown in the header) and a search (E3: in the header's right end), plus two page actions
+export default function Combo() {
+  const detail = useDetailParam("open");
+  const [box, setBox] = useState("open");
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState<string[]>([]);
+  const rows = ROWS.filter((r) => r.title.toLowerCase().includes(q.toLowerCase()) && (!sel.length || sel.includes(box)));
+  const open = rows.find((r) => r.id === detail.openId) ?? null;
+  return (
+    <Page
+      layout="two-column"
+      fixed
+      title="Returns"
+      actions={
+        <>
+          <Button variant="secondary">Export</Button>
+          <Button variant="inverse" icon="plus">Add return</Button>
+        </>
+      }
+      subNav={
+        <SubNav
+          label="Status"
+          activeId={box}
+          onSelect={setBox}
+          sections={[{ label: "Status", items: [{ id: "open", label: "Open", icon: "inbox", meta: 14 }, { id: "closed", label: "Closed", icon: "check" }] }]}
+        />
+      }
+      toolbar={
+        <StickyContextBar label="Search and filter returns">
+          <SearchPill value={q} onChange={setQ} label="Search returns" debounce={0} focusKey="/" actions={<BarActions actions={[{ key: "refresh", label: "Refresh", icon: "refresh", onSelect: () => {} }]} />} />
+          <FilterChipRow
+            className="max-sm:hidden"
+            filters={[{ key: "box", label: "Box", options: [{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }], selected: sel }]}
+            onChange={(_, v) => setSel(v)}
+            onClear={() => setSel([])}
+          />
+        </StickyContextBar>
+      }
+    >
+      <ListReaderLayout
+        open={open !== null}
+        openKey={open?.id}
+        recordTitle={open?.title}
+        onClose={detail.close}
+        listLabel="Returns"
+        readerLabel="Return"
+        list={rows.map((r) => (
+          <Item key={r.id} title={r.title} description={r.from} selected={r.id === open?.id} onClick={() => detail.open(r.id)} />
+        ))}
+        reader={open && <ReaderHeader title={open.title} />}
+      />
+    </Page>
+  );
+}

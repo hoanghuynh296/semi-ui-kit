@@ -22,10 +22,10 @@ test("every pressable on the docs site reacts while pressed", async ({ page }) =
   expect(lines, "pressables with no :active reaction").toEqual([]);
 });
 
-// The selection reaction of a nav (Z3): pressed, an item's content settles to 96%; when another item is chosen it plays
-// once (`data-nav-pop`, the selected mark `data-mark-pop`), always (also with the page-animation setting off), never under
-// reduced motion, and nothing moves (no layout shift).
-test("nav items: pressed content settles to 96%, a chosen item pops once, none under reduced motion", async ({ page }) => {
+// One reaction per tap (round 114c, E4): a nav item pressed goes to its press scale ON THE ITEM (0.99 a wide row; never its
+// text span, so a label cannot shift); when the route commits the pressed item does NOT replay; an item chosen without a
+// press on it (the keyboard) settles once, however many attributes flip; the mark never pops; none under reduced motion.
+test("nav items: the item presses to 99% itself, a pressed item never replays, a chosen one settles once", async ({ page }) => {
   await page.goto("/demo/app-shell/");
   await page.waitForLoadState("networkidle");
   const items = page.locator("[data-nav-item]:visible");
@@ -36,27 +36,75 @@ test("nav items: pressed content settles to 96%, a chosen item pops once, none u
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(260);
-  expect(await kid.evaluate((el) => getComputedStyle(el).scale)).toBe("0.96");
-  expect((await other.boundingBox())!.width).toBeCloseTo(box.width, 0); // the row itself does not shrink
+  expect(await other.evaluate((el) => getComputedStyle(el).scale)).toBe("0.99");
+  expect(await kid.evaluate((el) => getComputedStyle(el).scale)).toBe("none"); // the text span does not scale
   await page.mouse.up();
   await page.mouse.move(0, 0);
-  // choosing: the observer marks the new item once
+  // counts how many times an animation is started: `data-nav-pop` set (old value null), the mark's `data-mark-pop` never
   await page.evaluate(() => {
-    (window as unknown as { pops: number }).pops = 0;
-    new MutationObserver((rs) => rs.forEach((r) => { if ((r.target as Element).hasAttribute("data-nav-pop")) (window as unknown as { pops: number }).pops++; })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-nav-pop"] });
+    const w = window as unknown as { pops: number; markPops: number };
+    w.pops = 0;
+    w.markPops = 0;
+    new MutationObserver((rs) =>
+      rs.forEach((r) => {
+        if (r.attributeName === "data-nav-pop" && r.oldValue === null && (r.target as Element).hasAttribute("data-nav-pop")) w.pops++;
+        if (r.attributeName === "data-mark-pop") w.markPops++;
+      }),
+    ).observe(document.body, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["data-nav-pop", "data-mark-pop"] });
   });
-  const second = page.locator("[data-nav-item]:not([data-nav-on]):visible").first();
-  await second.click();
-  await page.waitForTimeout(500);
-  expect(await page.evaluate(() => (window as unknown as { pops: number }).pops)).toBeGreaterThan(0);
+  const second = page.locator("button[data-nav-item]:not([data-nav-on]):visible").first();
+  await second.click(); // pressed: it already answered
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => (window as unknown as { pops: number }).pops)).toBe(0);
+  // chosen without a press (Enter on the keyboard): one settle, and the pop ends
+  const third = page.locator("button[data-nav-item]:not([data-nav-on]):visible").first();
+  await third.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => (window as unknown as { pops: number }).pops)).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as { markPops: number }).markPops)).toBe(0);
   expect(await page.locator("[data-nav-pop]").count()).toBe(0); // ended
-  // reduced motion: no press settle
+  // reduced motion: no press
   await page.emulateMedia({ reducedMotion: "reduce" });
   const again = page.locator("[data-nav-item]:not([data-nav-on]):visible").first();
   const b2 = (await again.boundingBox())!;
   await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(260);
-  expect(await again.locator("> *").first().evaluate((el) => getComputedStyle(el).scale)).toBe("none");
+  expect(await again.evaluate((el) => getComputedStyle(el).scale)).toBe("none");
   await page.mouse.up();
+});
+
+// The three press sizes (E4): the tab bar and tabs use 0.98, an icon-only control 0.95, a button 0.98 (the tokens).
+test("press tokens: 0.95 icon-only, 0.98 button, 0.99 wide row", async ({ page }) => {
+  await page.goto("/components/button/");
+  const v = await page.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement);
+    return ["--motion-press-icon", "--motion-press", "--motion-press-row"].map((n) => cs.getPropertyValue(n).trim());
+  });
+  expect(v.map(Number)).toEqual([0.95, 0.98, 0.99]);
+});
+
+// A rail holds icon-only items: the main nav's below 120px and a SubNav's beside the content press to the icon token (E4, 0.95)
+test("rail items press to 0.95, the expanded nav's rows to 0.99", async ({ page }) => {
+  const scaleWhilePressed = async (sel: string) => {
+    const item = page.locator(sel).first();
+    const box = (await item.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(260);
+    const scale = await item.evaluate((el) => getComputedStyle(el).scale);
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+    return scale;
+  };
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto("/demo/app-shell/");
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => document.querySelector("[data-semi-nav-panel]")!.getBoundingClientRect().width)).toBeLessThan(120);
+  expect(await scaleWhilePressed("[data-semi-nav-panel] [data-nav-item]:not([data-nav-on]):visible")).toBe("0.95");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo/app-shell/");
+  await page.waitForLoadState("networkidle");
+  expect(await scaleWhilePressed("[data-semi-nav-panel] [data-nav-item]:not([data-nav-on]):visible")).toBe("0.99");
 });

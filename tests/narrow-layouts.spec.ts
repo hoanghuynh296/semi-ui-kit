@@ -161,10 +161,10 @@ test("DetailOverlay on a laptop keeps its one 56px header row, title and subtitl
   await page.context().close();
 });
 
-// #196: where list + reader + SubNav do not fit, the SubNav (not the list) gives way: a trigger opens it in a sheet.
+// #196: where list + reader + SubNav do not fit, the SubNav (not the list) gives way: a trigger opens its items as a dropdown list (E7).
 // From md only: on a phone the SubNav is the page's list screen (tests/subnav-screens.spec.ts).
 for (const size of SIZES.filter((s) => s.width >= 768)) {
-  test(`SubNav becomes a sheet trigger · /demo/list-reader/ · ${size.width}px (#196)`, async ({ browser }) => {
+  test(`SubNav becomes a dropdown trigger · /demo/list-reader/ · ${size.width}px (#196)`, async ({ browser }) => {
     const page = await newPage(browser, size);
     await page.goto("/demo/list-reader/");
     const trigger = page.getByRole("button", { name: "Thư mục hộp thư: Hộp thư đến" });
@@ -182,15 +182,15 @@ for (const size of SIZES.filter((s) => s.width >= 768)) {
       await expect(list).toBeVisible();
       await expect(pane).toBeHidden();
     }
-    // keyboard: Enter opens the sheet (retry until hydrated), Tab to a folder, Enter chooses it and closes the sheet
-    const sheet = page.getByRole("dialog", { name: "Thư mục hộp thư" });
+    // keyboard (E7, a dropdown Menu): Enter opens it (retry until hydrated), arrows to a folder, Enter chooses it and closes the list
+    const sheet = page.getByRole("menu", { name: "Thư mục hộp thư" });
     await expect(async () => {
       await trigger.focus();
       await page.keyboard.press("Enter");
       await expect(sheet).toBeVisible({ timeout: 500 });
     }).toPass();
-    const sent = sheet.getByRole("button", { name: /Đã gửi/ });
-    for (let i = 0; i < 8 && !(await sent.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+    const sent = sheet.getByRole("menuitemradio", { name: /Đã gửi/ });
+    for (let i = 0; i < 8 && !(await sent.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("ArrowDown");
     await expect(sent).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(sheet).toBeHidden();
@@ -262,22 +262,22 @@ for (const size of [SIZES[2]]) {
   });
 }
 
-test("SubNav sheet: a link item navigates by keyboard and closes the sheet · 1024px (#196)", async ({ browser }) => {
+test("SubNav dropdown: a link item navigates by keyboard and closes the list · 1024px (#196)", async ({ browser }) => {
   const page = await newPage(browser, SIZES[2]);
   await page.goto("/demo/sticky-reader/");
   const trigger = page.getByRole("button", { name: "Thư mục: Hộp thư đến" });
-  const sheet = page.getByRole("dialog", { name: "Thư mục" });
+  const sheet = page.getByRole("menu", { name: "Thư mục" });
   await expect(async () => {
     await trigger.focus();
     await page.keyboard.press("Enter");
     await expect(sheet).toBeVisible({ timeout: 500 });
   }).toPass();
-  const link = sheet.getByRole("link", { name: "Hộp thư mẫu" });
-  for (let i = 0; i < 10 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+  const link = sheet.getByRole("menuitemradio", { name: "Hộp thư mẫu" });
+  for (let i = 0; i < 10 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("ArrowDown");
   await expect(link).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/demo\/list-reader\/$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Thư mục hộp thư: Hộp thư đến" })).toBeVisible();
   await page.context().close();
 });

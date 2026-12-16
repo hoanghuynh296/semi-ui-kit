@@ -245,12 +245,12 @@ test("the phone's tab bar has no tab-change motion: no sliding mark, the active 
     const fill = (name: string) => pill(name).evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await fill("Đơn hàng")).not.toBe("rgba(0, 0, 0, 0)");
     expect(await fill("Hộp thư")).toBe("rgba(0, 0, 0, 0)");
-    expect(await pill("Đơn hàng").evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("scale");
+    expect(await pill("Đơn hàng").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
     await tabBar(page).getByRole("link", { name: "Hộp thư" }).click();
-    // the new tab's pill is filled and the old one is not, with no colour transition on either (nothing fades or slides; only the pressed content's `scale` reaction, §4g)
+    // the new tab's pill is filled and the old one is not, with no colour transition on either (nothing fades or slides; the pressed item scales itself, §4g)
     await expect(pill("Hộp thư")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(pill("Đơn hàng")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    expect(await pill("Hộp thư").evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("scale");
+    expect(await pill("Hộp thư").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
     await expect(page.locator(`${TABS} [data-slide-mark]`)).toHaveCount(0);
     await page.close();
   }

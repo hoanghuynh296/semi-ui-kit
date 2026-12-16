@@ -34,15 +34,15 @@ async function readMetrics(page: Page, innerSelector: string) {
 // The page is the one scroller (#353) and the bar sticks natively without a stall. Nothing writes the scroll position
 // (round 114b, B2): an upward scroll is native from its first notch and the bar unsticks once it is back in its place.
 const SCROLL_TARGETS = [
-  { name: "list page", url: "/demo/sticky-list/", width: 1440, over: "[data-page-body]" },
-  { name: "list page on a tablet", url: "/demo/sticky-list/", width: 834, over: "[data-page-body]" },
-  { name: "list page on a phone", url: "/demo/sticky-list/", width: 430, over: "#main" },
-  { name: "list + reader, side by side", url: "/demo/sticky-reader/?open=m-1", width: 1440, over: "[data-reader-list]" },
+  { name: "list page", url: "/demo/sticky-list/?search=bar", width: 1440, over: "[data-page-body]" },
+  { name: "list page on a tablet", url: "/demo/sticky-list/?search=bar", width: 834, over: "[data-page-body]" },
+  { name: "list page on a phone", url: "/demo/sticky-list/?search=bar", width: 430, over: "#main" },
+  { name: "list + reader, side by side", url: "/demo/sticky-reader/?open=m-1&search=bar", width: 1440, over: "[data-reader-list]" },
 ];
 
 test("list + reader, one pane: an open record takes the page header's room, and Back brings it back", async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 700 });
-  await page.goto("/demo/sticky-reader/?open=m-1");
+  await page.goto("/demo/sticky-reader/?open=m-1&search=bar");
   await expect(page.locator("[data-reader-pane]")).toBeVisible();
   await expect(page.locator("[data-sticky-bar]")).toBeHidden();
   // 114a (A7): the page's title is the route header's from md up, so no title row is left in the card to give back
@@ -140,7 +140,7 @@ for (const t of SCROLL_TARGETS) {
 
 test("scroll down to the pin, stop, scroll up: the first upward scroll releases (not held)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto("/demo/sticky-list/");
+  await page.goto("/demo/sticky-list/?search=bar");
   await pinReady(page);
   const pin = await stickAt(page);
   const box = (await page.locator("[data-page-body]").first().boundingBox())!;
@@ -155,7 +155,7 @@ test("scroll down to the pin, stop, scroll up: the first upward scroll releases 
 
 test("a wheel over the reader beside a list never moves or unpins the page", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto("/demo/sticky-reader/?open=m-1");
+  await page.goto("/demo/sticky-reader/?open=m-1&search=bar");
   await pinReady(page);
   const pin = await stickAt(page);
   const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
@@ -169,7 +169,7 @@ test("a wheel over the reader beside a list never moves or unpins the page", asy
 
 test("focusing the search does not move the page: no pin on focus, the bar only takes data-searching", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto("/demo/sticky-list/");
+  await page.goto("/demo/sticky-list/?search=bar");
   await pinReady(page);
   const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
   const bar = page.locator("[data-sticky-bar]");
@@ -204,7 +204,7 @@ test("a filter, sort or search change leaves the scroll position to the browser:
       (Element.prototype as unknown as Record<string, unknown>)[m] = function (this: Element, ...a: unknown[]) { if (w.__watch) w.__writes.push(m); return f.apply(this, a); };
     }
   });
-  await page.goto("/demo/sticky-list/");
+  await page.goto("/demo/sticky-list/?search=bar");
   await pinReady(page);
   const bar = page.locator("[data-sticky-bar]");
   const pin = await stickAt(page);
@@ -231,7 +231,7 @@ test("a filter, sort or search change leaves the scroll position to the browser:
 
 test("short list: focus does not pin, chips and search keep the page where it is, and unmount cleans the vars", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 820 });
-  await page.goto("/demo/sticky-list/?short=1");
+  await page.goto("/demo/sticky-list/?short=1&search=bar");
   await pinReady(page);
 
   // Focusing a filter chip sets nothing.
@@ -284,7 +284,7 @@ test("short list: focus does not pin, chips and search keep the page where it is
 
 test("BarActions slot (#378, #355): outside the pill, several actions are one ••• menu, 44px, hidden on focus & out of a11y tree", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 820 });
-  await page.goto("/demo/sticky-list/");
+  await page.goto("/demo/sticky-list/?search=bar");
   await pinReady(page);
 
   const field = page.locator("[data-sticky-bar] [data-field-frame]");
@@ -344,7 +344,7 @@ async function pinBar(page: Page) {
 test("BarActions (#378): the lone main action is a round 44px icon-only button, outside the pill; showLabel keeps its label inside the 44px, clear of the pill", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 820 });
   for (const mode of ["one", "label"]) {
-    await page.goto(`/demo/sticky-list/?bar=${mode}`);
+    await page.goto(`/demo/sticky-list/?bar=${mode}&search=bar`);
     await pinBar(page);
     const btn = page.locator("[data-sticky-bar] [data-bar-actions] button");
     await expect(btn).toHaveCount(1);
@@ -371,7 +371,7 @@ test("BarActions (#378): the lone main action is a round 44px icon-only button, 
 
 for (const density of ["", "airy"]) test(`BarActions (#402): a showLabel label longer than 24rem is cut inside the cap, density "${density}"`, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 820 });
-  await page.goto("/demo/sticky-list/?bar=label");
+  await page.goto("/demo/sticky-list/?bar=label&search=bar");
   await page.evaluate((d) => d && document.documentElement.setAttribute("data-density", d), density);
   await pinBar(page);
   const btn = page.locator("[data-sticky-bar] [data-bar-actions] button");
@@ -387,7 +387,7 @@ for (const density of ["", "airy"]) test(`BarActions (#402): a showLabel label l
 
 test("BarActions (#378): the ••• menu button reports aria-expanded and gets focus back after Escape", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 820 });
-  await page.goto("/demo/sticky-list/");
+  await page.goto("/demo/sticky-list/?search=bar");
   await pinBar(page);
   const more = page.locator("[data-sticky-bar] [data-bar-actions] button");
   await expect(more).toHaveAttribute("aria-expanded", "false");
@@ -402,7 +402,7 @@ test("BarActions (#378): the ••• menu button reports aria-expanded and get
 test("BarActions (#378): dark scheme and reduced motion keep the buttons shown, 44px and outside the pill", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 820 });
-  await page.goto("/demo/sticky-list/");
+  await page.goto("/demo/sticky-list/?search=bar");
   await pinBar(page);
   const more = page.locator("[data-sticky-bar] [data-bar-actions] button");
   await expect(more).toBeVisible();
@@ -420,16 +420,16 @@ test("SearchPill config button (#378): round, inside the pill, badge counts filt
   const config = page.locator("[data-sticky-bar] [data-field-frame] [data-pill-config]");
 
   // nothing on: no badge
-  await page.goto("/demo/sticky-list/");
+  await page.goto("/demo/sticky-list/?search=bar");
   await expect(config).toBeVisible();
   await expect(config).toHaveAttribute("aria-label", "Bộ lọc và sắp xếp");
   await expect(config.locator("[data-semi=CountBadge]")).toHaveCount(0);
 
   // one filter group: 1; plus a non-default sort: 2
-  await page.goto("/demo/sticky-list/?f.status=done");
+  await page.goto("/demo/sticky-list/?f.status=done&search=bar");
   await expect(config).toHaveAttribute("aria-label", "Bộ lọc và sắp xếp, 1 đang áp dụng");
   await expect(config.locator("[data-semi=CountBadge]")).toHaveText("1");
-  await page.goto("/demo/sticky-list/?f.status=done&sort=total.desc");
+  await page.goto("/demo/sticky-list/?f.status=done&sort=total.desc&search=bar");
   await expect(config.locator("[data-semi=CountBadge]")).toHaveText("2");
 
   // round and inside the pill's box
@@ -488,7 +488,7 @@ test("URL state (#129, #124, #139): legacy rewrite, patch single entry, ?sort= s
   expect(await page.evaluate(() => history.length)).toBe(histAfterPatch);
 
   // 3. ?sort=key.dir shared by FilterChipRow, DataTable, and FilterPanel; restores on reload and Back; onResultsChange matches.
-  await page.locator("[data-sticky-bar] input[type='search']").fill("");
+  await page.locator("[data-route-search] input[type='search']").fill("");
   await page.locator("[data-sticky-bar]").getByRole("button", { name: /Sắp xếp/ }).first().click();
   await page.getByRole("menuitemradio", { name: "Giá trị cao" }).click();
   await expect(page).toHaveURL(/sort=total\.desc/);
@@ -537,7 +537,7 @@ test("URL state (#129, #124, #139): legacy rewrite, patch single entry, ?sort= s
 
 test("focus never moves the page below md (< 768px) or under reduced motion", async ({ page }) => {
   await page.setViewportSize({ width: 430, height: 820 });
-  await page.goto("/demo/sticky-list/?short=1");
+  await page.goto("/demo/sticky-list/?short=1&search=bar");
   await pinReady(page);
   await page.locator("[data-sticky-bar] input[type='search']").focus();
   await page.waitForTimeout(350);
@@ -548,7 +548,7 @@ test("focus never moves the page below md (< 768px) or under reduced motion", as
 
   await page.setViewportSize({ width: 1440, height: 820 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/demo/sticky-list/?short=1");
+  await page.goto("/demo/sticky-list/?short=1&search=bar");
   await pinReady(page);
   await page.locator("[data-sticky-bar] input[type='search']").focus();
   expect(await page.evaluate(() => document.getElementById("main")!.scrollTop)).toBe(0);
@@ -557,7 +557,7 @@ test("focus never moves the page below md (< 768px) or under reduced motion", as
 // opening and closing a record writes the URL, but the results are the same: the scroll stays where it was
 test("opening and closing a record from deep in the results keeps the scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto("/demo/sticky-list/");
+  await page.goto("/demo/sticky-list/?search=bar");
   await pinReady(page);
   const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
   const pin = await stickAt(page);
@@ -577,7 +577,7 @@ test("opening and closing a record from deep in the results keeps the scroll", a
 
 test("a table header with stickyHeader sticks under the bar, and at the top without one", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto("/demo/sticky-list/?head=1");
+  await page.goto("/demo/sticky-list/?head=1&search=bar");
   await pinReady(page);
   const gap = () =>
     page.evaluate(() => {
@@ -641,7 +641,7 @@ test.describe("coarse pointer", () => {
 
   for (const mode of ["", "one", "label"]) {
     test(`the filters button is a 44px target (#402) and a phone's stuck bar has no action beside it${mode && ` (${mode})`}`, async ({ page }) => {
-      await page.goto(`/demo/sticky-list/${mode && `?bar=${mode}`}`);
+      await page.goto(`/demo/sticky-list/?search=bar${mode && `&bar=${mode}`}`);
       await stick(page);
       await takes44(page.locator("[data-sticky-bar] [data-pill-config]"));
       await expect(page.locator("[data-sticky-bar] [data-bar-actions] button")).toBeHidden();

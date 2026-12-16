@@ -22,7 +22,7 @@ export function SidePanelToggle({ onClick }: { onClick: () => void }) {
       aria-label={t.collapsePanel}
       title={t.collapsePanel}
       // a 44px square on a touch phone as real size (its row grows): a pseudo-element would cover the content under it
-      className="w-7 h-7 -my-1 pointer-coarse:max-sm:size-11 pointer-coarse:max-sm:my-0 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-[0.98] semi-touch:my-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid"
+      className="w-7 h-7 -my-1 pointer-coarse:max-sm:size-11 pointer-coarse:max-sm:my-0 semi-touch:size-(--semi-touch-target) motion-safe:active:scale-(--motion-press-icon) semi-touch:my-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid"
     >
       <Icon name="sidebar" size="lg" className="icon-unset-3.5" />
     </button>

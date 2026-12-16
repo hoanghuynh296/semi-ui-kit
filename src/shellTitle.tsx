@@ -7,6 +7,9 @@
 // `PageTitle` outside `Page`, and before mount, the title row stays where it always was, so the server HTML has it.
 // A third holder sits after the title: a `Page` whose SubNav has no room beside the content portals the SubNav's sheet
 // trigger there (`subNavEl`) and claims it (`claimSubNav`), so the header's fold maths counts the trigger.
+// A fourth holder is the search at the right end (`searchEl`, round 114c E3): a `SearchPill` of a list page's `StickyContextBar`
+// portals itself there and claims it (`claimSearch`); the header's fold maths then folds the actions into ⋯ first, and turns the
+// search into an icon button (`searchCompact`) when even that leaves no room for the title.
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 export interface ShellTitleClaim {
@@ -14,6 +17,13 @@ export interface ShellTitleClaim {
   title: boolean;
   /** The page has actions of its own: the header shows them, or a ⋯ that opens them when it is narrow. */
   actions: boolean;
+  /**
+   * The title stays in the content (a tablet page with a parent, E9): the header draws the parents as an overline and, once the
+   * title has scrolled under it, a copy of the title.
+   */
+  content?: boolean;
+  /** The title's plain text, when it is one: a trail's last crumb that reads the same is the title, not a level the page shows elsewhere. */
+  text?: string;
 }
 
 export interface ShellTitleBridge {
@@ -21,20 +31,36 @@ export interface ShellTitleBridge {
   setTitleEl: (el: HTMLElement | null) => void;
   actionsEl: HTMLElement | null;
   setActionsEl: (el: HTMLElement | null) => void;
-  /** After the title in the left slot: the SubNav's sheet trigger of a page that has no room for the card. */
+  /** After the title in the left slot: the SubNav's dropdown trigger of a page that has no room for the card. */
   subNavEl: HTMLElement | null;
   setSubNavEl: (el: HTMLElement | null) => void;
   /** A page draws its SubNav trigger in `subNavEl`; the returned function takes it back (only if no later claim replaced it). */
   claimSubNav: () => () => void;
   subNavClaimed: boolean;
+  /** At the right end of the header, after the page's actions: where a list page's `SearchPill` is drawn (E3). */
+  searchEl: HTMLElement | null;
+  setSearchEl: (el: HTMLElement | null) => void;
+  /** A `SearchPill` draws itself in `searchEl`; the returned function takes it back (only if no later claim replaced it). */
+  claimSearch: () => () => void;
+  searchClaimed: boolean;
+  /** The header has no room for the 160px pill: it is an icon button that opens it (the header sets it). */
+  searchCompact: boolean;
+  setSearchCompact: (v: boolean) => void;
   claimed: ShellTitleClaim;
   /** The page says what it hands over; the returned function takes it back (only if no later claim replaced it). */
   claim: (c: ShellTitleClaim) => () => void;
+  /** The route has parents above the page (AppShell sets it from the trail): a tablet shows its title in the content then. */
+  parent: boolean;
+  /** Labels of the places the page already shows its path (the SubNav's active item, the active tab): the trail leaves them out. */
+  shown: readonly string[];
+  /** The page says what it shows; the returned function takes it back (only if no later claim replaced it). */
+  claimShown: (labels: readonly string[]) => () => void;
 }
 
 export const ShellTitleContext = createContext<ShellTitleBridge | null>(null);
 
 const NONE: ShellTitleClaim = { title: false, actions: false };
+const NO_LABELS: readonly string[] = [];
 
 /** AppShell's side: the holders' elements and the page's claim. */
 export function useShellTitleBridge(): ShellTitleBridge {
@@ -42,9 +68,22 @@ export function useShellTitleBridge(): ShellTitleBridge {
   const [actionsEl, setActionsEl] = useState<HTMLElement | null>(null);
   const [subNavEl, setSubNavEl] = useState<HTMLElement | null>(null);
   const [subNavClaimed, setSubNavClaimed] = useState(false);
+  const [searchEl, setSearchEl] = useState<HTMLElement | null>(null);
+  const [searchClaimed, setSearchClaimed] = useState(false);
+  const [searchCompact, setSearchCompact] = useState(false);
   const [claimed, setClaimed] = useState<ShellTitleClaim>(NONE);
+  const [shown, setShown] = useState<readonly string[]>(NO_LABELS);
+  const shownToken = useRef(0);
   const token = useRef(0);
   const subToken = useRef(0);
+  const searchToken = useRef(0);
+  const claimSearch = useCallback(() => {
+    const mine = ++searchToken.current;
+    setSearchClaimed(true);
+    return () => {
+      if (searchToken.current === mine) setSearchClaimed(false);
+    };
+  }, []);
   const claimSubNav = useCallback(() => {
     const mine = ++subToken.current;
     setSubNavClaimed(true);
@@ -54,15 +93,28 @@ export function useShellTitleBridge(): ShellTitleBridge {
   }, []);
   const claim = useCallback((c: ShellTitleClaim) => {
     const mine = ++token.current;
-    setClaimed((p) => (p.title === c.title && p.actions === c.actions ? p : c));
+    setClaimed((p) => (p.title === c.title && p.actions === c.actions && !p.content === !c.content && p.text === c.text ? p : c));
     return () => {
       if (token.current === mine) setClaimed(NONE);
     };
   }, []);
+  const claimShown = useCallback((labels: readonly string[]) => {
+    const mine = ++shownToken.current;
+    setShown((p) => (p.length === labels.length && p.every((l, i) => l === labels[i]) ? p : labels));
+    return () => {
+      if (shownToken.current === mine) setShown(NO_LABELS);
+    };
+  }, []);
+  // `parent` is AppShell's to set (it knows the trail): `useBridgeWithParent` puts it in
   return useMemo(
-    () => ({ titleEl, setTitleEl, actionsEl, setActionsEl, subNavEl, setSubNavEl, claimSubNav, subNavClaimed, claimed, claim }),
-    [titleEl, actionsEl, subNavEl, claimSubNav, subNavClaimed, claimed, claim],
+    () => ({ titleEl, setTitleEl, actionsEl, setActionsEl, subNavEl, setSubNavEl, claimSubNav, subNavClaimed, searchEl, setSearchEl, claimSearch, searchClaimed, searchCompact, setSearchCompact, claimed, claim, parent: false, shown, claimShown }),
+    [titleEl, actionsEl, subNavEl, claimSubNav, subNavClaimed, searchEl, claimSearch, searchClaimed, searchCompact, claimed, claim, shown, claimShown],
   );
+}
+
+/** AppShell's bridge with the route's parents: what a page needs to tell its title's place (E9). */
+export function useBridgeWithParent(bridge: ShellTitleBridge, parent: boolean): ShellTitleBridge {
+  return useMemo(() => (bridge.parent === parent ? bridge : { ...bridge, parent }), [bridge, parent]);
 }
 
 const QUERY = "(min-width: 48rem)";
@@ -74,4 +126,16 @@ const subscribe = (cb: () => void) => {
 /** md and up (false on the server and in the first client render, so the hydrated HTML matches). */
 export function useWideShell(): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
+}
+
+/** A tablet (E9): md up to below xl, both iPad orientations. Desktop and phone keep their title where it was. */
+export const TABLET_QUERY = "(48rem <= width < 80rem)";
+const subscribeTablet = (cb: () => void) => {
+  const q = window.matchMedia(TABLET_QUERY);
+  q.addEventListener("change", cb);
+  return () => q.removeEventListener("change", cb);
+};
+/** Whether the width is a tablet's (false on the server and in the first client render, so the hydrated HTML matches). */
+export function useTabletShell(): boolean {
+  return useSyncExternalStore(subscribeTablet, () => window.matchMedia(TABLET_QUERY).matches, () => false);
 }

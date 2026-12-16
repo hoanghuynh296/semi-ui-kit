@@ -44,7 +44,7 @@ for (const [label, opts, hovers] of [
   });
 }
 
-test("press: buttons and controls shrink to 98%, rows and tiles never; reduced motion keeps them still", async ({ page }) => {
+test("press: buttons shrink to 98%, an icon-only control to 95%, rows and tiles never; reduced motion keeps them still", async ({ page }) => {
   const { root, tile } = await open(page);
   const scaleWhilePressed = async (loc: ReturnType<typeof root.getByRole>) => {
     await loc.scrollIntoViewIfNeeded();
@@ -57,7 +57,7 @@ test("press: buttons and controls shrink to 98%, rows and tiles never; reduced m
     return s;
   };
   for (const name of ["Làm mới", "Chia sẻ", "Xem thêm", "Thêm"]) expect(await scaleWhilePressed(root.getByRole("button", { name, exact: true })), name).toBe("0.98");
-  expect(await scaleWhilePressed(root.getByRole("switch", { name: "Tự động" }))).toBe("0.98");
+  expect(await scaleWhilePressed(root.getByRole("switch", { name: "Tự động" }))).toBe("0.95"); // a switch is under 48px: the icon-only step
   // a tile and a list row: no shrink, the hover fill while pressed
   expect(await scaleWhilePressed(tile)).toBe("none");
   expect(await scaleWhilePressed(root.getByRole("link", { name: /X1 Carbon 03/ }))).toBe("none");

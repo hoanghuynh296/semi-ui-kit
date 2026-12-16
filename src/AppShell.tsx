@@ -2,12 +2,13 @@
 
 // The 1.0 frame of a multi-page app (#144, docs/DESIGN_SYSTEM.md §4):
 // - A `canvas` frame (8px padding and gap from sm, none on phones) holding the nav panel and the content column.
-// - Nav panel (`panel`, radius 16, padding 16 / 20): logo + collapse button, the one main action, the groups (24px
-//   spacer with a line, faint 10px labels), the system group, and the strip pinned at the bottom (B1): the account avatar,
-//   the assistant, the header's actions (search…), the product's 32×32 icon tools and a ••• menu. 224px, or the 72px rail.
+// - Nav panel (`panel`, radius 16, padding 16 / 20): logo + collapse button, the one main action (a 32px tile and its label),
+//   the groups (24px spacer with a line, faint 10px labels), and the strip pinned at the bottom (B1, E5): the account avatar,
+//   the system items (Settings) as icon buttons, the assistant, the header's actions (search…), the product's 32×32 icon tools
+//   and a ••• menu, 5 slots at most. 224px, or the 72px rail.
 //   Any empty area of the nav toggles it (B4); at md the expanded nav is a temporary layer over the page.
 // - Content column (`app`, radius 16): the RouteHeader (crumbs, the page's title and actions), then the
-//   content card (`panel`, radius 16, flush, 4px above the bottom). `page="fixed"`: the card does not scroll, its panels do.
+//   content card (`panel`, radius 16, flush, 4px above the bottom). `page="fixed"` (+ `Page fixed`, per route in a shared layout): the card does not scroll, its panels do.
 // - Responsive priority: the rail first (md–lg, where the toggle opens a layer; by default lg–1280, `railBelow`; the user's toggle is one stored
 //   value), then (below md) a page's sub-nav stacks (T7), then the phone drawer and no frame padding.
 // - The rail is CSS: the panel width comes from media queries + the stored choice (set on <html> before paint), and
@@ -28,9 +29,9 @@ import { NavStrip } from "./navStrip";
 import { Modal } from "./Modal";
 import { AccountPlaceContext, AppearanceHomeContext } from "./accountMenu";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
-import { ShellTitleContext, useShellTitleBridge } from "./shellTitle";
+import { ShellTitleContext, useBridgeWithParent, useShellTitleBridge } from "./shellTitle";
 import { LargeTitleScope } from "./LargeTitleScope";
-import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
+import { RecordCrumbContext, RouteHeader, trailOf, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { AccountRow, AppearanceContext, AppearanceFlat, AppearancePane, type AppearanceConfig, BelowTitleContext, MovesBelowTitle, ShellAccountSlot, ShellBar, ShellFallback, ShellHeaderContext, ShellPhoneContext, ShellPhoneStore, type ShellPhone, DrawerAccountContext } from "./shellPhone";
 import { usePageMotionAvailable } from "./pageMotion";
 import { subscribePhone } from "./phoneQuery";
@@ -45,7 +46,6 @@ import { sheetCovers } from "./sheetInset";
 import { navShortcutKeys, shortcutText, useNavShortcuts } from "./navShortcuts";
 
 export { navShortcutKeys };
-import { BTN_BRAND, BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
@@ -268,9 +268,10 @@ export interface AppShellProps {
    */
   onSelect?: (id: string) => void;
   /**
-   * The nav's one main action, the only brand-filled control in the nav: data (label + icon, a menu, a link or an
-   * action) drawn as an ordinary primary button, or your own slot. In the rail: the icon with a Tooltip. The phone
-   * drawer shows the data form as a row; a slot keeps its one instance in the nav, so give phones its action elsewhere.
+   * The nav's one main action: data (label + icon, a menu, a link or an action) drawn as a 32px tile with the icon on the
+   * main button's fill (the brand's with `brand`, the only brand-filled control in the nav) and the label as plain text
+   * after it, not a filled button; or your own slot. In the rail: the tile alone with a Tooltip. The phone drawer shows
+   * the data form as a row (unchanged); a slot keeps its one instance in the nav, so give phones its action elsewhere.
    */
   mainAction?: ShellAction | ShellSlot;
   /** Optional quiet launcher under the main action (another app, a docs link). */
@@ -288,18 +289,21 @@ export interface AppShellProps {
   /** A group under the main nav (saved views, frequent records). */
   pinned?: ShellPinned;
   /**
-   * Ids of nav items (of `sections`) that are the product's system items: on tablet and desktop the nav shows them apart,
-   * in a group pinned at its bottom under a divider, so they do not scroll with the main items and do not crowd them.
-   * They are normal items (active state, link, badge, shortcut); a section left with none of its own is not drawn. Phones
-   * are unchanged: the tab bar, its More sheet and the drawer keep them where `sections` puts them. Default: the item
-   * `settingsId` names. `[]`: none, every item stays in its section.
+   * Ids of nav items (of `sections`) that are the product's system items: on tablet and desktop they are not in the list
+   * but icon buttons in the strip at the bottom of the nav, right after the account avatar (the route link, the active
+   * fill, the `count` / `dot` mark and a tooltip with the label and shortcut; a `menu` item opens its menu). They stay normal
+   * items in the data: a section left with none of its own is not drawn, the shortcuts still number them, and phones are
+   * unchanged (the tab bar, its More sheet and the drawer keep them where `sections` puts them). The strip has at most 5
+   * slots including the avatar; what does not fit is in its "more" menu with labels. Default: the item `settingsId` names.
+   * `[]`: none, every item stays in its section.
    */
   systemIds?: string[];
   /**
-   * The product's own tools in the strip pinned at the bottom of the nav, after the account, the assistant and the header's
-   * actions: 32×32 ghost icon buttons (help, notifications; `count` is a badge in both layouts), a row in the expanded nav, one
-   * vertical column in the rail (tooltips to the right). What does not fit (measured: the row's width, a share of the rail's height) goes
-   * into the ••• menu with `toolsMenu`. The phone drawer lists them at its bottom.
+   * The product's own tools in the strip pinned at the bottom of the nav, after the account, the system items (Settings), the
+   * assistant and the header's actions: 32×32 ghost icon buttons (help, notifications; `count` is a badge in both layouts), a row in
+   * the expanded nav, one vertical column in the rail (tooltips to the right). The strip has 5 slots at most, the avatar
+   * included: with more, the 5th is a "more" menu (••• with `toolsMenu`) that lists the rest with labels; the measured width
+   * or height of a narrow nav is a safety on top. The phone drawer lists them at its bottom.
    */
   tools?: ShellTool[];
   /** The rest of the strip, in a ••• Menu after the tools (the tools that do not fit come first). */
@@ -308,7 +312,10 @@ export interface AppShellProps {
   header?: ShellHeader | false;
   /**
    * `scroll` (default): the content card scrolls. `fixed`: the card fills the column and does not scroll; the page's
-   * panels scroll inside it (list + reader, a pinned bar). Give the page `h-full min-h-0 flex flex-col`.
+   * panels scroll inside it (list + reader, a pinned bar). A fixed screen is a pair: this prop and `<Page fixed>` on the
+   * page (a hand-made page gives itself `h-full min-h-0 flex flex-col`). One AppShell in a layout shared by routes that
+   * scroll differently passes `page` per route, read from the path (`page={path.startsWith("/mail") ? "fixed" : "scroll"}`),
+   * and only the fixed route's page sets `Page fixed`.
    */
   page?: "scroll" | "fixed";
   /** No centred max-width container and no padding around the page: the page layout decides (T7). */
@@ -487,8 +494,10 @@ export function AppShell({
   const [sectionToggles, setSectionToggles] = useState<Record<string, boolean>>({});
   // false on the server and in the first client render: the platform (⌥ or Alt) is known after mount
   const [mounted, setMounted] = useState(false);
-  const [record, setRecord] = useState<string | null>(null);
-  const recordValue = useMemo(() => ({ label: record, set: setRecord }), [record]);
+  const [recordState, setRecordState] = useState<{ label: string; crumb: boolean } | null>(null);
+  const record = recordState?.label ?? null;
+  const setRecord = useCallback((label: string | null, crumb = true) => setRecordState(label ? { label, crumb } : null), []);
+  const recordValue = useMemo(() => ({ label: record, crumb: recordState?.crumb ?? true, set: setRecord }), [record, recordState?.crumb, setRecord]);
   // the page's title and actions in the route header on a wide layout (shellTitle.tsx)
   const titleBridge = useShellTitleBridge();
   const asideRef = useRef<HTMLElement>(null);
@@ -584,7 +593,7 @@ export function AppShell({
 
   const navItems = sections.flatMap((s) => s.items);
   const allItems = [...navItems, ...(pinned?.items ?? [])];
-  // the system items of a wide nav (A3): the named items, in the order of `sections`, drawn in the bottom group instead of their section
+  // the system items of a wide nav (E5): the named items, in the order of `sections`, drawn as icon buttons in the nav's strip instead of their section
   const systemSet = new Set(systemIds ?? [settingsId]);
   const systemItems = navItems.filter((i) => systemSet.has(i.id));
   const mainSections = systemItems.length ? sections.map((s) => ({ ...s, items: s.items.filter((i) => !systemSet.has(i.id)) })) : sections;
@@ -677,6 +686,15 @@ export function AppShell({
     if (record) out.push({ label: record });
     return out;
   }, [header, sections, pinned, activeTopId, activeId, record]);
+  // the route header's levels: a record opened in a reader or an overlay is not one of them (E8); a phone's back target still knows it
+  const trailCrumbs = useMemo(() => (record && recordState && !recordState.crumb ? crumbs.slice(0, -1) : crumbs), [crumbs, record, recordState]);
+  // the route has parents above the page (E9, a tablet shows such a page's title in the content): what the header draws, more than one level.
+  // Before the page has said what it shows elsewhere (SubNav, tabs), the server's answer is the trail without that.
+  // A nav group's label is a heading, not a page: it stays in the trail but is no parent (only a top item with a sub-item, a child route or a record route is).
+  const trailGroup = header && header.crumbs ? undefined : [...sections, ...(pinned ? [pinned] : [])].find((g) => g.items.some((i) => i.id === activeTopId))?.label;
+  const pageCrumbs = trailGroup ? trailCrumbs.filter((c, i) => i > 0 || c.label !== trailGroup) : trailCrumbs;
+  const parentTrail = headerOn && trailOf(pageCrumbs, titleBridge.shown, titleBridge.claimed.text).length > 1;
+  const shellBridge = useBridgeWithParent(titleBridge, parentTrail);
 
   // the sidebar's one selected mark: it slides from the old item to the new one (slideMark.tsx); the scroller is its host
   const selMark = useSlideMark({ shape: "rounded-control" });
@@ -684,8 +702,6 @@ export function AppShell({
     selMark.ref.current = el;
     scrollFade(el);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // the bottom group of system items is its own host: its selected mark slides there, not into the scrolling list
-  const sysMark = useSlideMark({ shape: "rounded-control" });
   // ─── Nav pieces ─────────────────────────────────────────────────────────────────────────────────────────────
   const tip = (label: string, id?: string) => {
     if (!rail) return null;
@@ -697,6 +713,18 @@ export function AppShell({
       </span>
     ) : (
       label
+    );
+  };
+  // a system item in the strip: its tooltip always (the strip has no labels), with its shortcut
+  const stripTip = (item: ShellNavItem) => {
+    const keys = shortcutMap[item.id];
+    return keys ? (
+      <span className="inline-flex items-center gap-2">
+        {item.label}
+        <span className="text-muted tabular-nums">{shortcutText(keys)}</span>
+      </span>
+    ) : (
+      item.label
     );
   };
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
@@ -935,15 +963,30 @@ export function AppShell({
       <Icon name={logoIcon} size="md" />
     </span>
   );
-  const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control motion-safe:active:scale-[0.98] transition-hover", NAV_HIT, FOCUS_RING);
+  const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control motion-safe:active:scale-(--motion-press) @max-[120px]/nav:motion-safe:active:scale-(--motion-press-icon) transition-hover", NAV_HIT, FOCUS_RING);
   const brandName = <span className={cn("truncate semi-marks text-control font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
 
-  // the main action: data drawn as a primary button, or the app's own slot (one instance)
+  // the main action (E6): data drawn as a 32px tile with its icon and a plain label after it, or the app's own slot (one instance).
+  // The row is the nav item's hit area; in the rail only the tile is left. The tile has the main button's fill, the brand's for the signature action.
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(action?.brand ? BTN_BRAND : BTN_PRIMARY, "semi-touch-rail-hit w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-control`);
+  const actionClass = cn(
+    "group semi-touch-rail-hit w-full min-w-0 h-control flex items-center gap-2 rounded-control text-control font-medium text-strong text-left cursor-pointer transition-hover motion-safe:active:scale-(--motion-press-row) @max-[120px]/nav:motion-safe:active:scale-(--motion-press-icon)",
+    "semi-touch:min-h-(--semi-touch-target)",
+    NAV_HIT,
+    FOCUS_RING,
+    `@max-[120px]/nav:justify-center`,
+  );
+  const actionTile = cn(
+    "w-control h-control shrink-0 rounded-control flex items-center justify-center transition-hover",
+    action?.brand
+      ? "bg-primary group-hover:bg-primary-hover text-on-primary" // semi-lint-allow brand-colour-use: the signature action (ShellAction.brand)
+      : "bg-main-button group-hover:bg-main-button-hover text-on-main-button",
+  );
   const actionInner = action && (
     <>
-      <Icon name={action.icon ?? "plus"} size="md" className="shrink-0" />
+      <span className={actionTile}>
+        <Icon name={action.icon ?? "plus"} size="md" className="shrink-0" />
+      </span>
       <span className={cn("truncate semi-marks", WRAP_TOUCH, RAIL_SR_ONLY)}>{action.label}</span>
     </>
   );
@@ -1063,7 +1106,7 @@ export function AppShell({
   const floating = headerOn ? headerConf.floatAction : undefined;
   // the header's own nodes (actions, account) are drawn in the strip from md; `right` is the app's own and stays in the header
   const stripHeader = headerOn && !given(headerConf.right) && (given(headerConf.actions) || given(accountSlot));
-  const hasStrip = tools.length > 0 || toolsMenu.length > 0 || Boolean(floating) || stripHeader;
+  const hasStrip = tools.length > 0 || toolsMenu.length > 0 || Boolean(floating) || stripHeader || systemItems.length > 0;
   const headerHome = useMemo(() => ({ store: phoneStore, hidden: tabs }), [phoneStore, tabs]);
   const accountPlace = width === null || width === "phone" ? null : rail ? "rail" : "row";
   const middleSlot = headerConf.middle !== undefined && headerConf.middle !== null ? <SlotHost slot={headerConf.middle} state={slotState} /> : undefined;
@@ -1071,7 +1114,7 @@ export function AppShell({
   return (
     <AppShellContext.Provider value={{ submenuVisible: layoutSubmenu, rail: layoutRail, shortcuts: shortcutMap }}>
       <RecordCrumbContext.Provider value={recordValue}>
-        <ShellTitleContext.Provider value={header === false ? null : titleBridge}>
+        <ShellTitleContext.Provider value={header === false ? null : shellBridge}>
         <LargeTitleScope>
         <ShellScreen ground={phone ? "panel" : "app"} />
         <PageActionsProvider>
@@ -1206,21 +1249,6 @@ export function AppShell({
                 )}
               </div>
 
-              {/* System items (A3): a group pinned under a divider, outside the scrolling list; the rail keeps it */}
-              {systemItems.length > 0 && (
-                <div
-                  ref={sysMark.ref as React.RefObject<HTMLDivElement>}
-                  {...sysMark.hostProps}
-                  data-semi-nav-system=""
-                  className="semi-touch-rail-top relative isolate shrink-0 px-(--semi-nav-pad) py-2 border-t border-divider"
-                >
-                  {sysMark.mark}
-                  <nav aria-label={t.systemMenu} className="semi-touch-rail flex flex-col gap-1">
-                    {renderItems(systemItems)}
-                  </nav>
-                </div>
-              )}
-
               {/* Pinned bottom slot (above tools): stays visible while the nav sections scroll above it */}
               {navFooter && (
                 <div
@@ -1235,8 +1263,25 @@ export function AppShell({
                 </div>
               )}
 
-              {/* The strip (B1): the account, the assistant, the app's actions (search…), the tools and the ••• menu; pinned, never scrolls */}
-              {hasStrip && <NavStrip tools={tools} toolsMenu={toolsMenu} float={floating} store={phoneStore} rail={rail} asideRef={asideRef} onSelect={onSelect} />}
+              {/* The strip (B1, E5): the account, the system items (Settings), the assistant, the app's actions (search…), the tools and the ••• menu, at most 5 slots; pinned, never scrolls */}
+              {hasStrip && (
+                <NavStrip
+                  tools={tools}
+                  toolsMenu={toolsMenu}
+                  system={systemItems}
+                  activeId={activeId}
+                  activeTopId={activeTopId}
+                  tipOf={stripTip}
+                  indexOf={numberOf}
+                  keysShown={keysShown}
+                  fixedSlots={(stripHeader && given(accountSlot) ? 1 : 0) + (stripHeader && given(headerConf.actions) ? 1 : 0)}
+                  float={floating}
+                  store={phoneStore}
+                  rail={rail}
+                  asideRef={asideRef}
+                  onSelect={onSelect}
+                />
+              )}
             </aside>
 
             {/* Phone top bar without a route header: menu button + brand (drawer mode) */}
@@ -1260,13 +1305,13 @@ export function AppShell({
             {/* The content column: the route header, then the content card */}
             {/* data-density-view: the column is the screen, so the density audit counts the content card as the page
                 panel (page panel › card › tile), not as a frame inside the column */}
-            <div data-density-view="" data-shell-column="" data-shell-title={headerOn ? "" : undefined} data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
+            <div data-density-view="" data-shell-column="" data-shell-title={headerOn ? "" : undefined} data-shell-parent={parentTrail ? "" : undefined} data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
               {headerOn && (
                 <AppearanceHomeContext.Provider value={appearanceHome}>
                 <AccountPlaceContext.Provider value={accountPlace}>
                 <ShellHeaderContext.Provider value={headerHome}>
                 <RouteHeader
-                  crumbs={crumbs}
+                  crumbs={trailCrumbs}
                   className="max-md:pt-[env(safe-area-inset-top)] max-md:box-content"
                   onMenu={tabs ? undefined : () => setDrawerOpen(true)}
                   menuExpanded={drawerOpen}
@@ -1390,7 +1435,7 @@ export function AppShell({
                       type="button"
                       onClick={() => setMoreOpen(false)}
                       aria-label={t.close}
-                      className="w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover active:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-[0.98]"
+                      className="w-control h-control semi-touch:size-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover active:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-(--motion-press-icon)"
                     >
                       <Icon name="close" size="sm" className="icon-unset-4" />
                     </button>
@@ -1613,7 +1658,7 @@ function PhoneDrawer({
             </span>
           </span>
         )}
-        <button type="button" onClick={onClose} aria-label={t.closeMenu} className={cn("ml-auto w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}>
+        <button type="button" onClick={onClose} aria-label={t.closeMenu} className={cn("ml-auto w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint transition-hover motion-safe:active:scale-(--motion-press-icon) cursor-pointer", FOCUS_RING)}>
           <Icon name="close" size="sm" className="icon-unset-5" />
         </button>
       </div>
@@ -1684,7 +1729,7 @@ function PhoneDrawer({
                       rows: menuRows("__create", create.items!, "plus"),
                     })
                   }
-                  className={cn("mx-1 flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", createFill(create), FOCUS_RING)}
+                  className={cn("mx-1 flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-(--motion-press) cursor-pointer", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" className="shrink-0" />
                   <span className="flex-1 text-left">{create.label}</span>
@@ -1696,7 +1741,7 @@ function PhoneDrawer({
                   target={create.external ? "_blank" : undefined}
                   rel={create.external ? "noopener noreferrer" : undefined}
                   onClick={onClose}
-                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98]", createFill(create), FOCUS_RING)}
+                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-(--motion-press)", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" />
                   {create.label}
@@ -1708,7 +1753,7 @@ function PhoneDrawer({
                     onClose();
                     create.onClick?.();
                   }}
-                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", createFill(create), FOCUS_RING)}
+                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-semibold transition-hover motion-safe:active:scale-(--motion-press) cursor-pointer", createFill(create), FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} size="md" />
                   {create.label}
