@@ -1,7 +1,7 @@
 "use client";
 
 // The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb (and the page's title) on the left, an
-// optional middle, the page's actions on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
+// optional middle, the page's actions and, on a list page, its search (160px, round 114c E3) on the right. In AppShell the app-wide `actions` and `account` are drawn in the strip at the
 // bottom of the nav from md (their nodes are moved there, navStrip.tsx), and stay in this row below md with the drawer. AppShell
 // renders it from its `header` prop; it is exported for a frame that composes its own column, where they stay in the row.
 import React, { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";

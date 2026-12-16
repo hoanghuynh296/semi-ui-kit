@@ -488,7 +488,7 @@ test("URL state (#129, #124, #139): legacy rewrite, patch single entry, ?sort= s
   expect(await page.evaluate(() => history.length)).toBe(histAfterPatch);
 
   // 3. ?sort=key.dir shared by FilterChipRow, DataTable, and FilterPanel; restores on reload and Back; onResultsChange matches.
-  await page.locator("[data-sticky-bar] input[type='search']").fill("");
+  await page.locator("[data-route-search] input[type='search']").fill("");
   await page.locator("[data-sticky-bar]").getByRole("button", { name: /Sắp xếp/ }).first().click();
   await page.getByRole("menuitemradio", { name: "Giá trị cao" }).click();
   await expect(page).toHaveURL(/sort=total\.desc/);
