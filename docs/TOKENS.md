@@ -369,7 +369,7 @@ Each token is a duration and an easing, usable in a `transition` or `animation` 
 | `--motion-page` | 450ms cubic-bezier(0.16,1,0.3,1) | page change: the page content as one group, opacity + translateY(`--motion-page-distance`, 6px → 0), and the rows that arrive after a skeleton |
 | `--motion-page-delay` | 80ms | the page content starts this long after the title words |
 | `--motion-page-distance` | 6px (0 under reduced motion) | the rise of the page content and of rows |
-| `--motion-title` | 500ms cubic-bezier(0.16,1,0.3,1) | page title words rising out of their masks, only when the title's text changed |
+| `--motion-title` | 500ms cubic-bezier(0.16,1,0.3,1) | page title words rising out of their masks, only when the title's text changed; a title clamped at two lines stays still |
 | `--motion-title-stagger` | 35ms | delay between the words of a title |
 | `--motion-title-travel` | 60% | how far below its line a title word starts (no rotation) |
 | `--motion-stagger` | 30ms | per row that arrives after a skeleton (at most 8; the delay stops growing at 150ms) |

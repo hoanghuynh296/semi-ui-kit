@@ -87,17 +87,19 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle, 
     [clampRef, largeRef],
   );
   const scrolls = sticky && clamp.expanded;
+  const clamped = !clamp.expanded && !parented;
   return (
     <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>
       <h1
         ref={ref}
         id={id}
         tabIndex={scrolls ? 0 : undefined}
+        data-title-clamp={clamped ? "" : undefined}
         className={cn(
           state ? "min-w-0" : "min-w-0 flex-auto",
           parented ? PARENTED_TITLE_TEXT : PAGE_TITLE_TEXT,
           row && !parented && "page-title-line",
-          clamp.expanded || parented ? "semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
+          clamped ? "line-clamp-2 text-ellipsis semi-marks" : "semi-marks",
           large && !parented && LARGE_TITLE_TEXT,
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid rounded-control",
         )}

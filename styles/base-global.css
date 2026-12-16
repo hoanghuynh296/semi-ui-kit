@@ -119,6 +119,13 @@
 [data-title-word] > span { display: inline-block; }
 [data-title-piece] { display: block; overflow: hidden; margin-bottom: -0.14em; padding-bottom: 0.14em; }
 [data-title-piece] > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+/* A title clamped at two lines has no masks, and so no lift: iOS WebKit counts the line in each inline-block mask and showed
+   only the first line (C-187). A large title is whole below 40rem and keeps them there. */
+[data-title-clamp] :is([data-title-word], [data-title-word] > span) { display: inline; }
+@media (width < 40rem) {
+  [data-title-clamp].semi-large-title :is([data-title-word], [data-title-word] > span) { display: inline-block; }
+}
+[data-title-piece] > span { @variant semi-touch { display: inline; } }
 [data-motion-enter="active"] :is([data-title-word], [data-title-piece]):not([data-title-still]) > span {
   animation: semi-word-up var(--motion-title) calc(var(--w, 0) * var(--motion-title-stagger)) both;
 }
@@ -402,6 +409,15 @@ html[data-shell-screen] body {
 [data-page-layout="work"]:has(> [data-page-body] > [data-panels]),
 [data-page-layout="reading"]:has(> [data-page-body] > [data-panels]) {
   padding-bottom: var(--spacing-group);
+}
+/* A two-column page's one content panel (Page.tsx, C-184 / C-186) has a title row and a column as wide as a form. A split
+   content (a list + reader, panels side by side) has neither. The Page's script decides the same once it runs
+   (useSplitContent); these two rules draw the server's HTML. */
+[data-panel-column]:has([data-list-reader], [data-workspace-panes], [data-page-body] > [data-panels]) {
+  max-width: none;
+}
+[data-page-main]:has([data-list-reader], [data-workspace-panes], [data-page-body] > [data-panels]) > [data-page-panel-title] {
+  display: none;
 }
 /* A card inside a card (also an ItemGroup, or a card in a list + reader pane) has the same fill as what it sits on and
    would not be seen: it takes the next step. A bordered card, a selected or checked one keep their own; so do the two

@@ -63,7 +63,8 @@ export default function Settings() {
           <Item icon="bell" title="Báo cho tôi khi có đơn mới" actions={<Switch checked onChange={() => {}} aria-label="Đơn mới" />} />
         </ItemGroup>
       )}
-      <PageSection title={active === "profile" ? "Hồ sơ" : active === "security" ? "Bảo mật" : active === "team" ? "Quyền" : "Nguồn"}>
+      {/* the item's name is the Page's (panel title row, the phone's ‹ row): a section only titles a part of the content */}
+      <PageSection title={active === "team" ? "Quyền" : undefined}>
         <p className="text-ui text-body">Nội dung</p>
         {/* the app changes the item itself */}
         <button type="button" onClick={() => setActive("source")} className="text-ui text-strong">Sang Nguồn</button>

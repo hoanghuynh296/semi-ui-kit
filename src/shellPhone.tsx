@@ -29,10 +29,11 @@ import { isPhone, PHONE, subscribePhone } from "./phoneQuery";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import type { Theme } from "./ThemeScript";
 import { SubHeading } from "./subTitle";
+import { PanelTitle } from "./panelTitle";
 import { APPEARANCE_STEP, APPEARANCE_SUB, currentSearch, isStep, LIST_STEP, patchSearch, popEntry, SUB_PARAM, subscribeUrl, viewParams } from "./urlState";
 
 viewParams.add(SUB_PARAM);
-import { CARD, CARD_ROW } from "../styles/surfaces";
+import { CARD, CARD_ROW, PANEL_COLUMN } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
 
 export type ShellPart = "actions" | "account" | "record-actions" | BelowPart;
@@ -263,7 +264,7 @@ export function ShellAccountRow({ where, list = false }: { where: "page" | "fall
   // a SubNav that lists it (`list`) has the item: the card is for a Settings page without one
   const card = Boolean(appearance) && !list;
   return (
-    <div data-shell-account={where} className={cn("shrink-0 min-w-0 mb-4 flex flex-col gap-2", !card && "md:hidden")}>
+    <div data-shell-account={where} className={cn("shrink-0 min-w-0 mb-4 flex flex-col gap-2", card ? PANEL_COLUMN : "md:hidden")}>
       <div className="md:hidden flex flex-col">{account(where === "fallback")}</div>
       {card && <AppearanceRow card />}
     </div>
@@ -331,7 +332,7 @@ export function AppearanceRow({ card = false, className }: { card?: boolean; cla
  * screen like any other: a `Page`'s item pane (shown by `data-sub-appearance`, set by Page from `?sub=appearance`), or
  * AppearanceFlat's.
  */
-export function AppearancePane({ className, heading = true }: { className?: string; /** The heading a wide screen shows (default); off where a title row has it (a dialog). */ heading?: boolean }) {
+export function AppearancePane({ className, heading = true }: { className?: string; /** The panel title row a wide screen shows (default); off where a title row has it (a dialog, AppearanceFlat). */ heading?: boolean }) {
   const config = useContext(AppearanceContext);
   const t = useSemiLocale();
   const ctx = useOptionalTheme();
@@ -353,9 +354,10 @@ export function AppearancePane({ className, heading = true }: { className?: stri
     ...(config.preferences ?? []),
   ];
   return (
-    <div data-page-appearance="" className={cn("flex flex-col gap-6 min-w-0", className)}>
-      {/* a wide screen has no title row for the item: its heading (a phone's is the ‹ row) */}
-      {heading && <h2 className="max-md:hidden text-section font-medium text-strong">{t.appearance}</h2>}
+    <div data-page-appearance="" className={cn("flex flex-col min-w-0", className)}>
+      {/* the panel title row of this item, as every other's (a phone's is the ‹ row) */}
+      {heading && <PanelTitle label={t.appearance} />}
+      <div className="flex flex-col gap-6 min-w-0">
       {groups.map((g) => (
         <section key={g.label} className="flex flex-col gap-2 min-w-0">
           <h3 aria-hidden className="px-4 text-ui font-medium text-muted">{g.label}</h3>
@@ -384,6 +386,7 @@ export function AppearancePane({ className, heading = true }: { className?: stri
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }
@@ -416,7 +419,7 @@ export function AppearanceFlat() {
   }, [shown, store, back, t.appearance]);
   if (!shown) return null;
   return (
-    <div ref={ref} data-appearance-flat="" data-sub-screen="item" data-sub-appearance="" className="@container flex flex-col min-w-0">
+    <div ref={ref} data-appearance-flat="" data-sub-screen="item" data-sub-appearance="" className={cn("@container flex flex-col min-w-0", PANEL_COLUMN)}>
       <SubHeading label={t.appearance} back={back} always className="shrink-0 mb-4" />
       <AppearancePane heading={false} />
     </div>
