@@ -2890,13 +2890,8 @@ for (const size of ["legacy", "", "dense", "standard"] as const)
   const rowTop = async () => (await firstRow.boundingBox())!.y - (await ex.boundingBox())!.y; // in the example: focus may scroll the page
   const topBefore = await rowTop();
 
-  const chon = ex.getByRole("button", { name: "Chọn", exact: true }).filter({ visible: true });
-  await chon.focus();
-  await page.keyboard.press("Enter");
-  const doneBtn = ex.getByRole("button", { name: "Xong", exact: true }).filter({ visible: true });
-  await expect(doneBtn).toBeFocused();
-  expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
-
+  // checkboxes are on by default (C-087): no "Chọn" button, ticking a row is the way in
+  await expect(ex.getByRole("button", { name: "Chọn", exact: true })).toHaveCount(0);
   const cb1 = firstRow.getByRole("checkbox");
   await cb1.focus();
   await page.keyboard.press("Space");
@@ -2905,45 +2900,44 @@ for (const size of ["legacy", "", "dense", "standard"] as const)
   expect(await countEl.evaluate((el) => parseInt(getComputedStyle(el).fontWeight, 10))).toBe(600);
   expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
 
+  const doneBtn = ex.getByRole("button", { name: "Xong", exact: true }).filter({ visible: true });
   await doneBtn.click();
-  await expect(chon).toBeFocused();
+  await expect(countEl).toHaveCount(0);
+  await expect(cb1).not.toBeChecked();
   expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
 
   // Card grid: checkbox toggles check without opening detail
   await ex.getByRole("button", { name: "Lưới" }).click();
-  await chon.click();
   await ex.getByRole("checkbox").first().click();
   await expect(countEl).toHaveText("1 đã chọn");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.close();
 
-  // Phone (430): selection mode keeps first item at the exact same y
+  // Phone (430, touch): the checks are hidden until a 500ms press (C-171); the first item keeps the exact same y
   const phone = await browser.newPage({ viewport: { width: 430, height: 900 }, isMobile: true, hasTouch: true });
   await optOut(phone, undefined, size);
   await open(phone, "/components/list-page/", "light");
   const pex = example(phone, "list-page/page");
   const firstItem = pex.getByRole("region", { name: "Danh sách đơn hàng" }).getByRole("button").first();
   await expect(firstItem).toBeVisible();
-  const phoneChon = pex.getByRole("button", { name: "Chọn", exact: true }).filter({ visible: true });
-  await phoneChon.scrollIntoViewIfNeeded();
+  await firstItem.scrollIntoViewIfNeeded();
   const phoneTopBefore = (await firstItem.boundingBox())!.y;
-  await phoneChon.click();
+  const at = (await firstItem.locator("span.font-medium").first().boundingBox())!;
+  await phone.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await phone.mouse.down();
+  await phone.waitForTimeout(700);
+  await phone.mouse.up();
+  const phoneCount = pex.locator("[data-selection-bar]").getByRole("status").filter({ visible: true });
+  await expect(phoneCount).toHaveText("1 đã chọn");
   // under dense (nothing set) and standard the bar's view label takes two lines: the selection bar keeps that height (#296)
   expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
-  await pex.getByRole("checkbox").filter({ visible: true }).first().click();
-  await expect(pex.locator("[data-selection-bar]").getByRole("status").filter({ visible: true })).toHaveText("1 đã chọn");
-  expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
   const phoneXong = pex.getByRole("button", { name: "Xong", exact: true }).filter({ visible: true });
-  await phoneXong.click();
-  await expect(phoneChon).toBeFocused();
-  expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
   // a width change while selecting (the bar's labels wrap differently), then "Xong": the list stays put
-  await phoneChon.click();
   await phone.setViewportSize({ width: 375, height: 900 });
   await expect(phoneXong).toBeVisible();
   const narrowTop = (await firstItem.boundingBox())!.y;
   await phoneXong.click();
-  await expect(phoneChon).toBeFocused();
+  await expect(phoneCount).toHaveCount(0);
   expect(Math.abs((await firstItem.boundingBox())!.y - narrowTop)).toBeLessThanOrEqual(0.5);
   await phone.close();
 });
