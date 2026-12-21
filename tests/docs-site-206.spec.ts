@@ -51,7 +51,7 @@ test("list-reader: the AppShell example is a live, lazy iframe with a full-scree
   await block.scrollIntoViewIfNeeded();
   await expect(frameEl).toBeVisible();
   await expect(frameEl).toHaveAttribute("loading", "lazy");
-  await expect(frameEl).toHaveAttribute("title", /In AppShell/);
+  await expect(frameEl).toHaveAttribute("title", /In a fixed AppShell/);
   const box = await frameEl.boundingBox();
   expect(Math.round(box!.height)).toBe(560);
   // loaded: the example's AppShell and its list are inside the frame

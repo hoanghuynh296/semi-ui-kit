@@ -159,7 +159,7 @@ const SPLITS = [
   { name: "fixed page", url: "/demo/sticky-fixed/", label: "Tìm thư" },
   { name: "scrolling page", url: "/demo/sticky-reader/", label: "Tìm thư" },
   { name: "list + reader demo", url: "/demo/list-reader/", label: "Tìm thư" },
-  { name: "mail with filters and a SubNav", url: "/demo/showcase/mail/", label: "Tìm thư" },
+  { name: "mail with filters and a SubNav", url: "/demo/showcase/mail/", label: "Tìm thư khách" },
 ];
 
 for (const s of SIZES) {
