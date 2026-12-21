@@ -1,7 +1,7 @@
 // Browser checks of the docs export: every page (and every component doc) reaches WCAG AA in both themes, axe finds
 // no serious issue, nothing overflows a phone, the theme applies before paint, dialogs and menus are
 // keyboard-operable, and the agent files are served.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import tokens from "../tokens/tokens.json" with { type: "json" };
 import docs from "../examples/list.generated.json" with { type: "json" };
@@ -2695,65 +2695,92 @@ for (const size of ["legacy"] as const)
     await optOut(page, undefined, size);
     await open(page, "/components/page/", width === 430 ? "light" : "dark");
 
+    // The title is drawn where the shell puts it: in the route header from `md` under AppShell's wide route header (the card then
+    // has no title row, and its body starts at the card padding), in the card's own header otherwise. The h1 is found by its
+    // name, wherever it is, and the card's spacing is measured against the place it is in.
+    const h1Of = (name: string) => page.getByRole("heading", { level: 1, name, exact: true }).filter({ visible: true });
+    const inCard = async (h1: Locator, layout: Locator) => h1.evaluate((h, l) => (l as Element).contains(h), await layout.elementHandle());
+
     // 1. Work layout
     const work = example(page, "page/work").locator('[data-page-layout="work"]');
     await expect(work).toBeVisible();
+    const workH1 = h1Of("Tổng quan xưởng in");
+    await expect(workH1).toHaveCount(1);
+    const workUp = !(await inCard(workH1, work));
     const wm = await work.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const h1 = el.querySelector("h1") as HTMLElement;
-      const h1Cs = getComputedStyle(h1);
-      const header = el.querySelector("[data-page-header]") as HTMLElement;
+      const header = el.querySelector("[data-page-header]") as HTMLElement | null;
       const body = el.querySelector("[data-page-body]") as HTMLElement;
       return {
         padX: parseFloat(cs.paddingLeft),
         padTop: parseFloat(cs.paddingTop),
-        headerToBody: Math.round(body.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
-        h1Size: parseFloat(h1Cs.fontSize),
-        h1Weight: parseInt(h1Cs.fontWeight, 10),
+        hasHeader: header !== null,
+        headerToBody: header ? Math.round(body.getBoundingClientRect().top - header.getBoundingClientRect().bottom) : -1,
+        bodyFromTop: Math.round(body.getBoundingClientRect().top - el.getBoundingClientRect().top),
       };
     });
+    const w1 = await workH1.evaluate((h) => ({ size: parseFloat(getComputedStyle(h).fontSize), weight: parseInt(getComputedStyle(h).fontWeight, 10) }));
     expect(wm.padX, `work padX at ${width}`).toBe(width < 768 ? 16 : 24);
     expect(wm.padTop, `work padTop at ${width}`).toBe(width < 640 ? 16 : 24);
-    expect(wm.headerToBody, `work header->body at ${width}`).toBe(32);
-    expect(wm.h1Size).toBe(22); // text-page-title, under every text size
-    expect(wm.h1Weight).toBe(500);
+    if (workUp) {
+      // the title and the action are in the route header: the card holds no header, its body starts at the card padding
+      expect(wm.hasHeader, `work card header at ${width}`).toBe(false);
+      expect(wm.bodyFromTop, `work body from the card top at ${width}`).toBe(wm.padTop);
+    } else {
+      expect(wm.headerToBody, `work header->body at ${width}`).toBe(32);
+    }
+    // text-page-title (22) in the route header and on a phone; a tablet's page keeps its large title (text-hero, 36) in the card (§4 "a page with a parent")
+    expect(w1.size, `work title size at ${width}`).toBe(workUp || width < 768 ? 22 : 36);
+    expect(w1.weight, `work title weight at ${width}`).toBe(workUp || width < 768 ? 500 : 400);
 
     // 2. Reading layout
     const reading = example(page, "page/reading").locator('[data-page-layout="reading"]');
     await reading.scrollIntoViewIfNeeded();
+    const readingH1 = h1Of("Chọn vật liệu cho bản in");
+    await expect(readingH1).toHaveCount(1);
+    const readingUp = !(await inCard(readingH1, reading));
     const rm = await reading.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const h1 = el.querySelector("h1") as HTMLElement;
-      const h1Cs = getComputedStyle(h1);
       const intro = el.querySelector("[data-page-intro]") as HTMLElement;
       return {
         padX: parseFloat(cs.paddingLeft),
         padTop: parseFloat(cs.paddingTop),
         padBottom: parseFloat(cs.paddingBottom),
         maxW: parseFloat(cs.maxWidth),
-        h1Size: parseFloat(h1Cs.fontSize),
-        h1Weight: parseInt(h1Cs.fontWeight, 10),
-        titleToIntro: Math.round(intro.getBoundingClientRect().top - h1.getBoundingClientRect().bottom),
+        introFromTop: Math.round(intro.getBoundingClientRect().top - el.getBoundingClientRect().top),
       };
     });
+    const r1 = await readingH1.evaluate((h, l) => {
+      const intro = (l as Element).querySelector("[data-page-intro]") as HTMLElement;
+      return { size: parseFloat(getComputedStyle(h).fontSize), weight: parseInt(getComputedStyle(h).fontWeight, 10), titleToIntro: Math.round(intro.getBoundingClientRect().top - h.getBoundingClientRect().bottom) };
+    }, await reading.elementHandle());
     // the reading example's frame is the container: the same margins as every layout
     expect(rm.padX, `reading padX at ${width}`).toBe(width < 640 ? 16 : 24);
     expect(rm.padTop).toBe(width < 640 ? 16 : 24);
     expect(rm.padBottom).toBe(width < 640 ? 32 : 40);
     expect(rm.maxW).toBe(1440);
-    expect(rm.h1Size).toBe(44);
-    expect(rm.h1Weight).toBe(500);
-    expect(rm.titleToIntro).toBe(28);
+    expect(r1.weight).toBe(500);
+    if (readingUp) {
+      // the title is in the route header (22 / 500 there): the card opens with the intro at its padding
+      expect(r1.size, `reading title in the route header at ${width}`).toBe(22);
+      expect(rm.introFromTop, `reading intro from the card top at ${width}`).toBe(rm.padTop);
+    } else {
+      expect(r1.size).toBe(44);
+      expect(r1.titleToIntro).toBe(28);
+    }
 
     // 3. Two-column layout
     const two = example(page, "page/two-column").locator('[data-page-layout="two-column"]');
     await two.scrollIntoViewIfNeeded();
+    const twoH1 = h1Of("Hộp thư");
+    await expect(twoH1).toHaveCount(1);
+    const twoUp = !(await inCard(twoH1, two));
     if (width < 768) {
       // a phone: the SubNav is the page's list screen, under the title; the content waits for a tap
       await expect(two.locator("[data-page-subnav]")).toBeVisible();
       await expect(two.locator("[data-page-main]")).toBeHidden();
       await expect(two.locator("[data-page-subnav-trigger]")).toBeHidden();
-      const [titleBox, navBox] = [(await two.locator("h1").filter({ visible: true }).boundingBox())!, (await two.locator("[data-page-subnav]").boundingBox())!];
+      const [titleBox, navBox] = [(await twoH1.boundingBox())!, (await two.locator("[data-page-subnav]").boundingBox())!];
       expect(navBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
       await page.close();
       continue;
@@ -2762,7 +2789,6 @@ for (const size of ["legacy"] as const)
       const subWrap = el.querySelector("[data-page-subnav]") as HTMLElement;
       const nav = el.querySelector("[data-subnav]") as HTMLElement;
       const main = el.querySelector("[data-page-main]") as HTMLElement;
-      const title = el.querySelector("h1") as HTMLElement;
       const groupLabel = nav.querySelector(".text-nav-label") as HTMLElement;
       const groupRow = groupLabel.parentElement as HTMLElement;
       const items = Array.from(nav.querySelectorAll("nav button, nav a")) as HTMLElement[];
@@ -2779,9 +2805,8 @@ for (const size of ["legacy"] as const)
         navPadTop: parseFloat(navCs.paddingTop),
         navPadLeft: parseFloat(navCs.paddingLeft),
         pagePadX: parseFloat(pageCs.paddingLeft),
-        // the title is above both columns, on the sub-nav's left edge: where every page's title is
-        titleDx: Math.round(title.getBoundingClientRect().left - subR.left),
-        titleAbove: title.getBoundingClientRect().bottom <= Math.min(subR.top, mainR.top),
+        subLeft: subR.left,
+        columnsTop: Math.min(subR.top, mainR.top),
         glHeight: Math.round(groupRow.getBoundingClientRect().height),
         glSize: parseFloat(glCs.fontSize),
         glWeight: parseInt(glCs.fontWeight, 10),
@@ -2804,8 +2829,15 @@ for (const size of ["legacy"] as const)
     expect(tm.subW).toBe(240);
     expect(tm.hGap).toBe(16);
     expect(tm.pagePadX).toBe(24);
-    expect(tm.titleDx).toBe(0);
-    expect(tm.titleAbove).toBe(true);
+    const tb = (await twoH1.boundingBox())!;
+    if (twoUp) {
+      // the title is in the route header, above the page's card
+      expect(tb.y + tb.height, `two-column title above the card at ${width}`).toBeLessThanOrEqual((await two.boundingBox())!.y);
+    } else {
+      // the title is above both columns, on the sub-nav's left edge: where every page's title is
+      expect(Math.round(tb.x - tm.subLeft)).toBe(0);
+      expect(tb.y + tb.height).toBeLessThanOrEqual(tm.columnsTop);
+    }
     await page.close();
   }
 });

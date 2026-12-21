@@ -52,7 +52,8 @@ test("wide: close after the app switched the list stays on that list; a delete f
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   await press(page, "Zalo");
-  await col(page).getByRole("button", { name: "Tin nhắn mới" }).click();
+  // the page action lives in the route header, above the columns
+  await page.getByRole("banner").getByRole("button", { name: "Tin nhắn mới" }).click();
   await expect(reading(page)).toHaveText("Đang đọc new");
   await settled(page, "?sub=facebook&open=new");
   await col(page).getByRole("button", { name: "Đóng thư" }).click();
