@@ -185,7 +185,7 @@ export function SubNav({
               <div data-subnav-label="" className={cn("h-control px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0 cursor-default", "md:in-data-[subnav-rail]:hidden")}>
                 <span className="text-nav-label truncate semi-marks">{section.label}</span>
                 {section.actions && (
-                  <span className="semi-touch-actions flex items-center gap-1 shrink-0 text-muted">
+                  <span className="semi-touch-actions relative z-10 flex items-center gap-1 shrink-0 text-muted">
                     {isActionArray(section.actions)
                       ? section.actions.map((act) => (
                           <Tooltip key={act.label} content={act.label}>
