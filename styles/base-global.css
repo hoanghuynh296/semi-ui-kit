@@ -122,8 +122,12 @@
 /* A title clamped at two lines has no masks, and so no lift: iOS WebKit counts the line in each inline-block mask and showed
    only the first line (C-187). A large title is whole below 40rem and keeps them there. */
 [data-title-clamp] :is([data-title-word], [data-title-word] > span) { display: inline; }
+/* Inline, a mask's bottom padding adds no line height but still reaches the heading's scrollable area (2px past its box: the
+   heading then reads as cut off), so under a clamp it goes with the mask. */
+[data-title-clamp] [data-title-word] { margin-bottom: 0; padding-bottom: 0; }
 @media (width < 40rem) {
   [data-title-clamp].semi-large-title :is([data-title-word], [data-title-word] > span) { display: inline-block; }
+  [data-title-clamp].semi-large-title [data-title-word] { margin-bottom: -0.14em; padding-bottom: 0.14em; }
 }
 /* The piece of a title that is not a plain string is a block with its own overflow: a line clamp (a clamped plain-text fragment, or a
    node title on touch) counts only the lines of the heading's own flow, so on touch and under a clamp the piece is plain inline text too. */
