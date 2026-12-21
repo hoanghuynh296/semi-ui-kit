@@ -102,7 +102,7 @@ test("the docs site's own menus and tooltips are never inspected", async ({ page
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/components/button-group/");
   await hydrated(page);
-  const themeButton = page.locator("header").getByRole("button", { name: "Giao diện", exact: true });
+  const themeButton = page.locator("aside").getByRole("button", { name: "Giao diện", exact: true }); // the nav strip holds it from md (C-149, C-174)
   await themeButton.hover();
   await expect(page.getByRole("tooltip")).toBeVisible();
   await page.getByRole("tooltip").hover();
