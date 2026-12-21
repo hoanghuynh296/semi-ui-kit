@@ -1,0 +1,1 @@
+- **Fixed: a long press's click swallow no longer outlives its list.** The swallow is released when the list unmounts and before a second long press starts. Correction to 1.13.0: the swallow waits for the finger's release (up to 10 s), then ends at the first pointer click or 400 ms later; a second finger's tap gets no special treatment.

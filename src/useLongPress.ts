@@ -15,7 +15,8 @@ const HELD_MAX_MS = 10000;
 /**
  * The release of a long press must not act: not on the pressed row, nor on the one that moved under the finger when the
  * checkboxes appeared (a touch tap lands by position). So the next pointer click (`detail > 0`) is swallowed wherever it
- * lands, for a moment: a keyboard click or `.click()` (detail 0) passes, and a second finger does not end it early.
+ * lands, for a moment: a keyboard click or `.click()` (detail 0) passes. While a finger is down the swallow waits for its
+ * release (up to HELD_MAX_MS); once released it ends at the first pointer click or after SWALLOW_MS.
  */
 function swallowClick(): () => void {
   const done = () => {
@@ -57,7 +58,18 @@ export function useLongPress() {
     clearTimeout(state.current.timer);
     window.removeEventListener("scroll", cancel, true);
   };
-  useEffect(() => cancel, []);
+  // ends the pending swallow: its click listener is on window, so it must not outlive the row or be overwritten
+  const release = () => {
+    state.current.release?.();
+    state.current.release = undefined;
+  };
+  useEffect(
+    () => () => {
+      cancel();
+      release();
+    },
+    [],
+  );
   return ({
     onLongPress,
     onTap,
@@ -83,6 +95,7 @@ export function useLongPress() {
         window.addEventListener("scroll", cancel, true);
         state.current.timer = setTimeout(() => {
           cancel();
+          release();
           state.current.release = swallowClick();
           holdInPlace(row);
           onLongPress();
@@ -93,14 +106,12 @@ export function useLongPress() {
       },
       onPointerUp: () => {
         cancel();
-        state.current.release?.();
-        state.current.release = undefined;
+        release();
       },
       onPointerLeave: cancel,
       onPointerCancel: () => {
         cancel();
-        state.current.release?.();
-        state.current.release = undefined;
+        release();
       },
       // Android's long press would also open the link's menu
       onContextMenu: (e: React.MouseEvent) => {
