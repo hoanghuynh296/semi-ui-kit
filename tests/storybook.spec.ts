@@ -928,8 +928,7 @@ test("AppShell nav shortcuts (#144): holding Alt shows the numbers, Alt + digit 
     document.addEventListener("click", (e) => w.__dbg.push(`click ${(e.target as Element).tagName} dp=${e.defaultPrevented} trusted=${e.isTrusted}`), true);
   });
   await page.keyboard.press("Alt+Digit2");
-  console.log("DBG");
-  console.log("DBG1", JSON.stringify(await page.evaluate(async () => { const t0 = performance.now(); const r: string[] = []; for (let i = 0; i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); r.push(Math.round(performance.now() - t0) + ":" + location.pathname); if (location.pathname === "/components/") break; } return { r, res: performance.getEntriesByType("resource").filter((e) => /components/.test(e.name)).map((e) => e.name.replace(location.origin, "") + " start=" + Math.round(e.startTime) + " dur=" + Math.round(e.duration)) }; })));
+  await page.waitForTimeout(1500);
   console.log("DBG", JSON.stringify(await page.evaluate(() => ({ log: (window as unknown as { __dbg: string[] }).__dbg, idx: [...document.querySelectorAll("[data-nav-index]")].map((el) => el.getAttribute("data-nav-index") + ":" + el.tagName + ":" + el.getAttribute("href") + ":" + !!el.closest("aside")), url: location.href, mm: matchMedia("(display-mode: standalone)").matches, plat: navigator.platform }))));
   await expect(page).toHaveURL(/\/components\/$/);
   await expect(aside.getByRole("link", { name: "Tất cả component" })).toHaveAttribute("aria-current", "page");
@@ -1012,7 +1011,6 @@ test("AppShell nav shortcuts (#144, review): an app handler that took the key wi
   await expect(appAside.locator("[data-nav-num]")).toHaveCount(9);
   await app.keyboard.up(tabMod);
   await app.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", code: "Digit2", metaKey: /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), ctrlKey: !/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), bubbles: true, cancelable: true })));
-  console.log("DBG2", JSON.stringify(await app.evaluate(async () => { const t0 = performance.now(); const r: string[] = []; for (let i = 0; i < 60; i++) { await new Promise((ok) => setTimeout(ok, 250)); r.push(Math.round(performance.now() - t0) + ":" + location.pathname); if (location.pathname === "/components/") break; } return { r, res: performance.getEntriesByType("resource").filter((e) => /components/.test(e.name)).map((e) => e.name.replace(location.origin, "") + " start=" + Math.round(e.startTime) + " dur=" + Math.round(e.duration)) }; })));
   await expect(app).toHaveURL(/\/components\/$/);
   await app.close();
 });
