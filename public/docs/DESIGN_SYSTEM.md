@@ -574,7 +574,7 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   `mobileTabIds`; `mobileNav="tabs"` keeps the bottom tab bar (`MobileTabBar`) with the items named in `mobileTabIds`
   (the first ones without it). `mobileTabIds` alone still keeps the tab bar (C-034) but warns in development. With a tab
   bar the shell draws no `mainAction`, `tools` or `pinned` group on phones: the page where that job starts carries it as
-  its title-row action.
+  its title-row action. The routes that do not fit open in the tab bar's "Menu" sheet: a non-modal `role="dialog"` named by `productName` above the bar (focus goes to its first item, Escape or Back closes it; the bar stays usable).
 - **A tap on the active tab** (C-123, nothing to write): on a screen over the tab's first one it goes back there
   (another route of the tab: its `href`; a record in a `DetailOverlay`: closed; a two-column
   page's item screen, "Giao diện" among them: the list), and on the first screen it scrolls the page to the top (smooth; at once under reduced

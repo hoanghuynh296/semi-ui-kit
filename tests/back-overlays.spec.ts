@@ -550,3 +550,16 @@ test("Modal history: one entry by default, none with history={false}", async ({ 
   await expect(page.getByRole("dialog", { name: "Không lịch sử" })).toBeVisible();
   expect(await page.evaluate(() => history.length)).toBe(before + 1); // the first dialog's entry is still the tail; nothing was added
 });
+
+test("the tab bar's Menu sheet is a dialog: focus goes in, Escape closes it", async ({ browser }) => {
+  const page = await shellPage(browser, "/phone/flat/report", "/phone/flat/orders");
+  const tab = page.locator("nav[data-semi=MobileTabBar]").getByRole("button", { name: /^Menu/ });
+  const sheet = page.locator("[data-more-sheet]");
+  await tab.click();
+  await expect(sheet).toHaveAttribute("role", "dialog");
+  await expect(sheet).toHaveAttribute("aria-label", /.+/);
+  await expect.poll(() => sheet.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await page.close();
+});

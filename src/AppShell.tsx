@@ -1080,6 +1080,9 @@ export function AppShell({
   const hasMoreSheet = tabs && navItems.length > pinnedItems.length;
   // the "Menu" sheet blocks the page: Back closes it
   useHistoryLayer(hasMoreSheet && moreOpen, () => setMoreOpen(false));
+  // the More sheet is a dialog that leaves the tab bar usable (it ends above it): not modal, so no trap and no lock; focus goes in, Escape closes
+  const moreRef = useRef<HTMLDivElement>(null);
+  useDialog(moreRef, hasMoreSheet && moreOpen, () => setMoreOpen(false), { modal: false, history: false });
   // the tab bar has no sub-items on screen: a tab shows a dot for theirs, the "Menu" tab one for the routes behind it
   const mobileTabs: MobileTabItem[] = pinnedItems.map((i) => ({ id: i.id, icon: i.icon ?? "box", title: i.label, shortTitle: i.shortLabel, href: i.href, ...navMark(i, i.children) }));
   const moreHasMark = allItems.some((i) => !pinnedItems.includes(i) && navMark(i, i.children));
@@ -1463,7 +1466,7 @@ export function AppShell({
             {/* tabs mode: the bottom sheet when the app has more routes than fit on MobileTabBar */}
             {hasMoreSheet && moreOpen && (
               // above a record screen (DetailOverlay), ending at the tab bar, which stays
-              <div data-more-sheet="" className="md:hidden fixed inset-x-0 top-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-[calc(var(--z-modal)+1)] bg-overlay backdrop-blur-sm flex flex-col justify-end" role="presentation" onClick={() => setMoreOpen(false)}>
+              <div ref={moreRef} data-more-sheet="" role="dialog" aria-label={productName} className="md:hidden fixed inset-x-0 top-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-[calc(var(--z-modal)+1)] bg-overlay backdrop-blur-sm flex flex-col justify-end" onClick={() => setMoreOpen(false)}>
                 <div ref={scrollFade} className="bg-panel border-t border-line rounded-t-panel p-4 max-h-[75dvh] overflow-y-auto space-y-3" role="presentation" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-between px-1">
                     <span className="font-display text-lead font-semibold text-strong">{productName}</span>
@@ -1477,7 +1480,7 @@ export function AppShell({
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    {navItems.map((item) => {
+                    {navItems.map((item, at) => {
                       const cls = cn(
                         "flex items-center gap-2.5 h-10 semi-touch:min-h-(--semi-touch-target) px-3 rounded-card text-ui font-medium transition-hover",
                         activeTopId === item.id ? "bg-item-selected text-strong" : "bg-tint text-body hover:bg-tint-hover active:bg-tint-hover hover:text-strong",
@@ -1487,13 +1490,13 @@ export function AppShell({
                         setMoreOpen(false);
                       };
                       return item.href ? (
-                        <Link key={item.id} href={item.href} onClick={pick} className={cls}>
+                        <Link key={item.id} href={item.href} onClick={pick} className={cls} data-autofocus={at === 0 ? "" : undefined}>
                           {item.icon && <Icon name={item.icon} size="md" className="text-muted shrink-0" />}
                           <span className="truncate semi-marks">{item.label}</span>
                           <NavMark mark={navMark(item, item.children)} className="ml-auto" />
                         </Link>
                       ) : (
-                        <button key={item.id} type="button" onClick={pick} className={cls}>
+                        <button key={item.id} type="button" onClick={pick} className={cls} data-autofocus={at === 0 ? "" : undefined}>
                           {item.icon && <Icon name={item.icon} size="md" className="text-muted shrink-0" />}
                           <span className="truncate semi-marks">{item.label}</span>
                           <NavMark mark={navMark(item, item.children)} className="ml-auto" />
