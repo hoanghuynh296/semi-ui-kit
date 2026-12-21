@@ -244,6 +244,33 @@ test("the md nav layer: focus in and back, the page inert, Escape ignores a dial
   await expect(page.locator("[data-shell-column]")).not.toHaveAttribute("inert", "");
 });
 
+// A REAL Modal over the md nav layer: the page column stays inert, the Modal is usable, Escape closes the Modal first, the layer stays
+test("the md nav layer: a real Modal over it works, Escape closes the Modal first", async ({ page }) => {
+  await open(page, "combo?modal=1", 820, 1180);
+  // the dialog opens from a page action, which the nav layer makes inert: open it first, then the layer
+  await page.getByRole("button", { name: "Open dialog" }).click();
+  const dialog = page.getByRole("dialog", { name: "Test dialog" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  const panel = page.locator("[data-semi-nav-panel]");
+  await panel.getByRole("button", { name: "Mở rộng menu" }).click();
+  await expect(page.locator("[data-semi-nav-scrim]")).toBeVisible();
+  await expect(page.locator("[data-shell-column]")).toHaveAttribute("inert", "");
+  // a Modal opened while the layer is up (from script: the page column is inert for the pointer)
+  await page.evaluate(() => (Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Open dialog") as HTMLButtonElement).click());
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("[data-shell-column]")).toHaveAttribute("inert", "");
+  await expect.poll(() => dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+  await dialog.getByLabel("Dialog field").fill("x");
+  await expect(dialog.getByLabel("Dialog field")).toHaveValue("x");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("[data-semi-nav-scrim]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-semi-nav-scrim]")).toHaveCount(0);
+});
+
 // An item with sub-items is not a system item: Settings with children stays in its section, its sub-items are in the nav
 test("Settings with sub-items stays in its section under the default systemIds", async ({ page }) => {
   await open(page, "subset", 1280, 800);

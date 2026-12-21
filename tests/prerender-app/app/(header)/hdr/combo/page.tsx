@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { BarActions, Button, FilterChipRow, Item, ListReaderLayout, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, useDetailParam } from "@semi/ui";
+import { BarActions, Button, FilterChipRow, Item, ListReaderLayout, Modal, Page, ReaderHeader, SearchPill, StickyContextBar, SubNav, useDetailParam } from "@semi/ui";
 
 const ROWS = Array.from({ length: 14 }, (_, i) => ({ id: `r-${i + 1}`, title: `Return request ${i + 1}`, from: "Ada" }));
 
@@ -13,14 +13,22 @@ export default function Combo() {
   const [box, setBox] = useState("open");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string[]>([]);
+  // `?modal=1`: a real Modal the nav-layer test opens over the md nav layer
+  const [dlg, setDlg] = useState(false);
   const place = useSyncExternalStore(
     () => () => undefined,
     () => (window.location.search.includes("search=header") ? ("header" as const) : ("auto" as const)),
     () => "auto" as const,
   );
+  const withModal = useSyncExternalStore(
+    () => () => undefined,
+    () => window.location.search.includes("modal=1"),
+    () => false,
+  );
   const rows = ROWS.filter((r) => r.title.toLowerCase().includes(q.toLowerCase()) && (!sel.length || sel.includes(box)));
   const open = rows.find((r) => r.id === detail.openId) ?? null;
   return (
+    <>
     <Page
       layout="two-column"
       fixed
@@ -28,6 +36,7 @@ export default function Combo() {
       actions={
         <>
           <Button variant="secondary">Export</Button>
+          {withModal && <Button variant="secondary" onClick={() => setDlg(true)}>Open dialog</Button>}
           <Button variant="inverse" icon="plus">Add return</Button>
         </>
       }
@@ -64,5 +73,9 @@ export default function Combo() {
         reader={open && <ReaderHeader title={open.title} />}
       />
     </Page>
+    <Modal open={dlg} onClose={() => setDlg(false)} title="Test dialog">
+      <input aria-label="Dialog field" />
+    </Modal>
+    </>
   );
 }
