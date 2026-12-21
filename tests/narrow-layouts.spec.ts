@@ -37,7 +37,14 @@ async function trail(page: import("@playwright/test").Page) {
   });
 }
 
-for (const path of ["/demo/list-reader/?open=m-1", "/demo/sticky-reader/?open=m-1"]) {
+// How many crumbs the route header holds per page and width (C-177: only the nav's levels the page does not show itself; ?open= adds none);
+// `null` = the header has no trail. sticky-reader has a parent level (Workspace), list-reader does not: the first is the positive case.
+const TRAIL: Record<string, Record<number, number | null>> = {
+  "/demo/list-reader/?open=m-1": { 390: 1, 744: 1, 1024: null },
+  "/demo/sticky-reader/?open=m-1": { 390: 2, 744: 2, 1024: 1 },
+};
+
+for (const path of Object.keys(TRAIL)) {
   for (const size of SIZES) {
     test(`reader header, breadcrumb and reader width · ${path} · ${size.width}px (#188)`, async ({ browser }) => {
       const page = await newPage(browser, size);
@@ -66,8 +73,9 @@ for (const path of ["/demo/list-reader/?open=m-1", "/demo/sticky-reader/?open=m-
       // below sm the breadcrumb is the current page only; from sm no crumb is hidden. How many there are is the page's: only the nav's
       // levels the page does not show itself, and a record opened with ?open= adds none (C-177), so a page of the first level has one or no trail
       const crumbs = await trail(page);
+      // the exact trail of this page, so a header that loses its trail (or grows one) fails
+      expect(crumbs?.total ?? null).toBe(TRAIL[path][size.width]);
       if (size.width < 640) {
-        expect(crumbs).not.toBeNull();
         expect(crumbs!.count).toBe(1);
         expect(crumbs!.current).toBe(true);
       } else if (crumbs) expect(crumbs.count).toBe(crumbs.total);
