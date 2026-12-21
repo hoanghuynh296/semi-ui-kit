@@ -679,7 +679,7 @@ test("a route change, back with the scroll restored, a reload; the shell stays",
   await expect(h1(p)).toHaveText("Trang thường");
   await state(p, null);
   await expect(copy(p)).toHaveCSS("opacity", "0");
-  await expect(p.locator("[data-semi=RouteHeader] nav [aria-current=page]")).toHaveCSS("opacity", "0"); // its title is on screen
+  await expect(p.locator("[data-semi=RouteHeader] nav [aria-current=page]")).toHaveCSS("opacity", "1"); // a plain phone page: its crumb stays while its title is on screen (C-191)
   await scrollTo(p, 1e6);
   await state(p, null);
   await expect(p.locator("[data-semi=RouteHeader] nav [aria-current=page]")).toHaveCSS("opacity", "1");
