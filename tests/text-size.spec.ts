@@ -196,7 +196,9 @@ async function measureConstants(browser: Browser, entry: "base" | "scoped", layo
   return now;
 }
 /** Class constants added since v1.5.1 (nothing to compare with). */
-const NEW_CONSTANTS = /^(BADGE_ICON\.|BADGE_SURFACE\.|STICKY_TABS$)/;
+// 1.13: BTN_BRAND / MODAL_BTN_BRAND (brand by opt-in, C-113v R6), CARD_ROW, the press tokens PRESS_ICON / PRESS_ROW (C-173), and the
+// phone's PANEL_COLUMN, ROW_MENU_TRIGGER, ROW_PANEL.
+const NEW_CONSTANTS = /^(BADGE_ICON\.|BADGE_SURFACE\.|STICKY_TABS$|BTN_BRAND$|MODAL_BTN_BRAND$|CARD_ROW$|PRESS_ICON$|PRESS_ROW$|PANEL_COLUMN$|ROW_MENU_TRIGGER$|ROW_PANEL$)/;
 function sameControls151(key: string, now: Record<string, Record<string, string>>) {
   if (process.env.SEMI_TYPE_WRITE_151) writeFileSync(CONTROL_V151, JSON.stringify({ ...fixture(CONTROL_V151), [key]: now }, null, 1) + "\n");
   const then = fixture(CONTROL_V151)[key] as typeof now;
@@ -554,7 +556,7 @@ for (const entry of ["base", "scoped"] as const)
     const all = await constants();
     const sheet = await classCss(process.cwd(), [...Object.values(all), "block", "h-control"], entry);
     const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT|ICON_BTN|ICON_BTN_DANGER|VIEWPORT_TOOL|VIEWPORT_PILL_BTN|VIEWPORT_ROUND_BTN)$/.test(n));
-    expect(targets.length).toBe(30);
+    expect(targets.length).toBe(31); // 1.13: MODAL_BTN_BRAND
     const num = (s: string, re: RegExp) => parseFloat(re.exec(s)![1]);
     for (const v of VIEWPORTS)
       await at(browser, v, async (page) => {
@@ -696,7 +698,7 @@ const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|
 /** The only files whose v1.4.0 strings may be read as h-control / w-control (#357); any other file with a moved string fails the test below instead of being rewritten silently. */
 const MOVED_TO_CONTROL = ["src/AppShell.tsx", "src/Chat.tsx", "src/FilterChipRow.tsx", "src/NumPadPopup.tsx", "src/SearchPill.tsx"];
 /** How many v1.4.0 strings the fallback rewrites (AppShell's are rewritten up front, above). */
-const MOVED_TO_CONTROL_COUNT = 5;
+const MOVED_TO_CONTROL_COUNT = 6; // the two strings that are gone (KpiCard, AppShell main action) count too
 const COMPONENT_CLASSES = Object.fromEntries(
   Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map((c) => (f === "src/AppShell.tsx" ? controlLook(focusLook(c)) : focusLook(c)))]),
 );
@@ -737,6 +739,7 @@ const SINCE_112: [string, string, string][] = [
   ["src/WorkspaceLayout.tsx", "text-ui text-muted truncate", "text-ui text-muted break-words"],
   ["src/pageTitleText.ts", "font-sans text-figure font-normal text-strong truncate", "font-sans text-page-title font-medium text-strong break-words"],
   ["src/KpiCard.tsx", "truncate", ""], // gone: the sub line wraps
+  ["src/AppShell.tsx", "w-full", ""], // gone: the nav's main action is a 32px tile with a plain label, not a full-width button (C-175)
 ];
 const key = (cls: string[]) => [...cls].sort().join(" ");
 for (const entry of ["base", "scoped"] as const)
