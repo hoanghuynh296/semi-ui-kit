@@ -19,7 +19,7 @@ import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 const TOOL_BASE = "semi-icon-btn motion-safe:active:scale-(--motion-press-icon) relative w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center transition-hover cursor-pointer";
 /** A place with nothing in it yet (the server's, before the header's node moves in) is the size of one tool. */
-const HOLD = "empty:block empty:w-control empty:h-control empty:semi-touch:size-(--semi-touch-target) empty:shrink-0";
+const HOLD = "empty:block empty:w-control empty:h-control semi-touch:empty:size-(--semi-touch-target) empty:shrink-0";
 const TOOL_CLASS = cn(TOOL_BASE, "text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover", FOCUS_RING);
 /** The system item of the page that is open: the nav's selected fill (the strip has no sliding mark: it is a row of icons). */
 const TOOL_ON = cn(TOOL_BASE, "bg-item-selected text-strong", FOCUS_RING);
