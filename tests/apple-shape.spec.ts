@@ -175,7 +175,7 @@ test("SearchInput stays rounded-control (a field, not a capsule); SearchPill is 
 test("concentric paddings: a box inside a card or panel is inset by p-1 (control radius 8 inside card 12 / panel 16 = a 4px inset)", () => {
   const rows: [string, RegExp][] = [
     ["src/Chat.tsx", /rounded-card p-1 pl-2 focus-within/],
-    ["src/HintTextarea.tsx", /rounded-card border border-line bg-panel p-1 shadow-overlay|rounded-card shadow-overlay p-1"/],
+    ["src/hintSuggestions.tsx", /rounded-card shadow-overlay p-1"/],
     ["src/NavigationMenu.tsx", /rounded-card border border-line bg-panel p-1 shadow-overlay/],
     ["styles/appChrome.ts", /border border-line p-1 rounded-panel z-20/],
   ];
