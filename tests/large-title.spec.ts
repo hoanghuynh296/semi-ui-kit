@@ -773,7 +773,9 @@ test("320px: nothing runs past the window, the copy has room", async ({ page: p 
     await go(p, mode);
     await state(p, "rest"); // hydrated: the shell's scroller and the title's observer exist, so a scroll set now stays (#398)
     expect(await overflow(p)).toBe(0);
-    await scrollTo(p, 500);
+    // to the end, not to 500px: the huge title is 460px tall in the fonts of a Mac and taller in those of the CI's Linux, so 500px
+    // left its last line under the header there and the bar never showed
+    await scrollTo(p, 1e6);
     await state(p, "bar");
     expect(await overflow(p)).toBe(0);
     expect(await copy(p).evaluate((e) => e.getBoundingClientRect().right <= document.querySelector("[data-route-slot=right]")!.getBoundingClientRect().left + 0.5)).toBe(true);
