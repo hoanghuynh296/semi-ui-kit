@@ -35,6 +35,18 @@ async function hydrated(page: Page) {
   });
 }
 
+/** A touch device shows no check column until a 500ms long press on a row starts the selection (C-171). */
+async function startSelection(page: Page, table: string) {
+  const row = page.locator(`main ${table} tbody tr`).first();
+  await row.scrollIntoViewIfNeeded();
+  const b = (await row.locator("td").nth(1).boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await expect(row.getByRole("checkbox")).toBeChecked();
+}
+
 // [doc page, locator inside main, name, drawn size with a mouse]
 const CONTROLS: [string, string, string, [number, number]][] = [
   ["subpage-toolbar", '[data-example="subpage-toolbar/refresh"] button[aria-label="Làm mới"]', "icon-only Button (BTN_ICON)", [34, 34]],
@@ -755,6 +767,8 @@ for (const size of ["legacy", "", "standard"])
         await hydrated(page);
         at = doc;
       }
+      // DataTable's check column is hidden on a touch device until a long press starts the selection (C-087, C-171)
+      if (name === "DataTable select-all") await startSelection(page, '[data-example="data-table/orders"]');
       const box = await hitBox(page.locator("main").locator(sel).first());
       expect.soft(Math.min(box.w, box.h), name).toBeGreaterThanOrEqual(44);
       expect.soft(box.lands, `${name}: a tap near each edge of the 44px box lands on it`).toBe(true);
@@ -832,6 +846,7 @@ for (const size of ["legacy", "", "dense", "standard"])
       await optOut(page, size);
       await page.goto(`/components/${SELECT_ALL[0]}/`);
       await hydrated(page);
+      await startSelection(page, '[data-example="data-table/orders"]'); // the check column shows once a long press starts the selection (C-171)
       const box = await hitBox(page.locator("main").locator(SELECT_ALL[1]).first());
       expect.soft(Math.min(box.w, box.h), SELECT_ALL[2]).toBeGreaterThanOrEqual(w < 640 ? 44 : 24);
       expect.soft(box.lands, `${SELECT_ALL[2]}: a tap near each edge of its box lands on it`).toBe(true);
