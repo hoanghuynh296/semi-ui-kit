@@ -36,7 +36,7 @@ const isTheme = (v: unknown): v is Theme => v === "dark" || v === "light" || v =
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") return "dark";
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return window.matchMedia?.("(prefers-color-scheme: light)")?.matches ? "light" : "dark"; // no matchMedia in jsdom: dark
 }
 
 function readStoredTheme(storageKey: string): Theme | null {
@@ -72,7 +72,8 @@ export function ThemeProvider({
     setThemeState(readStoredTheme(storageKey) ?? defaultTheme);
     setSystemTheme(getSystemTheme());
     setReady(true);
-    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const media = window.matchMedia?.("(prefers-color-scheme: light)");
+    if (!media) return;
     const onChange = () => setSystemTheme(getSystemTheme());
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);

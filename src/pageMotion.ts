@@ -35,7 +35,7 @@ if (typeof window !== "undefined") {
 
 /** The setting as the person left it (before reduced motion). */
 export const pageMotionOn = () => readStored() ?? defaultOn;
-const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 /** The setting as it works: reduced motion turns it off whatever the setting says. */
 export const pageMotionActive = () => pageMotionOn() && !reduced();
 

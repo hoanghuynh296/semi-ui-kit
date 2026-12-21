@@ -22,8 +22,8 @@ let startedFullscreen: boolean | null = null;
 export function isInstalledApp(): boolean {
   if (typeof window === "undefined") return false;
   const d = document as FsDocument;
-  if (startedFullscreen === null && !(d.fullscreenElement || d.webkitFullscreenElement)) startedFullscreen = window.matchMedia("(display-mode: fullscreen)").matches;
-  return window.matchMedia("(display-mode: standalone)").matches || startedFullscreen === true || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (startedFullscreen === null && !(d.fullscreenElement || d.webkitFullscreenElement)) startedFullscreen = !!window.matchMedia?.("(display-mode: fullscreen)")?.matches;
+  return !!window.matchMedia?.("(display-mode: standalone)")?.matches || startedFullscreen === true || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
 const supported = () => {
@@ -36,12 +36,12 @@ const active = () => {
 };
 
 function subscribe(onChange: () => void) {
-  const mq = window.matchMedia("(display-mode: standalone)");
+  const mq = window.matchMedia?.("(display-mode: standalone)"); // not in jsdom
   for (const e of events) document.addEventListener(e, onChange);
-  mq.addEventListener("change", onChange);
+  mq?.addEventListener("change", onChange);
   return () => {
     for (const e of events) document.removeEventListener(e, onChange);
-    mq.removeEventListener("change", onChange);
+    mq?.removeEventListener("change", onChange);
   };
 }
 

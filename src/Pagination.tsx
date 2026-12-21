@@ -38,13 +38,14 @@ function phonePageWindow(current: number, pages: number): (number | null)[] {
 /** A touch phone: the same media as Tailwind's `pointer-coarse:max-sm:` (BTN_HIT). */
 const PHONE_TOUCH = "(pointer: coarse) and (max-width: 39.99rem)";
 const subscribePhone = (cb: () => void) => {
-  const mq = window.matchMedia(PHONE_TOUCH);
+  const mq = window.matchMedia?.(PHONE_TOUCH);
+  if (!mq) return () => {};
   mq.addEventListener("change", cb);
   return () => mq.removeEventListener("change", cb);
 };
 /** After mount only: the server and the hydration pass render the full window (one list, never two). */
 function usePhoneTouch(): boolean {
-  return useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_TOUCH).matches, () => false);
+  return useSyncExternalStore(subscribePhone, () => !!window.matchMedia?.(PHONE_TOUCH)?.matches, () => false);
 }
 
 // 32px drawn; on a touch phone (pointer-coarse + max-sm) each button grows to 44 × 44 (BTN_HIT: a dense row, so real

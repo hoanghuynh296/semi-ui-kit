@@ -73,7 +73,7 @@ export function useReplyResize({
     const m = measure();
     if (!m) return;
     const { el, minH, maxAuto, maxManual, borderY } = m;
-    const phone = typeof window !== "undefined" && window.matchMedia("(max-width: 767.98px)").matches;
+    const phone = typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 767.98px)")?.matches;
     let nextH: number;
     if (!phone && resizable && manualHeight !== null) {
       nextH = Math.min(Math.max(minH, manualHeight), maxManual);

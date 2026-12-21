@@ -130,11 +130,12 @@ export function useBridgeWithParent(bridge: ShellTitleBridge, parent: boolean): 
 /** md and up: every iPad orientation and a desktop. */
 export const WIDE_QUERY = "(min-width: 48rem)";
 const subscribe = (cb: () => void) => {
-  const q = window.matchMedia(WIDE_QUERY);
+  const q = window.matchMedia?.(WIDE_QUERY); // not in jsdom
+  if (!q) return () => {};
   q.addEventListener("change", cb);
   return () => q.removeEventListener("change", cb);
 };
 /** md and up (false on the server and in the first client render, so the hydrated HTML matches). */
 export function useWideShell(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(WIDE_QUERY).matches, () => false);
+  return useSyncExternalStore(subscribe, () => !!window.matchMedia?.(WIDE_QUERY)?.matches, () => false);
 }
