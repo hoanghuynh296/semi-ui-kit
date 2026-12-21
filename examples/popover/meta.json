@@ -27,7 +27,7 @@
     }
   ],
   "a11y": [
-    "A labelled dialog: focus moves in, Escape closes and returns focus to the trigger, clicking outside or tabbing out closes it."
+    "A labelled dialog: focus moves in, Escape closes and returns focus to the trigger, clicking outside or tabbing out closes it; a press or focus in a layer opened from inside it (a Menu, a Modal) does not."
   ],
   "examples": [
     {

@@ -12,6 +12,8 @@ import {
   FilterSheet,
   Item,
   ItemGroup,
+  Menu,
+  Modal,
   Page,
   SearchPill,
   StickyContextBar,
@@ -83,6 +85,7 @@ const COLUMNS: DataTableColumn<Row>[] = [
 
 export default function StickyListDemoLayout({ children }: { children: React.ReactNode }) {
   const [actionLog, setActionLog] = useState("");
+  const [askOpen, setAskOpen] = useState(false);
   const f = useFilterParams(withPick(actionLog, setActionLog), {
     sort: {
       defaultSort: { key: "id", dir: "asc" },
@@ -157,6 +160,13 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
           <div className="flex items-center gap-2">
             {/* ?actions=many: a page with a wide group of actions, so the header has to fold them and then the search (E3) */}
             {f.params.get("actions") === "many" && ["Xuất báo cáo", "In danh sách", "Nhập từ tệp"].map((x) => <Button key={x} variant="surface" size="sm">{x}</Button>)}
+            {/* ?actions=menu: an action that is a Menu and one that opens a Modal; behind the header's ⋯ both must survive the click */}
+            {f.params.get("actions") === "menu" && (
+              <>
+                <Menu label="Báo cáo" items={[{ label: "Xuất báo cáo", onSelect: () => setActionLog("exported") }]} />
+                <Button variant="surface" size="sm" onClick={() => setAskOpen(true)}>Hỏi lại</Button>
+              </>
+            )}
             <Button variant="ghost" size="sm" data-testid="toggle-bar" onClick={() => setMountBar((v) => !v)}>
               {mountBar ? "Ẩn thanh" : "Hiện thanh"}
             </Button>
@@ -191,6 +201,9 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
           ) : null
         }
       >
+        <Modal open={askOpen} onClose={() => setAskOpen(false)} title="Hỏi lại">
+          <p>Chắc chưa?</p>
+        </Modal>
         <output data-testid="action-log" className="sr-only">
           {actionLog}
         </output>

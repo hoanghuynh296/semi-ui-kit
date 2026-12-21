@@ -122,6 +122,26 @@ test("a header with no room for a query keeps the icon, marked as on, and the li
   await expect(page.locator('[data-testid="desktop-list"] tbody tr')).toHaveCount(1);
 });
 
+test("a Menu and a Modal opened from the actions behind a narrow header's ⋯ survive the press (the Popover stays open)", async ({ page }) => {
+  await open(page, "/demo/sticky-list/?actions=menu", 1280, 800);
+  await page.addStyleTag({ content: "[data-route-header]{max-width:430px !important}" });
+  const more = page.locator('[data-route-slot="right"]').getByRole("button", { name: "Thao tác khác" });
+  await more.click();
+  const popover = page.getByRole("dialog", { name: "Thao tác khác" });
+  await popover.getByRole("button", { name: "Báo cáo" }).click();
+  await page.getByRole("menuitem", { name: "Xuất báo cáo" }).click();
+  await expect(page.getByTestId("action-log")).toHaveText("exported");
+  await expect(popover).toBeVisible();
+  await popover.getByRole("button", { name: "Hỏi lại" }).click();
+  const modal = page.getByRole("dialog", { name: "Hỏi lại" });
+  await expect(modal).toBeVisible();
+  await page.keyboard.press("Escape"); // closes the Modal only
+  await expect(modal).toBeHidden();
+  await expect(popover).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(popover).toBeHidden();
+});
+
 test("the header folds the page's actions into ⋯ to keep a query's 160px", async ({ page }) => {
   await open(page, "/demo/sticky-list/?actions=many", 900, 800);
   await page.locator(ICON).click();
