@@ -668,25 +668,24 @@ test("AppShell marks <html> (the document does not scroll) before hydration; a p
   expect(await marked()).toBe(false);
 });
 
-test("the showcase under Next's App Router (#371): every screen is prerendered; ⌘K lists its commands; delete asks first and Hoàn tác restores across screens", async ({ page, request }) => {
-  for (const route of ["", "/orders", "/inbox", "/settings"]) expect((await request.get(`${BASE}/demo/showcase${route}`)).ok(), route).toBe(true);
+test("the showcase under Next's App Router (#371): every screen is prerendered; ⌘K lists its commands; cancelling an order asks first and Hoàn tác restores it", async ({ page, request }) => {
+  for (const route of ["", "/orders", "/orders/new", "/mail", "/email", "/settings"]) expect((await request.get(`${BASE}/demo/showcase${route}`)).ok(), route).toBe(true);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/demo/showcase/orders`);
-  await page.getByRole("cell", { name: "KM-2080" }).click();
-  await expect(page).toHaveURL(/\?open=KM-2080$/);
+  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "GM-2318" }) });
+  await expect(row).toContainText("Chờ xác nhận");
+  await row.getByRole("cell").nth(2).click();
   await page.getByRole("button", { name: /^Thao tác khác với/ }).click();
-  await page.getByRole("menuitem", { name: "Xoá đơn" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Xoá" }).click();
-  await expect(page.getByRole("cell", { name: "KM-2080" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Huỷ đơn" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Huỷ đơn" }).click();
+  await expect(row).toContainText("Đã huỷ");
   await page.getByRole("button", { name: "Hoàn tác" }).click();
-  await expect(page.getByRole("cell", { name: "KM-2080" })).toBeVisible();
+  await expect(row).toContainText("Chờ xác nhận");
   await page.keyboard.press("ControlOrMeta+k");
-  await expect(page.getByRole("dialog", { name: "Tìm hoặc tạo" }).getByRole("option", { name: "Xem luật trên màn hình này" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Tìm hoặc tạo" }).getByRole("option", { name: "Tạo đơn" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Luật" }).click();
-  await expect(page.getByRole("dialog", { name: "Luật trên màn hình này" })).toContainText("Bảo vệ theo rủi ro");
   expect(errors).toEqual([]);
 });
 
