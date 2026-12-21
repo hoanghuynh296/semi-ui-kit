@@ -63,6 +63,19 @@ test("touch 820x1180: a short press, or one that moves more than 10px, does not 
   await context.close();
 });
 
+test("touch 820x1180: while a long press is held, a keyboard or script click (detail 0) is not swallowed; the release click is", async ({ browser }) => {
+  const { page, context } = await open(browser, 820, 1180, true);
+  const box = (await rows(page).nth(0).locator("span.font-medium").first().boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700); // selection mode is on, the swallow is armed
+  await rows(page).nth(1).getByRole("checkbox").evaluate((el) => (el as HTMLInputElement).click());
+  await expect(rows(page).nth(1).getByRole("checkbox")).toBeChecked();
+  await page.mouse.up(); // the release click lands on row 0: swallowed, row 0 stays as the long press made it
+  await expect(rows(page).nth(0).getByRole("checkbox")).toBeChecked();
+  await context.close();
+});
+
 test("touch 820x1180: the keyboard still reaches a hidden check and ticks the row (it shows while focused)", async ({ browser }) => {
   const { page, context } = await open(browser, 820, 1180, true);
   const box = rows(page).nth(0).getByRole("checkbox");

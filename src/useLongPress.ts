@@ -7,22 +7,27 @@ import { isTouchDevice } from "./touch";
 const HOLD = 500;
 const SLOP = 10;
 
+/** The release's click comes with the pointerup; after this long there is none to swallow (the finger moved away, say). */
+const SWALLOW_MS = 400;
+
 /**
  * The release of a long press must not act: not on the pressed row, nor on the one that moved under the finger when the
- * checkboxes appeared (a touch tap lands by position). So the next click is swallowed wherever it lands, until a new press.
+ * checkboxes appeared (a touch tap lands by position). So the next pointer click (`detail > 0`) is swallowed wherever it
+ * lands, for a moment: a keyboard click or `.click()` (detail 0) passes, and a second finger does not end it early.
  */
 function swallowClick() {
-  const swallow = (e: Event) => {
+  const done = () => {
+    clearTimeout(timer);
+    window.removeEventListener("click", swallow, true);
+  };
+  const swallow = (e: MouseEvent) => {
+    if (e.detail === 0) return;
     e.preventDefault();
     e.stopPropagation();
     done();
   };
-  const done = () => {
-    window.removeEventListener("click", swallow, true);
-    window.removeEventListener("pointerdown", done, true);
-  };
+  const timer = setTimeout(done, SWALLOW_MS);
   window.addEventListener("click", swallow, true);
-  window.addEventListener("pointerdown", done, true);
 }
 
 /** Keeps the pressed row under the finger when rows above it grow. */
