@@ -173,8 +173,11 @@ export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): 
       }
       leaving = true;
       disarm();
-      historyLayers().whenSettled(() => history.back());
-      rearmAfterGrace();
+      // the grace runs from the back itself: a layer may hold it for longer than GRACE_MS
+      historyLayers().whenSettled(() => {
+        history.back();
+        rearmAfterGrace();
+      });
     });
   };
   const handle = useRef<Handle>({ current: () => {}, live: () => false, discard: () => {} }).current;
