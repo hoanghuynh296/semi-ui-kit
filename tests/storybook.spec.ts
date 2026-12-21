@@ -1241,10 +1241,16 @@ test("AI chat over a Modal: focus goes to the field, Escape closes only the chat
   const chat = page.getByRole("dialog", { name: "Trợ lý AI" });
   await expect(chat).toBeVisible();
   await expect(chat.getByRole("textbox")).toBeFocused();
+  // the chat floats and blocks nothing (C-089, C-131): Tab goes on from it into the Modal under it, and the Modal's trap keeps
+  // focus in the two layers, never on the page behind
+  const modal = page.getByRole("dialog", { name: /HMS 0300-0100/ });
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press("Tab");
-    expect(await chat.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+    expect(await page.evaluate(() => document.activeElement && document.activeElement !== document.body)).toBe(true);
+    expect(await chat.evaluate((d, m) => d.contains(document.activeElement) || m!.contains(document.activeElement), await modal.elementHandle())).toBe(true);
   }
+  // back in the chat's field, Escape closes the chat and leaves the Modal
+  await chat.getByRole("textbox").focus();
   await page.keyboard.press("Escape");
   await expect(chat).toBeHidden();
   await expect(page.getByRole("dialog", { name: /HMS 0300-0100/ })).toBeVisible();
