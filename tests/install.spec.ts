@@ -138,13 +138,16 @@ test("In an installed app the status bar follows the theme: one theme-color meta
   await page.goto(`${BASE}/motion/orders`);
   const bar = () => page.locator('head meta[name="theme-color"]').evaluateAll((ms) => ms.map((m) => (m as HTMLMetaElement).content));
   const panel = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--semi-panel").trim());
-  await expect.poll(bar).toEqual([await panel()]);
+  // bar and panel are read together, in the same task: the panel read before ThemeProvider has applied the theme (hydration) is the pre-theme colour
+  const barAndPanel = () => page.evaluate(() => ({ bar: [...document.querySelectorAll<HTMLMetaElement>('head meta[name="theme-color"]')].map((m) => m.content), panel: getComputedStyle(document.documentElement).getPropertyValue("--semi-panel").trim() }));
+  const follows = async () => { const s = await barAndPanel(); return JSON.stringify(s.bar) === JSON.stringify([s.panel]) && s.panel !== ""; };
+  await expect.poll(follows).toBe(true);
   const light = await panel();
   await page.evaluate(() => localStorage.setItem("semi-theme", "dark"));
   const dialog = await openAppearance(page);
   await dialog.getByRole("radio", { name: "Tối" }).click();
   await expect.poll(async () => (await panel()) !== light).toBe(true);
-  await expect.poll(bar).toEqual([await panel()]);
+  await expect.poll(follows).toBe(true);
   // a product's own theme-color wins
   await page.evaluate(() => {
     document.head.querySelectorAll("meta[data-semi-theme-color]").forEach((m) => m.remove());
