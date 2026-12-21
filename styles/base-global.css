@@ -118,14 +118,19 @@
 }
 [data-title-word] > span { display: inline-block; }
 [data-title-piece] { display: block; overflow: hidden; margin-bottom: -0.14em; padding-bottom: 0.14em; }
-[data-title-piece] > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+[data-title-piece] > span { display: block; overflow: hidden; text-overflow: ellipsis; } /* a block: a stack or a row inside keeps the width it had in the heading (as on 1.4) */
 /* A title clamped at two lines has no masks, and so no lift: iOS WebKit counts the line in each inline-block mask and showed
    only the first line (C-187). A large title is whole below 40rem and keeps them there. */
 [data-title-clamp] :is([data-title-word], [data-title-word] > span) { display: inline; }
 @media (width < 40rem) {
   [data-title-clamp].semi-large-title :is([data-title-word], [data-title-word] > span) { display: inline-block; }
 }
+/* The piece of a title that is not a plain string is a block with its own overflow: a line clamp (a clamped plain-text fragment, or a
+   node title on touch) counts only the lines of the heading's own flow, so on touch and under a clamp the piece is plain inline text too. */
 [data-title-piece] > span { @variant semi-touch { display: inline; } }
+[data-title-piece] { @variant semi-touch { display: inline; overflow: visible; margin-bottom: 0; padding-bottom: 0; } }
+[data-title-clamp] [data-title-piece] { display: inline; overflow: visible; margin-bottom: 0; padding-bottom: 0; }
+[data-title-clamp] [data-title-piece] > span { display: inline; }
 [data-motion-enter="active"] :is([data-title-word], [data-title-piece]):not([data-title-still]) > span {
   animation: semi-word-up var(--motion-title) calc(var(--w, 0) * var(--motion-title-stagger)) both;
 }
