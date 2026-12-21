@@ -11,6 +11,8 @@ export function useLiveMark(ref: RefObject<HTMLElement | null>) {
     const el = ref.current;
     if (!el) return;
     el.setAttribute("data-page-live", "");
-    return () => el.removeAttribute("data-page-live");
+    return () => {
+      el.removeAttribute("data-page-live");
+    };
   }, [ref]);
 }
