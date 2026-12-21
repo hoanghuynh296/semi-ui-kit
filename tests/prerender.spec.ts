@@ -355,6 +355,24 @@ test("AppShell nav shortcuts under Next's App Router (#144): Alt + digit clicks 
   await expect(page).toHaveURL(/\/shell\/a$/);
 });
 
+test("two dirty forms on one page: a link click asks once and 'Rời đi' discards both", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/shell-guard`);
+  const link = page.locator("aside").getByRole("link", { name: "Home" });
+  await expect(async () => {
+    await page.getByRole("textbox", { name: "Note", exact: true }).fill("a");
+    await page.getByRole("textbox", { name: "Other" }).fill("b");
+    await expect(link).toHaveAttribute("title", /\((Alt\+1|⌥1)\)$/, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await link.click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(1);
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("alertdialog")).toHaveCount(1);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Rời đi" }).click();
+  await expect(page).toHaveURL(/\/shell\/a$/);
+  expect((await page.evaluate(() => (window as unknown as { __discards: string[] }).__discards)).sort()).toEqual(["a", "b"]);
+});
+
 async function replayTwice(page: import("@playwright/test").Page) {
   const replayed = page.getByRole("dialog", { name: "Replayed intro" });
   for (let round = 0; round < 2; round++) {

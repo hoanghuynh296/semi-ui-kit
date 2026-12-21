@@ -23,7 +23,7 @@ import { GUARD_STATE_KEY, leavesPage } from "./formGuard";
 import { historyLayers } from "./historyLayer";
 import { NO_SECTION, registerSectionGuard, sectionLanding, sectionOnScreen, subscribeSection } from "./guardSection";
 import { useSemiLocale } from "./locale";
-import { isStep, LIST_STEP, UNDER_GUARD } from "./urlState";
+import { isStep, LIST_STEP, popEntry, UNDER_GUARD } from "./urlState";
 
 export interface UnsavedGuardOptions {
   /**
@@ -58,6 +58,8 @@ const guards = new Set<Handle>();
 let entry: (() => void) | null = null;
 /** On the way back to a phone's list: nothing is added until it lands. */
 let stepping = false;
+/** One question at a time, whichever guard asks (two dirty forms on a page ask once per click or Back). */
+let asking = false;
 /** The user agreed to leave: no more prompts (beforeunload, back) until a form turns dirty again. */
 let leaving = false;
 let unwatch: (() => void) | null = null;
@@ -80,6 +82,15 @@ function disarm() {
   const release = entry;
   entry = null;
   release?.();
+}
+
+/** The navigation had its time: if a form is still mounted and dirty, it did not leave. Guard again, entry included. */
+function rearmAfterGrace() {
+  setTimeout(() => {
+    if (!leaving || ![...guards].some((g) => g.live())) return;
+    leaving = false;
+    arm();
+  }, GRACE_MS);
 }
 
 function attach(onBack: Handle) {
@@ -130,18 +141,15 @@ export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): 
   liveRef.current = live;
   const dirtyRef = useRef(live);
   dirtyRef.current = live;
-  const asking = useRef(false);
-  /** The guard effect is attached (mounted and dirty). */
-  const active = useRef(false);
 
   const ask = useCallback(async () => {
-    if (asking.current) return false;
-    asking.current = true;
+    if (asking) return false;
+    asking = true;
     try {
       const s = tRef.current;
       return await confirmDialog({ title: s.unsavedTitle, message: s.unsavedChanges, confirmLabel: s.leave, cancelLabel: s.stay, tone: "danger" });
     } finally {
-      asking.current = false;
+      asking = false;
     }
   }, []);
 
@@ -156,18 +164,17 @@ export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): 
         // agreed: the next Back only shows the phone's list; the content stays mounted, the guard asleep there
         stepping = true;
         disarm();
-        const onList = () => {
-          window.removeEventListener("popstate", onList);
+        // popEntry gives up waiting for the popstate after a second, so `stepping` never sticks
+        popEntry(() => {
           stepping = false;
           arm();
-        };
-        window.addEventListener("popstate", onList);
-        history.back();
+        });
         return;
       }
       leaving = true;
       disarm();
       historyLayers().whenSettled(() => history.back());
+      rearmAfterGrace();
     });
   };
   const handle = useRef<Handle>({ current: () => {}, live: () => false, discard: () => {} }).current;
@@ -181,12 +188,7 @@ export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): 
     disarm();
     await settled();
     go?.();
-    // The navigation had its time: if we are still here and dirty, `go` did not leave. Guard again, entry included.
-    setTimeout(() => {
-      if (!active.current || !dirtyRef.current) return;
-      leaving = false;
-      arm();
-    }, GRACE_MS);
+    rearmAfterGrace();
   }, []);
 
   const confirmLeave = useCallback(
@@ -208,7 +210,6 @@ export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): 
 
   useEffect(() => {
     if (!live) return;
-    active.current = true;
     leaving = false;
     // a choice in the Page's SubNav that leaves this item asks through us
     const unregister = registerSectionGuard({
@@ -235,9 +236,12 @@ export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): 
       if (!a || !leavesPage(e, { href: a.href, target: a.target, download: a.hasAttribute("download") }, location.href, home.current || undefined, sectionLanding())) return;
       e.preventDefault();
       e.stopPropagation();
+      // another dirty guard's listener must not ask the same click again
+      e.stopImmediatePropagation();
       void ask().then((ok) => {
         if (!ok) return;
-        discard();
+        // one answer serves every dirty guard of the page, like Back
+        for (const g of [...guards]) g.discard();
         void leaveThen(() => {
           repeating = true;
           try {
@@ -257,7 +261,6 @@ export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): 
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
       unregister();
-      active.current = false;
       // saved, cancelled, typed back, or the form is gone: the entry goes too (kept when the page was left)
       detach(handle);
     };
