@@ -1,1 +1,0 @@
-- **Fixed: under "Giao diện" the header keeps nothing of the sub view left behind** (its actions over a list + reader or `Page split`, its list's search). *Apps:* nothing to change.

@@ -1,1 +1,0 @@
-- `semi density` / `densityAudit`: `type-mix` and `colour-noise` no longer count a layout's page column (`<main>`, `[role=main]`, so `AppShell`'s content) as one box when it is just under 90% of the viewport. An app's audit can only report fewer of these two hits, never new ones; the boxes inside the column are judged as before. Apps do nothing (#428).

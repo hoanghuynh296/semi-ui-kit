@@ -1,1 +1,0 @@
-- **Fixed: a title clamped at two lines no longer reads as cut off.** Under the clamp the word masks are inline, and their bottom padding (made for the word lift) reached 2px past the heading's box. It is dropped under a clamp; a large title below 40rem keeps its masks as before. *Apps:* nothing to change.

@@ -1,1 +1,0 @@
-- **Fixed: the brand kit's `semi-update.yml` takes only the rebuilt files from `dist/` (#403):** the pull request job copies `dist/brand.css`, `dist/brand.json` and `dist/logo/` from the build job's artifact, not the whole `dist/` folder. **What kits must do:** nothing; the workflow is rewritten at the next `/semi-brand update`.
