@@ -12,6 +12,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SemiName } from "./a11y";
 import { ownTraversal } from "./historyLayer";
+import { useLiveMark } from "./liveMark";
 import { pageMotionActive, registerPageMotionUser, setPageMotionDefault } from "./pageMotion";
 import { SUB_PARAM, subscribeUrl, URL_EVENT } from "./urlState";
 
@@ -327,6 +328,7 @@ function PageEnterRoot({
   // A kept-alive page (Next's cacheComponents, React Activity) stays mounted, hidden, when people leave it, and its
   // effects run again when it is shown: that is a new page (unless it is Back / Forward), not the first open.
   const mounted = useRef(false);
+  useLiveMark(ref);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -362,7 +364,7 @@ function PageEnterRoot({
   const turn = useCallback(() => enter.current?.turn(1500), []);
   return (
     <TurnContext.Provider value={disabled ? noop : turn}>
-      <div ref={ref} data-semi={semi} style={{ display: "contents" }} data-motion-enter={initial ? "active" : "done"}>
+      <div ref={ref} data-semi={semi} style={{ display: "contents" }} data-motion-enter={initial ? "active" : "done"} data-page-live="">
         {children}
       </div>
     </TurnContext.Provider>

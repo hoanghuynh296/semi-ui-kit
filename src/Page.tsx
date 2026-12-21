@@ -11,6 +11,7 @@
 // - Vertical rhythm owned by the layout: 16 / 24px from the card top to the header block, 28px from the title or tabs to
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
+import { useLiveMark } from "./liveMark";
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -1010,6 +1011,7 @@ export function Page({
   const subNavRef = useRef<HTMLDivElement>(null);
   // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
   const columnRef = useRef<HTMLDivElement>(null);
+  useLiveMark(columnRef);
   const t = useSemiLocale();
   // by its props, not its type: a <SubNav> written in a server page arrives as a lazy reference with the same props
   const isSubNav = layout === "two-column" && React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && Array.isArray(subNav.props.sections) && typeof subNav.props.activeId === "string";
@@ -1193,6 +1195,7 @@ export function Page({
           data-motion-off={enter === false ? "" : undefined}
           data-page-column=""
           data-page-fixed={fixed ? "" : undefined}
+          data-page-live=""
           // the rail: the option's start state for a page with no script; a remembered choice replaces it before paint (railScript)
           data-subnav-rail={pane.enabled && railOpts.defaultHidden ? "" : undefined}
           ref={columnRef}
@@ -1271,6 +1274,7 @@ export function Page({
       data-page-layout={layout}
       data-motion-off={enter === false ? "" : undefined}
       data-page-fixed={fixed ? "" : undefined}
+      data-page-live=""
       ref={columnRef}
       className={cn("@container", SHELL_CONTAINER, fixed && "h-full min-h-0", className)}
     >
