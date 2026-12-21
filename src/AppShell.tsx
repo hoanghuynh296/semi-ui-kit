@@ -555,9 +555,33 @@ export function AppShell({
   }, [width]);
   useEffect(() => {
     if (!layerOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && !e.isComposing && e.keyCode !== 229 && setLayer(false);
+    // a dialog on top (a Modal opened from the layer: "Settings", an account action) takes the Escape, the layer stays
+    const onKey = (e: KeyboardEvent) =>
+      e.key === "Escape" && !e.defaultPrevented && !e.isComposing && e.keyCode !== 229 && !document.querySelector('[aria-modal="true"]') && setLayer(false);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
+  }, [layerOpen]);
+  // Focus follows the layer: in on open (the collapse button), back to the expand button on close. The expand button is unmounted
+  // while the layer is open (the nav is expanded), so without this focus fell to the body and Escape had nothing to return it to.
+  const collapseBtn = useRef<HTMLButtonElement>(null);
+  const expandBtn = useRef<HTMLButtonElement>(null);
+  const layerWas = useRef(false);
+  useEffect(() => {
+    let frame = 0;
+    if (layerOpen) {
+      // the button is hidden by the nav's container query while the layer's width grows (a transition): try again each frame
+      let tries = 0;
+      const focus = () => {
+        collapseBtn.current?.focus();
+        if (document.activeElement !== collapseBtn.current && ++tries < 30) frame = requestAnimationFrame(focus);
+      };
+      focus();
+    } else if (layerWas.current) {
+      const a = document.activeElement;
+      if (!a || a === document.body || asideRef.current?.contains(a)) expandBtn.current?.focus();
+    }
+    layerWas.current = layerOpen;
+    return () => cancelAnimationFrame(frame);
   }, [layerOpen]);
 
   const toggleCollapsed = () => {
@@ -1148,7 +1172,7 @@ export function AppShell({
                 <div className={cn("h-control semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 shrink-0", RAIL_CENTER)}>
                   {rail && canToggle ? (
                     <Tooltip content={t.expandMenu} side="right">
-                      <button type="button" onClick={toggleCollapsed} aria-label={t.expandMenu} aria-expanded={false} aria-controls={asideId} className={cn(brandClass, "cursor-pointer")}>
+                      <button ref={expandBtn} type="button" onClick={toggleCollapsed} aria-label={t.expandMenu} aria-expanded={false} aria-controls={asideId} className={cn(brandClass, "cursor-pointer")}>
                         {logoTile}
                       </button>
                     </Tooltip>
@@ -1164,6 +1188,7 @@ export function AppShell({
                     </button>
                   )}
                   <button
+                    ref={collapseBtn}
                     type="button"
                     onClick={toggleCollapsed}
                     aria-label={t.collapseMenu}
@@ -1312,7 +1337,7 @@ export function AppShell({
             {/* The content column: the route header, then the content card */}
             {/* data-density-view: the column is the screen, so the density audit counts the content card as the page
                 panel (page panel › card › tile), not as a frame inside the column */}
-            <div data-density-view="" data-shell-column="" data-shell-title={headerOn ? "" : undefined} data-shell-parent={parentTrail ? "" : undefined} data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
+            <div data-density-view="" data-shell-column="" inert={layerOpen || undefined} data-shell-title={headerOn ? "" : undefined} data-shell-parent={parentTrail ? "" : undefined} data-record={tabs && record ? "" : undefined} data-deeper={phone?.back ? "" : undefined} data-shell-record={record ? "" : undefined} data-shell-deeper={parentCrumb ? "" : undefined} className={cn(SHELL_COLUMN, !headerOn && "max-sm:pt-2", phone && "max-md:relative max-md:bg-panel max-md:pt-[env(safe-area-inset-top)]")}>
               {headerOn && (
                 <AppearanceHomeContext.Provider value={appearanceHome}>
                 <AccountPlaceContext.Provider value={accountPlace}>

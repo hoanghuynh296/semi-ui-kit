@@ -217,3 +217,29 @@ test("the main action and the rail's controls press by their size", async ({ pag
   expect(await pressed("Create", "link")).toBe("0.95");
   expect(await pressed("Settings", "link")).toBe("0.95");
 });
+
+// The md nav layer by keyboard: focus goes in on open and back to the expand button on close, the page behind is inert, and an
+// Escape that a dialog on top owns does not close the layer
+test("the md nav layer: focus in and back, the page inert, Escape ignores a dialog on top", async ({ page }) => {
+  await open(page, "combo", 820, 1180);
+  const panel = page.locator("[data-semi-nav-panel]");
+  const expand = panel.getByRole("button", { name: "Mở rộng menu" });
+  await expand.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-semi-nav-scrim]")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Thu gọn menu" })).toBeFocused();
+  await expect(page.locator("[data-shell-column]")).toHaveAttribute("inert", "");
+  await page.evaluate(() => {
+    const d = document.createElement("div");
+    d.setAttribute("aria-modal", "true");
+    d.id = "fake-dialog";
+    document.body.append(d);
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-semi-nav-scrim]")).toBeVisible();
+  await page.evaluate(() => document.getElementById("fake-dialog")?.remove());
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-semi-nav-scrim]")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Mở rộng menu" })).toBeFocused();
+  await expect(page.locator("[data-shell-column]")).not.toHaveAttribute("inert", "");
+});
