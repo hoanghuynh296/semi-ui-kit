@@ -921,7 +921,15 @@ test("AppShell nav shortcuts (#144): holding Alt shows the numbers, Alt + digit 
   await page.keyboard.up("Alt");
   await expect(aside.locator("[data-nav-num]")).toHaveCount(0);
   // Alt + 2: the second item (Tất cả component), through its link
+  await page.evaluate(() => {
+    const w = window as unknown as { __dbg: string[] };
+    w.__dbg = [];
+    window.addEventListener("keydown", (e) => w.__dbg.push(`kd ${e.key}/${e.code} alt=${e.altKey} shift=${e.shiftKey} ctrl=${e.ctrlKey} meta=${e.metaKey} dp=${e.defaultPrevented} rep=${e.repeat} comp=${e.isComposing} kc=${e.keyCode} tgt=${(e.target as Element).tagName}`), true);
+    document.addEventListener("click", (e) => w.__dbg.push(`click ${(e.target as Element).tagName} dp=${e.defaultPrevented} trusted=${e.isTrusted}`), true);
+  });
   await page.keyboard.press("Alt+Digit2");
+  await page.waitForTimeout(1500);
+  console.log("DBG", JSON.stringify(await page.evaluate(() => ({ log: (window as unknown as { __dbg: string[] }).__dbg, idx: [...document.querySelectorAll("[data-nav-index]")].map((el) => el.getAttribute("data-nav-index") + ":" + el.tagName + ":" + el.getAttribute("href") + ":" + !!el.closest("aside")), url: location.href, mm: matchMedia("(display-mode: standalone)").matches, plat: navigator.platform }))));
   await expect(page).toHaveURL(/\/components\/$/);
   await expect(aside.getByRole("link", { name: "Tất cả component" })).toHaveAttribute("aria-current", "page");
   // IME composition and editable targets keep the key
