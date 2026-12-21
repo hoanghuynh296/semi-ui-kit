@@ -76,6 +76,14 @@ test("touch 820x1180: while a long press is held, a keyboard or script click (de
   await context.close();
 });
 
+test("touch 820x1180: a press held 1.5 s still swallows its release click (the swallow starts on release)", async ({ browser }) => {
+  const { page, context } = await open(browser, 820, 1180, true);
+  await press(page, 0, { hold: 1500 });
+  await expect(rows(page).nth(0).getByRole("checkbox")).toBeChecked();
+  await expect(page).toHaveURL(/\/components\/item\/$/);
+  await context.close();
+});
+
 test("touch 820x1180: the keyboard still reaches a hidden check and ticks the row (it shows while focused)", async ({ browser }) => {
   const { page, context } = await open(browser, 820, 1180, true);
   const box = rows(page).nth(0).getByRole("checkbox");
