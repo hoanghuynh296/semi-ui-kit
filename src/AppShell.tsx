@@ -555,7 +555,7 @@ export function AppShell({
   }, [width]);
   useEffect(() => {
     if (!layerOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setLayer(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && !e.isComposing && e.keyCode !== 229 && setLayer(false);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [layerOpen]);

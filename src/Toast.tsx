@@ -385,7 +385,7 @@ export function ToastHost({ label, durationScale = 1, hotkey = "Alt+T" }: ToastH
     const key = parts[parts.length - 1];
     const want = { alt: parts.includes("alt"), ctrl: parts.includes("ctrl"), shift: parts.includes("shift"), meta: parts.includes("meta") };
     const on = (e: KeyboardEvent) => {
-      if (e.isComposing || e.altKey !== want.alt || e.ctrlKey !== want.ctrl || e.shiftKey !== want.shift || e.metaKey !== want.meta) return;
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey !== want.alt || e.ctrlKey !== want.ctrl || e.shiftKey !== want.shift || e.metaKey !== want.meta) return;
       if (e.key.toLowerCase() !== key && e.code !== `Key${key.toUpperCase()}`) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName))) return;

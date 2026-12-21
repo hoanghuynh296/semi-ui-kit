@@ -69,7 +69,7 @@ export function useHotkey(handler: () => void, key = "k") {
   useEffect(() => {
     const apple = isApple();
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.shiftKey || e.key.toLowerCase() !== key.toLowerCase()) return;
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229 || e.altKey || e.shiftKey || e.key.toLowerCase() !== key.toLowerCase()) return;
       if (apple ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
       if ((e.target as HTMLElement | null)?.isContentEditable) return;
       e.preventDefault();

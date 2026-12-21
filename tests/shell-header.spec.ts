@@ -595,6 +595,13 @@ test("nav: at md an empty area opens the nav as a layer with a scrim; the page d
   await aside(page).getByRole("button", { name: "Mở rộng menu" }).click();
   await expect(scrim).toBeVisible();
   await expect(aside(page).getByRole("button", { name: "Thu gọn menu" })).toHaveAttribute("aria-expanded", "true");
+  // an Escape that belongs to an IME composition keeps it open
+  await page.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", isComposing: true, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 229, bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(150);
+  await expect(scrim).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(scrim).toHaveCount(0);
   // a navigation closes it

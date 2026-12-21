@@ -167,6 +167,30 @@ test("RouteHeader has no global search; pinned bottom nav trigger stays sticky a
   }
 });
 
+test("the palette hotkey ignores a held key and an IME key", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/", "light");
+  const cmdDialog = page.getByRole("dialog", { name: "Bảng lệnh" });
+  // wait until the hotkey is live
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(cmdDialog).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await page.keyboard.press("Escape");
+  await expect(cmdDialog).toBeHidden();
+  await page.evaluate(() => {
+    const apple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+    const init = { key: "k", code: "KeyK", ctrlKey: !apple, metaKey: apple, bubbles: true, cancelable: true };
+    window.dispatchEvent(new KeyboardEvent("keydown", { ...init, repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { ...init, isComposing: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { ...init, keyCode: 229 }));
+  });
+  await page.waitForTimeout(200);
+  await expect(cmdDialog).toBeHidden();
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(cmdDialog).toBeVisible();
+});
+
 test("CommandDialog opens via click or ⌘K/Ctrl+K, guards IME, supports keyboard navigation, and navigates to pages, components, and icons (#181)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/", "light");
