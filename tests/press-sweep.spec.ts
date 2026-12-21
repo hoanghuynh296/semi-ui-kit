@@ -7,15 +7,17 @@ import docs from "../examples/list.generated.json" with { type: "json" };
 // (The showcase, app/demo/showcase, is a test product that judges Semi and is not edited: its own bare buttons are not swept.)
 const PAGES = ["/", "/components/", "/foundations/", "/icons/", "/demo/app-shell/", ...docs.map((d) => `/components/${d.id}/`)];
 
-// In chunks of 20 pages, so each is a test of its own: one test of all 120 pages took 85s alone and passed 240s on a loaded runner
-const CHUNK = 20;
+// In chunks of 10 pages, so each is a test of its own: one test of all 120 pages took 85s alone and passed 240s on a loaded runner,
+// and a chunk of 20 (13s here, no request left open) passed the 120s limit of a loaded CI shard
+const CHUNK = 10;
 for (let i = 0; i < PAGES.length; i += CHUNK)
   test(`every pressable on the docs site reacts while pressed (pages ${i + 1}-${Math.min(i + CHUNK, PAGES.length)})`, async ({ page }) => {
     test.setTimeout(120_000);
     const found: Record<string, string[]> = {};
     for (const path of PAGES.slice(i, i + CHUNK)) {
       await page.goto(path);
-      await page.waitForLoadState("networkidle");
+      // a page that never goes idle names itself, not the whole chunk's timeout
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => { throw new Error(`${path} did not go network-idle in 30s`); });
       const hits = await page.evaluate(pressAudit, { classes: Number(process.env.PRESS_CLASSES || 6) });
       for (const h of hits) (found[`${h.semi || "-"} ${h.tag}${h.role ? `[${h.role}]` : ""} ${h.cls}`] ??= []).push(`${path} "${h.name}"`);
     }
