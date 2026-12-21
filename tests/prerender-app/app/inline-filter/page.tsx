@@ -11,8 +11,10 @@ import { SearchPill, StickyContextBar } from "../../../../src/SearchPill";
 const list = (n: number, label: string) => Array.from({ length: n }, (_, i) => ({ value: `v${i + 1}`, label: `${label} ${i + 1}` }));
 const ALL = { value: "all", label: "Tất cả" };
 
-const CASES: { id: string; spec: FilterSpec; sort?: boolean; select?: boolean }[] = [
+const CASES: { id: string; spec: FilterSpec; sort?: boolean; select?: boolean; enter?: boolean }[] = [
   { id: "seg", sort: true, select: true, spec: { key: "seg", label: "Trạng thái", kind: "single", clearValue: "all", options: [ALL, { value: "new", label: "Mới" }, { value: "packing", label: "Đóng gói" }, { value: "done", label: "Đã giao" }] } },
+  // a list that hides its checkboxes until "Chọn" (useListSelection checkboxes: false): the only one with that button
+  { id: "enter", sort: true, select: true, enter: true, spec: { key: "enter", label: "Trạng thái", kind: "single", clearValue: "all", options: [ALL, { value: "new", label: "Mới" }, { value: "packing", label: "Đóng gói" }, { value: "done", label: "Đã giao" }] } },
   { id: "one", spec: { key: "one", label: "Kho", kind: "single", clearValue: "all", options: [ALL, ...list(8, "Kho")] } },
   { id: "multi", select: true, spec: { key: "multi", label: "Kênh", options: list(6, "Kênh") } },
   { id: "ten", spec: { key: "ten", label: "Ca", options: list(10, "Ca") } },
@@ -64,9 +66,9 @@ function Growing() {
   );
 }
 
-function Case({ id, spec, sort, select }: (typeof CASES)[number]) {
+function Case({ id, spec, sort, select, enter }: (typeof CASES)[number]) {
   const f = useFilterParams([spec], { prefix: `${id}.`, sort: sort ? { param: `${id}-sort`, defaultSort: { key: "id", dir: "asc" }, options: [{ value: "id.asc", label: "Mã đơn" }, { value: "total.desc", label: "Giá trị cao" }] } : undefined });
-  const sel = useListSelection();
+  const sel = useListSelection([], { checkboxes: !enter });
   const [q, setQ] = useState("");
   return (
     <section data-testid={id} className="min-w-0">
@@ -78,11 +80,11 @@ function Case({ id, spec, sort, select }: (typeof CASES)[number]) {
           onChange={f.onChange}
           onClear={f.onClear}
           sort={sort ? f.sortDef : undefined}
-          selection={select ? { active: sel.active, selected: sel.selected, onEnter: sel.enter, onExit: sel.exit, primaryAction: { label: "Đóng gói", onClick: () => {} }, moreActions: [{ label: "Xuất", onSelect: () => {} }] } : undefined}
+          selection={select ? { active: sel.active, enterButton: sel.enterButton, selected: sel.selected, onEnter: sel.enter, onExit: sel.exit, primaryAction: { label: "Đóng gói", onClick: () => {} }, moreActions: [{ label: "Xuất", onSelect: () => {} }] } : undefined}
         />
       </StickyContextBar>
       {/* the rows' checkboxes: on a phone this is how selection starts */}
-      {select && <Checkbox checked={sel.isChecked("1")} onChange={(c) => sel.toggle("1", c)} label={`Đơn 1 (${id})`} />}
+      {select && !enter && <Checkbox checked={sel.isChecked("1")} onChange={(c) => sel.toggle("1", c)} label={`Đơn 1 (${id})`} />}
     </section>
   );
 }
