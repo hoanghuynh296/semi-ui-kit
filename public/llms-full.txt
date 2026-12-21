@@ -973,7 +973,7 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   as the logo tile and the sidebar icon do (those two buttons stay for the keyboard and screen readers: `aria-expanded`, `aria-controls`; the nav stays a plain landmark, no
   role, no tab stop). A tap on an item, a tool, a group label, `navFooter`, a menu or anything a portal draws does nothing extra; a double tap toggles once. At `md` the toggle
   exists too: the expanded nav is a **temporary layer** over the page with a scrim (the rail keeps its place, so the content does not move or reflow; Escape, a tap outside or a
-  navigation closes it; nothing is stored); from `lg` it pushes the content and the choice is stored (`semi-nav`) as before.
+  navigation closes it, unless an `aria-modal` dialog is on top, which takes the Escape; nothing is stored). Focus moves to the collapse button on open and back to the expand button on close, and the page column is `inert` while the layer is open; from `lg` it pushes the content and the choice is stored (`semi-nav`) as before.
 - **Account avatar menu (`AccountMenu`, `header.account`):** a one-letter avatar (32px; in `AppShell` the first button of the nav's strip) whose `Menu` has a header
   (name, `detail` role or email: not an item), then the app's `items` and
   "Đăng xuất" (`onSignOut`): **account things only (C-149, round 113z)**. Inside `AppShell` it has no theme, no `preferences` and no
