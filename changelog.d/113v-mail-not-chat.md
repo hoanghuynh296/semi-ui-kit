@@ -1,2 +1,0 @@
-- **Changed: `MessageThread` is for chat only.** Email, tickets written as documents and other long reading keep the mail recipe: sender, recipients, time and attachments; "Trả lời" in the header; a reply or new mail opens the composer form; send holds behind `toast.undo`. *Apps:* move mail reading off `MessageThread`.
-- **Changed: a `MessageThread` opens no further than the start of its newest message**, so a long one is read from its beginning; your own send still goes to what you sent.

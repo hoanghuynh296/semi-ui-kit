@@ -1,1 +1,0 @@
-- **Added: a showcase demo on the docs site at `/demo/showcase/` (#371; part of 1.13.0):** a whole invented product on Semi with a "Luật" legend that maps regions of each screen to design rules. *Migration:* none.

@@ -1,6 +1,0 @@
-- **Fixed: typing in a `ChatComposer sticky` no longer scrolls the content** (a line per key, from the edge fade's scroll padding), and a growing field no longer moves the messages.
-- **Added: `MessageThread` + `ThreadMessage`** for conversations between people: opens at the newest message, always scrolls to your own send, follows others only from the end (else "jump to latest"). *Apps:* replace hand-made message cards above the reply box with them.
-- **Changed: `ChatList` / `AIChat` always scroll to the user's own message after a send**, also when they had scrolled up.
-- **Added: a message's state on the message:** `status="sending" | "failed"`, `time`, `onRetry` on `UserMessage`, `ThreadMessage` and `ChatItem`. **Rule changed: a toast only when the result is not in front of the user, or the action is dangerous or serious (email sent); never for a chat message.** *Apps:* remove "saved / sent" toasts for results that are on screen.
-- **Fixed: on an iPhone, opening the keyboard no longer makes a modal, chat or record jump** (Safari's pan on focus is prevented; only the bottom rises).
-- **Changed: long unbroken text wraps everywhere (`overflow-wrap: break-word` on `body`); rows of a `ListReaderLayout` list are one line each**, cut with an ellipsis. `Item truncate` sets it per row (`truncate={false}` to wrap).

@@ -1,1 +1,0 @@
-- **Changed: where a list + reader's search goes.** In `Page toolbar` with `StickyContextBar` + `SearchPill`, above both panes (rule, and the in-shell example does it). A toolbar that is not one of Semi's bars now keeps 16px above the content instead of sitting flush on it. *Migration:* none; a margin class of your own on the toolbar still wins.

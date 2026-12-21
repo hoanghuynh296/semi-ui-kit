@@ -1,6 +1,6 @@
 {
   "name": "@semi/ui",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "private": true,
   "description": "Semi Design System: tokens, React components, class constants, lint and agent plugin for Next.js 16 + React 19 + Tailwind 4.",
   "license": "UNLICENSED",

@@ -1,1 +1,0 @@
-- **Fixed: `detail-overlay-url` no longer warns on an overlay that only passes its props on** (`open={order !== null}` with `order` from the parent that holds `useDetailParam`). *Migration:* none.\n

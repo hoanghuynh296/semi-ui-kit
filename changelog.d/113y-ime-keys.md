@@ -1,1 +1,0 @@
-- **Fixed: IME and held keys no longer trigger shortcuts** (`ToastHost` Alt+T, `useHotkey` / the command palette, the md nav layer's Escape). A key that belongs to an IME composition (`isComposing`, `keyCode` 229), an auto-repeat (`useHotkey`) or one a widget already handled (`defaultPrevented`, Alt+T) is ignored.

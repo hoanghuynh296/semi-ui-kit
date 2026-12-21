@@ -1,1 +1,0 @@
-- **Changed: repo process (#404), nothing for apps to do:** a PR adds a `changelog.d/` file instead of editing `CHANGELOG.md` (`npm run bump` merges them); `npm run check` and CI scan the public repo for credentials and for the words in the `SEMI_FORBIDDEN_WORDS` repository secret.

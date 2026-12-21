@@ -1,2 +1,0 @@
-- **Changed: a large page title is never cut (round 114d, C-182).** The phone's `largeTitle` and the large title of a page with a parent wrap whole, with no three-line clamp and no toggle (iOS 26 cut a clamped title in the middle of a word). *Apps:* nothing to pass; a test that expects the toggle or `-webkit-line-clamp: 3` on a large title expects neither.
-- **Fixed: a `DataTable stickyHeader` in a list panel moves up with the search when it hides.** *Apps:* nothing to do.

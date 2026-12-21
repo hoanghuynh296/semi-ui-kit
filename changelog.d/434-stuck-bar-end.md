@@ -1,1 +1,0 @@
-- **Fixed: under a stuck `StickyContextBar` the end of a long page stayed under the tab bar and the float button** (a list's pagination could not be tapped): the height the bar holds the page at is now a minimum, and the page's end room comes after the content.

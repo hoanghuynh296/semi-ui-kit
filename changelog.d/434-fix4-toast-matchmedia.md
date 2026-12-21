@@ -1,1 +1,0 @@
-- **Fixed: dismissing a toast no longer throws in jsdom (no `window.matchMedia`) (PR review, round 4, finding 4).** `banner()` and `animatedExit()` in `Toast.tsx` read `matchMedia` unguarded; a missing one is now "not narrow, motion not reduced". *Apps:* none.
