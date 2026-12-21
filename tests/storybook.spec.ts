@@ -155,9 +155,10 @@ function phoneOverflow(page: Page) {
   });
 }
 
-/** Pick a theme in the route header's theme menu of the docs site. */
+/** Pick a theme in the theme menu of the docs site (the nav strip's tools from md). */
 async function pickTheme(page: Page, name: "Sáng" | "Tối" | "Hệ thống") {
-  await page.locator("header").getByRole("button", { name: "Giao diện", exact: true }).click();
+  // from md the route header's actions sit in the nav strip (C-174); the default viewport is a desktop
+  await page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Giao diện", exact: true }).click();
   await page.getByRole("menu", { name: "Giao diện" }).getByRole("menuitemradio", { name }).click();
 }
 
@@ -875,28 +876,28 @@ for (const theme of THEMES) {
       await page.keyboard.press("ArrowDown");
       await expect(menu).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
-    // the header (name, detail) is not an item; a set of choices opens on the current one
+    // the header (name, detail) is not an item; the theme is no choice of this menu (C-149): an app with no Settings keeps one item "Giao diện"
     await expect(page.getByText("Cửa hàng Quận 1")).toBeVisible();
-    await expect(menu.getByRole("menuitemradio")).toHaveText(["Sáng", "Tối", "Hệ thống"]);
-    const current = menu.getByRole("menuitemradio", { name: theme === "dark" ? "Tối" : "Sáng" });
-    await expect(current).toBeFocused();
-    await expect(current).toHaveAttribute("aria-checked", "true");
+    await expect(menu.getByRole("menuitemradio")).toHaveCount(0);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Giao diện", "Tài khoản", "Đăng xuất"]);
+    await expect(menu.getByRole("menuitem", { name: "Giao diện" })).toBeFocused();
     await page.keyboard.press("End");
     await expect(menu.getByRole("menuitem", { name: "Đăng xuất" })).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await expect(menu.getByRole("menuitem", { name: "Tài khoản" })).toBeFocused();
     expect(await lowContrast(page)).toEqual([]);
-    // pick the other theme, then System
+    // "Giao diện" opens the screen in a dialog: pick the other theme, then System; Escape returns focus to the avatar
     const other = theme === "dark" ? "Sáng" : "Tối";
-    await menu.getByRole("menuitemradio", { name: other }).focus();
+    await page.keyboard.press("Home");
     await page.keyboard.press("Enter");
-    await expect(menu).toBeHidden();
-    await expect(avatar).toBeFocused();
+    const dialog = page.getByRole("dialog", { name: "Giao diện" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("radio", { name: other }).check();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme === "dark" ? "light" : "dark");
-    await page.keyboard.press("Enter");
-    await menu.getByRole("menuitemradio", { name: "Hệ thống" }).focus();
-    await page.keyboard.press(" ");
+    await dialog.getByRole("radio", { name: "Hệ thống" }).check();
     expect(await page.evaluate(() => localStorage.getItem("semi-theme"))).toBe("system");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
     await expect(avatar).toBeFocused();
     // the header action holds its own state (a slot is a component)
     const star = page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Ghim trang" });
