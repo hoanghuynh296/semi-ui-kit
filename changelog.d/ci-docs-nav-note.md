@@ -1,0 +1,1 @@
+- **Fixed (docs site): the version and the inspector switch no longer run past the nav's edge.** They were part of `DocsShell` `actions`, which AppShell draws in the nav strip (32px icon buttons); they are now `DocsShell navNote` (a new optional prop: a line above the search trigger, not in the rail) and `actions` holds the theme menu alone.

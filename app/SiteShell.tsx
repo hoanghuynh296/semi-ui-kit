@@ -45,15 +45,16 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         logoIcon="sparkles"
         sections={START}
         mainAction={{ label: "GitHub Repository", icon: "external", href: "https://github.com/hoanghuynh296/semi-ui-kit", external: true }}
-        // the route header's right side: the version, then the theme (Light / Dark / System, keeps "system")
-        actions={
+        // the theme menu (Light / Dark / System, keeps "system") is a 32px icon button of the nav strip
+        actions={<ThemeSwitcher variant="menu" />}
+        // the version and the inspector switch sit at the bottom of the nav: the strip has room for 32px icon buttons only
+        navNote={
           <>
-            <span className="hidden sm:inline-flex items-center gap-2 mr-2 text-chrome text-muted tabular-nums">
+            <span className="inline-flex items-center gap-2">
               @semi/ui v{pkg.version}
               <Badge size="sm">{ICON_COUNT} icon</Badge>
             </span>
             <InspectorToggle />
-            <ThemeSwitcher variant="menu" />
           </>
         }
       >

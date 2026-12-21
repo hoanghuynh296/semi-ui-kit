@@ -2756,6 +2756,7 @@ docs/components/README.md      the index
   in a Menu (the current one checked), never one entry per component. The rail state comes from `useAppShell` after
   mount; before that, CSS on the nav container hides the per-component groups in the rail, and the trail is passed
   as `header.crumbs` in the rail so it stays "Group › Page".
+- `DocsShell` `actions` are 32×32 icon buttons (AppShell draws them in the strip at the bottom of the nav from md, where a wider node runs past the nav's edge); `navNote` is a line of small things (version, a switch) above the search trigger, not shown in the rail.
 - Groups: Actions, Forms, Overlays, Navigation & layout, Data display, Feedback, AI, Setup.
 - `site/` (`@semi/ui/site`) is the docs UI: `DocsShell` (AppShell with the component menu), `ComponentPage`,
   `ComponentIndex`, `ExampleBlock`, `CodeBlock`. The Semi docs (`app/`) and every brand kit's preview site
