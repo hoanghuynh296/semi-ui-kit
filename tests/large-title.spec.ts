@@ -517,7 +517,7 @@ for (const frame of ["shell", "doc"])
 
 test("the chevron before a hidden current crumb hides with it and comes back with it", async ({ page: p }) => {
   const chevrons = p.locator("[data-semi=RouteHeader] nav li > svg");
-  await p.setViewportSize(SIZES.tablet); // parents show from 640px
+  await p.setViewportSize({ width: 700, height: 1000 }); // parents show from 640px; from 768px (E9, C-178) they are an overline, not a trail with chevrons
   const at = () => p.locator("[data-semi=RouteHeader] nav li :is(a, a *), [data-semi=RouteHeader] nav li > svg").evaluateAll((all) => all.map((e) => Object.values(e.getBoundingClientRect().toJSON()).join(" ")));
   await go(p, "shell-short");
   await expect(chevrons).toHaveCSS("opacity", "0");
