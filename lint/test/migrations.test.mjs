@@ -501,3 +501,11 @@ test("collapse-header removes the no-op prop from <Page> only, in the plain form
   const own = `const Page = () => null;\nconst e = <Page collapseHeader />;\n`;
   assert.equal(removeCollapseHeader(own), own, "not imported from @semi/ui: untouched");
 });
+
+test("collapse-header documents what it skips: an aliased import and a computed value stay for a hand fix", async () => {
+  const { removeCollapseHeader } = await import("../../migrations/1.13.0-collapse-header.mjs");
+  const aliased = `import { Page as AppPage } from "@semi/ui";\nconst a = <AppPage collapseHeader>x</AppPage>;\n`;
+  assert.equal(removeCollapseHeader(aliased), aliased, "an aliased Page is not found: delete the prop by hand");
+  const computed = `import { Page } from "@semi/ui";\nconst a = <Page collapseHeader={narrow}>x</Page>;\nconst b = <Page collapseHeader={isMobile ? true : false} />;\n`;
+  assert.equal(removeCollapseHeader(computed), computed, "a computed value stays: delete the prop by hand");
+});

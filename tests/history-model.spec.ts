@@ -179,6 +179,34 @@ test("phone: Rời đi with onDiscard drops the draft (‹ to the list); the ite
   await page.close();
 });
 
+// useUnsavedGuard keeps module state (stepping, leaving, entry): an agreed ‹ to the list must not leave it stuck
+test("phone 375x667: agreed leave, then the same form dirty again, asks again (‹ and the browser's Back)", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+  await open(page, "?app=discard");
+  const field = col(page).getByRole("textbox", { name: "Họ tên" });
+  const toList = col(page).getByRole("button", { name: "Về danh sách: Hồ sơ" });
+  for (const round of [1, 2]) {
+    await press(page, "Hồ sơ");
+    await settled(page, "?app=discard&sub=profile");
+    await field.fill(`An ${round}`);
+    await toList.click();
+    await expect(dialog(page)).toBeVisible();
+    await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+    await settled(page, "?app=discard");
+    expect(await screen(page)).toBe("list");
+    await expect(dialog(page)).toHaveCount(0);
+  }
+  // third time, left by the browser's Back: it still asks
+  await press(page, "Hồ sơ");
+  await settled(page, "?app=discard&sub=profile");
+  await field.fill("An 3");
+  await page.goBack();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Rời đi" }).click();
+  await settled(page, "?app=discard");
+  await page.close();
+});
+
 test("wide: Rời đi with onDiscard drops the draft on another item and on a link; the browser's Back asks too", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "?app=discard");
