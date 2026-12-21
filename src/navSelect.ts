@@ -33,7 +33,7 @@ function play(el: Element) {
 export function ensureNavSelect() {
   if (bound || typeof document === "undefined" || typeof MutationObserver === "undefined") return;
   bound = true;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)"); // not in jsdom: missing = not reduced
   // the item under the last pointer press, and its link (an item that is re-rendered as a new node is still the pressed one)
   let pressed: { el: Element; href: string | null; at: number } | null = null;
   document.addEventListener(
@@ -49,7 +49,7 @@ export function ensureNavSelect() {
     return pressed.el === item || (pressed.href !== null && pressed.href === item.getAttribute("href"));
   };
   new MutationObserver((records) => {
-    if (reduced.matches) return;
+    if (reduced?.matches) return;
     for (const r of records) {
       const el = r.target as Element;
       if (!(el instanceof HTMLElement) || r.oldValue === el.getAttribute(r.attributeName!) || !SELECTED(el)) continue;
