@@ -32,7 +32,7 @@ function Bar({ id, views, sort, view, icon, late, inline, className }: { classNa
   const [by, setBy] = useState("new");
   const [tab, setTab] = useState("open");
   const [loaded, setLoaded] = useState(!late);
-  const sel = useListSelection();
+  const sel = useListSelection([], { checkboxes: false }); // the "Chọn" button path (C-087, C-171): same-row.spec guards its width
   const filters: FilterDef[] = inline
     ? [{ key: "status", label: "Trạng thái", options: STATUS, selected: chosen.status ?? [] }]
     : [
@@ -43,6 +43,7 @@ function Bar({ id, views, sort, view, icon, late, inline, className }: { classNa
   const selection: ListSelection = {
     active: sel.active,
     selected: sel.selected,
+    enterButton: sel.enterButton,
     onEnter: sel.enter,
     onExit: sel.exit,
     primaryAction: { label: "Đánh dấu đã gửi", icon: icon ? "check" : undefined, onClick: () => {} },

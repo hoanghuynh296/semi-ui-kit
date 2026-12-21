@@ -133,11 +133,13 @@ for (const collapsed of [false, true]) {
       await page.getByRole("menuitemradio", { name: "Bán hàng" }).click();
       await expect(bar.getByRole("button", { name: "Xoá lọc" })).toBeVisible();
       const filtered = await fit(page, "");
-      await bar.getByRole("button", { name: "Chọn", exact: true }).click();
-      await expect(bar.locator("[data-selection-bar]")).toBeVisible();
-      const selecting = await fit(page, "");
+      // list pages show their checkboxes by default (C-087, C-171): the first tick starts selecting (the "Chọn" button is the
+      // opt-in `checkboxes: false`, guarded by the fixture tests below)
       await page.locator("tbody").getByRole("checkbox").first().check({ force: true });
+      await expect(bar.locator("[data-selection-bar]")).toBeVisible();
       const ticked = await fit(page, "");
+      await page.locator("tbody").getByRole("checkbox").nth(1).check({ force: true });
+      const selecting = await fit(page, "");
       for (const [state, g] of Object.entries({ filtered, selecting, ticked })) {
         expectExact(g, `${width}px ${state}`);
         expect(Math.abs(g.need - idle.need), `${width}px ${state}: the row's width`).toBeLessThan(1);
@@ -281,7 +283,7 @@ for (const width of [768, 1023]) {
     await page.waitForLoadState("networkidle");
     const done = bar.locator('button:text-is("Xong")');
     const clear = bar.locator(`button[title="Xoá lọc"]`);
-    const select = bar.locator('button:text-is("Chọn")');
+    const select = bar.getByRole("button", { name: "Chọn", exact: true }); // not the hidden sizer that keeps the row's width
     const sort = bar.locator('button[aria-label^="Sắp xếp"]');
     for (const shown of [select, sort]) await expect(shown).toBeVisible();
     for (const hidden of [done, clear]) await expect(hidden).toBeHidden();
