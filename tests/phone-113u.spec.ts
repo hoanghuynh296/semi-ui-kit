@@ -1,6 +1,6 @@
 // Phones, round 113u (C-123): the bottom fade ends at the tab bar and reaches the card's edges, the body (what iOS Safari
 // tints the status bar from) is the screen's ground, a tap on the active tab goes to the tab's first screen then to the
-// top, and an Attachment row. tests/prerender-app (phone) and the docs page of Attachment.
+// top, and an Attachment row. `ready` waits for the streamed segment (a hidden `S:` div holds a second copy of the page until it is swapped in). tests/prerender-app (phone) and the docs page of Attachment.
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
@@ -8,7 +8,7 @@ const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone/data`;
 const phone = (browser: Browser, width = 375, height = 667) => browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
 const ready = async (page: Page, url: string) => {
   await page.goto(url);
-  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1);
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 && document.querySelectorAll("div[hidden][id^=\"S:\"]").length === 0);
 };
 const tab = (page: Page, name: string) => page.locator("nav[data-semi=MobileTabBar]").getByRole("link", { name });
 const main = (page: Page) => page.locator("#main");

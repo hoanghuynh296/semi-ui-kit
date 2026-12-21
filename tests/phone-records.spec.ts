@@ -12,7 +12,7 @@ const open = async (browser: Browser, url: string, width = 375, height = 667, th
   await context.addInitScript(([t, m]) => { window.localStorage.setItem("semi-theme", t); window.localStorage.setItem("semi-page-motion", m); }, [theme, motion]);
   const page = await context.newPage();
   await page.goto(`${APP}/${url}`);
-  await page.waitForFunction((phone) => (window as unknown as { next?: unknown }).next !== undefined && (phone ? document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 : true) && document.querySelectorAll("[data-semi=AppShell]").length === 1, width < 768);
+  await page.waitForFunction((phone) => (window as unknown as { next?: unknown }).next !== undefined && (phone ? document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 : true) && document.querySelectorAll("[data-semi=AppShell]").length === 1 && document.querySelectorAll("div[hidden][id^=\"S:\"]").length === 0, width < 768);
   return page;
 };
 const tabBar = (page: Page) => page.locator("nav[data-semi=MobileTabBar]");
@@ -99,7 +99,8 @@ test("on a wide screen Giao diện is the last item of the SubNav too: its scree
   const item = nav.locator("[data-appearance-row]");
   await expect(item).toHaveText("Giao diện");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Tài khoản: Lan Anh/ }).click();
+  // the nav strip's avatar (the header of the settings area shows the signed-in user too, C-185: not this test's subject)
+  await page.getByRole("button", { name: "Tài khoản: Lan Anh", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Đăng xuất" })).toBeVisible();
   await expect(page.getByRole("menuitemradio")).toHaveCount(0);
   await expect(page.getByRole("menuitemcheckbox")).toHaveCount(0);
@@ -136,7 +137,7 @@ test("on a wide screen a Settings page without a SubNav has the same screen, fro
   const page = await open(browser, "flat/report", 1280, 800);
   const card = page.locator("[data-appearance-row]").filter({ visible: true });
   await expect(card).toHaveCount(1);
-  await page.getByRole("button", { name: /^Tài khoản: Lan Anh/ }).click();
+  await page.getByRole("button", { name: "Tài khoản: Lan Anh", exact: true }).click();
   await expect(page.getByRole("menuitemradio")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await card.click();
@@ -268,42 +269,45 @@ test("before the mark (server HTML) the selected item paints its own fill, then 
 });
 
 test("the sidebar's and the SubNav's mark follow the page change setting: off (the default), the mark moves at once; on, it slides on a click, a key and a link elsewhere, also by the app's own state; reduced motion is off (C-152)", async ({ browser }) => {
-  // off, the default: the same element, at the new item with no frame in between
-  let page = await open(browser, "data/settings", 1280, 800);
+  // off, the default: the same element, at the new item with no frame in between. The sidebar's mark is on a page whose
+  // item is in the nav (Settings is a strip tool since C-174, so on /settings only the SubNav has a mark)
+  let page = await open(browser, "data/orders", 1280, 800);
   const side = "[data-slide-host]:not([data-semi=SubNav])";
   const sub = "[data-semi=SubNav][data-slide-host]";
   await expect(page.locator(`${side} > ${MARK}`)).toHaveCount(1);
-  let seen = frames(page, sub);
+  let seen = frames(page, side);
+  await page.getByRole("navigation", { name: "Bán hàng" }).getByRole("link", { name: "Hộp thư" }).click();
+  expect(inBetween(await seen, "y").between).toBe(0);
+  await page.close();
+  page = await open(browser, "data/settings", 1280, 800);
+  await expect(page.locator(`${sub} > ${MARK}`)).toHaveCount(1);
+  seen = frames(page, sub);
   await page.getByRole("button", { name: "Bảo mật" }).click();
   let m = inBetween(await seen, "y");
   expect(m.between).toBe(0);
   expect(m.to).toBeGreaterThan(m.from);
   await expect(page.locator(`${sub} > ${MARK}`)).not.toHaveAttribute("data-slide", /.*/);
-  seen = frames(page, side);
-  await page.getByRole("navigation", { name: "Bán hàng" }).getByRole("link", { name: "Đơn hàng" }).click();
-  expect(inBetween(await seen, "y").between).toBe(0);
   await page.close();
 
   // on: it slides; the SegmentedControl's pill is not part of this
-  page = await open(browser, "data/settings", 1280, 800, "light", "on");
+  page = await open(browser, "data/orders", 1280, 800, "light", "on");
   await expect(page.locator(`${side} > ${MARK}`)).toHaveCount(1);
-  await expect(page.locator(`${sub} > ${MARK}`)).toHaveCount(1);
   const nav = page.getByRole("navigation", { name: "Bán hàng" });
   const link = (name: string) => nav.getByRole("link", { name });
   // sidebar: a click on a link (a route change)
   seen = frames(page, side);
-  await link("Đơn hàng").click();
+  await link("Hộp thư").click();
   m = inBetween(await seen, "y");
   expect(m.between).toBeGreaterThan(2);
-  expect(m.to).toBeLessThan(m.from);
-  expect(Math.abs(m.to - (await link("Đơn hàng").boundingBox())!.y)).toBeLessThan(1);
+  expect(m.to).toBeGreaterThan(m.from);
+  expect(Math.abs(m.to - (await link("Hộp thư").boundingBox())!.y)).toBeLessThan(1);
   // sidebar: by keyboard
-  await link("Hộp thư").focus();
+  await link("Đơn hàng").focus();
   seen = frames(page, side);
   await page.keyboard.press("Enter");
   m = inBetween(await seen, "y");
   expect(m.between).toBeGreaterThan(2);
-  expect(m.to).toBeGreaterThan(m.from);
+  expect(m.to).toBeLessThan(m.from);
   // a link elsewhere on the page (the account menu's help link goes to Báo cáo)
   await page.goto(`${APP}/data/settings`);
   await expect(page.locator(`${sub} > ${MARK}`)).toHaveCount(1);
