@@ -260,6 +260,22 @@ for (const [width, beside] of [[1100, true], [700, false]] as const) {
   });
 }
 
+// the same with `enterButton` (a list that hides its checkboxes) and a sort: Chọn takes room, so the threshold is higher than the bar's without it (stacked at 800px, beside at 850px, measured)
+for (const [width, beside] of [[850, true], [800, false]] as const) {
+  test(`inline with Chọn and a sort in a ${width}px bar at lg: ${beside ? "one row" : "stacked"}, Chọn inside the bar`, async ({ page }) => {
+    await open(page, 1280);
+    await page.getByTestId("enter").evaluate((e, w) => (e.style.width = `${w}px`), width);
+    const search = (await page.getByTestId("enter").locator("[data-field-frame]").boundingBox())!;
+    const filters = (await row(page, "enter").boundingBox())!;
+    if (beside) expect(filters.x).toBeGreaterThan(search.x + search.width - 1);
+    else expect(filters.y).toBeGreaterThan(search.y + search.height - 1);
+    const chon = (await row(page, "enter").getByRole("button", { name: "Chọn", exact: true }).boundingBox())!;
+    const host = (await page.getByTestId("enter").boundingBox())!;
+    expect(chon.x + chon.width).toBeLessThanOrEqual(host.x + host.width + 0.5);
+    expect(chon.x).toBeGreaterThanOrEqual(host.x - 0.5);
+  });
+}
+
 test("a shared link scrolls the chosen chip into the row on a phone", async ({ page }) => {
   await open(page, 320, "?one.one=v8");
   const chip = row(page, "one").getByRole("button", { name: "Kho 8", exact: true });
