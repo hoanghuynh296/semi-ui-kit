@@ -297,7 +297,7 @@ export interface AppShellProps {
    * fill, the `count` / `dot` mark and a tooltip with the label and shortcut; a `menu` item opens its menu). They stay normal
    * items in the data: a section left with none of its own is not drawn, the shortcuts still number them, and phones are
    * unchanged (the tab bar, its More sheet and the drawer keep them where `sections` puts them). The strip has at most 5
-   * slots including the avatar; what does not fit is in its "more" menu with labels. Default: the item `settingsId` names.
+   * slots including the avatar; what does not fit is in its "more" menu with labels. Default: the item `settingsId` names. An item with `children` or `mega` stays in its section (the strip draws an icon and a link only).
    * `[]`: none, every item stays in its section.
    */
   systemIds?: string[];
@@ -624,8 +624,10 @@ export function AppShell({
   const allItems = [...navItems, ...(pinned?.items ?? [])];
   // the system items of a wide nav (E5): the named items, in the order of `sections`, drawn as icon buttons in the nav's strip instead of their section
   const systemSet = new Set(systemIds ?? [settingsId]);
-  const systemItems = navItems.filter((i) => systemSet.has(i.id));
-  const mainSections = systemItems.length ? sections.map((s) => ({ ...s, items: s.items.filter((i) => !systemSet.has(i.id)) })) : sections;
+  // the strip draws an icon: an item with sub-items or a mega menu keeps its place in its section (the strip would drop both)
+  const isSystem = (i: ShellNavItem) => systemSet.has(i.id) && !i.children?.length && !i.mega;
+  const systemItems = navItems.filter(isSystem);
+  const mainSections = systemItems.length ? sections.map((s) => ({ ...s, items: s.items.filter((i) => !isSystem(i)) })) : sections;
   const firstItem = navItems.find((i) => i.href) ?? navItems[0];
   // The top-level item that owns the active id (itself, or the parent of an active sub-item).
   const activeTopId = allItems.find((i) => i.id === activeId || i.children?.some((c) => c.id === activeId))?.id ?? activeId;

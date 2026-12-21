@@ -442,7 +442,7 @@ fullscreen and back (Escape also leaves). It is hidden in an installed app and w
   `settingsId` names (default `settings`); `systemIds={[]}` keeps every item in its section. The item stays in its section's data: a
   section left with no other item is not drawn (no label, no divider), phones are unchanged (the tab bar, its Menu sheet and the drawer
   list it where `sections` puts it), and the default crumbs still use its section's label. Put help or account-level items there the same
-  way (any item of `sections`; a `mega` item cannot be one); do not hand-draw a bottom item in `navFooter`, which stays for a quick-search or an upsell (a bare
+  way (any item of `sections`; an item with `children` or `mega` stays in its section, the strip draws an icon and a link only); do not hand-draw a bottom item in `navFooter`, which stays for a quick-search or an upsell (a bare
   slot, no active state).
 - **The page header on a wide layout (A7, E9, 1.13.0+, 1.14.0+ for a page with a parent):** from `md` the page's `actions` are in the route header, at its
   right end (`Page actions`, plus a two-column item's only over a split content, §4, then the page's own search, E3, at the very end: §4e; nothing app-wide there, B1: the account, the assistant, the app's search and tools are in the nav's strip,

@@ -243,3 +243,10 @@ test("the md nav layer: focus in and back, the page inert, Escape ignores a dial
   await expect(panel.getByRole("button", { name: "Mở rộng menu" })).toBeFocused();
   await expect(page.locator("[data-shell-column]")).not.toHaveAttribute("inert", "");
 });
+
+// An item with sub-items is not a system item: Settings with children stays in its section, its sub-items are in the nav
+test("Settings with sub-items stays in its section under the default systemIds", async ({ page }) => {
+  await open(page, "subset", 1280, 800);
+  await expect(page.locator("[data-semi-nav-tools]").getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await expect(page.locator("[data-semi-nav-panel]").getByRole("link", { name: "Profile" })).toBeVisible();
+});
