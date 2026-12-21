@@ -379,6 +379,7 @@ test("n / N is in the floating pill, drawn and said, at every phone width", asyn
 });
 
 test("a node title laid out as flex or grid with one long word stays in the column; other titles break where they did", async ({ page: p }) => {
+  test.slow(); // 3 widths x 6 page loads: past 30s on a loaded runner (CI timed out on the first click)
   for (const width of [320, 390, 639]) {
     await p.setViewportSize({ width, height: 844 });
     for (const mode of ["flex", "grid"]) {
