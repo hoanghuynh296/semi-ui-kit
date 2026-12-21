@@ -3225,10 +3225,16 @@ test("List page block: the headers and the sort menu are one sort, and every row
   await open(phone, "/components/list-page/", "dark");
   const list = example(phone, "list-page/page");
   const rows = list.getByText(/^SO-\d+$/).filter({ visible: true });
-  await expect(rows).toHaveCount(10);
-  const first = await rows.first().textContent();
-  await list.getByRole("button", { name: "Trang sau" }).filter({ visible: true }).click();
-  await expect(rows.first()).not.toHaveText(first!);
+  // a touch device has no numbered pager (C-130, C-159): the end of the list loads the next chunk, so every row is reachable
+  await expect(list.getByRole("button", { name: "Trang sau" })).toHaveCount(0);
+  await expect(rows.first()).toBeVisible();
+  const chunk = await rows.count();
+  expect(chunk).toBeGreaterThan(0);
+  await expect(async () => {
+    await rows.last().scrollIntoViewIfNeeded();
+    await phone.mouse.wheel(0, 400);
+    expect(await rows.count()).toBeGreaterThan(chunk);
+  }).toPass({ timeout: 15_000 });
   await phone.close();
 });
 
