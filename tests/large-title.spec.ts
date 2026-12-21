@@ -771,6 +771,7 @@ test("320px: nothing runs past the window, the copy has room", async ({ page: p 
   await p.setViewportSize({ width: 320, height: 568 });
   for (const mode of ["shell-huge", "doc-huge", "shell-left-long", "shell-actions-long", "shell-record-banner", "shell-node"]) {
     await go(p, mode);
+    await state(p, "rest"); // hydrated: the shell's scroller and the title's observer exist, so a scroll set now stays (#398)
     expect(await overflow(p)).toBe(0);
     await scrollTo(p, 500);
     await state(p, "bar");

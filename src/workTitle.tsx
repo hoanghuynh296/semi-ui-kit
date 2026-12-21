@@ -51,6 +51,8 @@ type WorkTitleProps = {
   state?: RecordState;
   /** A page with a parent, from md up (E9): the title is large in the content, and the route header takes a copy of it once it has scrolled away. */
   parented?: boolean;
+  /** The server's row of a page that will be `parented` from md up (it has a parent, a wide layout is only known after mount): the clamp is below md only, so hydration changes no box. */
+  parentedFromMd?: boolean;
 };
 
 /** The mark beside a page's work title: a box of the title's own line, so it sits on the first one. */
@@ -74,7 +76,7 @@ function NodeTitle({ title, className, large = false, barTitle, row = false, sta
   );
 }
 
-function TextTitle({ title, sticky = false, className, large = false, barTitle, row = false, state, parented = false }: WorkTitleProps) {
+function TextTitle({ title, sticky = false, className, large = false, barTitle, row = false, state, parented = false, parentedFromMd = false }: WorkTitleProps) {
   const id = useId();
   const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, measure);
   const clampRef = clamp.ref;
@@ -99,7 +101,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle, 
           state ? "min-w-0" : "min-w-0 flex-auto",
           parented ? PARENTED_TITLE_TEXT : PAGE_TITLE_TEXT,
           row && !parented && "page-title-line",
-          clamped ? "line-clamp-2 text-ellipsis semi-marks" : "semi-marks",
+          clamped ? (parentedFromMd ? "max-md:line-clamp-2 max-md:text-ellipsis semi-marks" : "line-clamp-2 text-ellipsis semi-marks") : "semi-marks",
           large && !parented && LARGE_TITLE_TEXT,
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid rounded-control",
         )}

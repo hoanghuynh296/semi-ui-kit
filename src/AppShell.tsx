@@ -1311,6 +1311,7 @@ export function AppShell({
                   tipOf={stripTip}
                   indexOf={numberOf}
                   keysShown={keysShown}
+                  reserve={stripHeader ? { account: given(accountSlot), actions: given(headerConf.actions) } : undefined}
                   fixedSlots={(stripHeader && given(accountSlot) ? 1 : 0) + (stripHeader && given(headerConf.actions) ? 1 : 0)}
                   float={floating}
                   store={phoneStore}

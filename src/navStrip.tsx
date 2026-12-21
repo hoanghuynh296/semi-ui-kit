@@ -18,6 +18,8 @@ import { NavMark, navMark } from "./navMark";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 const TOOL_BASE = "semi-icon-btn motion-safe:active:scale-(--motion-press-icon) relative w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center transition-hover cursor-pointer";
+/** A place with nothing in it yet (the server's, before the header's node moves in) is the size of one tool. */
+const HOLD = "empty:block empty:w-control empty:h-control empty:semi-touch:size-(--semi-touch-target) empty:shrink-0";
 const TOOL_CLASS = cn(TOOL_BASE, "text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover", FOCUS_RING);
 /** The system item of the page that is open: the nav's selected fill (the strip has no sliding mark: it is a row of icons). */
 const TOOL_ON = cn(TOOL_BASE, "bg-item-selected text-strong", FOCUS_RING);
@@ -75,6 +77,8 @@ export interface NavStripProps {
   keysShown?: boolean;
   /** How many slots the header's own nodes (the avatar, the actions) take: the cap before they are measured. */
   fixedSlots?: number;
+  /** Which of the header's nodes (the avatar, the actions) move in after mount: the server's strip keeps their room, so the nav does not jump when the page hydrates. */
+  reserve?: { account?: boolean; actions?: boolean };
   /** The app's main header action: an icon button here. */
   float?: ShellFloatAction;
   store: ShellPhoneStore;
@@ -84,7 +88,7 @@ export interface NavStripProps {
   onSelect?: (id: string) => void;
 }
 
-export function NavStrip({ tools, toolsMenu, system = [], activeId, activeTopId, tipOf, indexOf, keysShown, fixedSlots = 0, float, store, rail, asideRef, onSelect }: NavStripProps) {
+export function NavStrip({ tools, toolsMenu, system = [], activeId, activeTopId, tipOf, indexOf, keysShown, fixedSlots = 0, reserve, float, store, rail, asideRef, onSelect }: NavStripProps) {
   const t = useSemiLocale();
   const ref = useRef<HTMLDivElement>(null);
   const entries = useMemo<StripEntry[]>(
@@ -230,9 +234,9 @@ export function NavStrip({ tools, toolsMenu, system = [], activeId, activeTopId,
         className={cn("shrink-0 px-(--semi-nav-pad) pt-3 pb-4 border-t border-divider flex flex-row items-center gap-1", TOUCH_ROW, "@max-[120px]/nav:flex-col")}
       >
         {/* the account avatar and the header's actions (search…) are drawn by the route header's nodes, moved here (shellPhone.tsx) */}
-        <div ref={places.account} className="contents" />
+        <div ref={places.account} className={cn("contents", reserve?.account && HOLD)} />
         {first.map(renderEntry)}
-        <div ref={places.actions} className="contents" />
+        <div ref={places.actions} className={cn("contents", reserve?.actions && HOLD)} />
         {rest.map(renderEntry)}
         {more.length > 0 && (
           <Menu

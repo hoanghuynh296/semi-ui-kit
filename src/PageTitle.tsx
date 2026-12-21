@@ -119,7 +119,7 @@ export function PageTitle({
   const item = sub && <SubHeading label={sub.label} back={sub.back} largeTitle={largeTitle} />;
   const heading = (layout?: string) =>
     variant !== "reading" ? (
-      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} state={state} row parented={content} />
+      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} state={state} row parented={content} parentedFromMd={Boolean(inHeader && bridge?.parent && hasHeading)} />
     ) : state ? (
       <div data-work-title="" className={cn("flex items-start gap-2 min-w-0", layout)}>
         <h1 ref={reading} className={cn("min-w-0", PAGE_TITLE_READING_TEXT)}><TitleWords title={title} /></h1>
