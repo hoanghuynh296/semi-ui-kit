@@ -536,3 +536,17 @@ test("page enter and the guard: Ở lại plays nothing (a SubNav choice on a de
   expect(await entering(page)).toBe(0);
   await page.close();
 });
+
+test("Modal history: one entry by default, none with history={false}", async ({ page }) => {
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/modal-history`);
+  await page.waitForFunction(() => Object.keys(document.querySelector("main")!).some((k) => k.startsWith("__reactFiber$")));
+  const before = await page.evaluate(() => history.length);
+  await page.getByRole("button", { name: "Mở có lịch sử" }).click();
+  await expect(page.getByRole("dialog", { name: "Có lịch sử" })).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(before + 1);
+  await page.goBack();
+  await expect(page.getByRole("dialog", { name: "Có lịch sử" })).toBeHidden();
+  await page.getByRole("button", { name: "Mở không lịch sử" }).click();
+  await expect(page.getByRole("dialog", { name: "Không lịch sử" })).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(before + 1); // the first dialog's entry is still the tail; nothing was added
+});

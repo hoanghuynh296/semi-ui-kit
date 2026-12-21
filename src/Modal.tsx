@@ -104,6 +104,7 @@ export function Modal({
   role = "dialog",
   closeButton,
   busy,
+  history = true,
   children,
 }: {
   open: boolean;
@@ -133,6 +134,10 @@ export function Modal({
    * buttons are disabled. The hold ends when `busy` is false again, or after 10 seconds: then Escape, the backdrop and an X
    * call `onClose` again, so an action that never settles cannot trap the user. Closing does not cancel the action. */
   busy?: boolean;
+  /** The back swipe / Back button closes the dialog (calls `onClose`) instead of leaving the page: it owns one history entry
+   * while open, and closing by hand pops it (`docs/DESIGN_SYSTEM.md` §4a "Back and overlays"). `false`: no entry, for an app
+   * that handles Back itself (a dialog whose open state is its own route, a test that counts history entries). @default true */
+  history?: boolean;
   children: React.ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -141,7 +146,7 @@ export function Modal({
   const isBusy = open && mounted && busy === true;
   const { held, overdue } = useBusyHold(isBusy);
   const close = held ? () => undefined : onClose;
-  const { titleId } = useDialog(panelRef, open && mounted, close, { autoFocusFirstField });
+  const { titleId } = useDialog(panelRef, open && mounted, close, { autoFocusFirstField, history });
   const onPanelFocus = useBusyFocus(panelRef, isBusy);
   const descId = `${titleId}-desc`;
   const bodyId = `${titleId}-body`;

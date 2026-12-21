@@ -32,6 +32,7 @@
     "A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.",
     "An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.",
     "role=\"alertdialog\": the description and the body are read with the title (aria-describedby); no close button when there is a footer (closeButton overrides). Focus starts on the first button, or on the one marked data-autofocus: put the safe one first.",
+    "history: a dialog owns one history entry while open, so Back (the back swipe) closes it; `history={false}` leaves it out for an app that handles Back itself.",
     "busy: Escape, the backdrop and the close button do nothing; a focused button that gets disabled hands focus to the panel, and gets it back when busy ends. The hold ends with busy, or after 10 seconds: then Escape, the backdrop and a close button work again and \"Vẫn đang xử lý…\" is announced."
   ],
   "examples": [
