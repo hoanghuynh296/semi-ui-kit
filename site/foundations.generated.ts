@@ -130,9 +130,16 @@ export const FOUNDATIONS = {
       "light": "contrast 4%"
     },
     {
+      "key": "color-main-button",
+      "cls": "bg-main-button",
+      "note": "Nút chính: trung tính; màu brand khi sản phẩm chọn",
+      "dark": "inverted",
+      "light": "inverted"
+    },
+    {
       "key": "color-primary",
       "cls": "bg-primary",
-      "note": "Màu brand: nút chính, badge đếm, gạch chân tab lớn đang chọn",
+      "note": "Màu brand: nút đặc trưng, badge đếm, gạch chân tab lớn đang chọn",
       "dark": "#00ae42",
       "light": "#00ae42"
     }
@@ -481,8 +488,28 @@ export const FOUNDATIONS = {
       "value": "400ms cubic-bezier(0.25, 0.46, 0.45, 0.94)"
     },
     {
-      "name": "motion-stagger",
+      "name": "motion-page",
+      "value": "450ms cubic-bezier(0.16, 1, 0.3, 1)"
+    },
+    {
+      "name": "motion-page-delay",
+      "value": "80ms"
+    },
+    {
+      "name": "motion-title",
+      "value": "500ms cubic-bezier(0.16, 1, 0.3, 1)"
+    },
+    {
+      "name": "motion-title-stagger",
       "value": "35ms"
+    },
+    {
+      "name": "motion-title-travel",
+      "value": "60%"
+    },
+    {
+      "name": "motion-stagger",
+      "value": "30ms"
     },
     {
       "name": "motion-pulse",
@@ -505,12 +532,52 @@ export const FOUNDATIONS = {
       "value": "300ms ease-out"
     },
     {
+      "name": "motion-select",
+      "value": "160ms cubic-bezier(0.2, 0.8, 0.2, 1)"
+    },
+    {
+      "name": "motion-press-icon",
+      "value": "0.95"
+    },
+    {
+      "name": "motion-press",
+      "value": "0.98"
+    },
+    {
+      "name": "motion-press-row",
+      "value": "0.99"
+    },
+    {
+      "name": "motion-push",
+      "value": "320ms cubic-bezier(0.02, 0.7, 0.28, 1)"
+    },
+    {
+      "name": "motion-pop",
+      "value": "380ms cubic-bezier(0.27, 0.91, 0.35, 1)"
+    },
+    {
+      "name": "push-parallax",
+      "value": "30%"
+    },
+    {
+      "name": "push-dim",
+      "value": "0.11"
+    },
+    {
+      "name": "push-shadow",
+      "value": "-4px 0 24px rgb(0 0 0 / 0.035)"
+    },
+    {
       "name": "motion-crumb-distance",
       "value": "-6px"
     },
     {
       "name": "motion-enter-distance",
       "value": "4px"
+    },
+    {
+      "name": "motion-page-distance",
+      "value": "6px"
     },
     {
       "name": "motion-tooltip-scale",

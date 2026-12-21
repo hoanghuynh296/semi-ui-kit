@@ -6,8 +6,9 @@
     "Menu"
   ],
   "when": [
-    "Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4.",
-    "The ⋯ overflow of a toolbar, a bulk bar or a detail header (G2, G9, G12)."
+    "Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. A row's own ⋯ is `inRow` (no fill, the row is one panel: G4a).",
+    "The ⋯ overflow of a toolbar, a bulk bar or a detail header (G2, G9, G12).",
+    "A trigger in a vertical icon rail (AppShell's nav strip): `placement=\"right\"` opens the list beside the trigger instead of below or above it; `align=\"left\"`."
   ],
   "instead": [
     {
@@ -29,7 +30,8 @@
   ],
   "a11y": [
     "WAI-ARIA menu button: Enter / Space / ↓ open on the first item, ↑ on the last; arrows, Home, End move; a letter jumps to the next item starting with it; Escape closes and returns focus to the trigger; Tab closes.",
-    "A check makes the item menuitemcheckbox with aria-checked (with radio: menuitemradio, and the menu opens on the checked item); a disabled item with a reason stays reachable (aria-disabled) and its reason is its description; a group is role=group named by its heading."
+    "A check makes the item menuitemcheckbox with aria-checked (with radio: menuitemradio, and the menu opens on the checked item); a disabled item with a reason stays reachable (aria-disabled) and its reason is its description; a group is role=group named by its heading.",
+    "`leading` is decorative (aria-hidden): the label names the item; `meta` is part of the item's name."
   ],
   "examples": [
     {
@@ -37,9 +39,19 @@
       "title": "Row actions"
     },
     {
+      "file": "in-row",
+      "title": "The ⋯ of a row",
+      "description": "`inRow`: no fill of its own, the row's hover and focus fill covers it; shown on hover or focus on a pointer device, always on touch (Y2)."
+    },
+    {
       "file": "grouped",
       "title": "Groups, states and danger last",
       "description": "Xoá is first in the code and shows last; the hidden item is not listed; Gửi qua Zalo says why it is off."
+    },
+    {
+      "file": "leading-meta",
+      "title": "A mark, a count and the chosen one",
+      "description": "`leading` (a logo or icon node) before the label and `meta` (a count or short text) at the end; a menu with a `leading` item draws its checks at the end of the row, so the mark stays. The SubNav's dropdown in the route header is this menu."
     }
   ],
   "imports": [

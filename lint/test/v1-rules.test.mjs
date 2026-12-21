@@ -59,6 +59,8 @@ test("one-brand-button: warns on a 2nd filled brand button in a page or modal; e
     [3],
   );
 
+  // FAIL: the signature (brand) button is a second filled one
+  assert.equal(warn(`<Page><Button variant="primary">Lưu</Button><Button variant="brand">In</Button></Page>`, "one-brand-button").length, 1);
   // PASS: 1 primary on page + 1 in Modal (separate scopes)
   assert.deepEqual(
     warn(`<Page>\n  <Button variant="primary">Lưu</Button>\n  <Modal open><Button variant="primary">Xác nhận</Button></Modal>\n</Page>`, "one-brand-button"),
@@ -145,7 +147,7 @@ test("one-brand-button & brand-colour-use: per-line opt-in requires a reason; pe
   );
 });
 
-test("brand-colour-use: allows main buttons, nav mainAction, big-tab underline, CountBadge and NewTag; warns on brand tints, text, borders and non-button fills", () => {
+test("brand-colour-use: allows main buttons, nav mainAction, big-tab underline and CountBadge; warns on brand tints, text, borders and non-button fills", () => {
   // FAIL
   const FAIL = [
     `<span className="text-primary">Link</span>`,
@@ -155,6 +157,7 @@ test("brand-colour-use: allows main buttons, nav mainAction, big-tab underline, 
     `<div className="bg-primary text-on-primary p-4">Brand card</div>`,
     `<Badge className="bg-primary text-on-primary">Tag</Badge>`,
     `<span className="bg-secondary text-on-secondary">Chip</span>`,
+    `<NewTag className="bg-primary text-on-primary" />`,
   ];
   for (const code of FAIL) {
     assert.ok(v1Hits(code).some(([r]) => r === "brand-colour-use"), `should warn: ${code}`);
@@ -236,4 +239,27 @@ test("overline-place (1.0): allows form/detail section labels (including <legend
   assert.deepEqual(warn(`<div className="text-overline text-muted">PROMPT</div>`, "overline-place"), []);
   assert.equal(warn(`<label className="text-overline">Email</label>`, "overline-place").length, 1);
   assert.equal(warn(`<Field label="Email" labelClassName="text-overline"><Input /></Field>`, "overline-place").length, 1);
+});
+
+test("page-narrowed: the page is never narrowed; a form column or a section inside it may be", () => {
+  const head = 'import { AppShell, Page, PageSection, Card } from "@semi/ui";\n';
+  const hits = (body) => warn(head + body, "page-narrowed").map((w) => w.line);
+  for (const bad of [
+    '<Page className="max-w-3xl" title="A" />',
+    '<Page actions={<Card />} className={cn("sm:max-w-2xl", x)} title="A" />',
+    '<Page className="[&_[data-page-body]]:max-w-2xl" title="A" />',
+    '<Page className="*:max-w-[800px]" title="A" />',
+    '<div className="mx-auto max-w-2xl">\n<Page title="A" />\n</div>',
+    '<AppShell containerClassName="max-w-5xl" />',
+  ]) assert.equal(hits(bad).length, 1, bad);
+  for (const good of [
+    '<Page title="A"><PageSection className="max-w-2xl" /></Page>',
+    '<Page title="A"><form className="max-w-2xl" /></Page>',
+    '<Page actions={<Card className="max-w-xs" />} title="A" />',
+    '<Page className="[&_form]:max-w-2xl max-w-full" title="A" />',
+    '<div className="max-w-md">x</div>\n<Page title="A" />',
+    '<div className="flex min-w-0">\n<Page title="A" />\n</div>',
+  ]) assert.deepEqual(hits(good), [], good);
+  // another library's <Page> (a PDF viewer) is not Semi's
+  assert.deepEqual(warn('import { Page } from "react-pdf";\n<Page className="max-w-md" />', "page-narrowed"), []);
 });

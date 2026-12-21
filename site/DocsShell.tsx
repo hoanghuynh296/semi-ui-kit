@@ -100,7 +100,7 @@ function NavCommandTrigger({ onOpen, hotkeyEnabled }: { onOpen: () => void; hotk
         onClick={onOpen}
         aria-keyshortcuts={hotkeyEnabled ? "Meta+K Control+K" : undefined}
         className={cn(
-          "w-full h-control px-2.5 md:px-2 rounded-control bg-field border border-field-line text-muted hover:text-strong hover:bg-item-hover flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
+          "w-full h-control px-2.5 md:px-2 active:bg-item-hover rounded-control bg-field border border-field-line text-muted hover:text-strong hover:bg-item-hover flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
           FOCUS_RING,
           "@max-[120px]/nav:w-control @max-[120px]/nav:px-0 @max-[120px]/nav:justify-center",
         )}
@@ -130,6 +130,7 @@ export function DocsShell({
   logoIcon = "sparkles",
   sections = [],
   actions,
+  navNote,
   tools,
   account,
   footer,
@@ -141,8 +142,10 @@ export function DocsShell({
   logoIcon?: IconName;
   /** Sections shown above the component groups (e.g. Introduction, Foundations). */
   sections?: ShellNavSection[];
-  /** The route header's right side (theme switch, version): AppShell `header.actions`. */
+  /** App-wide icon buttons (theme menu): AppShell `header.actions`; from md they sit in the nav's strip, 32×32 each. */
   actions?: ShellSlot;
+  /** A line of small things (version, switches) above the search trigger at the bottom of the nav; not in the rail or the phone drawer's rail state. */
+  navNote?: React.ReactNode;
   /** The nav's bottom row: AppShell `tools`. */
   tools?: AppShellProps["tools"];
   /**
@@ -154,7 +157,7 @@ export function DocsShell({
   footer?: ShellSlot;
   /** @deprecated Since 0.36: phones use AppShell's drawer; ignored. */
   mobileTabIds?: string[];
-  /** The nav's one main action (brand primary fill): AppShell `mainAction`. */
+  /** The nav's one main action: AppShell `mainAction`. */
   mainAction?: AppShellProps["mainAction"];
   primaryCta?: AppShellProps["primaryCta"];
   children: React.ReactNode;
@@ -240,7 +243,12 @@ export function DocsShell({
         tools={tools}
         mainAction={mainAction}
         primaryCta={primaryCta}
-        navFooter={<NavCommandTrigger onOpen={() => setSearchOpen(true)} hotkeyEnabled={!onCommandDoc} />}
+        navFooter={
+          <>
+            {navNote && !rail && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 pb-2 text-chrome text-muted tabular-nums">{navNote}</div>}
+            <NavCommandTrigger onOpen={() => setSearchOpen(true)} hotkeyEnabled={!onCommandDoc} />
+          </>
+        }
         header={{
           actions: actions ?? legacyActions,
           crumbs:

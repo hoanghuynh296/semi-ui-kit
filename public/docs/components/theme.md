@@ -4,7 +4,7 @@ Light / dark / system: ThemeScript applies the stored theme before paint, ThemeP
 
 ## When to use
 
-- Once in every app's root layout; the segmented switcher in settings, variant="menu" in a header or toolbar, useThemeUtility() in AppShell's `tools` only when there is no account menu.
+- Once in every app's root layout. In an app the theme is chosen in "Giao diện", an item of Settings that AppShell draws from header.account (an app with no Settings item keeps one "Giao diện" item in the avatar menu, which opens a dialog); only an app with no avatar menu puts the segmented ThemeSwitcher in its settings page. useThemeUtility() in AppShell's `tools` only when the app has neither an avatar menu nor a settings page; variant="menu" and ThemeToggle are for screens outside an app (a docs or marketing header).
 
 ## Import
 
@@ -119,7 +119,7 @@ Three-way theme picker (Sáng · Tối · Hệ thống): segmented for settings 
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `variant` | `'menu' \| 'segmented'` | `"segmented"` | `segmented` (default): the three choices side by side, for settings pages and sidebar footers. `menu`: one icon button (the chosen mode's icon) whose Menu lists the three with the current one checked, for headers, toolbars and other tight spots; in AppShell the account avatar menu already holds the theme (`useThemeUtility()` for `tools` when there is no account). |
+| `variant` | `'menu' \| 'segmented'` | `"segmented"` | `segmented` (default): the three choices side by side, for the settings page of an app with no avatar menu. `menu`: one icon button (the chosen mode's icon) whose Menu lists the three with the current one checked, for the header of a screen outside an app (docs, marketing). In an app the route header's account avatar menu holds the theme. |
 | `showLabels` | `boolean` |  | Show the text label next to each icon (default: icons only, label in the tooltip). `segmented` only. |
 | `fullWidth` | `boolean` |  | Stretch to the container width (sidebar footers, settings rows). `segmented` only. |
 | `labels` | `Record<Theme, string>` |  | Override the labels (default: the SemiLocaleProvider strings). |

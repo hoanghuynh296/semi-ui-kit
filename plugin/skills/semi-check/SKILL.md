@@ -81,6 +81,10 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
      `defaultTheme` it detected from the page background, so the app keeps its theme; `ToastHost`, `ConfirmHost`, `TaskHost`);
      keep everything else.
    - **tailwind-v4:** run `npx @tailwindcss/upgrade` in the app (the official tool), check the pages, run foundation again.
+   - **install** (the `semi-lint` warning `no-manifest`, an app with `AppShell` and no web app manifest): add `app/manifest.ts` with
+     `appManifest({ name, brand, root })`, `...appMetadata({ name })` in the root layout's `metadata`, `export const viewport = appViewport()`, PNG icons
+     in `public/` and `app/apple-icon.png` from the brand's mark, as `DESIGN_SYSTEM.md` §2c says (scope = the app root, so every route stays inside the app).
+     An app that is never installed skips the rule in `semi-lint.json` with a reason.
 
    Take the same screenshots again and compare. Expected: fonts, greys, radius and borders move slightly towards Semi.
    Not acceptable: a light app turning dark, unreadable text, broken layout. Fix those before going on.
@@ -181,6 +185,10 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
 | 4b. Không "AI" + review | the generic AI screen (`DESIGN_SYSTEM.md` §19; `decorative-icon-tones` is the only part lint finds, in phase 3) and the screen review (§19b: states + retry on load error, where the main action sits, brand-coloured buttons beside it, button names, raw codes as text, result-count rows, hand-made step indicators (`StepIndicator`), duplicate pages, destructive actions without confirm / undo, platform conventions, brand voice) | reviewed by eye on the key screens, proposed, applied with the user's yes |
 | 5. Mật độ | the density budgets of §4c on the rendered pages (both themes, 1280px + 820px/375px touch): text against a box's edge, rows shorter than a control, frames four deep, five text sizes or four colours in a box, two filled buttons in a view, boxes closer than 8px, double lines, plus `action-off-screen` warnings | `scripts/vendor/density.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
 | 6. Tiếp cận (a11y) | WCAG 2.2 AA on the rendered pages, both themes: text contrast, field edges, control names, focus rings, 24px targets, field text 16px on phones, image alt, lang, zoom (+ axe-core when installed) | `scripts/vendor/a11y.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
+
+**What the user asked for stands.** A line with `// semi-lint-allow <rule>: <reason>`, a `keep` entry or a line in the
+app's `AGENTS.md` records it: read that file first, and neither report nor "fix" it back (lint and the codemod already
+pass an allowed line). For a screen check, that one element gets `data-a11y-skip` / `data-density-skip="user asked: …"`.
 
 Checks the team chose to keep are listed in `semi-lint.json` (`"keep": { "tables": "reason" }`, or an array of path
 prefixes) and only appear as one "Giữ nguyên" line.

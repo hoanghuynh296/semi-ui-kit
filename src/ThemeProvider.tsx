@@ -2,12 +2,17 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useSemiLocale } from "./locale";
+import { bindHistory } from "./historyLayer";
+import { syncStatusBarColor } from "./statusBarColor";
 import { Icon, type IconName } from "./Icon";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
 import { cn, FOCUS_RING } from "../styles/utils";
 import type { Theme, ThemeOptions } from "./ThemeScript";
 import type { ShellNavItem } from "./AppShell";
+
+// every app loads this module before the router's effects: Back's listener has to be in place first
+bindHistory();
 
 export type ResolvedTheme = "dark" | "light";
 
@@ -31,7 +36,7 @@ const isTheme = (v: unknown): v is Theme => v === "dark" || v === "light" || v =
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") return "dark";
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return window.matchMedia?.("(prefers-color-scheme: light)")?.matches ? "light" : "dark"; // no matchMedia in jsdom: dark
 }
 
 function readStoredTheme(storageKey: string): Theme | null {
@@ -67,7 +72,8 @@ export function ThemeProvider({
     setThemeState(readStoredTheme(storageKey) ?? defaultTheme);
     setSystemTheme(getSystemTheme());
     setReady(true);
-    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const media = window.matchMedia?.("(prefers-color-scheme: light)");
+    if (!media) return;
     const onChange = () => setSystemTheme(getSystemTheme());
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
@@ -77,7 +83,10 @@ export function ThemeProvider({
 
   useEffect(() => {
     // Skip until the stored theme is read, so mount never overwrites what ThemeScript applied.
-    if (ready) applyTheme(resolvedTheme, attribute);
+    if (ready) {
+      applyTheme(resolvedTheme, attribute);
+      syncStatusBarColor(); // an installed app: the system bar follows the theme
+    }
   }, [ready, resolvedTheme, attribute]);
 
   const setTheme = useCallback(
@@ -142,7 +151,7 @@ export function ThemeToggle({ className = "", size = "md" }: ThemeToggleProps) {
       onClick={toggleTheme}
       title={isDark ? t.toLight : t.toDark}
       aria-label={isDark ? t.toLight : t.toDark}
-      className={cn(sizeClasses, "rounded-control bg-raised hover:bg-raised-2 text-muted hover:text-strong flex items-center justify-center transition-hover motion-safe:active:scale-[0.98] cursor-pointer shrink-0", FOCUS_RING, className)}
+      className={cn(sizeClasses, "rounded-control bg-raised hover:bg-raised-2 active:bg-raised-2 text-muted hover:text-strong flex items-center justify-center transition-hover motion-safe:active:scale-(--motion-press-icon) cursor-pointer shrink-0", FOCUS_RING, className)}
     >
       <Icon name={isDark ? "sun" : "moon"} size={size === "sm" ? "md-control" : "lg"} className={`${size === "sm" ? "icon-unset-3.5" : "icon-unset-4"} transition-opacity ${mounted ? "" : "opacity-0"}`} />
     </button>
@@ -171,8 +180,8 @@ export function useThemeChoices(labelsProp?: Record<Theme, string>) {
 }
 
 /**
- * The theme as an AppShell `tools` item (for an app without an account; otherwise the route header's account menu
- * holds the theme): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the
+ * The theme as an AppShell `tools` item, only for an app with neither an avatar menu nor a settings page (the route
+ * header's account menu holds the theme; with no avatar menu, a `ThemeSwitcher` in the settings page): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the
  * phone drawer. Keeps "system", unlike a `toggleTheme` item.
  *
  * ```tsx
@@ -187,9 +196,9 @@ export function useThemeUtility({ id = "theme", label, labels }: { id?: string; 
 
 export interface ThemeSwitcherProps {
   /**
-   * `segmented` (default): the three choices side by side, for settings pages and sidebar footers. `menu`: one icon
-   * button (the chosen mode's icon) whose Menu lists the three with the current one checked, for headers, toolbars
-   * and other tight spots; in AppShell the account avatar menu already holds the theme (`useThemeUtility()` for `tools` when there is no account).
+   * `segmented` (default): the three choices side by side, for the settings page of an app with no avatar menu. `menu`:
+   * one icon button (the chosen mode's icon) whose Menu lists the three with the current one checked, for the header
+   * of a screen outside an app (docs, marketing). In an app the route header's account avatar menu holds the theme.
    * @default "segmented"
    */
   variant?: "segmented" | "menu";
@@ -247,8 +256,8 @@ function ThemeSegments({ showLabels = false, fullWidth = false, labels: labelsPr
             aria-label={labels[key]}
             title={labels[key]}
             onClick={() => setTheme(key)}
-            className={`${fullWidth ? "flex-1" : ""} ${showLabels ? "px-2.5" : "w-control"} h-full pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control inline-flex items-center justify-center gap-1.5 text-control font-medium whitespace-nowrap transition-hover cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid ${
-              on ? "bg-raised-2 text-strong" : "text-muted hover:text-strong hover:bg-item-hover"
+            className={`${fullWidth ? "flex-1" : ""} ${showLabels ? "px-2.5" : "w-control"} h-full motion-safe:active:scale-(--motion-press) transition-hover pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control inline-flex items-center justify-center gap-1.5 text-control font-medium whitespace-nowrap transition-hover cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid ${
+              on ? "bg-raised-2 text-strong" : "text-muted hover:text-strong hover:bg-item-hover active:bg-item-hover"
             }`}
           >
             <Icon name={icon} size={showLabels ? "md-control" : "lg"} className="icon-unset-3.5 shrink-0" />

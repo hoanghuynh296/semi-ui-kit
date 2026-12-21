@@ -13,26 +13,24 @@ export default function AIChatOverModal() {
         Mở lỗi máy in
       </Button>
       <Modal open={modal} onClose={() => setModal(false)} title="Lỗi máy in: HMS 0300-0100" description="Mở trợ lý AI ngay trên modal">
-        <p className="text-ui text-body">placement=&quot;screen&quot; phủ cả trang: Esc chỉ đóng trợ lý, modal bên dưới vẫn giữ.</p>
+        <p className="text-ui text-body">Trợ lý là cửa sổ nổi từ dưới lên: Esc chỉ đóng trợ lý, modal bên dưới vẫn giữ.</p>
         <Button variant="primary" icon="sparkles" onClick={() => setChat(true)}>
           Hỏi AI về lỗi này
         </Button>
       </Modal>
-      {chat && (
-        <AIChat
-          title="Trợ lý AI"
-          placement="screen"
-          shown={chat}
-          onClose={() => setChat(false)}
-          messages={messages}
-          busy={false}
-          onSend={(text) => setMessages((ms) => [...ms, { id: Date.now(), role: "user", content: text }])}
-          onStop={() => undefined}
-          onRetry={() => undefined}
-          onNewChat={() => setMessages([])}
-          widthKey={null}
-        />
-      )}
+      {/* a chat about one thing: no history. Mounted once and only shown or hidden: the draft, the scroll and a streaming answer live on */}
+      <AIChat
+        title="Trợ lý AI"
+        placement="screen"
+        shown={chat}
+        onClose={() => setChat(false)}
+        messages={messages}
+        busy={false}
+        onSend={(text) => setMessages((ms) => [...ms, { id: Date.now(), role: "user", content: text }])}
+        onStop={() => undefined}
+        onRetry={() => undefined}
+        widthKey={null}
+      />
     </>
   );
 }

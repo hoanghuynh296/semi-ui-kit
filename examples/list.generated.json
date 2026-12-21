@@ -3,7 +3,7 @@
     "id": "button",
     "title": "Button",
     "group": "Actions",
-    "description": "The action control, 1.0 variants: subtle (default) for ordinary actions, surface for toolbar actions, inverse for the main action of a card or a list title row, outline beside an inverse one, ghost for icon buttons, primary / secondary (the brand fills) only for the one main button of a page, a dialog or the nav, danger (solid red) for destructive actions, danger-subtle (the danger tint) for a destructive action that is not the main one. Spinner shows work in progress inside the control that runs it.",
+    "description": "The action control, 1.0 variants: subtle (default) for ordinary actions, surface for toolbar actions, inverse for the main action of a card or a list title row, outline beside an inverse one, ghost for icon buttons, primary for the one main button of a page, a dialog or the nav (neutral; the brand fill only when the product opts in: data-buttons=\"brand\" or brand.json buttons), brand (one signature action) and secondary (the brand secondary) as opt-in brand fills, danger (solid red) for destructive actions, danger-subtle (the danger tint) for a destructive action that is not the main one. Spinner shows work in progress inside the control that runs it.",
     "components": [
       "Button",
       "Spinner"
@@ -147,7 +147,7 @@
     "id": "filter-chip-row",
     "title": "Filter chip row",
     "group": "Forms",
-    "description": "A list page's filters as one line of chips (icon, label, chevron; solid with the value or count when on). Each chip opens a small multi-select popover, a single-choice chip a radio menu (“Hộp thư: Tất cả”), a switch chip toggles; a `searchable` filter gets a search field over its options (a single one then opens a combobox + listbox); the page's views (SegmentedControl) can lead the row; the row scrolls sideways with ‹ › when it overflows, shows “Xoá lọc” while a filter is on and ends with `sort`, zero-shift `selection` (“Chọn” via `useListSelection`) and `ViewSwitch`. `inline` shows every option of a page's one filter (at most 10) on the row instead. State in the URL with useFilterParams or the filterParams helpers.",
+    "description": "A list page's filters as one line of chips (icon, label, chevron; solid with the value or count when on). Each chip opens a small multi-select popover, a single-choice chip a radio menu (“Hộp thư: Tất cả”), a switch chip toggles; a `searchable` filter gets a search field over its options (a single one then opens a combobox + listbox); the page's views (SegmentedControl) can lead the row; the row scrolls sideways with ‹ › when it overflows, shows “Xoá lọc” while a filter is on and ends with `sort`, zero-shift `selection` (bulk actions while rows are ticked, via `useListSelection`) and `ViewSwitch`. `inline` shows every option of a page's one filter (at most 10) on the row instead. State in the URL with useFilterParams or the filterParams helpers.",
     "components": [
       "FilterChipRow",
       "FilterChip",
@@ -158,7 +158,7 @@
     "id": "filter-panel",
     "title": "Filter panel",
     "group": "Forms",
-    "description": "Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet. On a page with views or selection: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen panel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.",
+    "description": "Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet (also with views and selection). On a page without a SearchPill: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen FilterPanel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.",
     "components": [
       "PhoneFilterBar",
       "FilterPanel",
@@ -208,7 +208,7 @@
     "id": "multi-combobox",
     "title": "Multi combobox",
     "group": "Forms",
-    "description": "Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list.",
+    "description": "Searchable multi-select: chosen values show as removable chips, an add button (default “Thêm” / “Add”) opens a portaled popover with a quiet search field and a checkbox list. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME. With `single` it is a strict searchable single pick: a field-styled button with the chosen label and a chevron, values only from the list. With `freeEntry` it takes typed values that are not in the list (a mail's To / Cc, tags): chips inside a field with an inline input, the list only suggests.",
     "components": [
       "MultiCombobox"
     ]
@@ -254,7 +254,7 @@
     "id": "search-pill",
     "title": "Search pill",
     "group": "Forms",
-    "description": "The wide pill search of a list page (one per page), with an optional round `config` button (filters and sort in one panel, below 640px) and an `actions` slot outside the pill for `<BarActions>` when pinned in StickyContextBar. Typing is debounced (250 ms), Escape and the clear button clear at once, an optional key (/) focuses it.",
+    "description": "The search of a list (one per list), placed with what it searches: an icon at the route header's right end for a list alone on a wide AppShell layout, at the top of the list's own panel for a list beside other content, in the sticky bar on phones; with an optional round `config` button (filters and sort in one panel, below 640px) and an `actions` slot outside the pill for `<BarActions>` when pinned in StickyContextBar (where the pill stays in the bar). Typing is debounced (250 ms), Escape and the clear button clear at once, a key (/ for the page's search) focuses it.",
     "components": [
       "SearchPill"
     ]
@@ -263,7 +263,7 @@
     "id": "select",
     "title": "Select",
     "group": "Forms",
-    "description": "CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. Below 640px it opens as a bottom sheet (sheet={false} keeps the popover).",
+    "description": "CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. A form field's list is anchored under the field at every width; a toolbar or filter select opens as a bottom sheet below 640px (`sheet` forces either).",
     "components": [
       "CustomSelect"
     ]
@@ -319,7 +319,7 @@
     "id": "confirm-dialog",
     "title": "Confirm dialog",
     "group": "Overlays",
-    "description": "confirmDialog() asks one yes / no question and resolves to true or false; confirmDelete({ name }) is the delete form (names the object, red Xoá). Mount ConfirmHost once in the root layout. Never window.confirm.",
+    "description": "confirmDialog() asks one yes / no question and resolves to true or false; confirmDelete({ name }) is the delete form (names the object, red Xoá). Cancelling something (an order, a booking) is confirmDialog with the verb, not confirmDelete. Mount ConfirmHost once in the root layout. Never window.confirm.",
     "components": [
       "ConfirmHost"
     ]
@@ -337,7 +337,7 @@
     "id": "detail-overlay",
     "title": "Detail overlay",
     "group": "Overlays",
-    "description": "An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. The side panel holds the actions (SplitButton, an icon row, ⋯); existing detail routes stay as deep-link targets.",
+    "description": "An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (the main button and ⋯) top the side column, become a bar pinned at the bottom below 1024px and on a phone sit in the header at the top right, `side` holds the facts; on a phone the title and subtitle are large on top of the body and ‹ › are a floating pill at the bottom; existing detail routes stay as deep-link targets.",
     "components": [
       "DetailOverlay"
     ]
@@ -391,7 +391,7 @@
     "id": "option-sheet",
     "title": "Option sheet",
     "group": "Overlays",
-    "description": "A bottom sheet to choose among options, iOS style: check rows, a search field and suggestions only above 5 options, \"Bỏ chọn\" · \"Xong\" in the footer. One choice closes on a pick, several stay open. The sheet of every filter group on a phone (FilterSheet) and of every CustomSelect below 640px.",
+    "description": "A bottom sheet to choose among options, iOS style: \"Bỏ chọn\" · the title · \"Xong\" in the head, check rows in inset rounded groups, a search field and suggestions only above 5 options. One choice closes on a pick, several stay open. The sheet of every CustomSelect below 640px and of a sort-only config; FilterSheet shows the same list on a page pushed inside its own sheet.",
     "components": [
       "OptionSheet",
       "CheckRow",
@@ -438,7 +438,7 @@
     "id": "app-shell",
     "title": "App shell",
     "group": "Navigation & layout",
-    "description": "The 1.0 frame of a multi-page app: a canvas frame with the nav panel (main action, groups, pinned, a bottom row of icon tools) and the content column (the RouteHeader with crumbs, actions and the account avatar menu, then the content card). The nav is the 72px rail first when width runs short (always md–lg, by default lg–1280, the user's toggle remembered), then the phone drawer. Alt + 1…9 opens a nav item. This docs site is an AppShell; the full example runs at /demo/app-shell/.",
+    "description": "The 1.0 frame of a multi-page app: a canvas frame with the nav panel (main action, groups, pinned, and a strip pinned at its bottom, 5 slots at most: the account avatar, the system items such as Settings, the assistant, search, the product's icon tools) and the content column (the RouteHeader with the breadcrumb, the page's title and actions, then the content card). The nav is the 72px rail first when width runs short (md–lg, where a tap on an empty area opens it as a layer; by default lg–1280, the user's toggle remembered), then the phone drawer. Any empty area of the nav toggles it. Alt + 1…9 opens a nav item. This docs site is an AppShell; the full example runs at /demo/app-shell/.",
     "components": [
       "AppShell",
       "RouteHeader",
@@ -459,7 +459,7 @@
     "id": "list-reader",
     "title": "List + reader",
     "group": "Navigation & layout",
-    "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button.",
+    "description": "A list card beside a reader card (`ListReaderLayout`) with a sticky `ReaderHeader` (the whole title at rest beside [•••] and one main action, one line once the content scrolls). Each panel scrolls independently in `Page fixed` under `AppShell page=\"fixed\"` (a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button, and as a direct child of a `Page` it takes the page's title, search and filters off the screen too. Nothing is preselected.",
     "components": [
       "ListReaderLayout",
       "ReaderHeader"
@@ -487,7 +487,7 @@
     "id": "minimal-header",
     "title": "Minimal header",
     "group": "Navigation & layout",
-    "description": "The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it.",
+    "description": "The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it; on a phone under AppShell the row moves under that heading (nothing is above a title).",
     "components": [
       "MinimalHeader"
     ]
@@ -516,11 +516,12 @@
     "id": "page",
     "title": "Page layouts",
     "group": "Navigation & layout",
-    "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush, padding 16 / 24), reading (centred max 1536px inside 16px card padding, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8).",
+    "description": "Shared 1.0 page anatomy and three layouts inside AppShell's content card: work, reading (article pages: the display title) and two-column (the title on top, then a 240px sub-nav card beside the content; on a phone the sub-nav is the page's list screen and an item opens its own screen). Every layout sits in one centred container (max 1440px; sides 16 / 24 / 64px, top 16 / 24px), content left aligned, so titles line up. Owns vertical rhythm (24 / 28 / 32 / 16 / 8).",
     "components": [
       "Page",
       "PageEnter",
       "SubNav",
+      "useSubScreen",
       "PageSection",
       "PageGrid"
     ]
@@ -539,9 +540,10 @@
     "id": "pagination",
     "title": "Pagination",
     "group": "Navigation & layout",
-    "description": "Page numbers with previous / next for long tables. For card lists prefer auto-loading with “Xem thêm”.",
+    "description": "Page numbers with previous / next for a long list, with a fine pointer from md. A touch device (the primary pointer is coarse, any width: a phone, an iPad) and a phone width have no numbers: the same pager (usePagedList) loads the next chunk as the end of the list is reached (LoadMore). paging and loadMore choose per list.",
     "components": [
-      "Pagination"
+      "Pagination",
+      "LoadMore"
     ]
   },
   {
@@ -602,7 +604,7 @@
     "id": "segmented-control",
     "title": "Segmented control",
     "group": "Navigation & layout",
-    "description": "Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h34, 1px divider border) with h28 round segments (400) and one soft round pill sliding in 300ms ease-out.",
+    "description": "Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h34, 1px divider border) with h28 round segments (400) and one soft round pill sliding in 300ms ease-out (a control, not a nav: it always slides, whatever \"Hiệu ứng chuyển trang\" says).",
     "components": [
       "SegmentedControl"
     ]
@@ -630,7 +632,7 @@
     "id": "sticky-context-bar",
     "title": "Sticky context bar",
     "group": "Navigation & layout",
-    "description": "The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward mouse-wheel or trackpad scroll (the next scroll up after 120ms unpins; keyboard and touch use native sticky only), and shows the page actions (BarActions, outside the pill at its right) while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.",
+    "description": "The top of a list page that sticks while the rows scroll under it (native `position: sticky`: Semi never moves the page, there is no snap or pin on search focus) and shows the page actions (BarActions, outside the pill at its right) while stuck. An upward scroll unsticks it at once. On a fixed page (a mail or ticket screen: the card stays, a list pane scrolls) it is stuck while that pane is scrolled, at every width; nothing to write.",
     "components": [
       "StickyContextBar",
       "BarActions"
@@ -691,6 +693,15 @@
     "description": "Keeps media at a fixed ratio while its width follows the layout (images, video, maps, 3D previews).",
     "components": [
       "AspectRatio"
+    ]
+  },
+  {
+    "id": "attachment",
+    "title": "Attachment",
+    "group": "Data display",
+    "description": "A file that came with a mail, a message or a record: its name as a link, its size under it and a download button. The name opens and downloads; the button only downloads.",
+    "components": [
+      "Attachment"
     ]
   },
   {
@@ -975,7 +986,7 @@
     "id": "ai-chat",
     "title": "AI chat",
     "group": "AI",
-    "description": "AIChat is the ready-made assistant panel: ChatPanel (side panel or full screen, resizable, keyboard inset) around ChatView (list + composer). UI only: the app keeps the messages, streams the answer and calls the model.",
+    "description": "AIChat is the ready-made assistant panel: ChatPanel (a floating window that never blocks the page, full screen on phones, or docked in a workspace; resizable, keyboard inset) around ChatView (list + composer). The app's own chat has two levels, a list of conversations and one of them (`useChatHistory`). UI only: the app keeps the conversations, streams the answer and calls the model.",
     "components": [
       "AIChat",
       "ChatPanel",
@@ -1027,6 +1038,16 @@
     "description": "Files and folders as a keyboard tree, with A / M / D marks for what an agent added, modified or deleted; select a file to open it.",
     "components": [
       "FileTree"
+    ]
+  },
+  {
+    "id": "message-thread",
+    "title": "Message thread",
+    "group": "AI",
+    "description": "A chat between people, short messages back and forth (not email): `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, never past its start, always follows the user's own send, follows the other side only at the end (else \"jump to latest\"), and each message shows its own state: sending, failed with retry, time.",
+    "components": [
+      "MessageThread",
+      "ThreadMessage"
     ]
   },
   {
@@ -1093,15 +1114,31 @@
     "id": "list-page",
     "title": "List page",
     "group": "Blocks",
-    "description": "A 1.0 records page on Page layout=\"work\": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (sort, Chọn and in-place selection mode on the filter row; PhoneFilterBar on phones; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.",
+    "description": "A 1.0 records page on Page layout=\"work\": 22/500 title row with an inverse action, StickyContextBar with SearchPill + FilterChipRow (on md and up the SearchPill of this one list is an icon at the route header's right end, the bar keeps the filters; sort and in-place selection on the filter row; on phones filters, sort and views behind SearchPill config, a long press selects; no result-count row), DataTable / Card grid / phone Item rows sharing the same selection model, and DetailOverlay (?open=). Copy it with `semi add list-page`.",
     "components": []
   },
   {
     "id": "settings-page",
     "title": "Settings page",
     "group": "Blocks",
-    "description": "A 1.0 settings page on Page layout=\"reading\" (centred max 1536px inside 16px card padding, 64px bottom) with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`.",
-    "components": []
+    "description": "A 1.0 settings page on Page, left aligned, one column 672px wide (max-w-2xl), one save action per section. Two shapes: `sections` (layout=\"two-column\", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout=\"work\" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.",
+    "components": [
+      "Page",
+      "SubNav"
+    ]
+  },
+  {
+    "id": "app-install",
+    "title": "Install as an app",
+    "group": "Setup",
+    "description": "What a product adds so that it opens as its own app from a home screen, with no browser bar on any route: appManifest (app/manifest.ts: name, colours, icons, scope = the app root), appMetadata (the Apple meta tags) and appViewport (viewport-fit=cover) in the root layout; useFullscreen is the Fullscreen API as a setting, and FullscreenRow is the \"Toàn màn hình\" switch of \"Giao diện\" (browser tabs only).",
+    "components": [
+      "appManifest",
+      "appMetadata",
+      "appViewport",
+      "useFullscreen",
+      "FullscreenRow"
+    ]
   },
   {
     "id": "locale",

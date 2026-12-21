@@ -6,7 +6,6 @@ import { PillTabs } from "../../../../../../src/PillTabs";
 import { useTabParam } from "../../../../../../src/useTabParam";
 import { Button } from "../../../../../../src/Button";
 import { Table, THead, TBody, TR, TH, TD } from "../../../../../../src/Table";
-import { Skeleton } from "../../../../../../src/Skeleton";
 import { Tooltip } from "../../../../../../src/Overlay";
 import { Accordion, Collapsible } from "../../../../../../src/Disclosure";
 
@@ -90,11 +89,8 @@ export default function MotionOrdersPage() {
         </Table>
       </PageSection>
 
-      <PageSection title="Khung tải & Chi tiết">
+      <PageSection title="Chi tiết">
         <div className="flex flex-col gap-3">
-          <div data-testid="motion-skeleton">
-            <Skeleton className="h-5 w-64" />
-          </div>
           <div data-testid="motion-collapsible">
             <Collapsible title="Chi tiết vận chuyển">
               <p>Giao hàng tiêu chuẩn trong 2 ngày làm việc.</p>

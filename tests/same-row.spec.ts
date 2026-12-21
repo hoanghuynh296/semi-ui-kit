@@ -1,8 +1,11 @@
 // ds#380, ds#429: from 1024px the search (16rem) and the filters slot of a StickyContextBar are one row exactly while a
 // FilterChipRow's max-content fits beside it (else it drops to its own row and the search fills the first), and that
-// width is the same idle, filtered and selecting. Below 1024px they stack.
+// width is the same idle, filtered and selecting. Below 1024px they stack. Under AppShell's header the search is in the header
+// from 768px (round 114c, E3, tests/header-search.spec.ts): these bar tests use `?search=bar` (the pill kept in the bar) or the
+// prerender fixture (no AppShell).
 import { PRERENDER_PORT } from "../playwright.config";
 import { expect, test, type Page } from "@playwright/test";
+import { pinReady, stickAt } from "./sticky";
 
 const BAR = "[data-sticky-bar]";
 const FIXTURE = `http://127.0.0.1:${PRERENDER_PORT}/exact-fit`;
@@ -112,7 +115,7 @@ const VIEWPORTS = [1024, 1100, 1180, 1280, 1366, 1440, 1536, 1680, 1920, 2200];
 
 for (const collapsed of [false, true]) {
   test(`/demo/sticky-list/, sidebar ${collapsed ? "closed" : "open"}: 1024px up, idle, filtered and selecting`, async ({ page }) => {
-    await open(page, "/demo/sticky-list/", 1440);
+    await open(page, "/demo/sticky-list/?search=bar", 1440);
     const bar = page.locator(BAR);
     await bar.locator("[data-field-frame]").waitFor();
     if (collapsed) await page.getByRole("button", { name: "Thu gọn menu" }).click();
@@ -130,11 +133,13 @@ for (const collapsed of [false, true]) {
       await page.getByRole("menuitemradio", { name: "Bán hàng" }).click();
       await expect(bar.getByRole("button", { name: "Xoá lọc" })).toBeVisible();
       const filtered = await fit(page, "");
-      await bar.getByRole("button", { name: "Chọn", exact: true }).click();
-      await expect(bar.locator("[data-selection-bar]")).toBeVisible();
-      const selecting = await fit(page, "");
+      // list pages show their checkboxes by default (C-087, C-171): the first tick starts selecting (the "Chọn" button is the
+      // opt-in `checkboxes: false`, guarded by the fixture tests below)
       await page.locator("tbody").getByRole("checkbox").first().check({ force: true });
+      await expect(bar.locator("[data-selection-bar]")).toBeVisible();
       const ticked = await fit(page, "");
+      await page.locator("tbody").getByRole("checkbox").nth(1).check({ force: true });
+      const selecting = await fit(page, "");
       for (const [state, g] of Object.entries({ filtered, selecting, ticked })) {
         expectExact(g, `${width}px ${state}`);
         expect(Math.abs(g.need - idle.need), `${width}px ${state}: the row's width`).toBeLessThan(1);
@@ -216,7 +221,8 @@ test("in the bar: fixed chips with the full text in title, icon buttons keep the
   await scope.getByRole("button", { name: "Lọc", exact: true }).click();
   const chips = bar.locator('[data-filter-chips] button[title]:not([title="Xoá lọc"]), [data-filter-chips] button:has(span[title])');
   await expect(chips).toHaveCount(2);
-  for (const chip of await chips.all()) expect((await chip.boundingBox())!.width).toBe(160);
+  // a multi chip is cut at 160px, a single one ("label: option") at 224px
+  expect([(await chips.nth(0).boundingBox())!.width, (await chips.nth(1).boundingBox())!.width]).toEqual([160, 224]);
   await expect(bar.getByTitle("Đang xử lý, chờ khách xác nhận lại địa chỉ giao hàng")).toBeVisible();
   const clear = bar.getByRole("button", { name: "Xoá lọc" });
   expect((await clear.boundingBox())!.width).toBeLessThan(40);
@@ -277,7 +283,7 @@ for (const width of [768, 1023]) {
     await page.waitForLoadState("networkidle");
     const done = bar.locator('button:text-is("Xong")');
     const clear = bar.locator(`button[title="Xoá lọc"]`);
-    const select = bar.locator('button:text-is("Chọn")');
+    const select = bar.getByRole("button", { name: "Chọn", exact: true }); // not the hidden sizer that keeps the row's width
     const sort = bar.locator('button[aria-label^="Sắp xếp"]');
     for (const shown of [select, sort]) await expect(shown).toBeVisible();
     for (const hidden of [done, clear]) await expect(hidden).toBeHidden();
@@ -306,25 +312,50 @@ test("in the bar: an open sort or overflow menu closes when selection starts or 
   await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
-// the list-page example (views, sort, Chọn, view switch) in its docs preview: a bar narrower than its slot needs
+// the list-page example (views, sort, Chọn, view switch) in its docs preview: one list, so its search is the route header's icon
+// (round 114d, F1: a SearchPill of a StickyContextBar under AppShell's header) and the bar is the filter row alone; nothing passes
+// the bar, the chips keep a width
 for (const width of [1024, 1280, 1440]) {
-  test(`list-page example at ${width}px: nothing passes the bar, the chips keep a width`, async ({ page }) => {
+  test(`list-page example at ${width}px: the bar is the filter row, nothing passes it, the chips keep a width`, async ({ page }) => {
     await open(page, "/components/list-page/", width);
     const scope = '[data-example="list-page/page"]';
     await page.locator(`${scope} ${BAR}`).scrollIntoViewIfNeeded();
-    const g = await geometry(page, scope);
+    await expect(page.locator(`${scope} ${BAR} [data-field-frame]`)).toHaveCount(0);
+    await expect(page.locator("[data-route-search] button[aria-expanded]")).toBeVisible();
+    const g = await page.evaluate((sel) => {
+      const bar = document.querySelector<HTMLElement>(sel)!;
+      const controls = [...bar.querySelectorAll("button, input")].filter((e) => {
+        const scroller = e.closest(".overflow-x-auto");
+        return e.getClientRects().length > 0 && !(scroller && bar.contains(scroller));
+      });
+      return {
+        scrolls: bar.scrollWidth - bar.clientWidth,
+        right: bar.getBoundingClientRect().right,
+        maxRight: Math.max(...controls.map((e) => e.getBoundingClientRect().right)),
+        chips: [...bar.querySelectorAll("[data-filter-chips]")].filter((e) => e.getClientRects().length > 0).map((e) => e.getBoundingClientRect().width),
+      };
+    }, `${scope} ${BAR}`);
     expect(g.chips.length).toBe(1);
-    expectInside(g);
-    if (width === 1024) expectStacked(g);
+    expect(g.scrolls).toBeLessThanOrEqual(0);
+    expect(g.maxRight).toBeLessThanOrEqual(g.right + 1);
+    for (const w of g.chips) expect(w).toBeGreaterThan(0);
   });
 }
 
-test("the stuck bar keeps the one row: the search and the slot keep their place", async ({ page }) => {
-  await open(page, "/demo/sticky-list/", 1280, 600);
-  const before = await geometry(page);
-  await page.locator(`${BAR} input`).first().focus();
+/** Scrolls the page past the bar's place, so the browser sticks it. */
+async function stick(page: Page) {
+  await pinReady(page);
+  const pin = await stickAt(page);
+  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 100);
   await expect(page.locator(BAR)).toHaveAttribute("data-stuck", "");
-  await page.waitForTimeout(500); // the 250ms pin settles
+}
+
+test("the stuck bar keeps the one row: the search and the slot keep their place", async ({ page }) => {
+  await open(page, "/demo/sticky-list/?search=bar", 1280, 600);
+  const before = await geometry(page);
+  await stick(page);
+  await page.locator(`${BAR} input`).first().focus();
+  await page.waitForTimeout(300);
   const after = await geometry(page);
   for (const g of [before, after]) expectOneRow(g);
   expect(Math.abs(after.first.x - before.first.x)).toBeLessThan(2);
@@ -332,11 +363,9 @@ test("the stuck bar keeps the one row: the search and the slot keep their place"
 });
 
 test("stuck without focus: the actions share the search's 16rem, the filters do not move", async ({ page }) => {
-  await open(page, "/demo/sticky-list/", 1280, 600);
+  await open(page, "/demo/sticky-list/?search=bar", 1280, 600);
   const before = await geometry(page);
-  await page.locator(`${BAR} input`).first().focus();
-  await expect(page.locator(BAR)).toHaveAttribute("data-stuck", "");
-  await page.locator(`${BAR} input`).first().blur();
+  await stick(page);
   const actions = page.locator(BAR).getByRole("button", { name: /thao tác|actions/i });
   await expect(actions).toBeVisible();
   await page.waitForTimeout(500);
@@ -351,7 +380,7 @@ test("stuck without focus: the actions share the search's 16rem, the filters do 
 });
 
 test("a search whose slot is hidden fills the whole row, without a resize", async ({ page }) => {
-  await open(page, "/demo/sticky-list/", 1280, 700);
+  await open(page, "/demo/sticky-list/?search=bar", 1280, 700);
   await geometry(page);
   await page.evaluate((sel) => {
     for (const c of [...document.querySelector(sel)!.children].slice(1)) (c as HTMLElement).style.display = "none";
@@ -362,7 +391,7 @@ test("a search whose slot is hidden fills the whole row, without a resize", asyn
 
 for (const width of [820, 768, 390, 320]) {
   test(`list page at ${width}px: stacked, the search fills the row`, async ({ page }) => {
-    await open(page, "/demo/sticky-list/", width);
+    await open(page, "/demo/sticky-list/?search=bar", width);
     const g = await geometry(page);
     expect(g.pill.w).toBeGreaterThan(g.bar.w * 0.8);
   });

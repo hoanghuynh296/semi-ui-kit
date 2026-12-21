@@ -46,6 +46,24 @@ test("Button on a touch phone: 44px real size, adjacent icon buttons get their o
   await page.close();
 });
 
+// C-128: main buttons are neutral in both themes; data-buttons="brand" (a brand kit's "buttons": "brand" sets the same
+// variables) gives them the brand, also inside a nested theme scope; variant="brand" is the brand either way.
+test("main button: neutral by default, the brand by opt-in; the brand variant is always the brand", async ({ page }) => {
+  await page.goto("/components/button/");
+  const two = (theme: string) =>
+    `<div data-theme="${theme}">${(["primary", "brand", "inverse"] as const).map((v) => `<button id="${theme}-${v}" class="${buttonClass(v)}">Lưu</button>`).join("")}<i id="${theme}-fill" class="bg-primary">x</i></div>`;
+  await probe(page, two("dark") + two("light"));
+  const fill = (id: string) => page.locator(`#${id}`).evaluate((el) => getComputedStyle(el).backgroundColor);
+  for (const theme of ["dark", "light"]) {
+    expect(await fill(`${theme}-primary`)).toBe(await fill(`${theme}-inverse`));
+    expect(await fill(`${theme}-primary`)).not.toBe(await fill(`${theme}-fill`));
+    expect(await fill(`${theme}-brand`)).toBe(await fill(`${theme}-fill`));
+  }
+  await page.evaluate(() => document.documentElement.setAttribute("data-buttons", "brand"));
+  for (const theme of ["dark", "light"]) await expect.poll(() => fill(`${theme}-primary`)).toBe(await fill(`${theme}-fill`));
+  for (const theme of ["dark", "light"]) expect(await fill(`${theme}-inverse`)).not.toBe(await fill(`${theme}-fill`));
+});
+
 test("Button with a mouse: the drawn size (sm icon 28px), no touch growth", async ({ page }) => {
   await page.goto("/components/button/");
   await probe(page, `<button id="m" class="${icon}" aria-label="M">M</button>`);

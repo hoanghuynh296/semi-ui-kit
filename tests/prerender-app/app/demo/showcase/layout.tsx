@@ -1,14 +1,16 @@
-import { Shell } from "../../../../../app/demo/showcase/Shell";
+import ShopLayout from "../../../../../app/demo/showcase/layout";
 import { ConfirmHost } from "../../../../../src/confirmDialog";
 import "./showcase.css";
 
-// The docs showcase (#371) server-rendered under Cache Components, as a product would be: its shell reads the URL, its
-// pages read the query string. The toast and ⌘K hosts are the root layout's; the pages' commands reach that palette.
+export { metadata, viewport } from "../../../../../app/demo/showcase/layout";
+
+// The docs showcase (the shop app) server-rendered under Cache Components, as a product would be: the real layout and its
+// shell, with the confirm host the docs root layout mounts. The toast and ⌘K hosts are this app's root layout's.
 export default function ShowcaseLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <ConfirmHost />
-      <Shell>{children}</Shell>
+      <ShopLayout>{children}</ShopLayout>
     </>
   );
 }

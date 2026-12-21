@@ -3,9 +3,10 @@
 // Floating layers anchored to a trigger: Tooltip (hint on hover / focus), Menu (action list, WAI-ARIA menu button) and
 // ContextMenu (the same list opened at the pointer).
 // Both render in a portal with fixed positioning, so scrolling panels and modals never clip them.
-import React, { isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { MenuWrapContext } from "./menuWrap";
+import { useHistoryLayer } from "./historyLayer";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { Spinner } from "./Button";
@@ -14,7 +15,11 @@ import { FLOATING_LAYER, type SemiName } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
 import { cn } from "../styles/utils";
+import { ROW_MENU_TRIGGER } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
+
+/** Where a Tooltip with no `side` of its own shows: AppShell's nav strip sets `right` in the rail, so a product's own tools there match. */
+export const TooltipSideContext = createContext<"top" | "bottom" | "right" | null>(null);
 
 /**
  * Short hint for an icon-only control (one line, no interactive content). The trigger keeps its own aria-label;
@@ -32,7 +37,9 @@ export function Tooltip(props: {
 }) {
   // Props given to the Tooltip itself (a Menu or Popover that uses it as its trigger passes ref, handlers, aria-*) go
   // on to the trigger, so <Menu trigger={<Tooltip><Button/></Tooltip>}> works.
-  const { content, children, side = "top", ...rest } = props as typeof props & Record<string, unknown>;
+  const { content, children, side: sideProp, ...rest } = props as typeof props & Record<string, unknown> & { side?: "top" | "bottom" | "right" };
+  const inherited = useContext(TooltipSideContext);
+  const side = sideProp ?? inherited ?? "top";
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement | null>(null);
   const id = useId();
@@ -119,6 +126,11 @@ export function Tooltip(props: {
 export interface MenuItem {
   label: React.ReactNode;
   icon?: IconName;
+  /**
+   * A mark before the label in place of `icon`: a logo, an avatar, a coloured dot (decorative, the label names the item).
+   * A menu with a `leading` item draws every check (`checked`) at the end of its row, so the mark is never replaced by it.
+   */
+  leading?: React.ReactNode;
   /** What the item does. Optional when `href` is given (the link navigates). */
   onSelect?: () => void;
   /** A link item: renders a `next/link` (router navigation, ⌘-click opens a tab). `onSelect` still runs first. */
@@ -158,6 +170,8 @@ export interface MenuItem {
   group?: string;
   /** Keyboard shortcut or short trailing hint shown on the right ("⌘D", ":3000"); the app binds the key itself. */
   shortcut?: string;
+  /** A quiet count or short text at the end of the row, before a check ("12", "Mới"): part of the item's name for a screen reader. */
+  meta?: React.ReactNode;
 }
 
 /** The items as shown: hidden ones left out, danger ones moved last (after a divider), group headings resolved. */
@@ -177,6 +191,14 @@ function arrangeMenuItems(items: MenuItem[]): (MenuItem & { heading?: string })[
 /** Can the item be focused with the arrows (enabled, or disabled with a reason). */
 const reachable = (it: MenuItem) => !it.disabled || typeof it.disabled === "string";
 const pickable = (it: MenuItem) => !it.disabled && !it.loading;
+
+// where a menu is a bottom sheet (Tailwind's max-sm)
+const SHEET_WIDTH = "(width < 40rem)";
+function subscribeSheetWidth(onChange: () => void) {
+  const query = window.matchMedia?.(SHEET_WIDTH); // not in a test DOM
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
 
 /** The floating list of a Menu / ContextMenu: ↑/↓ Home End move (skipping disabled items), Enter / Space pick,
  * a letter jumps to the next item starting with it, Escape closes, Tab closes and moves on. Rendered in a portal at
@@ -208,6 +230,9 @@ function MenuPanel({
 }) {
   const items = useMemo(() => arrangeMenuItems(raw), [raw]);
   const enabled = items.map((it, i) => (reachable(it) ? i : -1)).filter((i) => i >= 0);
+  // below sm the list is a sheet over a backdrop: Back closes it
+  const phone = useSyncExternalStore(subscribeSheetWidth, () => window.matchMedia?.(SHEET_WIDTH).matches ?? false, () => false);
+  useHistoryLayer(sheet && phone, () => onClose(false));
   const [active, setActive] = useState(() => {
     // a set of choices opens on the current one (APG menu radio pattern)
     const current = items.findIndex((it) => it.radio && it.checked && reachable(it));
@@ -274,6 +299,8 @@ function MenuPanel({
     onClose(!it.href);
     it.onSelect?.();
   };
+  // a menu with a `leading` mark keeps it: its checks go to the end of the row
+  const trailCheck = items.some((x) => x.leading);
   const menuRole = { id, role: "menu", "aria-label": label, onKeyDown: onKey };
   const wrap = useContext(MenuWrapContext);
   const rowCls = (it: MenuItem) =>
@@ -319,13 +346,20 @@ function MenuPanel({
               onClick: (e: React.MouseEvent) => pick(it, e),
               className: rowCls(it),
             };
-            const lead = it.loading ? (
-              <Spinner className="icon-md icon-unset-3.5 shrink-0" />
-            ) : it.checked !== undefined ? (
+            const checkBox = (
               // in a box as wide as an icon or the spinner, so the labels of a mixed menu line up
               <span className={cn(items.some((x) => x.icon) ? "icon-md icon-unset-3.5" : "w-3.5", "shrink-0 flex items-center justify-center", !it.checked && "invisible")}>
                 <Icon name="check" size="xs" className="icon-unset-3.5" />
               </span>
+            );
+            const lead = it.loading ? (
+              <Spinner className="icon-md icon-unset-3.5 shrink-0" />
+            ) : it.leading ? (
+              <span aria-hidden data-menu-leading="" className="shrink-0 flex items-center justify-center">
+                {it.leading}
+              </span>
+            ) : it.checked !== undefined && !trailCheck ? (
+              checkBox
             ) : (
               it.icon && <Icon name={it.icon} size="md" className="icon-unset-3.5 shrink-0" />
             );
@@ -342,7 +376,9 @@ function MenuPanel({
                     </span>
                   )}
                 </span>
+                {it.meta !== undefined && it.meta !== null && it.meta !== false && <span data-menu-meta="" className="shrink-0 text-chrome text-muted tabular-nums">{it.meta}</span>}
                 {it.shortcut && <span className="text-chrome text-muted tabular-nums">{it.shortcut}</span>}
+                {trailCheck && it.checked !== undefined && !it.loading && checkBox}
               </>
             );
             return (
@@ -416,6 +452,8 @@ export function Menu({
   trigger,
   sheet = true,
   header,
+  inRow = false,
+  placement = "below",
 }: {
   /** The actions. Danger items are listed last, hidden ones left out (see MenuItem). */
   items: MenuItem[];
@@ -434,6 +472,20 @@ export function Menu({
    * @default true
    */
   sheet?: boolean;
+  /**
+   * The ⋯ at the end of a row (an `Item`'s `actions`, a list row of your own): the trigger has no background of its own, the
+   * row is the one panel (its hover, selected and focus fill covers the ⋯ too). On a pointer device the ⋯ shows while the row
+   * is hovered, holds focus or its menu is open; on touch it is always there, with a 44px hit. The row needs the class
+   * `group/row` (`Item` has it; `ROW_PANEL` from `@semi/ui/styles` is a row of your own). Ignored with a custom `trigger`.
+   * @default false
+   */
+  inRow?: boolean;
+  /**
+   * Where the list opens: `below` (default; above when there is no room below) or `right` of the trigger, for a trigger in a
+   * vertical rail (AppShell's nav strip). A phone's bottom sheet ignores it.
+   * @default "below"
+   */
+  placement?: "below" | "right";
 } & SemiName) {
   const t = useSemiLocale();
   const label = labelProp ?? t.actions;
@@ -441,7 +493,7 @@ export function Menu({
   const btnRef = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const id = useId();
-  const pos = useAnchoredPosition(btnRef, open !== false, { align, minWidth: 180 });
+  const pos = useAnchoredPosition(btnRef, open !== false, { align, minWidth: 180, side: placement === "right" ? "right" : "below" });
   const close = useCallback((refocus = true) => {
     setOpen(false);
     if (refocus) btnRef.current?.focus();
@@ -475,7 +527,7 @@ export function Menu({
       {trigger && isValidElement(trigger) ? (
         cloneTrigger(trigger, triggerProps)
       ) : (
-        <button data-semi="Menu" type="button" aria-label={label} title={label} className={cn(BTN_SUBTLE, BTN_ICON)} {...triggerProps}>
+        <button data-semi="Menu" type="button" aria-label={label} title={label} className={inRow ? ROW_MENU_TRIGGER : cn(BTN_SUBTLE, BTN_ICON)} {...triggerProps}>
           <Icon name="more" size="lg" className="icon-unset-4" />
         </button>
       )}
@@ -621,7 +673,7 @@ export function Menubar({ menus, label, className }: { menus: MenubarMenu[]; /**
             e.preventDefault();
             keys[e.key]();
           }}
-          className={cn("h-7 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2.5 rounded-control text-control font-medium transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid", open === i ? "bg-item-selected text-strong" : "text-body hover:bg-item-hover hover:text-strong")}
+          className={cn("h-7 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2.5 rounded-control text-control font-medium transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid", open === i ? "bg-item-selected text-strong" : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong")}
         >
           {m.label}
         </button>

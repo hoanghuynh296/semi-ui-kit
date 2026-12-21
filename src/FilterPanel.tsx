@@ -10,10 +10,9 @@ import { BAR_ICON } from "./barIcon";
 import { Icon } from "./Icon";
 import { Menu, type MenuItem } from "./Overlay";
 import { RadioGroup, Switch } from "./Choice";
-import { FilterOptions, type ListSelection } from "./FilterChipRow";
+import { FilterOptions, isSelecting, type ListSelection } from "./FilterChipRow";
 import { composing, NoResults, PANEL_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
 import { useDialog } from "./a11y";
-import { useHistoryLayer } from "./historyLayer";
 import { useSemiLocale } from "./locale";
 import type { FilterDef } from "./filterParams";
 import type { SortDef } from "./SearchPill";
@@ -23,12 +22,13 @@ import { scrollFade } from "./scrollFade";
 
 const ROW = "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider";
 const SEG =
-  "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer";
+  "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover active:bg-tint-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid cursor-pointer";
 
 /**
- * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
- * active count (opens FilterPanel), optional `sort` menu, optional `selection` ("Chọn" → replaces the row at the same
- * height, `h-11` or the taller row a two-line label makes on touch under a text size, with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
+ * Phone filter controls in one row, for a page without a `SearchPill` (with one, `SearchPill config` holds them): an optional type menu (the page's views), "Bộ lọc" with the
+ * active count (opens FilterPanel), optional `sort` menu, optional `selection` (while rows are ticked, `"n đã chọn"`,
+ * •••, one bulk button and `"Xong"` replace the row at the same height, `h-11` or the taller row a two-line label makes
+ * on touch under a text size), and optional settings. Show below `md` in place
  * of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
  */
 export function PhoneFilterBar({
@@ -53,7 +53,7 @@ export function PhoneFilterBar({
   filtersOpen?: boolean;
   /** Sort menu right on the phone filter row (radio items). */
   sort?: SortDef;
-  /** Selection mode ("Chọn") and bulk actions replacing the row at the same height (zero list shift). */
+  /** Bulk actions replacing the row at the same height while rows are ticked (zero list shift). */
   selection?: ListSelection;
   /** Opens the sort and view settings; the button shows when given. */
   onOpenSettings?: () => void;
@@ -63,7 +63,7 @@ export function PhoneFilterBar({
   const enterRef = useRef<HTMLButtonElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
-  const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
+  const selecting = isSelecting(selection);
 
   useEffect(() => {
     if (pendingFocus.current === "exit" && selecting) {
@@ -119,7 +119,7 @@ export function PhoneFilterBar({
           </span>
         )}
       </button>
-      {sort && currentSort && (
+      {sort && (
         <div className="shrink-0 flex">
           <Menu
             label={t.sort}
@@ -130,15 +130,15 @@ export function PhoneFilterBar({
               onSelect: () => sort.onChange(o.value),
             }))}
             trigger={
-              <button type="button" aria-label={`${t.sort}: ${currentSort.label}`} title={currentSort.label} className={cn(SEG, "px-3", iconSort && "semi-touch:px-[calc(--spacing(3)-(var(--semi-icon-lg)-var(--semi-icon-md))/2)]")}>
+              <button type="button" aria-label={currentSort ? `${t.sort}: ${currentSort.label}` : t.sort} title={currentSort?.label ?? t.sort} className={cn(SEG, "px-3", iconSort && "semi-touch:px-[calc(--spacing(3)-(var(--semi-icon-lg)-var(--semi-icon-md))/2)]")}>
                 <Icon name="sliders" size={iconSort ? "lg" : "md"} className="icon-unset-4 shrink-0" />
-                {!iconSort && <span className="max-w-24 semi-touch:max-w-[7rem] truncate semi-marks">{currentSort.label}</span>}
+                {!iconSort && <span className="max-w-24 semi-touch:max-w-[7rem] truncate semi-marks">{currentSort?.label ?? t.sort}</span>}
               </button>
             }
           />
         </div>
       )}
-      {selection && (
+      {selection?.enterButton && (
         <button
           ref={enterRef}
           type="button"
@@ -162,7 +162,7 @@ export function PhoneFilterBar({
   if (selecting && selection) {
     const moreItems = typeof selection.moreActions === "function" ? selection.moreActions(selection.selected) : selection.moreActions;
     return (
-      <div data-semi="PhoneFilterBar" data-filter-row="" data-selection-bar="" role="region" aria-label={t.bulkActions} className={cn("grid min-w-0", className)}>
+      <div data-semi="PhoneFilterBar" data-filter-row="" data-selection-bar="" role="region" aria-label={t.bulkActions} className={cn("grid min-w-0 max-sm:[[data-phone-selecting]~&]:hidden", className)}>
         {idleRow(true)}
         <div className="[grid-area:1/1] min-h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 semi-touch:gap-1 semi-touch:pr-1 rounded-full bg-tint min-w-0">
           <span role="status" aria-live="polite" aria-atomic="true" className={cn("text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto", WRAP_TOUCH)}>
@@ -256,7 +256,7 @@ export function FilterPanel({
   resultCount,
   title,
   search,
-  history = false,
+  history,
   children,
 }: {
   open: boolean;
@@ -272,7 +272,7 @@ export function FilterPanel({
   title?: string;
   /** Pinned under the heading, above the filters (the page's search field; 1.13.0+). Its own Escape handling stays with it. */
   search?: React.ReactNode;
-  /** The panel owns one history entry while open: the back swipe closes it, filters changed meanwhile stay in the URL (Drawer `history`). @default false */
+  /** The back swipe / Back closes the panel and filters changed meanwhile stay in the URL (`useDialog`); `false`: no history entry. */
   history?: boolean;
   /** More settings under the filters (a ViewSwitch, a date range). */
   children?: React.ReactNode;
@@ -281,8 +281,7 @@ export function FilterPanel({
   const ref = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const { titleId } = useDialog(ref, open && mounted, onClose);
-  useHistoryLayer(history && open && mounted, onClose);
+  const { titleId } = useDialog(ref, open && mounted, onClose, { history });
   // the accordions of filters that are on start open (at most two), every time the panel opens
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   useEffect(() => {
@@ -338,7 +337,7 @@ export function FilterPanel({
                     onClick={() => sort.onChange(o.value)}
                     className={cn(
                       "h-control semi-touch:min-h-(--semi-touch-target) px-3 rounded-full text-ui font-medium outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer",
-                      o.value === sort.value ? "bg-inverted text-on-inverted" : "bg-tint text-body hover:bg-tint-hover hover:text-strong",
+                      o.value === sort.value ? "bg-inverted text-on-inverted" : "bg-tint text-body hover:bg-tint-hover active:bg-tint-hover hover:text-strong",
                     )}
                   >
                     {o.label}

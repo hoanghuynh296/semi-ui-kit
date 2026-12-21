@@ -10,7 +10,8 @@
   ],
   "when": [
     "Every form: the action row is FormActions, never a hand-ordered pair of buttons.",
-    "Any form the user can lose by leaving (a page, a long modal): useUnsavedGuard(dirty).",
+    "A create / edit screen or a form Modal on a phone: FormActions puts Submit at the header's top right by itself (save draft, discard: `moreActions` and `destructive`, in ⋯).",
+    "A form that edits or creates a stored record, or holds text the person wrote (a page, a long modal): useUnsavedGuard(dirty). It asks where the values are: another SubNav item, a phone's way back to the list, a link, Back, reload. Not for search, filters, view options or a one-field quick input (invite by email): those are discarded silently, so they get no guard.",
     "Validation of a form with more than one required field: useFormValidation + Field error."
   ],
   "instead": [
@@ -20,11 +21,11 @@
     },
     {
       "need": "A setting that applies at once, no Save",
-      "use": "Switch (a toast says it was saved)"
+      "use": "Switch (it shows its own state: no toast unless it could not be saved)"
     },
     {
       "need": "The result of Save (saved, failed to reach the server)",
-      "use": "toast; a problem inside a field is Field error, never a toast"
+      "use": "Nothing when the screen shows it (the Save button goes disabled, the row changes); a toast only when the result is not in front of the user or the action is dangerous or serious; a problem inside a field is Field error, never a toast"
     },
     {
       "need": "Page-level buttons of a list (Thêm máy in)",
@@ -34,15 +35,20 @@
   "a11y": [
     "Tab order follows the visual order: destructive action, Huỷ, then the primary; Enter in a field submits the form (the primary is type=\"submit\").",
     "Buttons are 44px high (h-11) below sm; the page bar sits above the on-screen keyboard and the home-indicator inset.",
+    "On a phone, a form screen or Modal has its actions in the header (× or ‹, ⋯, Submit), in tab order before the fields; the submit button keeps its form, so Enter in a field still submits.",
     "A field error is announced (role=\"alert\") and sets aria-invalid; the Alert summary (several errors) is role=\"alert\" too.",
     "useUnsavedGuard asks with confirmDialog (a focus-trapped dialog, Escape stays); reload and tab close use the browser's own prompt."
   ],
   "notes": [
+    "On a phone (below md) the same props give the header's form. In a Modal, and on a form screen (`create` with `onCancel`, or a screen with a back button; the title is `PageTitle` / `Page title`, not a two-column page), Submit is at the top right level with the title, which stays stuck on one line; no Cancel (‹ / × does it: give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `moreActions` and `destructive` are in ⋯ left of Submit; no footer or bottom bar. Other forms (a section of a settings screen) keep their row.",
+    "Destructive weight: discarding what is being typed or anything with an undo (\"Bỏ thư\", remove an attachment) is `variant=\"subtle\" icon=\"trash\"`, no question; deleting a stored record for real is solid `variant=\"danger\"` after `confirmDelete`. A composer never shows a red button beside Gửi.",
     "Order: [destructive … ] Huỷ (ghost) Lưu (primary), right-aligned. \"Tạo\" (`create`) when the form makes something new, \"Lưu\" when it edits. Page forms are at most `max-w-2xl` (`FORM_PAGE`), labels above the fields, required fields marked `*` (Field `required`).",
     "Sticky: on a page FormActions is `sticky bottom-0` in the page's scroll area, over `bg-app` (the panel colour inside the AppShell card) with a line above, lifted above the keyboard (visualViewport) and padded by the safe-area inset. A page that scrolls inside an `overflow` box keeps the bar at the end of that box. In a Modal pass `placement=\"modal\"` as the footer.",
     "Validation timing: nothing while a field is first filled, its error on blur, then on every change (it clears the moment it is fixed). On submit `form.validate()` touches every field. One error shows only under its field; two or more also show a FormErrorSummary above FormActions.",
-    "Guard: `dirty` must be false right after a successful save, before you navigate on. It covers reload and tab close (beforeunload), link clicks and back / forward; for a navigation your own code starts (router.push after a button, a Huỷ that goes back) wrap it: `confirmLeave(() => router.back())`. While dirty one history entry is added so back can be asked about; an agreed leave drops it first (Back stays one press, nothing asks twice), and after a save it is a spent marker: navigate on with `confirmLeave(() => router.push(x))` (clean form, no question; the spent entry is popped first so Back is one press).",
-    "Texts (Huỷ, Lưu, Tạo, \"Bạn có thay đổi chưa lưu…\", Rời đi, Ở lại, \"Có n mục cần sửa\") are Vietnamese by default and come from SemiLocaleProvider. Mount ConfirmHost once in the root layout (useUnsavedGuard asks through it)."
+    "Guard: `dirty` must be false right after a successful save, before you navigate on. It covers reload and tab close (beforeunload), link clicks and back / forward; for a navigation your own code starts (router.push after a button, a Huỷ that goes back) wrap it: `confirmLeave(() => router.back())`. While dirty one history entry is added so back can be asked about, popped once the form is clean (save, Huỷ, typed back), so no Back shows nothing; an agreed leave drops it first (nothing asks twice). A form inside a Modal or sheet adds none: Back there is the dialog's ×, so give its onClose the same question.",
+    "Moves inside a two-column Page do not ask: another `?sub=` item, a phone's way back to the list. Keep the values in the page component, not in a section that unmounts on a switch.",
+    "Texts (Huỷ, Lưu, Tạo, \"Bạn có thay đổi chưa lưu…\", Rời đi, Ở lại, \"Có n mục cần sửa\") are Vietnamese by default and come from SemiLocaleProvider. Mount ConfirmHost once in the root layout (useUnsavedGuard asks through it).",
+    "Unsaved values are asked about where they are (X1) and only when they cost real work (X2). On a two-column page the guard belongs to the SubNav item the form turned dirty in: another item (mouse, keyboard, a link) and a phone's ‹ / Back to the list ask, the same as a link, Back out of the page or a reload; while another item or the list shows, the guard is asleep, so one section's values never make another ask. \"Rời đi\" leaves; it does not reset the app's own state (a form inside the item unmounts with it). Search, filters, view options and a one-field quick input are discarded silently: they get no `useUnsavedGuard`."
   ],
   "examples": [
     {
@@ -53,12 +59,22 @@
     {
       "file": "destructive",
       "title": "Destructive action on the left",
-      "description": "Editing an existing record: Xoá is alone on the left, away from Lưu, and asks first (after the unsaved-changes question, if the form is dirty)."
+      "description": "Editing an existing record: Xoá is alone on the left, away from Lưu, solid red because it deletes a stored record, and asks first (after the unsaved-changes question, if the form is dirty)."
+    },
+    {
+      "file": "discard",
+      "title": "Discarding a draft is quiet",
+      "description": "A mail composer: \"Bỏ thư\" is a subtle button with trash on the left, no question, an undo toast after. Solid red is only for deleting a stored record (the example above)."
     },
     {
       "file": "modal",
       "title": "In a Modal footer",
       "description": "placement=\"modal\": the same order, 44px buttons on phones; the primary is type=\"button\" with onSubmit because the footer sits outside the form."
+    },
+    {
+      "file": "compose",
+      "title": "Compose: rare actions in ⋯",
+      "description": "`moreActions` (save draft) and `destructive` (discard): in the footer from md; on a phone in ⋯ left of Send, at the top right."
     }
   ]
 }

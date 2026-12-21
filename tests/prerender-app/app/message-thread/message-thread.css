@@ -1,0 +1,7 @@
+/* Semi's styles for this route only. */
+@import "tailwindcss";
+@import "../../../../tokens/tokens.css";
+@import "../../../../styles/base.css";
+@source "../../../../src";
+@source "../../../../styles";
+@source "./";

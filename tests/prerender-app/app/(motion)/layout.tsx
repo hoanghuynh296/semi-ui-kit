@@ -4,7 +4,6 @@ import "./motion.css";
 import React, { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { AppShell } from "../../../../src/AppShell";
-import { PageEnter } from "../../../../src/PageEnter";
 
 export default function MotionShellLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -19,6 +18,7 @@ export default function MotionShellLayout({ children }: { children: React.ReactN
   return (
     <AppShell
       flush
+      mobileNav="tabs"
       page={isFixed ? "fixed" : "scroll"}
       productName="Semi Motion"
       sections={[
@@ -28,6 +28,11 @@ export default function MotionShellLayout({ children }: { children: React.ReactN
             { id: "orders", label: "Orders", icon: "bag", href: "/motion/orders" },
             { id: "catalog", label: "Catalog", icon: "sparkles", href: "/motion/catalog" },
             { id: "fixed", label: "Fixed", icon: "inbox", href: "/motion/fixed" },
+            { id: "slow", label: "Slow", icon: "clock", href: "/motion/slow" },
+            { id: "workspace", label: "Workspace", icon: "tag", href: "/motion/workspace" },
+            { id: "sub", label: "Sub", icon: "folder", href: "/motion/sub" },
+            { id: "under", label: "Under", icon: "tag", href: "/motion/under" },
+            { id: "off", label: "Off", icon: "tag", href: "/motion/off" },
           ],
         },
       ]}
@@ -36,7 +41,7 @@ export default function MotionShellLayout({ children }: { children: React.ReactN
         account: { name: "Ada Lovelace", detail: "Engineer" },
       }}
     >
-      <PageEnter>{children}</PageEnter>
+      {children}
     </AppShell>
   );
 }

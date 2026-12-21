@@ -56,11 +56,11 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Drawer](drawer.md) | `Drawer` | Filters of a list, details of a row, a secondary form that keeps the page visible. |
 | [Feature intro](feature-intro.md) | `FeatureIntro` | A new or reworked feature people already in the app should notice once (a new workspace, a new way to compare quotes). |
 | [Hover card](hover-card.md) | `HoverCard` | Peek at a linked record without opening it. |
-| [Menu](menu.md) | `Menu` | Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. |
+| [Menu](menu.md) | `Menu` | Secondary actions of a row, card or page (Đổi tên, Nhân bản, Xoá): G2, G4. A row's own ⋯ is `inRow` (no fill, the row is one panel: G4a). |
 | [Modal](modal.md) | `Modal` | A short task that needs the user's full attention (edit settings, create an item). |
 | [Option sheet](option-sheet.md) | `OptionSheet`, `CheckRow`, `MatchText` | A choice among many options on a phone: a filter group, a field of a form, a long list a popover would crop. |
 | [Popover](popover.md) | `Popover` | Quick edits without leaving the page (rename, set a limit), compact filter forms. |
-| [Toast](toast.md) | `ToastHost` | Confirm an action happened (Đã lưu): toast.success, shown once, never a modal. |
+| [Toast](toast.md) | `ToastHost` | A result that is not in front of the user (copied, exported, saved out of sight): toast.success, once, never a modal. A change the screen shows (a saved form, a switch, a new row) gets no toast. |
 | [Tooltip](tooltip.md) | `Tooltip` | Name an icon-only control; add a short hint to a truncated value. |
 
 ## Navigation & layout
@@ -76,9 +76,9 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Minimal header](minimal-header.md) | `MinimalHeader` | A detail page (one order, one customer) or a settings page reached from a list. |
 | [Navigation menu](navigation-menu.md) | `NavigationMenu` | Marketing sites, storefronts, docs headers. |
 | [Page actions](page-actions.md) | `PageActions`, `PageActionsProvider`, `PageActionsSlot` | A layout owns the header row but the page decides the actions (TextTabs + “+”). |
-| [Page layouts](page.md) | `Page`, `PageEnter`, `SubNav`, `PageSection`, `PageGrid` | Every page inside AppShell: lists and workspaces (work), settings / explore / articles (reading), areas with sub-pages or mailbox folders (two-column). |
+| [Page layouts](page.md) | `Page`, `PageEnter`, `SubNav`, `useSubScreen`, `PageSection`, `PageGrid` | Every page inside AppShell: lists, workspaces, settings and catalogues (work, left aligned), article pages only (reading), areas with sub-pages or mailbox folders (two-column). |
 | [Page title](page-title.md) | `PageTitle`, `LargeTitleScope` | The first line of a page (PageTitle), unless TextTabs is its heading. |
-| [Pagination](pagination.md) | `Pagination` | Server-paged tables and reports. |
+| [Pagination](pagination.md) | `Pagination`, `LoadMore` | A long list of rows or cards, in memory or paged by the server: draw usePagedList's rows and spread its pager. |
 | [Pill tabs](pill-tabs.md) | `PillTabs` | 5+ sections of one page, or sections with icons. |
 | [Resizable panels](resizable.md) | `ResizablePanels` | Tools where people tune the space between two or three areas. |
 | [Route header banner](route-header-banner.md) | `RouteHeaderBanner` | A short app-wide announcement people should notice for a while: a new feature, a planned maintenance window, a changed price list. |
@@ -100,6 +100,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 |---|---|---|
 | [Accordion](accordion.md) | `Accordion` | FAQs and help; long settings split into groups. |
 | [Aspect ratio](aspect-ratio.md) | `AspectRatio` | Thumbnails and media that must not jump while loading. |
+| [Attachment](attachment.md) | `Attachment` | Files someone sent or attached that the reader opens or saves: in an ItemGroup under the mail, message or record. Never hand-build the row from Item or a button. |
 | [Avatar & LetterAvatar](avatar.md) | `Avatar`, `LetterAvatar` | Owners, assignees, customers in rows and cards (`Avatar`). |
 | [Badge](badge.md) | `Badge`, `CountBadge`, `NewTag` | Status of a row or card (Đã thanh toán, Lỗi), a plan or role tag. |
 | [Card](card.md) | `Card` | Group the content of a page in cards; nested facts in TILE (bg-card-field). |
@@ -143,6 +144,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Chat model picker](chat-model-picker.md) | `ChatModelPicker` | Let people pick the provider, model and thinking effort of an AI feature. |
 | [Context meter](context-meter.md) | `ContextMeter` | Next to the composer or model picker in long chats and agent sessions. |
 | [File tree](file-tree.md) | `FileTree` | Changes an agent made, a repo or export browser, attachments with folders. |
+| [Message thread](message-thread.md) | `MessageThread`, `ThreadMessage` | Short messages back and forth between people: a chat with a customer, a support chat, comments on a record. |
 | [Reasoning](reasoning.md) | `Reasoning` | Models that expose thinking / reasoning text; show it before the AssistantMessage body. |
 | [Sources](sources.md) | `Sources`, `Citation` | Answers built from search or documents (RAG); every claim that came from a page. |
 | [Task list](task-list.md) | `TaskList` | Multi-step agent work (plans, migrations, onboarding jobs) people watch progress on. |
@@ -156,12 +158,13 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Agent workspace](agent-run.md) |  | Starting an agent chat or run log; shows how the AI parts sit together in a ChatList; the AI doc pages link here. |
 | [Dashboard](dashboard.md) |  | The home page of an admin or operations app: a few numbers, one trend, what needs attention. |
 | [List page](list-page.md) |  | Orders, customers, products, jobs: any page whose job is to find and act on records. |
-| [Settings page](settings-page.md) |  | Account, workspace or device settings. |
+| [Settings page](settings-page.md) | `Page`, `SubNav` | Account, workspace or device settings. |
 
 ## Setup
 
 | Doc | Components | When to use |
 |---|---|---|
+| [Install as an app](app-install.md) | `appManifest`, `appMetadata`, `appViewport`, `useFullscreen`, `FullscreenRow` | Every product that renders AppShell: people add it to their phone or tablet home screen (semi-lint warns no-manifest without a manifest). |
 | [Locale](locale.md) | `SemiLocaleProvider` | An app in English, or one that renames a built-in label. |
-| [Theme](theme.md) | `ThemeProvider`, `ThemeScript`, `ThemeSwitcher`, `ThemeToggle` | Once in every app's root layout; the segmented switcher in settings, variant="menu" in a header or toolbar, useThemeUtility() in AppShell's `tools` only when there is no account menu. |
+| [Theme](theme.md) | `ThemeProvider`, `ThemeScript`, `ThemeSwitcher`, `ThemeToggle` | Once in every app's root layout. In an app the theme is chosen in "Giao diện", an item of Settings that AppShell draws from header.account (an app with no Settings item keeps one "Giao diện" item in the avatar menu, which opens a dialog); only an app with no avatar menu puts the segmented ThemeSwitcher in its settings page. useThemeUtility() in AppShell's `tools` only when the app has neither an avatar menu nor a settings page; variant="menu" and ThemeToggle are for screens outside an app (a docs or marketing header). |
 

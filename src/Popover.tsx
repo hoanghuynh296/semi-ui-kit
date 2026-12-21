@@ -67,11 +67,19 @@ export function Popover({
     const panel = panelRef.current;
     (panel?.querySelector<HTMLElement>("[data-autofocus]") ?? panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel)?.focus();
   }, [open, pos]);
+  // A layer opened from inside the panel (a Menu, a Select list, a Modal, a Drawer) is portaled to `body`, so it is outside the
+  // panel's DOM, and when the panel holds the page's actions (behind a narrow header's ⋯) they are not its React children
+  // either. A press or focus in such a layer is not "outside": closing here unmounted the action before its click.
+  // A layer that holds the trigger itself (the Popover sits inside a Modal) is the Popover's own surroundings: a press elsewhere in it is outside.
+  const inLayer = (el: Node | null) => {
+    const layer = el instanceof Element ? el.closest('[data-semi-floating], [aria-modal="true"]') : null;
+    return !!layer && !layer.contains(triggerRef.current);
+  };
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       const el = e.target as Node;
-      if (!panelRef.current?.contains(el) && !triggerRef.current?.contains(el)) setOpen(false);
+      if (!panelRef.current?.contains(el) && !triggerRef.current?.contains(el) && !inLayer(el)) setOpen(false);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
@@ -102,14 +110,15 @@ export function Popover({
             aria-label={label}
             tabIndex={-1}
             onKeyDown={(e) => {
-              if (e.key !== "Escape") return;
+              // Escape in a layer opened from here closes that layer only
+              if (e.key !== "Escape" || !panelRef.current?.contains(e.target as Node)) return;
               e.stopPropagation();
               setOpen(false);
               triggerRef.current?.focus();
             }}
             onBlur={(e) => {
               const next = e.relatedTarget as Node | null;
-              if (next && !panelRef.current?.contains(next) && !triggerRef.current?.contains(next)) setOpen(false);
+              if (next && !panelRef.current?.contains(next) && !triggerRef.current?.contains(next) && !inLayer(next)) setOpen(false);
             }}
             style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.minWidth, maxHeight: Math.max(pos.maxHeight, 200) }}
             className={cn(PANEL, !/(^|\s)p-0(\s|$)/.test(className ?? "") && "p-3", "outline-none", className)}

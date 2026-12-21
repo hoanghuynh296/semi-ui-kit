@@ -121,12 +121,13 @@ There is no brand-derived colour anywhere: `accent`, `accent-hover`, `on-accent`
 
 | Utility | Use |
 |---|---|
-| `bg-primary` / `hover:bg-primary-hover` / `text-on-primary` | the one main button of a page, a modal or the nav; attention count badges, "New" tags, the active big-tab underline (`decoration-primary`) |
+| `bg-main-button` / `hover:bg-main-button-hover` / `text-on-main-button` | the one main button of a page, a modal or the nav (`Button variant="primary"`): the neutral inverse fill. `<html data-buttons="brand">` (or a wrapper), or `"buttons": "brand"` in `brand.json`, makes it the brand primary |
+| `bg-primary` / `hover:bg-primary-hover` / `text-on-primary` | opted-in buttons (`variant="brand"`, one signature action); attention count badges, the active big-tab underline (`decoration-primary`) |
 | `bg-secondary` / `hover:bg-secondary-hover` / `text-on-secondary` | the secondary main button, only when the brand has a secondary (otherwise it equals primary) |
-| `bg-new-tag` / `text-on-new-tag` | the "Mới" / "New" tag (`NewTag`, `NEW_TAG`): the primary at 18%; its text is the primary where that reaches 4.5:1 on the tag over canvas, app, panel and card, else the strong text, per theme (`new-tag-text-dark` / `-light`: the token build checks Semi's default, the brand generator picks a kit's). Semi's default green is not AA on its tint over the dark card, so the default text is the strong text in both themes |
+| `bg-new-tag` / `text-on-new-tag` | the "Mới" / "New" tag (`NewTag`, `NEW_TAG`): neutral grey in every brand, the track fill with the strong text (the token build checks 4.5:1 over canvas, app, panel and card in both themes). `new-tag-text-dark` / `-light` are deprecated and unused; a kit sets nothing for the tag |
 | `COUNT_BADGE` (`CountBadge`, Button `badge`) | an attention count: `bg-primary` + `text-on-primary`, `text-badge`, "99+" cap; a plain count is `tone="neutral"` (`bg-raised` + strong text) |
 
-Buttons (1.0, #146): `subtle` = `bg-subtle-button` (hover `tint-hover`), `surface` = `bg-raised` (hover `raised-2`), `inverse` = `bg-inverted` + `text-on-inverted`, `outline` = transparent + `border-outline-line`, `ghost` = `item-hover` on hover, `primary` / `secondary` = the brand fills, `danger` = solid red `danger-fill` (hover `danger-fill-hover`, one red step darker) with `text-on-solid` (#189: red-600 #dc2626 / red-700 #b91c1c in both themes, the lightest red step with white text at 4.5:1, 4.83:1 and 6.47:1), `danger-subtle` = the danger status fill (hover `danger-bg-hover`); disabled = `bg-subtle-button` + `text-muted` for every variant. The token build checks each variant's text on its fill and hover fill (and the count badge and New tag) at 4.5:1 over canvas, app, panel and card in both themes (`buttonAaErrors`).
+Buttons (1.0, #146): `primary` = `bg-main-button`, `brand` = `bg-primary`, `subtle` = `bg-subtle-button` (hover `tint-hover`), `surface` = `bg-raised` (hover `raised-2`), `inverse` = `bg-inverted` + `text-on-inverted`, `outline` = transparent + `border-outline-line`, `ghost` = `item-hover` on hover, `brand` / `secondary` = the brand fills, `danger` = solid red `danger-fill` (hover `danger-fill-hover`, one red step darker) with `text-on-solid` (#189: red-600 #dc2626 / red-700 #b91c1c in both themes, the lightest red step with white text at 4.5:1, 4.83:1 and 6.47:1), `danger-subtle` = the danger status fill (hover `danger-bg-hover`); disabled = `bg-subtle-button` + `text-muted` for every variant. The token build checks each variant's text on its fill and hover fill (and the count badge and New tag) at 4.5:1 over canvas, app, panel and card in both themes (`buttonAaErrors`).
 
 Nothing else in Semi uses the brand colour. The brand kit sets the fills; the generator checks 4.5:1 for the text on
 each and picks the on-colour. Status colours (`*-fg`, `*-bg`, `*-border`, `*-solid` for danger, success, warning, info)
@@ -272,7 +273,7 @@ Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites the
 
 An icon is sized by the text beside it (Apple's rule). `<Icon size="…">` takes a role; the same class on an `<svg>` of your
 own does the same. Under `legacy` every role draws what it drew before (its own size, or the call site's) with stroke
-2 (1.12.0: stroke matches the weight of the text beside it; outline by default, `filled` for status and selection). Under a text size (nothing set included), in px, stroke in the 24 box:
+2 (1.12.0: stroke matches the weight of the text beside it; outline by default; every name has a `filled` twin). Under a text size (nothing set included), in px, stroke in the 24 box:
 
 | Role | For | `legacy` | Desktop | Touch, dense | Touch, standard | Stroke |
 |---|---|---|---|---|---|---|
@@ -355,19 +356,32 @@ never a density fraction (no 28.8 / 25.2px):
 ## Motion
 
 Each token is a duration and an easing, usable in a `transition` or `animation` shorthand
-(`transition: background-color var(--motion-hover)`). Components wire these tokens across hover, page enter (`PageEnter` / `Page enter`), skeletons (`Skeleton` / `PageSkeleton`), `Tooltip`, `Accordion` / `Collapsible`, `RouteHeader`, and sliding tabs (#151).
+(`transition: background-color var(--motion-hover)`). Components wire these tokens across hover, the page change animation (off until the person turns it on; `Page` and `WorkspaceLayout`, `PageEnter`, `enter={false}` is never), skeletons (`Skeleton` / `PageSkeleton`), `Tooltip`, `Accordion` / `Collapsible`, `RouteHeader`, and sliding tabs (#151).
 
 | Token | Value | Use |
 |---|---|---|
 | `--motion-hover` | 150ms ease-in-out | colours on hover / active and the press scale of buttons and controls (`transition-hover`, `PRESS`) |
+| `--motion-press-icon` / `--motion-press` / `--motion-press-row` | 0.95 / 0.98 / 0.99 (1 under reduced motion) | the press scale of what is pressed, about a 2px shrink whatever the width (CSS cannot divide by it): an icon-only control under about 48px (`PRESS_ICON`) / a button, chip, toggle, tab (`PRESS`) / a wide row of 160px and up (`PRESS_ROW`; a nav item through `[data-nav-item]`); on the element itself, never its text |
 | `--motion-nav` | 150ms cubic-bezier(0.4,0,0.2,1) | nav active background (`transition-nav`) |
 | `--motion-crumb-in` | 220ms cubic-bezier(0.22,1,0.36,1) | breadcrumb entering: opacity + translateX(−6px → 0) (`animate-crumb-in`) |
 | `--motion-crumb-out` | 160ms cubic-bezier(0.4,0,1,1) | breadcrumb leaving |
 | `--motion-enter` | 400ms cubic-bezier(0.25,0.46,0.45,0.94) | content entering: opacity + translateY(4px → 0) (`animate-enter`) |
-| `--motion-stagger` | 35ms | per item, first ~10 items, once per route |
+| `--motion-page` | 450ms cubic-bezier(0.16,1,0.3,1) | page change: the page content as one group, opacity + translateY(`--motion-page-distance`, 6px → 0), and the rows that arrive after a skeleton |
+| `--motion-page-delay` | 80ms | the page content starts this long after the title words |
+| `--motion-page-distance` | 6px (0 under reduced motion) | the rise of the page content and of rows |
+| `--motion-title` | 500ms cubic-bezier(0.16,1,0.3,1) | page title words rising out of their masks, only when the title's text changed; a title clamped at two lines stays still |
+| `--motion-title-stagger` | 35ms | delay between the words of a title |
+| `--motion-title-travel` | 60% | how far below its line a title word starts (no rotation) |
+| `--motion-stagger` | 30ms | per row that arrives after a skeleton (at most 8; the delay stops growing at 150ms) |
 | `--motion-pulse` | 2.5s ease-in-out | skeleton opacity 1 → 0.6 → 1 (`animate-pulse`) |
 | `--motion-tooltip` | 200ms cubic-bezier(0.16,1,0.3,1) | opacity + scale(0.96 → 1) (`animate-tooltip-in`) |
 | `--motion-disclosure` / `--motion-disclosure-close` | 300ms ease-out / ease-in | disclosure open / close; a bottom sheet with `detents` opening / closing (1.5.0+) |
+| `--motion-select` | 160ms cubic-bezier(0.2,0.8,0.2,1) | a nav tab, `SubNav` item or tab bar item (`[data-nav-item]`) coming back from its press scale, and settling once when something other than a press chose it; always on, never layout |
 | `--motion-slide` | 300ms ease-out | sliding active pill (`transition-slide`); a bottom sheet settling on a detent (1.5.0+) |
+| `--motion-push` | 320ms cubic-bezier(0.02,0.7,0.28,1) | a phone's pushed screen coming in (iOS push, measured on iOS Settings): it slides in from the right edge; the screen under it follows in step (`[data-push]`, `[data-push-under]`) |
+| `--motion-pop` | 380ms cubic-bezier(0.27,0.91,0.35,1) | the pushed screen leaving to the right, the screen under it coming back |
+| `--push-parallax` | 30% | how far the screen under a push moves left (of its own width) at the end; linear with the pushed screen's progress |
+| `--push-dim` | 0.11 | the black that screen is dimmed by at the end (`brightness(1 - dim)`), linear with the progress |
+| `--push-shadow` | -4px 0 24px rgb(0 0 0 / 0.035) | the soft shadow the pushed screen's leading edge throws on the one under it |
 
-Under `prefers-reduced-motion: reduce` every entrance is opacity only (no translate, no scale, no slide) and skeleton pulse stops.
+Under `prefers-reduced-motion: reduce` every entrance is opacity only (no translate, no scale, no slide) and skeleton pulse stops; a push or pop does not play at all.

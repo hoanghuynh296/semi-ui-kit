@@ -1,0 +1,1 @@
+- **Fixed: a chat can be opened again while it slides out.** After its ×, Escape or Back (and the minimised bar's × on desktop), a press on the float button, the header's button or any "open" button was lost: `onClose` had not come yet. It now comes at once on the next press. *Apps:* nothing to do.

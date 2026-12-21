@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { CommandPalette } from "../../../src/Command";
-import { Shell } from "./Shell";
+import { appMetadata, appViewport } from "@semi/ui";
+import { ShopShell } from "./_components/ShopShell";
+import { BASE } from "./_lib/data";
 
-export const metadata: Metadata = { title: "Showcase · Semi Design System" };
+// Install as an app (docs/components/app-install.md): the Apple meta tags, viewport-fit=cover and the manifest of the shop's own scope.
+export const metadata: Metadata = {
+  title: "Gốm Mộc · Quản lý cửa hàng",
+  ...appMetadata({ name: "Gốm Mộc", manifest: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${BASE}manifest.webmanifest` }),
+};
+export const viewport = appViewport();
 
-/** A whole product on Semi, full screen (no docs shell): the rules in use, with a legend per screen. */
-export default function ShowcaseLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <CommandPalette />
-      <Shell>{children}</Shell>
-    </>
-  );
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <ShopShell>{children}</ShopShell>;
 }

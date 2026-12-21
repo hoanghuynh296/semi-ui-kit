@@ -51,7 +51,7 @@ test("list-reader: the AppShell example is a live, lazy iframe with a full-scree
   await block.scrollIntoViewIfNeeded();
   await expect(frameEl).toBeVisible();
   await expect(frameEl).toHaveAttribute("loading", "lazy");
-  await expect(frameEl).toHaveAttribute("title", /In AppShell/);
+  await expect(frameEl).toHaveAttribute("title", /In a fixed AppShell/);
   const box = await frameEl.boundingBox();
   expect(Math.round(box!.height)).toBe(560);
   // loaded: the example's AppShell and its list are inside the frame
@@ -79,7 +79,11 @@ test("an example never changes the docs page's breadcrumb (list-reader inbox, re
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/components/list-reader/");
   const inbox = page.locator('[data-example="list-reader/inbox"] [data-example-preview]');
-  await expect(inbox.getByRole("heading", { name: /Báo giá hạt tiêu đen/ })).toBeVisible();
+  // nothing is preselected: pick the first mail (retry: the click may land before hydration)
+  await expect(async () => {
+    await inbox.getByText("Báo giá hạt tiêu đen", { exact: false }).first().click();
+    await expect(inbox.getByRole("heading", { name: /Báo giá hạt tiêu đen/ })).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await expect.poll(() => siteCrumbs(page)).toEqual(["Navigation & layout", "List + reader"]);
   // open another mail in the example: the site header stays the same (retry: the first click may land before hydration)
   await expect(async () => {

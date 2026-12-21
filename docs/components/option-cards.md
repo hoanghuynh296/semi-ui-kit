@@ -89,7 +89,7 @@ export default function OptionCardsDescriptions() {
 
 Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected
 fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus;
-the group is one tab stop.
+the group is one tab stop. Below md the chosen card also carries a check.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|

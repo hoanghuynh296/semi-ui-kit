@@ -21,16 +21,21 @@
     "CHAT_ROW"
   ],
   "when": [
-    "A chat that does not fit AIChat's layout; AI output inside another feature."
+    "A chat that does not fit AIChat's layout; AI output inside another feature.",
+    "A chat with a person (inbox chat, support chat, comments; not email): MessageThread (doc message-thread) with ChatComposer sticky under it, triggers for / snippets and emptyAction for \"draft for me\"."
   ],
   "instead": [
     {
       "need": "A standard assistant panel",
       "use": "AIChat"
+    },
+    {
+      "need": "A reply box",
+      "use": "ChatComposer, not a Textarea (or HintTextarea) beside a send button"
     }
   ],
   "a11y": [
-    "ChatList keeps scroll position while the user reads up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop buttons."
+    "ChatList opens at the newest message and always follows the user's own send; it keeps scroll position while they read up and offers “jump to latest”; ChatComposer is a labelled textarea with send / stop inside the box, `emptyAction` as a named button, / suggestions as a listbox (arrows, Enter, Escape)."
   ],
   "examples": [
     {
@@ -40,6 +45,11 @@
     {
       "file": "compose",
       "title": "Your own chat from parts"
+    },
+    {
+      "file": "reply",
+      "title": "A reply box",
+      "description": "Send inside the box; \"Soạn giúp\" while it is empty; / inserts a saved answer."
     }
   ]
 }

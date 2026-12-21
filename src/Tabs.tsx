@@ -108,6 +108,7 @@ export function Tabs<T extends string>({
               id={`${base}-tab-${n}`}
               type="button"
               role="tab"
+              data-nav-item="tab"
               aria-selected={on}
               aria-controls={on && it.content !== undefined ? `${base}-panel-${n}` : undefined}
               tabIndex={it.key === focusKey ? 0 : -1}

@@ -21,6 +21,8 @@ async function open(page: Page, size = "") {
   });
 }
 const section = (page: Page, id: string) => page.locator(`[data-t="${id}"]`);
+/** What of the heading is cut: its scrollable overflow less the 0.14em room each word's mask keeps for marks (113x, titleWords.tsx), which holds no text. */
+const bleed = (el: HTMLElement) => el.scrollHeight - el.clientHeight - Math.ceil(0.14 * parseFloat(getComputedStyle(el).fontSize));
 const toggleOf = (s: Locator) => s.getByRole("button", { name: "Xem đủ tiêu đề" });
 /** Lines of text the heading shows (whatever its first line's room for marks). */
 const lines = (h1: Locator) =>
@@ -90,7 +92,7 @@ for (const id of LONGS)
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toBeFocused();
     expect((await h1.boundingBox())!.height).toBeGreaterThan(clamped * 1.9);
-    expect(await h1.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    expect(await h1.evaluate(bleed)).toBeLessThanOrEqual(1);
     await page.keyboard.press("Space");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect((await h1.boundingBox())!.height).toBeCloseTo(clamped, 1);
@@ -106,12 +108,13 @@ const places = (page: Page) =>
     }),
   );
 async function hydration(browser: Browser, opt: object) {
-  const off = await browser.newPage({ ...opt, javaScriptEnabled: false });
+  // reduced motion: the page enter (on by default) rises 4px, and a rect read mid-rise is not where the layout is
+  const off = await browser.newPage({ ...opt, javaScriptEnabled: false, reducedMotion: "reduce" });
   await off.goto(URL);
   await expect(off.locator("[data-title-toggle]")).toHaveCount(0); // none in the server HTML
   const before = await places(off);
   await off.close();
-  const page = await browser.newPage(opt);
+  const page = await browser.newPage({ ...opt, reducedMotion: "reduce" });
   await page.addInitScript(() => {
     const w = window as unknown as { seen: Set<string> };
     w.seen = new Set();
@@ -168,10 +171,13 @@ const drawing = (section: Locator, noSizeClasses = false) =>
       }
       if (!(node instanceof Element)) return; // a comment of React
       const e = node as HTMLElement;
+      // the one piece a title that is not a string is wrapped in (113x, C-187): a mask for the page enter, not v1.4.0's markup
+      if (e.hasAttribute("data-title-piece") || e.parentElement?.hasAttribute("data-title-piece")) return e.childNodes.forEach(walk);
+      if (e.hasAttribute("data-form-header")) return; // an empty slot for a form's actions on a phone (113u): not drawn
       const s = getComputedStyle(e);
       const layout = [s.display, s.whiteSpace, s.overflow, s.textOverflow, s.webkitLineClamp, s.paddingTop, s.marginTop].join(" ");
       // class names in any order; data-semi, ids and the mark of a touch row (#250: its gap is in `place`) are not drawn
-      out.push(`${e.tagName} .${[...e.classList].filter((c) => !c.startsWith("semi-touch-row") && (!noSizeClasses || !c.startsWith("semi-"))).sort().join(".")} ${place(e.getBoundingClientRect())} client ${e.clientWidth} ${e.clientHeight} scroll ${e.scrollWidth} ${e.scrollHeight} ${layout}`);
+      out.push(`${e.tagName} .${[...e.classList].filter((c) => !c.startsWith("semi-touch-row") && (!noSizeClasses || !c.startsWith("semi-"))).sort().join(".")} ${place(e.getBoundingClientRect())} client ${e.clientWidth} ${e.clientHeight} scroll ${e.tagName === "H1" ? `${e.clientWidth} ${e.clientHeight}` : `${e.scrollWidth} ${e.scrollHeight}`} ${layout}`); // the h1 itself: the piece (a mask with room for marks and its own clip) takes its overflow, what is inside it is compared below
       if (e.tagName === "H1") out.push([...s].map((p) => `${p}: ${s.getPropertyValue(p)}`).join("; "));
       e.childNodes.forEach(walk);
     };
@@ -195,9 +201,13 @@ for (const [w, h, touch] of [
         const now = section(page, id);
         const was = page.locator(`[data-was="${id}"]`);
         // 1.12.0: the work title is 22 / 500; every other class of the old h1 stays
+        // the title's line takes the control height (page-title-line), in its flow-root row when it has no actions
         await was.locator("h1").evaluate((h1) => {
           h1.classList.replace("text-figure", "text-page-title");
           h1.classList.replace("font-normal", "font-medium");
+          h1.classList.add("page-title-line");
+          const row = h1.parentElement!;
+          if (!row.classList.contains("flex")) row.classList.add("flow-root");
         });
         expect(await drawing(now), id).toEqual(await drawing(was));
         if (size === "legacy") {
@@ -248,7 +258,7 @@ test("plain text in React: the toggle by keyboard shows every line (#242)", asyn
     await page.keyboard.press("Enter");
     await expect(toggleOf(s)).toHaveAttribute("aria-expanded", "true");
     expect((await h1.boundingBox())!.height).toBeGreaterThan(90);
-    expect(await h1.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    expect(await h1.evaluate(bleed)).toBeLessThanOrEqual(1);
     await page.keyboard.press("Enter");
     expect(await lines(h1), id).toBe(2);
   }
@@ -324,7 +334,8 @@ for (const [kind, opener] of [
   ["detail", "Mở chi tiết"],
 ] as const)
   test(`${kind}: a long title has the toggle, expands by keyboard, a short one has none, a new one closes it (#242)`, async ({ browser }) => {
-    const page = await browser.newPage(PHONE);
+    // a phone's record has its title large and whole, no toggle (113u): the overlay's is from md
+    const page = await browser.newPage(kind === "detail" ? { ...PHONE, viewport: { width: 820, height: 1180 } } : PHONE);
     await page.goto(`${URL}/overlays`);
     const dialog = page.getByRole("dialog");
     await expect(async () => {
@@ -336,6 +347,19 @@ for (const [kind, opener] of [
     const toggle = toggleOf(dialog);
     await expect(toggle).toHaveCount(0);
     const one = (await h2.boundingBox())!.height;
+    if (kind === "detail") {
+      // a record's title is whole at rest, however long, with no toggle (C-180, the panel's header; detail-title.spec.ts)
+      for (const k of ["long", "node"]) {
+        await set(k);
+        await expect(toggle).toHaveCount(0);
+        expect(await h2.evaluate((el) => [getComputedStyle(el).webkitLineClamp, el.scrollHeight - el.clientHeight <= 1])).toEqual(["none", true]);
+        expect((await h2.boundingBox())!.height).toBeGreaterThan(one + 1);
+      }
+      await set("short");
+      expect((await h2.boundingBox())!.height).toBeCloseTo(one, 0);
+      await page.close();
+      return;
+    }
     for (const k of ["long", "node"]) {
       await set(k);
       await expect(toggle).toHaveAttribute("aria-expanded", "false");

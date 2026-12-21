@@ -57,7 +57,12 @@ test("a 600px box in a 1440 window is the layout of a narrow window: stacked, ac
   await page.setViewportSize({ width: 1440, height: 560 });
   await page.goto("/demo/workspace/");
   const layout = page.locator("[data-semi=WorkspaceLayout]");
-  await layout.evaluate((el) => (el.parentElement!.style.width = "600px"));
+  // the box the layout sits in: a layout-level wrapper with display: contents (PageEnter) has no width of its own
+  await layout.evaluate((el) => {
+    let box = el.parentElement!;
+    while (getComputedStyle(box).display === "contents") box = box.parentElement!;
+    box.style.width = "600px";
+  });
   await expect.poll(async () => (await arrangement(layout)).text).toMatch(/^stack /);
   const main = (await page.locator("main#main").boundingBox())!;
   const send = (await page.getByRole("button", { name: "Gửi hỏi giá" }).boundingBox())!;

@@ -74,8 +74,8 @@ for (const size of SIZES)
       // not more room than the sheet takes
       if (["scroll", "flush", "tabs", "tabs-flush", "work", "page", "enter", "gap", "between", "grid"].includes(mode))
         expect(await scrolls(page)).toBeLessThanOrEqual(range + parseFloat(await inset(page)));
-      // its panels scroll, not the card
-      if (mode.endsWith("fixed")) expect(await page.evaluate(() => { const m = document.querySelector("main")!; return m.scrollHeight - m.clientHeight; })).toBe(0);
+      // a fixed page's list on a phone scrolls as one, in the card (C-111, 113p b; styles/base-global.css, below 41.5rem), as a flow page does
+      if (mode.endsWith("fixed")) expect(await page.evaluate(() => { const m = document.querySelector("main")!; return m.scrollHeight - m.clientHeight; })).toBeGreaterThan(0);
       // nor more than what is under it
       if (!["fixed", "chat", "form", "work", "wrap-inner"].includes(mode.replace("tabs-", ""))) expect(end.last).toBeGreaterThan(end.sheet - 110);
       // Tab through the page from its top
@@ -92,7 +92,8 @@ for (const size of SIZES)
         if (!f) break;
         seen++;
         expect(f.bottom).toBeLessThan(end.sheet + 0.5); // end.sheet is rounded; 15/22 rows land on fractions of a px
-        expect(f.top).toBeGreaterThanOrEqual(56);
+        // under the route header; a phone under the tab bar has none (C-105)
+        expect(f.top).toBeGreaterThanOrEqual(mode.startsWith("tabs") && size.width < 768 ? 0 : 56);
       }
       expect(seen).toBeGreaterThan(mode === "chat" ? 0 : 8);
       // closed: as before

@@ -12,6 +12,8 @@
 // HARD rules fail on any hit. RATCHET rules are old debt: each file may not get more hits than recorded in the
 // baseline (new files start at 0), so the debt only shrinks. WARN rules (the form kit) only print a warning: they never
 // fail the run and are not in the baseline, until a major release makes them rules (`disable` / `skip` work as for the others).
+// Every rule is a default: what the app's user asked for instead stands with `// semi-lint-allow <rule>: <reason>`
+// (`/* … */` in CSS) on the same or the previous line, whatever the rule's tier.
 //
 // Config: semi-lint.json in the current directory (all keys optional):
 //   {
@@ -73,8 +75,8 @@ export const HARD = [
     "use canonical IconName (e.g. trash for delete, close for cancel/x, refresh for reload, settings for gear, filter for funnel, user for profile, bell for notifications, tag for category/label). See docs/ICONS.md",
   ],
   ["home-button", /name="home"/, "app headers have no Home button: logo + title go home (AppHeader)"],
-  // An external href on anything but <ExternalLink> (which is the fix, so it must not be flagged).
-  ["external-link", /window\.open\(|<(?!ExternalLink\b)[A-Za-z][\w.]*\b[^>]*\bhref=\{?["'`]https?:\/\//, "links to other sites use ExternalLink from @semi/ui"],
+  // An external href on anything but <ExternalLink> (which is the fix, so it must not be flagged) or <Button> (it draws one).
+  ["external-link", /window\.open\(|<(?!(?:ExternalLink|Button)\b)[A-Za-z][\w.]*\b[^>]*\bhref=\{?["'`]https?:\/\//, "links to other sites use ExternalLink from @semi/ui"],
   [
     "app-chrome-copy",
     /h-(?:\[34px\]|control) px-4 rounded-(?:lg|control) text-(?:\[12px\]|label|chrome|ui) font-semibold|p-1 sm:p-1\.5 rounded-(?:2xl|panel) z-20|rounded-(?:2xl|panel) p-1 gap-1 select-none shadow-(?:xl|float)/,
@@ -123,6 +125,20 @@ function isSemiRoot(cwd) {
   } catch {
     return false;
   }
+}
+/**
+ * A blur of your own (round 113z, C-154): `backdrop-blur-*` / `backdrop-filter`. Flat UI allows blur nowhere in an app; the
+ * one blurred material is the phone toast banner, which `ToastHost` draws (`.semi-toast` in styles/base-global.css), so an app
+ * never writes it. Semi's own package root is exempt (its toast, scrims and header blur are in its own files), see the
+ * `own-blur` skip in `scan`. A warning for now: scrims and sticky headers that apps wrote before the rule exist.
+ */
+const OWN_BLUR = /\bbackdrop-(?:blur|saturate|brightness|contrast|grayscale|filter)\b|\bbackdrop-filter\s*:|-webkit-backdrop-filter\s*:/;
+function blurHits(code) {
+  const out = [];
+  code.split("\n").forEach((raw, i) => {
+    if (raw.trim() && OWN_BLUR.test(raw)) out.push(["own-blur", i + 1]);
+  });
+  return out;
 }
 /** The newly covered gradient forms of v1.4 (Tailwind 4 gradient utilities, conic-gradient): a warning, 1.3 did not block them. */
 const GRADIENT_FORM = /\bbg-(?:linear|radial|conic)(?:-|\b)|\bconic-gradient/;
@@ -337,7 +353,7 @@ const DECORATIVE_TONES = 3;
 
 /** Warnings of the form kit (§9b): [id, message]. They print, never fail, and stay out of the baseline until a major release. */
 export const WARN = [
-  ["form-no-guard", "A form on a page loses typed work when the page is left: call useUnsavedGuard(dirty) (@semi/ui) and keep <FormActions> at the end of the form. A form in a Modal or Drawer is exempt."],
+  ["form-no-guard", "A form that edits or creates a record, or holds text the person wrote, loses real work when its item or page is left: call useUnsavedGuard(dirty) (@semi/ui) and keep <FormActions> at the end of the form. A form in a Modal or Drawer is exempt, and so is a one-field quick input or a search box (discarded silently, §9b)."],
   ["action-order", "Huỷ comes before Lưu / Tạo: right-aligned, ghost Huỷ then the primary, with a destructive action alone on the left. Use <FormActions>."],
   ["toast-for-validation", "A field problem is told under the field (<Field error>), with an Alert summary above FormActions for several, not in a toast that disappears. A toast is for the result of an action."],
   ["field-input-mode", "An email, phone, URL, password, search or money field sets its phone keyboard and autofill: <Field kind=\"email|tel|number|money|url|search|password\">."],
@@ -348,22 +364,23 @@ export const WARN = [
     "A list, grid or table that is loading shows its own shape (§13b, L16): DataTable / List `loading`, SkeletonList, SkeletonTable, SkeletonDetail, SkeletonRows or SkeletonGrid (shaped like the rows), not a Spinner or \"Đang tải\" text in place of the rows. A Spinner stays inside the button or field that runs its own action.",
   ],
   ["filter-chip-wrap", "Filter chips are one line (L4, C-026): FilterChipRow + useFilterParams from @semi/ui (it scrolls sideways and keeps the state in the URL), not hand-made chip buttons in a flex-wrap that grows to several rows."],
-  ["hand-press", "One press for buttons and controls (#218, DESIGN_SYSTEM.md §4g): PRESS from @semi/ui/styles (motion-safe:active:scale-[0.98], none under reduced motion), already on every Semi control. Rows, cards, list items and tiles never shrink: they keep their hover fill while pressed (PRESSABLE). Not a hand-written active:scale-*."],
+  ["hand-press", "One press for buttons and controls (#218, DESIGN_SYSTEM.md §4g), in three sizes by what is pressed: PRESS_ICON (an icon-only control under about 48px, 0.95), PRESS (a button, chip, toggle, tab, 0.98) or PRESS_ROW (a wide row of 160px and up, 0.99) from @semi/ui/styles, none under reduced motion, already on every Semi control. Rows, cards, list items and tiles never shrink: they keep their hover fill while pressed (PRESSABLE). Not a literal active:scale-* (scale-[0.98], scale-95): a label never shifts, and every widget shrinks by about the same 2px."],
   // Apple consistency (#357): warnings first, errors in 1.0 (C-021); detection lands in the lint PR of the group.
   ["height-token", "A control's height is a token: h-control or h-field (a field), which follow the region's size tier (28 / 34 / 40), 44 on touch through --semi-touch-target; sm 28, pill 24 and lg 40 stay the size classes. Not a raw h-8 / h-9 / h-10 / h-12 on a button, field or row you press (icon tiles and avatars are not controls)."],
   // Control size tiers (#383): warning first, error in 1.0 (C-021).
   ["control-size-mixed", "A bar has one control size (data-control-size=\"small|regular|large\" on the region, or controlSize on DataTable / FilterChipRow / Drawer / SegmentedControl / PillTabs): a size=\"sm\" Button beside a regular field, select, segmented control or tabs gives two heights in one bar. A product whose default is small (\"density\": \"compact\" or \"controlSize\": \"small\" in semi-lint.json) has nothing mixed."],
   // Search and filters on one row (#380, #401): a warning, never an error.
   ["filter-under-search", "A SearchPill and a FilterChipRow outside a StickyContextBar stay stacked on wide screens too: make them the children of <StickyContextBar> (the search first), which puts them on one row from 1024px."],
+  ["filter-select", "A filter in the search bar is a chip, not a select (§4d): FilterChipRow in <StickyContextBar>, kind \"single\" for one choice (inline for a short list)."],
   ["focus-style", "One focus look: focus-visible:outline-2 outline-offset-2 outline-focus outline-solid (FOCUS_RING; inset on a scroll container or a row clipped by overflow). Not a focus-visible:ring-*, ring-offset-* or a focus colour of your own."],
   ["motion-raw", "Motion comes from the tokens: transition-hover / --motion-hover / --motion-slide. Not transition-all, and not a raw duration-* or ease-* on a control or surface."],
   ["raw-pill-button", "A round icon button is <Button iconOnly shape=\"round\" icon aria-label> from @semi/ui (it keeps the focus ring, the title and the hit area), not a hand-made rounded-full button with a tint / field fill."],
   ["detail-overlay-url", "A DetailOverlay is driven by the URL (L9): const { openId, open, close } = useDetailParam(); open={openId !== null} onClose={close}, so the record has a link, Back closes it and the list keeps its scroll."],
-  ["overline-place", "text-overline is allowed only as a group or section label (nav / sub-nav groups, palette groups, form and detail panel sections, typed in sentence case); never as a single field's label, button, link, title, badge, table cell or sentence."],
+  ["overline-place", "text-overline is allowed only as a group or section label (nav / sub-nav groups, palette groups, form and detail panel sections, typed in sentence case) and as the parent crumb in the route header of a page with a parent (Semi draws it, `data-route-parent`); never as a single field's label, button, link, title, badge, table cell or sentence."],
   // 1.0 design rules (#145, T3): warnings first; opt in a specific owner-approved case with `// semi-lint-allow <rule>: <reason>` or `skip` with a reason in semi-lint.json.
   [
     "one-brand-button",
-    "At most one filled brand button (variant=\"primary\" / \"secondary\") per standalone page or per modal (the nav's mainAction is not counted). Make ordinary actions neutral (subtle, surface, inverse, outline, ghost), or opt an owner-approved case in with `// semi-lint-allow one-brand-button: <reason>`.",
+    "At most one filled main button (variant=\"primary\" / \"brand\" / \"secondary\") per standalone page or per modal (the nav's mainAction is not counted). Make ordinary actions neutral (subtle, surface, inverse, outline, ghost), or opt an owner-approved case in with `// semi-lint-allow one-brand-button: <reason>`.",
   ],
   [
     "one-large-button",
@@ -371,7 +388,7 @@ export const WARN = [
   ],
   [
     "brand-colour-use",
-    "Brand colour (bg-primary / bg-secondary, text-primary, border-primary…) is allowed only in main buttons (primary / secondary), the nav mainAction, the active big-tab underline (decoration-primary), attention CountBadge and NewTag. Use neutral tokens (text-strong, bg-item-selected, border-outline-line; focus is FOCUS_RING), or opt in with `// semi-lint-allow brand-colour-use: <reason>`.",
+    "Brand colour (bg-primary / bg-secondary, text-primary, border-primary…) is allowed only in opted-in buttons (variant brand / secondary; primary is bg-main-button), the nav mainAction, the active big-tab underline (decoration-primary) and attention CountBadge (NewTag is neutral grey). Use neutral tokens (text-strong, bg-item-selected, border-outline-line; focus is FOCUS_RING), or opt in with `// semi-lint-allow brand-colour-use: <reason>`.",
   ],
   [
     "removed-token",
@@ -380,6 +397,14 @@ export const WARN = [
   [
     "gradient-form",
     "flat UI: no gradients. Tailwind's bg-linear-* / bg-radial / bg-conic and conic-gradient are new in the rule (v1.4): a warning for now, an error from the next major release. The one exception is an edge fade that says there is more content, and Semi draws it (ScrollArea, FilterChipRow, Tabs, SCROLL_EDGE + useScrollEdges), never a copy.",
+  ],
+  [
+    "no-manifest",
+    "An app with AppShell is installable: add a web app manifest (`app/manifest.ts` with `appManifest({ name, brand, root })` from @semi/ui) with `scope` = the app root, the Apple meta tags (`appMetadata`) and `viewport-fit=cover` (`appViewport`) in the root layout; without a manifest iOS takes the scope from the page that was added, and every other route shows Safari's bar (DESIGN_SYSTEM.md \"Install as an app\"). An app that is never installed (an internal page with no home-screen use) skips the rule in semi-lint.json with a reason.",
+  ],
+  [
+    "own-blur",
+    "flat UI: no blur of your own (backdrop-blur-*, backdrop-filter). The one blurred surface is the phone toast banner, an explicit exception (round 113z, C-154): ToastHost draws it, apps never write it. A sticky header or a scrim uses the bg-* tokens (bg-app, bg-overlay) without blur.",
   ],
   [
     "heading-weight",
@@ -391,6 +416,8 @@ export const WARN = [
   ["text-chrome-pressed", "This app has a text size (dense unless \"textSize\" in semi-lint.json says otherwise; \"legacy\" turns this off), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
   // Icon sizes (#248): stays a warning, also in a major release.
   ["icon-size", "This app has a text size (dense unless \"textSize\" in semi-lint.json says otherwise; \"legacy\" turns this off): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."],
+  // One container for every page (§4a): a warning, an error from the next major release (C-021).
+  ["page-narrowed", "A page never narrows itself (§4a): it sits in Semi's one container, so titles line up on every page. No max-w-* on <Page>, on its body, on a box around it or on AppShell containerClassName; make only the form column or the section inside the page narrow (max-w-2xl, without mx-auto)."],
   ["logo-hotlink", "A company's logo is not hotlinked from a logo service: <Logo name> from @semi/ui/logos (find it with `npx semi logos search`, copy its file with `npx semi logos add`, docs/LOGOS.md)."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
@@ -413,11 +440,15 @@ const LOGO_HOTLINK = /logo\.clearbit\.com\/|api\.vietqr\.io\/img\/|(?:cdn\.jsdel
 export function warnHits(src, { css = false } = {}) {
   const rows = src.split(/\r?\n/);
   const code = rows.map((r) => (isComment(r) ? "" : r)).join("\n"); // same line numbers, comments blank
-  if (css) return removedTokenHits(src, code, { css: true });
+  if (css) return [...removedTokenHits(src, code, { css: true }), ...blurHits(code)];
   const out = [];
   // form-no-guard: a page form (not a modal's or a popover's) without useUnsavedGuard
+  // X2: only a form that edits or creates a record (FormActions, several fields) or holds written text (Textarea); a one-field
+  // quick input (invite by email) and a search box are discarded silently, so they need no guard
   const form = /<FormActions\b|<form\b/.exec(code);
-  if (form && /<(?:Field|Input|Textarea)\b/.test(code) && !/\buseUnsavedGuard\b/.test(code) && !/<(?:Modal|Drawer|Popover)\b|placement=["']modal["']/.test(code)) out.push(["form-no-guard", lineOf(code, form.index)]);
+  const fields = (code.match(/<Field\b/g) ?? []).length || (code.match(/<Input\b/g) ?? []).length;
+  const costsWork = /<FormActions\b|<(?:Textarea|HintTextarea)\b/.test(code) || fields > 1;
+  if (form && costsWork && /<(?:Field|Input|Textarea)\b/.test(code) && !/\buseUnsavedGuard\b/.test(code) && !/<(?:Modal|Drawer|Popover)\b|placement=["']modal["']/.test(code)) out.push(["form-no-guard", lineOf(code, form.index)]);
   // logo-hotlink: only URLs that serve logo images, so it cannot misfire on a link to a site
   for (const m of code.matchAll(LOGO_HOTLINK)) out.push(["logo-hotlink", lineOf(code, m.index)]);
   // action-order: the primary before Huỷ in one row
@@ -445,7 +476,8 @@ export function warnHits(src, { css = false } = {}) {
   rows.forEach((raw, i) => {
     if (raw.trim() && !isComment(raw) && GRADIENT_FORM.test(raw)) out.push(["gradient-form", i + 1]);
   });
-  return [...out, ...patternHits(code), ...v1Hits(src, code)];
+  out.push(...blurHits(code));
+  return [...out, ...pageNarrowHits(code), ...patternHits(code), ...v1Hits(src, code)];
 }
 
 // ---- The #94 patterns (#107): lists that load, filter chips, round icon buttons, DetailOverlay, text-overline ----
@@ -554,6 +586,40 @@ function ownAttrIndex(tag, name) {
   return -1;
 }
 const hasOwnAttr = (tag, name) => ownAttrIndex(tag, name) >= 0;
+
+// ---- page-narrowed: the page itself (not a column or section inside it) given a max width ----
+/** A max width of the box itself: plain or under a breakpoint / child variant; max-w-full and max-w-none are none. */
+const NARROW_CLASS = /(?<![^\s"'`{(,])(?:(?:sm|md|lg|xl|2xl|max-[\w-]+|min-\[[^\]]*\]|@[^\s:"'`]+|\*|\[&>\*\]):)*!?max-w-(?!full(?![\w-])|none(?![\w-]))[\w[(]/;
+/** A selector from anywhere onto Page's own boxes: [&_[data-page-body]]:max-w-2xl. */
+const NARROW_PAGE_PART = /data-page-(?:body|column|header|layout)[^\s"'`]*:!?max-w-(?!full(?![\w-])|none(?![\w-]))/g;
+const SEMI_PAGE_IMPORT = /\bimport\s*\{[^}]*(?<![\w$])Page(?![\w$])[^}]*\}\s*from\s*["']@semi\/ui["']/;
+/** The index in the tag of its own attribute `name` when that attribute's value narrows, else -1. */
+const narrowingAttr = (tag, name) => {
+  const at = ownAttrIndex(tag, name);
+  return at >= 0 && NARROW_CLASS.test(` ${attrValue(tag.slice(at), name) ?? ""}`) ? at : -1;
+};
+function pageNarrowHits(code) {
+  const hits = new Set();
+  const push = (index) => hits.add(lineOf(code, index));
+  for (const m of code.matchAll(NARROW_PAGE_PART)) push(m.index);
+  for (const m of code.matchAll(/<AppShell(?![\w.])/g)) {
+    const at = narrowingAttr(tagFrom(code, m.index).text, "containerClassName");
+    if (at >= 0) push(m.index + at + 1);
+  }
+  if (SEMI_PAGE_IMPORT.test(code)) {
+    for (const m of code.matchAll(/<Page(?![\w.])/g)) {
+      const at = narrowingAttr(tagFrom(code, m.index).text, "className");
+      if (at >= 0) push(m.index + at + 1);
+      // a native box around the page
+      for (const e of openStack(code.slice(0, m.index))) {
+        if (!/^(?:div|main|section|article)$/.test(e.name)) continue;
+        const outer = narrowingAttr(e.attrs, "className");
+        if (outer >= 0) push(e.index + outer + 1);
+      }
+    }
+  }
+  return [...hits].map((line) => ["page-narrowed", line]);
+}
 
 const ALPHA = String.raw`(?:\/(?:\d+|\[[\d.]+\]))?`;
 const ROUND_FILL = new RegExp(String.raw`(?<![\w-])(?:[\w-]+:)*bg-(?:(?:tint|field|raised|card(?:-field)?|panel(?:-\d)?|app|canvas)${ALPHA}|(?:black|white)\/(?:\d+|\[[\d.]+\]))(?![\w-])`);
@@ -706,14 +772,18 @@ export function patternHits(code) {
   // filter-under-search (#401): file level, so a bar in another file is not seen; skipped when the file has one.
   const chipRow = code.search(/<FilterChipRow\b/);
   if (chipRow >= 0 && /<SearchPill\b/.test(code) && !/<StickyContextBar\b/.test(code)) push("filter-under-search", chipRow);
+  // filter-select: a select written between the tags of a StickyContextBar (one drawn by another component is not seen).
+  for (const bar of code.matchAll(/<StickyContextBar\b[\s\S]*?<\/StickyContextBar>/g))
+    for (const m of bar[0].matchAll(/<(?:CustomSelect|select)\b/g)) push("filter-select", bar.index + m.index);
   // focus-style (#357): one focus look (FOCUS_RING), not a ring: a focus ring + offset, a ring-focus halo.
   for (const m of code.matchAll(/(?<![\w-])(?:[\w[\]:()-]+:)?(?:focus|focus-visible|focus-within):(?:ring-(?:\d|inset|offset-\w+|focus)(?![\w-]))/g)) push("focus-style", m.index);
   // motion-raw (#357): transition-all, and a raw duration-* / ease-* instead of the --motion-* tokens.
   for (const m of code.matchAll(/(?<![\w-])(?:[\w[\]:()-]+:)?(?:transition-all|duration-(?!0(?!\d))\d+|ease-(?:in|out|in-out|linear))(?![\w-])/g)) push("motion-raw", m.index);
 
-  // hand-press (#218): a hand-written press scale; PRESS (motion-safe:active:scale-[0.98]) is the one press, disabled: / aria-disabled: may undo it.
+  // hand-press (#218, E4 / C-173): a literal press scale (active:scale-95, scale-[0.98]); the press is PRESS / PRESS_ICON / PRESS_ROW
+  // (motion-safe:active:scale-(--motion-press*), the three tokens), disabled: / aria-disabled: may undo it (`scale-100`).
   for (const m of code.matchAll(/(?<![\w:\[-])((?:[\w-]+:)*active:!?scale-[\w.\[\]-]+)/g)) {
-    if (m[1] === "motion-safe:active:scale-[0.98]" || /^(?:aria-)?disabled:/.test(m[1])) continue;
+    if (/^(?:aria-)?disabled:/.test(m[1])) continue;
     push("hand-press", m.index);
   }
 
@@ -725,8 +795,8 @@ export function patternHits(code) {
     if (/\s\{\s*\.\.\./.test(tag)) continue;
     const open = (attrValue(tag, "open") ?? "").trim();
     // a wrapper that passes its own `open` prop on: the page that renders the wrapper is checked instead
-    const prop = /^[A-Za-z_$][\w$]*$/.test(open) && new RegExp(`(?:function\\s*\\w*\\s*\\(|=\\s*\\()\\s*\\{[^}]*\\b${open}\\b[^}]*\\}`).test(code);
-    if (!prop && !/^props\./.test(open)) push("detail-overlay-url", m.index);
+    // also an expression over its own props (`open={order !== null}`): the parent that holds the record is checked
+    if (!fromProps(code, open)) push("detail-overlay-url", m.index);
   }
 
   // overline-place: text-overline outside a plain, non-clickable section label.
@@ -736,12 +806,26 @@ export function patternHits(code) {
     const clickable = /\s(?:onClick|href|htmlFor|tabIndex)=|\srole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|switch)["']/.test(host.text);
     // the element's own text up to its first child or expression ({col.title} is a label passed in)
     const text = /^([^<{]*)/.exec(code.slice(host.end, host.end + 400))[1].replace(/\s+/g, " ").trim();
+    // the route header's parent crumb of a page with a parent (E9): `data-route-parent` on the list that holds the overline links
+    if (/\sdata-route-parent(?=[\s=/>])/.test(host.text)) continue;
     if (!OVERLINE_TAGS.test(host.name) || clickable || text.length > OVERLINE_LABEL_MAX) push("overline-place", m.index);
   }
   return out;
 }
 
-// ---- 1.0 design rules (#145, T3): warnings first; per-line opt-in `// semi-lint-allow <rule>: <reason>` ----
+/** Every name an expression reads is a prop the file's own components destructure (or `props`). */
+function fromProps(code, expr) {
+  const params = new Set(["props"]);
+  for (const m of code.matchAll(/(?:function\s*\w*\s*(?:<[^>()]*>)?\(|=\s*(?:<[^>()]*>)?\()\s*\{([^}]*)\}/g))
+    for (const part of m[1].split(",")) {
+      const name = /^\s*(?:\.\.\.)?([A-Za-z_$][\w$]*)\s*(?::\s*([A-Za-z_$][\w$]*))?/.exec(part);
+      if (name) params.add(name[2] ?? name[1]);
+    }
+  const read = (expr.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, "").match(/(?<![.\w$])[A-Za-z_$][\w$]*/g) ?? []).filter((n) => !/^(?:null|undefined|true|false|Boolean|typeof)$/.test(n));
+  return read.length > 0 && read.every((n) => params.has(n));
+}
+
+// ---- 1.0 design rules (#145, T3): warnings first. Per-line opt-in (every rule): `// semi-lint-allow <rule>: <reason>` ----
 
 /** Per-line opt-in allowance: `// semi-lint-allow <rule>: <reason>` or `/* semi-lint-allow <rule>: <reason> *\/` on the same or previous line. */
 export function isAllowedByComment(rawRows, line1, ruleId) {
@@ -994,8 +1078,8 @@ export function removedTokenHits(src, code = src, { css = false } = {}) {
 }
 
 const BRAND_UTIL = /^(bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|decoration|divide|placeholder|caret|from|via|to|shadow|inset-shadow|accent)-(primary|primary-hover|on-primary|secondary|secondary-hover|on-secondary)(?:\/([\w.[\]%]+))?$/;
-const BRAND_ALLOWED_HOST = /^(?:Button|SplitButton|CountBadge|NewTag|AppShell|button|a|Link)$/;
-const BRAND_ALLOWED_CONST = /\b(?:BTN_PRIMARY|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_SECONDARY|COUNT_BADGE|NEW_TAG|headerPrimary|mainAction)\b/;
+const BRAND_ALLOWED_HOST = /^(?:Button|SplitButton|CountBadge|AppShell|button|a|Link)$/;
+const BRAND_ALLOWED_CONST = /\b(?:BTN_PRIMARY|BTN_BRAND|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_BRAND|MODAL_BTN_SECONDARY|COUNT_BADGE|headerPrimary|mainAction)\b/;
 const MODAL_SCOPE_TAG = /^(?:Modal|Drawer|Sheet)$/;
 /** Page headers where a size="lg" Button is the one call to action (one-large-button, #189). */
 const PAGE_HEADER_TAG = /<(RouteHeader|AppHeader|WorkspaceHeader|MinimalHeader|ReaderHeader|PageHeader|header)\b/g;
@@ -1060,8 +1144,8 @@ export function v1Hits(src, code = src) {
     out.push(msg ? [rule, line, msg] : [rule, line]);
   };
 
-  // 1. one-brand-button: at most one filled brand button (variant="primary" / "secondary", BTN_PRIMARY / BTN_SECONDARY /
-  //    MODAL_BTN_PRIMARY / MODAL_BTN_SECONDARY) per standalone page or per modal; AppShell mainAction is excluded.
+  // 1. one-brand-button: at most one filled main button (variant="primary" / "brand" / "secondary", BTN_PRIMARY /
+  //    BTN_BRAND / BTN_SECONDARY and their MODAL_ forms) per standalone page or per modal; AppShell mainAction is excluded.
   const shellRanges = [...code.matchAll(/<AppShell\b/g)].map((m) => [m.index, tagEnd(code, m.index)]);
   const inShellProp = (idx) => shellRanges.some(([s, e]) => idx >= s && idx <= e);
   const brandButtons = [];
@@ -1069,9 +1153,9 @@ export function v1Hits(src, code = src) {
     if (inShellProp(m.index)) continue;
     const tag = tagFrom(code, m.index);
     const v = (attrValue(tag.text, "variant") ?? "").trim().replace(/^["']|["']$/g, "");
-    if (v === "primary" || v === "secondary") brandButtons.push({ index: m.index, end: tag.end });
+    if (v === "primary" || v === "brand" || v === "secondary") brandButtons.push({ index: m.index, end: tag.end });
   }
-  for (const m of code.matchAll(/\b(?:BTN_PRIMARY|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_SECONDARY)\b/g)) {
+  for (const m of code.matchAll(/\b(?:BTN_PRIMARY|BTN_BRAND|BTN_SECONDARY|MODAL_BTN_PRIMARY|MODAL_BTN_BRAND|MODAL_BTN_SECONDARY)\b/g)) {
     if (inShellProp(m.index)) continue;
     const host = enclosingTag(code, m.index);
     if (!host) continue; // only count when rendered on a JSX element (not imports or lookup tables)
@@ -1095,7 +1179,7 @@ export function v1Hits(src, code = src) {
   }
 
   // 2. brand-colour-use: brand fill / text / border utilities only in main buttons, nav mainAction, big-tab underline
-  //    (decoration-primary), attention CountBadge and NewTag.
+  //    (decoration-primary) and attention CountBadge (NewTag is neutral grey).
   const rows = src.split(/\r?\n/);
   for (const s of extractStrings(src).filter((x) => !inNonClassPosition(src, x))) {
     const host = enclosingTag(src, s.open);
@@ -1116,7 +1200,7 @@ export function v1Hits(src, code = src) {
         continue;
       }
       // Solid brand fill (bg-primary / bg-secondary + text-on-primary / text-on-secondary): allowed on main buttons,
-      // CountBadge, NewTag, AppShell mainAction, or a named button/badge constant.
+      // CountBadge, AppShell mainAction, or a named button/badge constant.
       if (host && BRAND_ALLOWED_HOST.test(host.name)) continue;
       if (!host && BRAND_ALLOWED_CONST.test(declLine)) continue;
       push("brand-colour-use", s.line);
@@ -1298,6 +1382,21 @@ export function shellHits(p, src, cwd) {
   return out;
 }
 
+// ---- Install as an app: a manifest beside AppShell ----
+const MANIFEST_FILES = ["app/manifest.ts", "app/manifest.tsx", "app/manifest.js", "app/manifest.json", "public/manifest.json", "public/manifest.webmanifest", "public/site.webmanifest"];
+const MANIFEST_USE = /\bappManifest\s*\(|\brel\s*=\s*["']manifest["']|\bmanifest\s*:\s*["'`/]/;
+/** Whether the app declares a web app manifest: a Next file convention or a public file, or the root layout / a scanned file linking one. */
+function hasManifest(cwd, sources) {
+  for (const base of ["", "src/"]) {
+    if (MANIFEST_FILES.some((f) => existsSync(join(cwd, base + f)))) return true;
+    for (const l of ["app/layout.tsx", "app/layout.jsx", "app/layout.ts", "app/layout.js"]) {
+      const f = join(cwd, base + l);
+      if (existsSync(f) && MANIFEST_USE.test(readFileSync(f, "utf8"))) return true;
+    }
+  }
+  return sources.some((src) => MANIFEST_USE.test(src));
+}
+
 export function scan(paths, cfg, cwd) {
   const disabled = new Set(cfg.disable || []);
   const skip = cfg.skip || {};
@@ -1308,22 +1407,26 @@ export function scan(paths, cfg, cwd) {
   const warnings = []; // form-kit warnings { file, line, rule, message }: print only
   const hits = []; // every ratchet hit { file, line, rule, token? } (the audit lists them all)
   const skipped = (id, name) => disabled.has(id) || skipPaths(skip[id]).some((s) => name.startsWith(s));
+  let rows = []; // the file being scanned: a hit with a recorded exception on its line is not one, at any tier
   const add = (id, name, line, token) => {
+    if (isAllowedByComment(rows, line, id)) return;
     hits.push({ file: name, line, rule: id, ...(token ? { token } : {}) });
     counts[id][name] = (counts[id][name] || 0) + 1;
     (lines[id][name] ||= []).length < 5 && lines[id][name].push(line);
   };
+  const sources = []; // the scanned source files (no-manifest looks for a manifest link in them)
+  let shellAt = null; // where AppShell is rendered: a layout when there is one
   const badTextSize = textSizeConfigHit(cfg);
   if (badTextSize && !disabled.has("text-size")) warnings.push({ file: "semi-lint.json", line: 1, rule: "text-size", message: badTextSize });
   for (const p of paths) {
     const name = toPosix(relative(cwd, p));
     const src = readFileSync(p, "utf8");
-    const rows = src.split(/\r?\n/);
+    rows = src.split(/\r?\n/);
     const css = p.endsWith(".css");
     for (const f of analyse(src, { css })) if (!skipped(f.rule, name)) add(f.rule, name, f.line, f.token);
     if (css && cfg.brand && !skipped(BRAND_OVERRIDE[0], name)) {
       rows.forEach((raw, i) => {
-        if (BRAND_OVERRIDE[1].test(raw)) hard.push({ file: name, line: i + 1, rule: BRAND_OVERRIDE[0], message: BRAND_OVERRIDE[2], text: raw.trim().slice(0, 140) });
+        if (BRAND_OVERRIDE[1].test(raw) && !isAllowedByComment(rows, i + 1, BRAND_OVERRIDE[0])) hard.push({ file: name, line: i + 1, rule: BRAND_OVERRIDE[0], message: BRAND_OVERRIDE[2], text: raw.trim().slice(0, 140) });
       });
     }
     if (css && !skipped("css-raw-value", name)) {
@@ -1334,7 +1437,7 @@ export function scan(paths, cfg, cwd) {
     }
     if (css) {
       for (const [id, line, detail] of warnHits(src, { css: true }))
-        if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
+        if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "own-blur" && isSemiRoot(cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
       continue;
     }
     if (!skipped("decorative-icon-tones", name)) {
@@ -1342,18 +1445,21 @@ export function scan(paths, cfg, cwd) {
       if (new Set(tones.map((m) => m[1])).size >= DECORATIVE_TONES) add("decorative-icon-tones", name, src.slice(0, tones[0].index).split("\n").length);
     }
     for (const [id, line] of shellHits(p, src, cwd)) if (!skipped(id, name)) add(id, name, line);
+    sources.push(src);
+    const shellRow = rows.findIndex((r) => !isComment(r) && RENDERS_SHELL.test(r));
+    if (shellRow >= 0 && (!shellAt || (routeFile(p, "layout") && !routeFile(shellAt.path, "layout")))) shellAt = { path: p, name, line: shellRow + 1, rows };
     for (const [id, line, detail] of warnHits(src))
-      if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "control-size-mixed" && controlSizeOf(cfg) === "small") && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
+      if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "control-size-mixed" && controlSizeOf(cfg) === "small") && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd)) && !(id === "own-blur" && isSemiRoot(cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
     for (const [id, line, detail] of textSizeHits(src, cfg, name))
       if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
-    for (const [id, line, text] of tagHardHits(src)) if (!skipped(id, name)) hard.push({ file: name, line, rule: id, message: TAG_HARD.find(([h]) => h === id)[1], text });
+    for (const [id, line, text] of tagHardHits(src)) if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) hard.push({ file: name, line, rule: id, message: TAG_HARD.find(([h]) => h === id)[1], text });
     rows.forEach((raw, i) => {
       if (!raw.trim() || isComment(raw)) return;
       for (const [id, rx, msg] of HARD) {
         if (skipped(id, name)) continue;
         if (OPT_IN.has(id) && !(onlyMap[id] || []).some((s) => name.startsWith(s))) continue;
         if (!OPT_IN.has(id) && onlyMap[id] && !onlyMap[id].some((s) => name.startsWith(s))) continue;
-        if (rx.test(raw) && !isSemiOwn(name, id, raw, cwd)) hard.push({ file: name, line: i + 1, rule: id, message: msg, text: raw.trim().slice(0, 140) });
+        if (rx.test(raw) && !isSemiOwn(name, id, raw, cwd) && !isAllowedByComment(rows, i + 1, id)) hard.push({ file: name, line: i + 1, rule: id, message: msg, text: raw.trim().slice(0, 140) });
       }
       for (const [id, rx] of RATCHET) {
         if (!rx || skipped(id, name)) continue;
@@ -1364,6 +1470,9 @@ export function scan(paths, cfg, cwd) {
       }
     });
   }
+  // no-manifest: an app that renders AppShell is installable, so it needs a manifest (Semi's own repo is a docs site, not a product)
+  if (shellAt && !skipped("no-manifest", shellAt.name) && !isAllowedByComment(shellAt.rows, shellAt.line, "no-manifest") && !isSemiRoot(cwd) && !hasManifest(cwd, sources))
+    warnings.push({ file: shellAt.name, line: shellAt.line, rule: "no-manifest", message: WARN.find(([w]) => w === "no-manifest")[1] });
   return { hard, counts, lines, hits, warnings };
 }
 

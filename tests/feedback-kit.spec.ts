@@ -145,6 +145,27 @@ test("Alt+T focuses the newest toast, and does nothing while typing in a field",
   await expect(page.locator("[data-toast-id]", { has: focused })).toContainText('"Bản in mẫu B"');
 });
 
+test("Alt+T ignores an IME key (isComposing, keyCode 229) and a key a widget already handled", async ({ page }) => {
+  const root = await open(page, "toast", "toast/undo");
+  await root.locator("[data-undo-list] li").first().getByRole("button", { name: "Lưu trữ" }).click();
+  const undo = STACK(page).getByRole("button", { name: "Hoàn tác" });
+  await expect(undo).toBeVisible();
+  const init = { key: "t", code: "KeyT", altKey: true, bubbles: true, cancelable: true };
+  const fire = (extra: object, prevent = false) =>
+    page.evaluate(([i, x, p]) => {
+      // a capture listener that handled it first
+      if (p) window.addEventListener("keydown", (e) => e.preventDefault(), { capture: true, once: true });
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { ...(i as object), ...(x as object) }));
+    }, [init, extra, prevent] as const);
+  for (const [extra, prevent] of [[{ isComposing: true }, false], [{ keyCode: 229 }, false], [{}, true]] as const) {
+    await fire(extra, prevent);
+    await page.waitForTimeout(100);
+    await expect(undo, JSON.stringify(extra) + prevent).not.toBeFocused();
+  }
+  await page.keyboard.press("Alt+T");
+  await expect(undo).toBeFocused();
+});
+
 test("updateToast keeps the id: a second update lands in the same toast and the close button still dismisses it", async ({ page }) => {
   const root = await open(page, "toast", "toast/promise");
   await root.getByRole("button", { name: "Tiến độ" }).click();

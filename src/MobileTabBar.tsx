@@ -6,6 +6,8 @@ import { useSemiLocale } from "./locale";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { sheetCovers, subscribeSheetInset } from "./sheetInset";
+import { NavMark, navMark, type NavMarkData } from "./navMark";
+import { retapTab } from "./tabRetap";
 
 export interface MobileTabItem {
   id: string;
@@ -13,11 +15,20 @@ export interface MobileTabItem {
   title: string;
   shortTitle?: string;
   href?: string;
+  /** A number on the icon ("99+" above 99, nothing at 0), only when the app's owner asks for numbers: else `dot`. */
+  count?: number;
+  /** Something is new behind this tab: a dot on the icon (`count` wins). */
+  dot?: boolean;
 }
 
 /** Height of the bar above the safe area; AppShell pads its main scroll area by this much. */
 export const TAB_BAR_PAD = "max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]";
 
+/**
+ * The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a
+ * deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, "Giao diện" among them), and on the
+ * first screen scrolls the page to the top; `onSelect` still runs.
+ */
 export function MobileTabBar({
   tabs,
   active,
@@ -25,6 +36,7 @@ export function MobileTabBar({
   moreOpen = false,
   onToggleMore,
   moreLabel = "Menu",
+  moreDot = false,
 }: {
   tabs: MobileTabItem[];
   active: string;
@@ -33,6 +45,8 @@ export function MobileTabBar({
   moreOpen?: boolean;
   onToggleMore?: () => void;
   moreLabel?: string;
+  /** A route behind the "Menu" tab has something new: a dot on it. */
+  moreDot?: boolean;
 }) {
   const t = useSemiLocale();
   // a non-modal sheet (Drawer nonModalAtMedium) lies over the bar: focus must not go under it. Not state: when the sheet
@@ -44,30 +58,40 @@ export function MobileTabBar({
     if (sheetCovers()) set();
     return subscribeSheetInset(set);
   }, []);
+  // the tap on the tab you are on; a modified click (a new tab) is the browser's
+  const retap = (e: React.MouseEvent<HTMLElement>, link?: string) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (retapTab(link)) e.preventDefault();
+  };
+  // no tab-change motion at all, as on iOS: the active tab paints its own pill at once (no sliding mark, no page animation)
   const itemClass = (on: boolean) =>
-    `flex-1 min-w-0 h-16 flex flex-col items-center justify-center gap-1 transition-hover motion-safe:active:scale-[0.98] cursor-pointer ${
+    `relative flex-1 min-w-0 h-16 flex flex-col items-center justify-center gap-1 transition-hover cursor-pointer ${
       on ? "text-strong" : "text-muted"
     }`;
 
   // 11px under a text size (the table's tab bar label), as before (text-chrome) without one; leading-normal keeps stacked Vietnamese marks whole
-  const renderInner = (icon: IconName, label: string, on: boolean) => (
+  const renderInner = (icon: IconName, label: string, on: boolean, mark: NavMarkData | null = null) => (
     <>
-      <span className={`w-12 h-7 semi-touch:h-[2rem] rounded-full flex items-center justify-center transition ${on ? "bg-item-selected" : ""}`}>
+      <span data-nav-on={on ? "" : undefined} className={`w-12 h-7 semi-touch:h-[2rem] rounded-full flex items-center justify-center ${on ? "bg-item-selected" : ""}`}>
         <Icon name={icon} filled={on} size="lg" />
       </span>
       <span className={`text-chrome semi-touch:text-badge semi-touch:leading-normal font-medium truncate semi-marks max-w-full px-1 ${on ? "text-strong" : "text-muted"}`}>
         {label}
       </span>
+      {/* after the label in the name ("Đơn 3"); drawn on the icon's corner */}
+      <NavMark mark={mark} className="absolute top-1 left-1/2 ml-1.5" />
     </>
   );
 
   return (
     <nav data-semi="MobileTabBar"
+      data-semi-bottom-bar=""
+      data-tab-bar=""
       ref={ref}
       aria-label={t.navigation}
       className="md:hidden fixed bottom-0 inset-x-0 z-drawer bg-app/95 backdrop-blur-xl border-t border-divider pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] select-none"
     >
-      <div className="flex items-stretch">
+      <div className="relative isolate flex items-stretch">
         {tabs.map((t) => {
           const on = !moreOpen && active === t.id;
           const label = t.shortTitle ?? t.title;
@@ -76,11 +100,15 @@ export function MobileTabBar({
               <Link
                 key={t.id}
                 href={t.href}
-                onClick={() => onSelect?.(t.id)}
+                onClick={(e) => {
+                  onSelect?.(t.id);
+                  if (on) retap(e, e.currentTarget.href);
+                }}
                 aria-current={on ? "page" : undefined}
-                className={itemClass(on)}
+                data-nav-item="bar"
+              className={itemClass(on)}
               >
-                {renderInner(t.icon, label, on)}
+                {renderInner(t.icon, label, on, navMark(t))}
               </Link>
             );
           }
@@ -88,11 +116,15 @@ export function MobileTabBar({
             <button
               key={t.id}
               type="button"
-              onClick={() => onSelect?.(t.id)}
+              onClick={(e) => {
+                onSelect?.(t.id);
+                if (on) retap(e);
+              }}
               aria-current={on ? "page" : undefined}
+              data-nav-item="bar"
               className={itemClass(on)}
             >
-              {renderInner(t.icon, label, on)}
+              {renderInner(t.icon, label, on, navMark(t))}
             </button>
           );
         })}
@@ -101,9 +133,10 @@ export function MobileTabBar({
             type="button"
             onClick={onToggleMore}
             aria-expanded={moreOpen}
+            data-nav-item="bar"
             className={itemClass(moreOpen)}
           >
-            {renderInner(moreOpen ? "close" : "menu", moreLabel, moreOpen)}
+            {renderInner(moreOpen ? "close" : "menu", moreLabel, moreOpen, navMark({ dot: moreDot }))}
           </button>
         )}
       </div>

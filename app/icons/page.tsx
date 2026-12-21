@@ -3,14 +3,13 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "../../src/Icon";
-import { FILLED_ICONS } from "../../src/iconFilled";
 import { ICON_CATALOG, suggestIcon } from "../../src/iconCatalog";
 import { PageTitle } from "../../src/PageTitle";
 import { TAG } from "../../src/Chip";
 import { Badge } from "../../src/Badge";
 import { Alert, EmptyState } from "../../src/Feedback";
 import { SearchPill, StickyContextBar } from "../../src/SearchPill";
-import { CustomSelect } from "../../src/CustomSelect";
+import { FilterChipRow } from "../../src/FilterChipRow";
 import { toast } from "../../src/Toast";
 import { CARD, SECTION_HEAD, SECTION_TITLE } from "../../styles/surfaces";
 import { Card } from "../../src/Card";
@@ -28,12 +27,6 @@ const DOMAIN_OPTIONS: { id: string; label: string }[] = [
   { id: "brand", label: "Brands & TMĐT VN" },
 ];
 
-const VARIANT_OPTIONS = [
-  { value: "all", label: "Mọi icon" },
-  { value: "filled", label: "Có bản tô đặc" },
-];
-const FILLED_COUNT = Object.keys(FILLED_ICONS).length;
-const hasFilled = (name: string) => name in FILLED_ICONS;
 const usage = (name: string, filled = false) => `<Icon name="${name}"${filled ? " filled" : ""} />`;
 
 function QuerySync({ onQuery }: { onQuery: (q: string) => void }) {
@@ -48,13 +41,11 @@ function QuerySync({ onQuery }: { onQuery: (q: string) => void }) {
 export default function IconsPage() {
   const [search, setSearch] = useState("");
   const [selectedDomain, setSelectedDomain] = useState("all");
-  const [variant, setVariant] = useState("all");
   const [selectedIconName, setSelectedIconName] = useState<IconName | null>("sparkles");
 
   const handleQueryPrefill = React.useCallback((q: string) => {
     setSearch(q);
     setSelectedDomain("all");
-    setVariant("all");
     const trimmed = q.trim();
     if (trimmed && trimmed in ICON_CATALOG) {
       setSelectedIconName(trimmed as IconName);
@@ -72,8 +63,6 @@ export default function IconsPage() {
         if (itemDomain !== selectedDomain) return false;
       }
 
-      if (variant === "filled" && !hasFilled(name)) return false;
-
       if (!q) return true;
 
       const suggested = suggestIcon(q);
@@ -87,7 +76,7 @@ export default function IconsPage() {
 
       return false;
     });
-  }, [search, selectedDomain, variant]);
+  }, [search, selectedDomain]);
 
   const handleCopy = (name: string, filled = false) => {
     const snippet = usage(name, filled);
@@ -110,12 +99,12 @@ export default function IconsPage() {
         <PageTitle title="Icons" />
         <p className="text-ui text-muted max-w-3xl">
           <strong className="text-body font-medium">{totalCount} icon</strong> theo ngữ nghĩa của Semi. Không inline SVG, không dùng glyph unicode — bấm một icon để xem chi tiết và copy{" "}
-          <code className="text-body">&lt;Icon name=&quot;…&quot; /&gt;</code>. Mặc định là nét viền; icon nói về trạng thái, lựa chọn, tab đang chọn, hành động vuốt hay điều khiển phát có thêm bản tô đặc{" "}
-          <code className="text-body">&lt;Icon filled /&gt;</code>.
+          <code className="text-body">&lt;Icon name=&quot;…&quot; /&gt;</code>. Mặc định là nét viền; mọi icon đều có bản tô đặc{" "}
+          <code className="text-body">&lt;Icon filled /&gt;</code>, icon nào đánh dấu trạng thái là do ứng dụng chọn.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <span className={TAG}>{totalCount} icon</span>
-          <span className={TAG}>{FILLED_COUNT} bản tô đặc</span>
+          <span className={TAG}>Viền và tô đặc</span>
           <span className={TAG}>Lưới 24×24</span>
           <span className={TAG}>Sáng và tối</span>
         </div>
@@ -138,15 +127,11 @@ export default function IconsPage() {
             focusKey="/"
             debounce={0}
           />
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <CustomSelect
-              aria-label="Nhóm icon"
-              value={selectedDomain}
-              onChange={setSelectedDomain}
-              options={DOMAIN_OPTIONS.map((d) => ({ value: d.id, label: d.label }))}
-            />
-            <CustomSelect aria-label="Bản vẽ" value={variant} onChange={setVariant} options={VARIANT_OPTIONS} />
-          </div>
+          <FilterChipRow
+            inline
+            filters={[{ key: "domain", label: "Nhóm icon", kind: "single", clearValue: "all", options: DOMAIN_OPTIONS.map((d) => ({ value: d.id, label: d.label })), selected: selectedDomain === "all" ? [] : [selectedDomain] }]}
+            onChange={(_, selected) => setSelectedDomain(selected[0] ?? "all")}
+          />
         </StickyContextBar>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
@@ -159,14 +144,14 @@ export default function IconsPage() {
                   active={isSelected}
                   onClick={() => {
                     setSelectedIconName(name as IconName);
-                    handleCopy(name, variant === "filled");
+                    handleCopy(name);
                   }}
-                  title={`Copy ${usage(name, variant === "filled")}`}
+                  title={`Copy ${usage(name)}`}
                   className="flex flex-col items-center justify-center gap-2 text-center"
                 >
                   <span className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-3 rounded-control bg-item-selected px-2.5 text-strong">
                     <Icon name={name as IconName} className="w-5 h-5" />
-                    {hasFilled(name) && <Icon name={name as IconName} filled className="w-5 h-5" />}
+                    <Icon name={name as IconName} filled className="w-5 h-5" />
                   </span>
                   <span className="w-full">
                     <span className="text-ui font-medium text-strong block truncate">{name}</span>
@@ -181,9 +166,8 @@ export default function IconsPage() {
               <EmptyState
                 className="col-span-full"
                 icon="search"
-                title={variant === "filled" ? `Không có icon tô đặc nào khớp “${search}”` : `Không có icon nào khớp “${search}”`}
-                description={variant === "filled" ? "Icon này có thể chỉ có nét viền." : "Thử từ khoá tiếng Việt như “xoá”, “thanh toán”, “giao hàng”, “máy chủ”."}
-                action={variant === "filled" ? <Button variant="subtle" onClick={() => setVariant("all")}>Mọi icon</Button> : undefined}
+                title={`Không có icon nào khớp “${search}”`}
+                description="Thử từ khoá tiếng Việt như “xoá”, “thanh toán”, “giao hàng”, “máy chủ”."
               />
             )}
           </div>
@@ -231,20 +215,19 @@ export default function IconsPage() {
                   <span className="text-ui font-medium text-muted block">Cỡ thật 16px</span>
                   <div data-testid="real-size" className="flex items-center gap-3 text-strong">
                     <Icon name={selectedMeta.name} />
-                    {hasFilled(selectedMeta.name) && <Icon name={selectedMeta.name} filled />}
+                    <Icon name={selectedMeta.name} filled />
                     <Icon name="more" />
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <span className="text-ui font-medium text-muted block">JSX</span>
-                  {[false, ...(hasFilled(selectedMeta.name) ? [true] : [])].map((filled) => (
+                  {[false, true].map((filled) => (
                     <Button key={String(filled)} fullWidth onClick={() => handleCopy(selectedMeta.name, filled)} aria-label={`Copy ${usage(selectedMeta.name, filled)}`}>
                       <Icon name={selectedMeta.name} filled={filled} />
                       <code className="truncate">{usage(selectedMeta.name, filled)}</code>
                     </Button>
                   ))}
-                  {!hasFilled(selectedMeta.name) && <p className="text-ui text-muted">Không có bản tô đặc: icon này không nói trạng thái nào.</p>}
                 </div>
 
                 <div className="space-y-1">

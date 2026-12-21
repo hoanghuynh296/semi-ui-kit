@@ -38,7 +38,7 @@ export function Collapsible({
         aria-expanded={isOpen}
         aria-controls={id}
         onClick={() => setOpen(!isOpen)}
-        className={cn("w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 py-2 text-left text-ui font-medium text-strong rounded-control transition-hover", FOCUS_RING)}
+        className={cn("w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 py-2 active:bg-item-hover text-left text-ui font-medium text-strong rounded-control transition-hover", FOCUS_RING)}
       >
         <Icon
           name="chevronDown"
@@ -135,7 +135,7 @@ export function Accordion({
                 onClick={() => toggle(it.key)}
                 onKeyDown={(e) => onKey(e, i)}
                 className={cn(
-                  "w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-3 py-3 text-left text-ui font-medium text-strong rounded-control transition-hover disabled:opacity-40 disabled:cursor-not-allowed",
+                  "w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-3 py-3 active:bg-item-hover text-left text-ui font-medium text-strong rounded-control transition-hover disabled:opacity-40 disabled:cursor-not-allowed",
                   FOCUS_RING,
                 )}
               >

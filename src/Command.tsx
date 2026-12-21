@@ -69,7 +69,7 @@ export function useHotkey(handler: () => void, key = "k") {
   useEffect(() => {
     const apple = isApple();
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.shiftKey || e.key.toLowerCase() !== key.toLowerCase()) return;
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229 || e.altKey || e.shiftKey || e.key.toLowerCase() !== key.toLowerCase()) return;
       if (apple ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
       if ((e.target as HTMLElement | null)?.isContentEditable) return;
       e.preventDefault();
@@ -237,7 +237,7 @@ export function Command({
                 onClick={(e) => (e.metaKey || e.ctrlKey ? newTab(it) : run(it))}
                 onAuxClick={(e) => e.button === 1 && it.href && newTab(it)}
                 className={cn(
-                  "shrink-0 flex items-center rounded-control text-ui cursor-pointer",
+                  "shrink-0 flex items-center rounded-control text-ui cursor-pointer active:bg-item-hover transition-hover",
                   "semi-touch:min-h-(--semi-touch-target)",
                   lg ? "gap-3 px-2.5 py-2" : cn("gap-2.5 px-2.5", it.hint ? "py-1.5" : "min-h-control py-1.5"),
                   it.disabled ? "opacity-40 cursor-not-allowed" : index === active ? "bg-item-selected text-strong" : "text-body",

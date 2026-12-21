@@ -1,11 +1,11 @@
 # Filter panel
 
-Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet. On a page with views or selection: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen panel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.
+Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet (also with views and selection). On a page without a SearchPill: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen FilterPanel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.
 
 ## When to use
 
 - A phone list page whose SearchPill `config` button opens FilterSheet (same filters and state as the desktop FilterChipRow; not needed for one `inline` filter).
-- Below md on a page with views or selection: PhoneFilterBar + FilterPanel.
+- A phone filter row on a page without a SearchPill: PhoneFilterBar + FilterPanel.
 - A desktop page whose filters do not fit in chips (many facets, a date range): a Bộ lọc button opens the panel as a side sheet.
 
 ## Use something else when
@@ -128,7 +128,7 @@ export default function FilterPanelSearchable() {
 
 ### Bottom sheet (FilterSheet)
 
-The phone config panel behind SearchPill config: one iOS row per filter group and the sort, each opening its own option sheet.
+The phone config panel behind SearchPill config: one iOS sheet with inset rounded groups; a row pushes that group's options inside the same sheet.
 
 ```tsx
 "use client";
@@ -143,7 +143,7 @@ const SPECS: Omit<FilterDef, "selected">[] = [
   { key: "big", label: "Từ 100 tấn/năm", kind: "switch" },
 ];
 
-/** Every group and the sort is a row (the value + a chevron) that opens its own bottom sheet: check rows, a search and "Gợi ý" above 5 options, "Bỏ chọn" · "Xong". */
+/** One iOS sheet: "Đặt lại" · title · "Xong" in the head, inset rounded groups; a row (the value + a chevron) pushes its options inside the same sheet (check rows, a search and "Gợi ý" above 5 options); the count is a footnote. */
 export default function FilterSheetExample() {
   const [sel, setSel] = useState<Record<string, string[]>>({ status: ["new"] });
   const [sort, setSort] = useState("recent");
@@ -172,9 +172,10 @@ export default function FilterSheetExample() {
 
 ### PhoneFilterBar
 
-The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
-active count (opens FilterPanel), optional `sort` menu, optional `selection` ("Chọn" → replaces the row at the same
-height, `h-11` or the taller row a two-line label makes on touch under a text size, with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
+Phone filter controls in one row, for a page without a `SearchPill` (with one, `SearchPill config` holds them): an optional type menu (the page's views), "Bộ lọc" with the
+active count (opens FilterPanel), optional `sort` menu, optional `selection` (while rows are ticked, `"n đã chọn"`,
+•••, one bulk button and `"Xong"` replace the row at the same height, `h-11` or the taller row a two-line label makes
+on touch under a text size), and optional settings. Show below `md` in place
 of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
 
 | Prop | Type | Default | Description |
@@ -185,7 +186,7 @@ of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
 | `onOpenFilters` * | `() => void` |  |  |
 | `filtersOpen` | `boolean` |  | Whether the panel is open (aria-expanded on the button). |
 | `sort` | `SortDef` |  | Sort menu right on the phone filter row (radio items). |
-| `selection` | `ListSelection` |  | Selection mode ("Chọn") and bulk actions replacing the row at the same height (zero list shift). |
+| `selection` | `ListSelection` |  | Bulk actions replacing the row at the same height while rows are ticked (zero list shift). |
 | `onOpenSettings` | `() => void` |  | Opens the sort and view settings; the button shows when given. |
 | `className` | `string` |  |  |
 
@@ -206,7 +207,7 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 | `resultCount` | `number` |  | Rows matching now, on the bottom button ("Xem 12 kết quả"); without it the button says "Đóng". |
 | `title` | `string` |  | Heading (default "Bộ lọc"). |
 | `search` | `React.ReactNode` |  | Pinned under the heading, above the filters (the page's search field; 1.13.0+). Its own Escape handling stays with it. |
-| `history` | `boolean` | `false` | The panel owns one history entry while open: the back swipe closes it, filters changed meanwhile stay in the URL (Drawer `history`). |
+| `history` | `boolean` |  | The back swipe / Back closes the panel and filters changed meanwhile stay in the URL (`useDialog`); `false`: no history entry. |
 | `children` | `React.ReactNode` |  | More settings under the filters (a ViewSwitch, a date range). |
 
 ### FilterSheet
@@ -217,10 +218,11 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 | `onClose` * | `() => void` |  |  |
 | `filters` * | `FilterDef[]` |  |  |
 | `onChange` * | `(key: string, selected: string[], mode?: "push" \| "replace") => void` |  |  |
-| `onClear` * | `() => void` |  |  |
-| `sort` | `SortDef` |  | Sort choices: a row that opens a single-choice sheet. |
-| `resultCount` | `number` |  | Rows matching now, on the bottom button ("Xem 12 kết quả"); without it the button says "Xong". |
-| `title` | `string` |  | Heading (default "Bộ lọc"). |
+| `onClear` * | `() => void` |  | "Đặt lại" at the leading side of the head (disabled while no filter is set). |
+| `sort` | `SortDef` |  | Sort choices: a row that pushes its single-choice options. |
+| `views` | `ViewDef` |  | The page's views (not a filter: "Đặt lại" leaves them): the first row; the first option is the default. |
+| `resultCount` | `number` |  | Rows matching now: a footnote under the last group ("12 kết quả"). |
+| `title` | `string` |  | Heading of the list (default "Bộ lọc"). |
 | `children` | `React.ReactNode` |  | More settings under the filters (a ViewSwitch, a date range). |
 
 ## Accessibility
@@ -232,11 +234,11 @@ of a desktop page with more filters than its chip row shows). Changes apply at o
 
 ## Notes
 
-- Changes apply at once (the list behind updates); “Xem N kết quả” only closes. Keep the open state in the URL (?filters=1) when Back should close it.
+- Changes apply at once (the list behind updates); “Xem N kết quả” only closes. Back / the back swipe closes it with no code.
 - The accordions of filters that are on start open (at most two).
-- Phone chrome stays within 2 rows (P1): the search, then this bar; the result line may follow.
+- A page with a SearchPill has no PhoneFilterBar: the pill's `config` button holds filters, sort and views.
 - The type menu (typeItems) lists the page's views: give its items radio: true and checked, so they are menuitemradio and the menu opens on the current one.
-- FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props: every group and the sort is a row (value + chevron) that opens an OptionSheet (check rows; a search and "Gợi ý" above 5 options; a single group closes on a pick). A group's kind (single or multi) decides it. It owns one history entry: the back swipe closes the top sheet and the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.
-- FilterPanel `search` pins a node (the page's search field) under the heading; `history` makes the back swipe close it (1.13.0+).
+- FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props, in iOS's inset grouped look: "Đặt lại" (disabled while no filter is set) · the title · "Xong" in the head, no footer; the views and the sort in one rounded group, the filters in the next (every row of a group has an icon or none does, a switch row too); the number of results is a footnote under the last group. A row pushes its options inside the same sheet (check rows; a search and "Gợi ý" above 5 options; a single pick returns to the list; a multi page ends with "Bỏ chọn"). A group's kind (single or multi) decides it. The back swipe closes the whole sheet, from a pushed page too (only its back button returns to the list); the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.
+- FilterPanel `search` pins a node (the page's search field) under the heading.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/filter-panel/ and the types in src/ -->

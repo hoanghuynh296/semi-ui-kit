@@ -87,7 +87,7 @@ export function ComponentPage({
             </Badge>
           ))}
           {markdownHref && (
-            <a href={markdownHref} className="ml-auto inline-flex items-center gap-1 text-ui font-medium text-strong">
+            <a href={markdownHref} className="ml-auto inline-flex items-center gap-1 text-ui font-medium text-strong active:opacity-70 transition-hover">
               {doc.id}.md
             </a>
           )}

@@ -1,7 +1,7 @@
 {
   "title": "Filter panel",
   "group": "Forms",
-  "description": "Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet. On a page with views or selection: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen panel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.",
+  "description": "Filters on phones. Behind the SearchPill `config` button: FilterSheet, a bottom sheet (also with views and selection). On a page without a SearchPill: PhoneFilterBar, one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen FilterPanel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.",
   "components": [
     "PhoneFilterBar",
     "FilterPanel",
@@ -9,7 +9,7 @@
   ],
   "when": [
     "A phone list page whose SearchPill `config` button opens FilterSheet (same filters and state as the desktop FilterChipRow; not needed for one `inline` filter).",
-    "Below md on a page with views or selection: PhoneFilterBar + FilterPanel.",
+    "A phone filter row on a page without a SearchPill: PhoneFilterBar + FilterPanel.",
     "A desktop page whose filters do not fit in chips (many facets, a date range): a Bộ lọc button opens the panel as a side sheet."
   ],
   "instead": [
@@ -29,12 +29,12 @@
     "A searchable filter's accordion starts with a field named “Tìm kiếm <filter>”, pinned to the top while its list scrolls; it does not take focus when the accordion opens (no keyboard pops up). Escape in it clears the query first; the panel stays open."
   ],
   "notes": [
-    "Changes apply at once (the list behind updates); “Xem N kết quả” only closes. Keep the open state in the URL (?filters=1) when Back should close it.",
+    "Changes apply at once (the list behind updates); “Xem N kết quả” only closes. Back / the back swipe closes it with no code.",
     "The accordions of filters that are on start open (at most two).",
-    "Phone chrome stays within 2 rows (P1): the search, then this bar; the result line may follow.",
+    "A page with a SearchPill has no PhoneFilterBar: the pill's `config` button holds filters, sort and views.",
     "The type menu (typeItems) lists the page's views: give its items radio: true and checked, so they are menuitemradio and the menu opens on the current one.",
-    "FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props: every group and the sort is a row (value + chevron) that opens an OptionSheet (check rows; a search and \"Gợi ý\" above 5 options; a single group closes on a pick). A group's kind (single or multi) decides it. It owns one history entry: the back swipe closes the top sheet and the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.",
-    "FilterPanel `search` pins a node (the page's search field) under the heading; `history` makes the back swipe close it (1.13.0+)."
+    "FilterSheet (1.13.0+) is the bottom-sheet form of the same panel and takes the same props, in iOS's inset grouped look: \"Đặt lại\" (disabled while no filter is set) · the title · \"Xong\" in the head, no footer; the views and the sort in one rounded group, the filters in the next (every row of a group has an icon or none does, a switch row too); the number of results is a footnote under the last group. A row pushes its options inside the same sheet (check rows; a search and \"Gợi ý\" above 5 options; a single pick returns to the list; a multi page ends with \"Bỏ chọn\"). A group's kind (single or multi) decides it. The back swipe closes the whole sheet, from a pushed page too (only its back button returns to the list); the filters stay in the URL. Use it behind SearchPill config on phones; FilterPanel stays for a full-screen panel and the side sheet from sm.",
+    "FilterPanel `search` pins a node (the page's search field) under the heading."
   ],
   "examples": [
     {
@@ -48,7 +48,7 @@
     {
       "file": "sheet",
       "title": "Bottom sheet (FilterSheet)",
-      "description": "The phone config panel behind SearchPill config: one iOS row per filter group and the sort, each opening its own option sheet."
+      "description": "The phone config panel behind SearchPill config: one iOS sheet with inset rounded groups; a row pushes that group's options inside the same sheet."
     }
   ]
 }

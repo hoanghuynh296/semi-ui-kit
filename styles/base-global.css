@@ -5,6 +5,20 @@
 /* `dark:` and `light:` variants follow a class or data-theme attribute (Semi is dark-first by default). */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where(.light, .light *, [data-theme="light"], [data-theme="light"] *));
+/* `touch:` / `not-touch:` (round 114a, C-159): the one CSS definition of a touch device, the primary pointer is coarse, the
+   same media as `useTouchDevice()` (src/touch.ts). Use it for what differs by touch (the toast banner, chunked paging's
+   controls), `max-sm:` / `md:` for what differs by width. `pointer-coarse:max-sm:` (the 44px hit area of a touch phone) is
+   a size rule and stays. */
+@custom-variant touch {
+  @media (pointer: coarse) {
+    @slot;
+  }
+}
+@custom-variant not-touch {
+  @media not (pointer: coarse) {
+    @slot;
+  }
+}
 /* `semi-touch:` (#249): a touch width (the touch column of the text size table, tokens.json product.textSize.$touch)
    inside a text size. <html> that sets nothing is under the default one (issue 287); under the opt-out
    (data-text-size="legacy" on <html>) no such class applies outside a dense / standard wrapper, as on v1.4.0.
@@ -74,40 +88,62 @@
   animation: semi-pulse var(--motion-pulse) infinite;
 }
 
-/* Page enter (PageEnter, Page enter prop): top blocks and first ~10 rows / cards rise in once per route (#151).
+/* Page change animation (PageEnter; off until the person turns it on, and only for a tab, nav or SubNav switch).
+   The page content is ONE group: the body (a Workspace: its panes; a custom page: what the wrapper holds) fades in
+   with a small rise, a moment after the title words started. Headers, tab rows and sticky bars are not animated: they
+   never blink. Rows that arrive after a skeleton rise on their own (data-row-in, set by pageEnterCore.tsx).
    No layout box (display: contents on [data-motion-enter]), so fixed-height chains and inner scrollers keep working. */
-@keyframes semi-enter {
-  from { opacity: 0; transform: translateY(var(--motion-enter-distance)); }
+@keyframes semi-page-in {
+  from { opacity: 0; transform: translateY(var(--motion-page-distance)); }
   to { opacity: 1; transform: none; }
 }
-[data-motion-enter="active"] > :not([data-page-layout]),
-[data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer]),
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(-n + 10) {
-  animation: semi-enter var(--motion-enter) both;
+[data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]),
+[data-motion-enter="active"] :is([data-page-body], [data-page-footer], [data-workspace-panes]) {
+  animation: semi-page-in var(--motion-page) var(--motion-page-delay) both;
 }
-[data-motion-enter="active"] > :not([data-page-layout]):nth-child(2),
-[data-motion-enter="active"] [data-page-body] > :nth-child(1) {
-  animation-delay: var(--motion-stagger);
+[data-motion-enter="active"] [data-row-in] {
+  animation: semi-page-in var(--motion-page) calc(var(--r, 0) * var(--motion-stagger)) both;
 }
-[data-motion-enter="active"] > :not([data-page-layout]):nth-child(3),
-[data-motion-enter="active"] [data-page-body] > :nth-child(2) {
-  animation-delay: calc(var(--motion-stagger) * 2);
+/* Page title (TitleWords): each word sits in an overflow mask and rises out of it, 35ms after the one before; a title that is not a
+   plain string is one piece. A title whose text did not change (data-title-still) stays where it is. */
+@keyframes semi-word-up {
+  from { transform: translateY(var(--motion-title-travel)); }
 }
-[data-motion-enter="active"] > :not([data-page-layout]):nth-child(n + 4),
-[data-motion-enter="active"] [data-page-body] > :nth-child(n + 3),
-[data-motion-enter="active"] [data-page-footer] {
-  animation-delay: calc(var(--motion-stagger) * 3);
+[data-title-word] {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  margin-bottom: -0.14em;
+  padding-bottom: 0.14em;
 }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(1) { animation-delay: calc(var(--motion-stagger) * 2); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(2) { animation-delay: calc(var(--motion-stagger) * 3); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(3) { animation-delay: calc(var(--motion-stagger) * 4); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(4) { animation-delay: calc(var(--motion-stagger) * 5); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(5) { animation-delay: calc(var(--motion-stagger) * 6); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(6) { animation-delay: calc(var(--motion-stagger) * 7); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(7) { animation-delay: calc(var(--motion-stagger) * 8); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(8) { animation-delay: calc(var(--motion-stagger) * 9); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(9) { animation-delay: calc(var(--motion-stagger) * 10); }
-[data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(10) { animation-delay: calc(var(--motion-stagger) * 11); }
+[data-title-word] > span { display: inline-block; }
+[data-title-piece] { display: block; overflow: hidden; margin-bottom: -0.14em; padding-bottom: 0.14em; }
+[data-title-piece] > span { display: block; overflow: hidden; text-overflow: ellipsis; } /* a block: a stack or a row inside keeps the width it had in the heading (as on 1.4) */
+/* A title clamped at two lines has no masks, and so no lift: iOS WebKit counts the line in each inline-block mask and showed
+   only the first line (C-187). A large title is whole below 40rem and keeps them there. */
+[data-title-clamp] :is([data-title-word], [data-title-word] > span) { display: inline; }
+/* Inline, a mask's bottom padding adds no line height but still reaches the heading's scrollable area (2px past its box: the
+   heading then reads as cut off), so under a clamp it goes with the mask. */
+[data-title-clamp] [data-title-word] { margin-bottom: 0; padding-bottom: 0; }
+@media (width < 40rem) {
+  [data-title-clamp].semi-large-title :is([data-title-word], [data-title-word] > span) { display: inline-block; }
+  [data-title-clamp].semi-large-title [data-title-word] { margin-bottom: -0.14em; padding-bottom: 0.14em; }
+}
+/* The piece of a title that is not a plain string is a block with its own overflow: a line clamp (a clamped plain-text fragment, or a
+   node title on touch) counts only the lines of the heading's own flow, so on touch and under a clamp the piece is plain inline text too. */
+[data-title-piece] > span { @variant semi-touch { display: inline; } }
+[data-title-piece] { @variant semi-touch { display: inline; overflow: visible; margin-bottom: 0; padding-bottom: 0; } }
+[data-title-clamp] [data-title-piece] { display: inline; overflow: visible; margin-bottom: 0; padding-bottom: 0; }
+[data-title-clamp] [data-title-piece] > span { display: inline; }
+[data-motion-enter="active"] :is([data-title-word], [data-title-piece]):not([data-title-still]) > span {
+  animation: semi-word-up var(--motion-title) calc(var(--w, 0) * var(--motion-title-stagger)) both;
+}
+/* Reduced motion: no page change animation at all (the setting is forced off too; this covers a change while the window is open). */
+@media (prefers-reduced-motion: reduce) {
+  [data-motion-enter="active"] :is([data-title-word], [data-title-piece]) > span,
+  [data-motion-enter="active"] > :not([data-page-layout], [data-page-type="workspace"]),
+  [data-motion-enter="active"] :is([data-page-body], [data-page-footer], [data-workspace-panes], [data-row-in]) { animation: none; }
+}
 
 /* Disclosure panel (Accordion, Collapsible): 300ms ease-out open, 300ms ease-in close (#151). */
 .semi-disclosure {
@@ -151,6 +187,12 @@
 .slide-panel-in { animation: slide-panel-in var(--motion-disclosure) both; }
 .slide-panel-out { animation: slide-panel-out var(--motion-disclosure-close) both; }
 
+/* The floating chat window (ChatPanel placement="screen"): up from the bottom edge, down again on close. */
+@keyframes semi-chat-in { from { transform: translateY(100%); opacity: 0; } }
+@keyframes semi-chat-out { to { transform: translateY(100%); opacity: 0; } }
+.semi-chat-in { animation: semi-chat-in var(--motion-disclosure) both; }
+.semi-chat-out { animation: semi-chat-out var(--motion-disclosure-close) both; }
+
 /* Drawer side="bottom" with detents, below sm only (#247): resting heights, the drag, the keyboard. Closing is a
    transition, not an animation, so reopening turns round from where the sheet is. */
 @keyframes slide-sheet-in { from { transform: translateY(100%); } }
@@ -166,6 +208,37 @@
 @media (prefers-reduced-motion: reduce) {
   .semi-sheet { transition: opacity var(--motion-disclosure); animation-name: semi-fade-in; }
   .semi-sheet[data-closing] { transform: none !important; opacity: 0 !important; transition: opacity var(--motion-disclosure-close); }
+}
+
+/* A page pushed inside a phone sheet (FilterSheet: a filter's options) comes in from the trailing side; going back,
+   the list comes in from the leading side. Reduced motion: a fade. */
+@keyframes semi-sheet-push { from { transform: translateX(2rem); opacity: 0; } }
+@keyframes semi-sheet-pop { from { transform: translateX(-2rem); opacity: 0; } }
+.semi-sheet-push { animation: semi-sheet-push var(--motion-disclosure) both; }
+.semi-sheet-pop { animation: semi-sheet-pop var(--motion-disclosure) both; }
+@media (prefers-reduced-motion: reduce) {
+  .semi-sheet-push, .semi-sheet-pop { animation-name: semi-fade-in; }
+}
+
+/* A phone's pushed screen, iOS's push and pop (src/pushScreen.ts; tokens `--motion-push` / `--motion-pop`, `--push-*`, measured on
+   iOS Settings, round 113z). `data-push` is the screen that slides (in from the right edge, or out to it); `data-push-under` the
+   one beneath, which moves `--push-parallax` left and dims by `--push-dim` in step with it (the same curve, so linear with the
+   progress). The attributes are on only while it plays, which only the setting "Hiệu ứng chuyển trang" allows: nothing here
+   runs under reduced motion. The sliding screen is opaque and above; the page's scroller clips what leaves the screen. */
+@keyframes semi-push-in { from { transform: translate3d(100%, 0, 0); } }
+@keyframes semi-push-out { to { transform: translate3d(100%, 0, 0); } }
+@keyframes semi-push-under-in { to { transform: translate3d(calc(var(--push-parallax) * -1), 0, 0); filter: brightness(calc(1 - var(--push-dim))); } }
+@keyframes semi-push-under-out { from { transform: translate3d(calc(var(--push-parallax) * -1), 0, 0); filter: brightness(calc(1 - var(--push-dim))); } }
+[data-push] { box-shadow: var(--push-shadow); }
+[data-page-column][data-push] { position: relative; z-index: 1; }
+[data-page-column][data-push] { background-color: var(--color-app); }
+[data-push="in"] { animation: semi-push-in var(--motion-push) both; }
+[data-push="out"] { animation: semi-push-out var(--motion-pop) both; }
+[data-push-under="in"] { animation: semi-push-under-in var(--motion-push) both; }
+[data-push-under="out"] { animation: semi-push-under-out var(--motion-pop) both; }
+html[data-pushing] #main { overflow-x: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  [data-push], [data-push-under] { animation: none; }
 }
 
 /* AppShell route header: the leaving breadcrumb fades out (motion-crumb-out, opacity only) while the new one enters. */
@@ -206,9 +279,7 @@
   .animate-crumb-in,
   .animate-tooltip-in,
   .slide-panel-in,
-  [data-motion-enter="active"] > :not([data-page-layout]),
-  [data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer]),
-  [data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(-n + 10) {
+  .semi-chat-in {
     animation-name: semi-fade-in;
   }
   .semi-chart-grow-y,
@@ -221,7 +292,8 @@
   .semi-chart-sweep {
     animation: none;
   }
-  .slide-panel-out {
+  .slide-panel-out,
+  .semi-chat-out {
     animation-name: semi-fade-out;
   }
   .semi-disclosure {
@@ -234,6 +306,9 @@
     transition: none;
   }
 }
+/* `enter={false}` on a Page / WorkspaceLayout inside a layout-level PageEnter: this page opts out (after the reduced-motion block, so it wins there too). */
+[data-motion-off] :is([data-page-body], [data-page-footer], [data-workspace-panes], [data-row-in]),
+[data-motion-off] :is([data-title-word], [data-title-piece]) > span { animation: none; }
 
 /* Visually hidden text (sr-only) is absolutely positioned: with no positioned ancestor its static position deep in a
    scrolling panel would stretch the document and let the whole page scroll past the shell. Pin it to the corner of
@@ -270,25 +345,45 @@ html[data-shell-screen] body {
   height: 100dvh;
 }
 
-/* Page layout inside AppShell (#149): a Page component as the content card's child owns padding, max-width, two-column
-   panel split and fixed-height scrolling without requiring layout-level pathname checks. Also matches through PageEnter
+/* The status bar is the colour of the screen's ground, both themes. Safari takes it from the body (no theme-color needed;
+   iOS 26 ignores that meta) or from what is fixed at the top of the screen, so on a phone the body is the ground of the
+   screen on show: AppShell marks <html data-shell-ground> (`panel` under the tab bar, else `app`); a record over the page
+   (DetailOverlay) paints its own. Unlayered, over an app's `bg-canvas` body; the shell fills the screen, so nothing else changes. */
+@media (width < 48rem) {
+  html[data-shell-screen],
+  html[data-shell-screen] body {
+    background-color: var(--semi-app);
+  }
+  html[data-shell-screen][data-shell-ground="panel"],
+  html[data-shell-screen][data-shell-ground="panel"] body {
+    background-color: var(--semi-panel);
+  }
+}
+
+/* Page layout inside AppShell (#149): a Page component as the content card's child owns padding, max-width and
+   fixed-height scrolling without requiring layout-level pathname checks. Also matches through PageEnter
    (display: contents, [data-motion-enter]).
    A kept-alive hidden route (Next 16 cacheComponents / React Activity) stays in the DOM with an inline `display: none`,
-   and `:has()` still matches it: a hidden Page must not strip the padding of the visible view beside it (issue 343). */
-[data-shell-container]:has(> [data-page-layout]:not([style*="display: none"])),
-[data-shell-container]:has(> [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([style*="display: none"])) {
+   and `:has()` still matches it: a hidden Page must not strip the padding of the visible view beside it (issue 343).
+   `data-page-live` (liveMark.ts) is on a Page and a PageEnter while they are shown. Never test the `style` attribute in a
+   `:has()` for this: every inline style change anywhere (a measured title, a sticky bar) then restyled the whole shell. */
+[data-shell-container]:has(> [data-page-layout][data-page-live]),
+[data-shell-container]:has(> [data-motion-enter][data-page-live] > [data-page-layout][data-page-live]) {
   max-width: none;
   margin: 0;
   padding: 0;
+}
+/* A scrolling Page: the container is as tall as its page (also over `flush`'s min-h-0), so what ends the card's scroll
+   content after it (the scroll fade's sticky ::after, a sheet's inset padding) is at the end of the page, not at the
+   card's height in the middle of it. A fixed Page: the container is the card's height and the page scrolls inside. */
+[data-shell-container]:has(> [data-page-layout]:not([data-page-fixed])[data-page-live], > [data-motion-enter][data-page-live] > [data-page-layout]:not([data-page-fixed])[data-page-live]) {
+  min-height: auto;
+}
+[data-shell-container]:has(> [data-page-fixed][data-page-live], > [data-motion-enter][data-page-live] > [data-page-fixed][data-page-live]) {
   min-height: 0;
 }
-[data-shell-card]:has(> [data-shell-container] > [data-page-layout="two-column"]:not([style*="display: none"])),
-[data-shell-card]:has(> [data-shell-container] > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout="two-column"]:not([style*="display: none"])) {
-  background-color: transparent;
-  border-radius: initial;
-}
-[data-shell-card]:has(> [data-shell-container] > [data-page-fixed]:not([style*="display: none"])),
-[data-shell-card]:has(> [data-shell-container] > [data-motion-enter]:not([style*="display: none"]) > [data-page-fixed]:not([style*="display: none"])) {
+[data-shell-card]:has(> [data-shell-container] > [data-page-fixed][data-page-live]),
+[data-shell-card]:has(> [data-shell-container] > [data-motion-enter][data-page-live] > [data-page-fixed][data-page-live]) {
   overflow: hidden;
 }
 
@@ -300,40 +395,459 @@ html[data-shell-screen] body {
   padding-bottom: var(--semi-sheet-inset);
   scroll-padding-bottom: var(--semi-sheet-inset);
 }
-/* That padding follows the container, so a scrolling Page's container is as tall as its page. */
-:root[style*="--semi-sheet-inset"] [data-shell-container]:has(> [data-page-layout]:not([data-page-fixed]):not([style*="display: none"]), > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([data-page-fixed]):not([style*="display: none"])) {
-  min-height: auto;
-}
 /* Any other `flush` page may run past its own wrappers, or scroll in them: the card itself is that much shorter. */
-:root[style*="--semi-sheet-inset"] [data-shell-card]:has(> .min-h-0):not(:has(> * > [data-page-layout]:not([style*="display: none"]), > * > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([style*="display: none"]))) {
+:root[style*="--semi-sheet-inset"] [data-shell-card]:has(> .min-h-0):not(:has(> * > [data-page-layout][data-page-live], > * > [data-motion-enter][data-page-live] > [data-page-layout][data-page-live])) {
   padding-bottom: 0;
   scroll-padding-bottom: 0;
   border-bottom: var(--semi-sheet-inset) solid transparent;
 }
 
-/* A page whose body has two or more panels in a row as a direct child (ListReaderLayout, horizontal ResizablePanels with 2+
-   panels: they mark themselves with data-panels) keeps 16px to its sides and bottom, the gap between the panels, instead of
-   the page's 24px: a workspace spends its width on the panels. One rule for every such page; the 32px above the header and
-   the layouts without panels are unchanged (WorkspaceLayout has no data-panels: its panel is a fixed 380px, see DECISIONS).
-   Unlayered, so it wins over a className padding (px-*, pb-*) on such a Page; a widget deeper in the page does not count. */
-[data-page-main]:has(> [data-page-body] > [data-panels]),
-[data-page-layout="work"]:has(> [data-page-body] > [data-panels]) {
-  padding-inline: var(--spacing-group);
-  padding-bottom: var(--spacing-group);
-}
-/* a sticky search row that bleeds to the card's edge follows the card's padding (the page's own rule is -24px / 24px) */
-@media (max-width: 639.98px) {
-  [data-page-main]:has(> [data-page-body] > [data-panels]) > [role="search"] {
-    margin-inline: calc(-1 * var(--spacing-group));
-    padding-inline: var(--spacing-group);
+/* Large screens (a 4K monitor): one more step of side margin, from 1920px. --semi-page-x is what the page layouts and
+   their sticky bars read; unset, they keep 16px on phones and 24px from sm. The margin is the content's alone: the route
+   header above keeps its own. */
+@media (width >= 120rem) {
+  :where([data-page-layout], [data-shell-container]) {
+    --semi-page-x: calc(var(--semi-spacing) * 16);
   }
 }
+
+/* A page whose body has two or more panels in a row as a direct child (ListReaderLayout, horizontal ResizablePanels with 2+
+   panels: they mark themselves with data-panels) keeps 16px under them, the gap between the panels, instead of the shell
+   container's 32 / 40px: a workspace spends its height on the panels. The sides are every page's, so titles line up.
+   (WorkspaceLayout has no data-panels: its panel is a fixed 380px, see DECISIONS).
+   Unlayered, so it wins over a className padding (pb-*) on such a Page; a widget deeper in the page does not count. */
+[data-page-column]:has(> [data-page-columns] > [data-page-main] > [data-page-body] > [data-panels]),
+[data-page-layout="work"]:has(> [data-page-body] > [data-panels]),
+[data-page-layout="reading"]:has(> [data-page-body] > [data-panels]) {
+  padding-bottom: var(--spacing-group);
+}
+/* A two-column page's one content panel (Page.tsx, C-184 / C-186) has a title row and a column as wide as a form. A split
+   content (a list + reader, panels side by side) has neither. The Page's script decides the same once it runs
+   (useSplitContent); these two rules draw the server's HTML. */
+[data-panel-column]:has([data-list-reader], [data-workspace-panes], [data-page-body] > [data-panels]) {
+  max-width: none;
+}
+[data-page-main]:has([data-list-reader], [data-workspace-panes], [data-page-body] > [data-panels]) > [data-page-panel-title] {
+  display: none;
+}
+/* A card inside a card (also an ItemGroup, or a card in a list + reader pane) has the same fill as what it sits on and
+   would not be seen: it takes the next step. A bordered card, a selected or checked one keep their own; so do the two
+   panes themselves and the SubNav (its faint group labels do not reach AA on that step). */
+:where(.bg-card.rounded-card:not(.bg-canvas), [data-reader-list], [data-reader-pane]) .bg-card.rounded-card:not([data-subnav], [data-reader-list], [data-reader-pane]) {
+  background-color: var(--color-card-field);
+}
+
+/* A phone's list screen of a two-column page (Page.tsx SUB_PARAM): the header and the SubNav; the content's toolbar
+   and sticky tabs go with the content. */
+@media (width < 48rem) {
+  [data-page-column][data-sub-screen="list"] > :not([data-page-header], [data-page-columns], [data-shell-account], script) {
+    display: none;
+  }
+  /* the account row is the list's (C-105) */
+  [data-page-column][data-sub-screen="item"] > [data-shell-account] {
+    display: none;
+  }
+  /* One title row (subTitle.tsx): its ‹ goes to the list, so not the shell's to the parent too; an open record has the
+     only way back (its reader's), the row keeps just the page's actions */
+  [data-page-column][data-sub-screen="item"] > [data-page-header] [data-shell-back],
+  [data-page-column][data-sub-screen="item"]:has([data-reader-open]) [data-page-subnav-back] {
+    display: none;
+  }
+}
+
+/* A record open in place of its list (ListReaderLayout narrower than its split, ListReader.tsx SPLIT): the page's header,
+   sub-nav trigger, search and filters leave the screen, the record has it. Back brings them with the list. Only for a
+   layout that is a direct child of the Page body. */
+@container (width < 41.5rem) {
+  :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="sm"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="sm"][data-reader-open])
+    > :not([data-page-body], [data-page-columns], [data-page-footer]) {
+    display: none;
+  }
+}
+@container (width < 45.5rem) {
+  :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="md"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="md"][data-reader-open])
+    > :not([data-page-body], [data-page-columns], [data-page-footer]) {
+    display: none;
+  }
+}
+@container (width < 48.5rem) {
+  :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-width="lg"][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-width="lg"][data-reader-open])
+    > :not([data-page-body], [data-page-columns], [data-page-footer]) {
+    display: none;
+  }
+}
+/* A phone: the open record is a screen of its own, edge to edge down to the tab bar, not a card in a page (as
+   DetailOverlay is). Below the smallest split (41.5rem), so losing the sides never brings the list back beside it. */
+@media (width < 41.5rem) {
+  :is([data-page-column], [data-page-layout]):has(> [data-page-body] > [data-list-reader][data-reader-open], > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-reader][data-reader-open]),
+  [data-shell-container]:has(> [data-list-reader][data-reader-open]) {
+    padding: 0;
+  }
+  [data-shell-container]:has([data-list-reader][data-reader-open]) > :is([data-shell-fallback], [data-shell-account]),
+  [data-shell-container]:has([data-list-reader][data-reader-open]) > [data-title-holder="page-actions"] [data-page-actions-slot] {
+    display: none;
+  }
+  :is([data-page-body], [data-shell-container]) > [data-list-reader][data-reader-open] [data-reader-pane] {
+    border: 0;
+    border-radius: unset;
+    box-shadow: none;
+    background-color: var(--color-panel);
+    --semi-app: var(--semi-panel);
+  }
+}
+/* A phone's list of screens (two-column Page with a SubNav) looks like the list of iOS Settings: the title, the
+   account card, then one group per SubNav section as a card on the ground every screen has (the panel), each row an
+   icon, label, value and chevron, separators from where the label starts, no row selected. Wide screens: the card. */
+@media (width < 48rem) {
+  [data-page-column][data-sub-screen="list"] [data-subnav] {
+    background: transparent;
+    border: 0;
+    border-radius: unset;
+    box-shadow: none;
+    padding: 0;
+    gap: calc(var(--semi-spacing) * 5);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav] > :is([data-subnav-divider], [data-subnav-label]:empty) {
+    display: none;
+  }
+  [data-page-column][data-sub-screen="list"] [data-account-box] {
+    --semi-app: var(--semi-card);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-header] {
+    margin-bottom: 0;
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-label] {
+    margin-bottom: calc(var(--semi-spacing) * -3.5);
+  }
+  [data-page-column][data-sub-screen="list"] :is([data-subnav] nav, [data-subnav-appearance]) {
+    gap: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: var(--semi-card-border);
+    border-radius: var(--semi-radius-card);
+    box-shadow: var(--semi-shadow-card);
+    background-color: var(--semi-card);
+    --semi-app: var(--semi-card);
+  }
+  [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button) {
+    position: relative;
+    height: auto;
+    min-height: calc(var(--semi-spacing) * 13);
+    padding-block: calc(var(--semi-spacing) * 2);
+    gap: calc(var(--semi-spacing) * 3);
+    border-radius: unset;
+    color: var(--semi-text-strong);
+    font-size: var(--text-ui);
+    /* no row is selected: unlayered, so no `bg-item-selected` wins whatever an app's CSS order; no transition, so the
+       fill never fades out (or stays, in a tab that is not painting) as the list takes over */
+    background-color: transparent;
+    transition: none;
+  }
+  [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button):active {
+    background-color: var(--semi-item-hover);
+  }
+  @media (hover: hover) {
+    [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button):hover {
+      background-color: var(--semi-item-hover);
+    }
+  }
+  /* inside the group, which clips */
+  [data-page-column][data-sub-screen="list"] :is([data-subnav] nav > *, [data-subnav-appearance] > button):focus-visible {
+    outline-offset: -2px;
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav] nav > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: calc(var(--semi-spacing) * 4) 0;
+    height: 1px;
+    background-color: var(--semi-divider);
+  }
+  /* one column for icons and marks: 24px, as a small logo's; 30px for every row once an item opts into a tile (`tone`) */
+  [data-page-column][data-sub-screen="list"] [data-subnav] {
+    --subnav-icon: calc(var(--semi-spacing) * 6);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav]:has([data-subnav-tile]) {
+    --subnav-icon: calc(var(--semi-spacing) * 7.5);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav] nav > * + *:has([data-subnav-icon], [data-subnav-leading])::before {
+    inset-inline-start: calc(var(--semi-spacing) * 7 + var(--subnav-icon));
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-tile] {
+    display: flex;
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-icon] {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    width: var(--subnav-icon);
+    color: var(--semi-text-muted);
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-icon]:has(+ [data-subnav-tile]) {
+    display: none;
+  }
+  [data-page-column][data-sub-screen="list"] [data-subnav-leading] {
+    width: var(--subnav-icon);
+  }
+  /* the group's own margin is the only one */
+  [data-page-column][data-sub-screen="list"] [data-subnav-appearance] > [data-subnav-divider] {
+    display: none;
+  }
+}
+
+/* A phone's list + reader on a fixed page (under AppShell) scrolls as one, in the shell's card, as any list page does: the
+   title scrolls away, a StickyContextBar sticks at the top and the rows run down to the tab bar. Below the smallest split
+   (41.5rem), where list and reader are never side by side; from there the panels scroll on their own. An open record is
+   still a screen of its own (above), so none of this holds then. */
+@media (width < 41.5rem) {
+  [data-shell-card]:has([data-page-fixed][data-page-live] > [data-page-body] > [data-list-reader]:not([data-reader-open]), [data-page-fixed][data-page-live] > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-reader]:not([data-reader-open])) {
+    overflow-y: auto;
+  }
+  [data-shell-card]:has([data-page-fixed][data-page-live] > [data-page-body] > [data-list-reader]:not([data-reader-open]), [data-page-fixed][data-page-live] > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-reader]:not([data-reader-open])) > [data-shell-container] {
+    flex: none;
+    height: auto;
+    min-height: auto;
+  }
+  [data-shell-card] [data-page-fixed]:has(> [data-page-body] > [data-list-reader]:not([data-reader-open]), > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-reader]:not([data-reader-open])) {
+    flex: none;
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+  }
+  [data-shell-card] [data-page-fixed]:has(> [data-page-body] > [data-list-reader]:not([data-reader-open]), > [data-page-columns] > [data-page-main] > [data-page-body] > [data-list-reader]:not([data-reader-open])) :is([data-page-body], [data-page-columns], [data-page-main], [data-list-reader], [data-list-reader] > div, [data-reader-list]) {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
+  /* the record screen under a bar that was bound to the card: the reader scrolls on its own again */
+  [data-shell-card] [data-page-fixed] [data-list-reader][data-reader-open] [data-reader-pane] {
+    overflow-y: auto;
+  }
+  [data-shell-card] [data-page-fixed] [data-list-reader][data-reader-open] [data-reader-pane] > :is([data-reader-header], .sticky) {
+    top: 0;
+  }
+  [data-shell-card]:has([data-page-fixed] [data-list-reader][data-reader-open]) > [data-shell-container] {
+    min-height: 0 !important;
+  }
+}
+
+/* A phone under the tab bar, no header bar (C-105, src/shellPhone.tsx). A page with a title row has the way back and the
+   header's actions there, a <Page> has the account row under its title: AppShell's own copies at the top are for the
+   others. An open record has its own way back and header. */
+/* "Giao diện" is an item of Settings on every device: where a SubNav lists it, no card; a page's own account row / card
+   replaces the shell's copy; a screen with no SubNav that opens "Giao diện" (AppearanceFlat) stands in place of the page. */
+[data-shell-container]:has([data-subnav-appearance]) [data-appearance-row="card"],
+[data-shell-container]:has([data-shell-account="page"]) > [data-shell-account="fallback"] {
+  display: none;
+}
+[data-shell-container]:has(> [data-appearance-flat]) > :not([data-appearance-flat]) {
+  display: none;
+}
+@media (width < 48rem) {
+  [data-shell-container]:has([data-shell-mark]) > [data-shell-fallback] {
+    display: none;
+  }
+  [data-shell-container]:is([data-shell-flush], :has(> [data-page-layout], > [data-motion-enter] > [data-page-layout])) > :is([data-shell-fallback], [data-shell-account="fallback"]) {
+    margin-bottom: 0;
+    padding: calc(var(--semi-spacing) * 4) calc(var(--semi-spacing) * 4) 0;
+  }
+  [data-shell-column]:has([data-reader-open]) > [data-shell-bar],
+  [data-shell-column]:has([data-reader-open]) [data-shell-back] {
+    display: none;
+  }
+}
+
+/* On a phone nothing stands above a page's title (src/shellPhone.tsx): what did is under the title row, a line of its
+   own that is there only while it holds something. */
+[data-below-title] {
+  display: none;
+}
+@media (width < 48rem) {
+  [data-below-title]:has([data-route-banner], [data-minimal-header], [data-page-actions-slot]:not(:empty)) {
+    display: flex;
+    flex-direction: column;
+    flex-basis: 100%;
+    width: 100%;
+    min-width: 0;
+    gap: calc(var(--semi-spacing) * 2);
+  }
+  [data-below-title] > * > * {
+    position: static;
+    margin-block: 0;
+  }
+  /* a title row that is not a flex row */
+  .flow-root > [data-below-title] {
+    margin-top: calc(var(--semi-spacing) * 2);
+  }
+}
+
+/* Wide layouts (A7, E9): a page's title and actions are drawn in the route header (shellTitle.tsx). The server's title row is
+   not shown from md, and a page header with nothing else in it takes no room, so the content does not move when the
+   title lands in the header. A page that has a parent keeps its title in the content, large (the shell column says so:
+   `data-shell-parent`): the row stays, its actions do not (the header has them). */
+@media (width >= 48rem) {
+  [data-shell-title] [data-title-up] [data-page-actions] {
+    display: none;
+  }
+  /* the server's row is the large title already (what PageTitle draws for a page with a parent), so hydration does not resize it */
+  [data-shell-title][data-shell-parent] [data-title-up] h1:not(.font-display) {
+    font-size: var(--text-hero);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  [data-shell-title]:not([data-shell-parent]) [data-title-up] {
+    display: none;
+  }
+  [data-shell-title]:not([data-shell-parent]) [data-page-header]:not(:has(> :not([data-title-up]))) {
+    display: none;
+  }
+}
+
+/* A phone, a page with a back button (deeper than a nav item): ‹ and the page's actions on top, the title large under
+   them. A main page keeps its title on top (C-116). */
+@media (width < 48rem) {
+  [data-page-title-row][data-title-deeper] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  [data-page-title-row][data-title-deeper] > :is(h1, [data-work-title]) {
+    order: 1;
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  [data-page-title-row][data-title-deeper] > [data-below-title] {
+    order: 2;
+  }
+  [data-page-title-row][data-title-deeper] > [data-page-actions] {
+    margin-left: auto;
+  }
+  [data-page-title-row][data-title-deeper] > .page-title-back {
+    margin-block: 0;
+  }
+  [data-page-title-row][data-title-deeper="large"] :is(h1, [data-record-state]) {
+    font-size: var(--text-tab-xl);
+    line-height: var(--text-tab-xl--line-height);
+    font-weight: 400;
+  }
+  [data-shell-bar]:has([data-bar-actions]:not(:empty)) {
+    height: calc(var(--semi-spacing) * 14);
+  }
+  [data-shell-bar]:has([data-bar-actions]:not(:empty)) [data-bar-title] {
+    justify-content: flex-start;
+  }
+}
+
+/* A form's actions on a phone, in the header of its dialog or screen (src/formHeader.tsx): the slots are there only while
+   filled. The header stays where it is, one line of title: a page's title row sticks, and no thin bar comes. */
+[data-form-header] {
+  display: none;
+}
+@media (width < 48rem) {
+  [data-form-header]:not(:empty) {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: calc(var(--semi-spacing) * 2);
+  }
+  [data-modal-head] [data-form-header]:not(:empty) {
+    align-self: flex-start;
+  }
+  [data-page-header]:has([data-form-header="actions"]:not(:empty)) {
+    display: contents;
+  }
+  [data-page-title-row]:has([data-form-header="actions"]:not(:empty)) {
+    position: sticky;
+    top: var(--semi-bar-top, 0px);
+    z-index: var(--z-sticky);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--semi-spacing) * 2);
+    margin-inline: calc(var(--semi-spacing) * -4);
+    margin-top: calc(var(--semi-spacing) * -1.5);
+    margin-bottom: calc(var(--semi-spacing) * 4) !important;
+    padding: calc(var(--semi-spacing) * 1.5) calc(var(--semi-spacing) * 4);
+    background-color: var(--semi-app, var(--semi-panel));
+    border-bottom: 1px solid var(--semi-divider);
+  }
+  [data-page-title-row]:has([data-form-header="actions"]:not(:empty)) > :is(h1, [data-work-title]) {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  [data-page-title-row]:has([data-form-header="actions"]:not(:empty)) > .page-title-back {
+    margin-block: 0;
+  }
+  [data-page-title-row]:has([data-form-header="actions"]:not(:empty)) h1 {
+    font-size: var(--text-page-title);
+    word-break: break-all;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  [data-modal-head]:has([data-form-header="actions"]:not(:empty)) h2 {
+    word-break: break-all;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  /* no toggle: the header keeps its height */
+  :is([data-page-title-row], [data-modal-head]):has([data-form-header="actions"]:not(:empty)) :is(h1, h2) + button {
+    display: none;
+  }
+  [data-shell-column]:has([data-form-header="actions"]:not(:empty)) > [data-shell-bar] {
+    display: none;
+  }
+  [data-shell-card]:has([data-form-header="actions"]:not(:empty)) {
+    scroll-padding-top: calc(var(--semi-spacing) * 16);
+  }
+  [data-modal-foot]:has(> [data-form-actions="modal"][hidden]):not(:has(> :not([hidden]))) {
+    display: none;
+  }
+  [data-modal-head]:has([data-form-header="actions"]:not(:empty)) ~ [data-modal-body] {
+    padding-bottom: max(calc(var(--semi-spacing) * 5), env(safe-area-inset-bottom));
+  }
+}
+
+/* A record detail on a phone is a full screen: it covers the tab bar too (DetailOverlay does so by itself). Two more kinds:
+   a route that names its record (`useRecordCrumb`, AppShell marks `data-record`), and ListReaderLayout's open record where
+   it is a screen. So is a create / edit route: page `FormActions` that are `create` with `onCancel`, or on a deeper screen. A SubNav item screen is no record and keeps the bar. The page's own bottom bars then keep the
+   home-indicator room themselves; where there is none, the end of the page does. */
+@media (width < 48rem) {
+  [data-shell-column]:is([data-record]:not(:has([data-list-reader])), :has([data-form-screen]):not(:has([data-page-subnav])), [data-deeper]:has([data-form-actions="page"], [data-form-actions="header"]):not(:has([data-page-subnav]))) ~ [data-tab-bar] {
+    display: none;
+  }
+  [data-shell-column]:is([data-record]:not(:has([data-list-reader])), :has([data-form-screen]):not(:has([data-page-subnav])), [data-deeper]:has([data-form-actions="page"], [data-form-actions="header"]):not(:has([data-page-subnav]))) > [data-shell-card] {
+    --semi-bottom-bar: 0px;
+    --semi-bottom-pad: initial;
+    padding-bottom: 0;
+  }
+  [data-shell-column]:is([data-record]:not(:has([data-list-reader])), :has([data-form-screen]):not(:has([data-page-subnav])), [data-deeper]:has([data-form-actions="page"], [data-form-actions="header"]):not(:has([data-page-subnav]))):not(:has([data-form-actions="page"], [data-workspace-action])) > [data-shell-card] > [data-shell-container] {
+    padding-bottom: calc(var(--semi-spacing) * 8 + env(safe-area-inset-bottom));
+  }
+}
+@media (width < 41.5rem) {
+  [data-shell-column]:has([data-list-reader][data-reader-open]) ~ [data-tab-bar] {
+    display: none;
+  }
+  [data-shell-column]:has([data-list-reader][data-reader-open]) > [data-shell-card] {
+    --semi-bottom-bar: 0px;
+    --semi-bottom-pad: initial;
+    --semi-shell-inset: env(safe-area-inset-bottom);
+    padding-bottom: 0;
+  }
+  [data-shell-column]:has([data-list-reader][data-reader-open]) > [data-shell-card] > [data-shell-container] {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
 /* The bottom fade of a scroller (src/scrollFade.ts, the one gradient exception): the scroller's own ::after, a sticky box of
    no net height at the end of its content, painted --semi-fade-h tall over the bottom of the view in the surface it sits
    on (--semi-fade-bg). An overlay, so it neither moves with the content nor adds a node to the parent; inside the
    scroller it takes the scroller's z-index, stacking and radius (a fixed popover or sheet works as a page region).
-   --semi-fade-gap takes back the flex / grid row gap before the box, --semi-fade-inset ends it above a pinned footer, --semi-fade-x /
-   --semi-fade-w leave a reader panel beside a list its own fade. Under reduced motion nothing changes: it is no motion. */
+   --semi-fade-gap takes back the flex / grid row gap before the box, --semi-fade-inset ends it above a pinned footer or the
+   tab bar, --semi-fade-x / --semi-fade-w / --semi-fade-end reach the edges past a phone's side padding and leave a reader
+   panel beside a list its own fade. Under reduced motion nothing changes: it is no motion. */
 [data-scroll-fade]::after {
   content: "";
   display: block;
@@ -347,25 +861,58 @@ html[data-shell-screen] body {
   height: var(--semi-fade-h, 0px);
   margin-block: calc(-1 * (var(--semi-fade-h, 0px) + var(--semi-fade-gap, 0px))) 0;
   margin-inline-start: var(--semi-fade-x, 0px);
-  margin-inline-end: 0;
+  margin-inline-end: var(--semi-fade-end, 0px);
   justify-self: start;
   background: linear-gradient(to bottom, transparent, var(--semi-fade-bg, var(--semi-panel)));
   pointer-events: none;
 }
 /* StickyContextBar (#150, SPEC §6): one scroller, the content card. The bar is position: sticky in it, so the content
    keeps moving under it in one continuous scroll (wheel, trackpad, touch), and a DataTable's header sticks below it
-   (--semi-sticky-head, set on the scroller). An upward mouse-wheel scroll is held at the pin by src/stickyBar.ts; the
-   browser does the rest. */
+   (--semi-sticky-head, set on the scroller). src/stickyBar.ts only reads the position (data-stuck, with hysteresis) and
+   never writes it while a person scrolls: the browser does the rest. On a fixed page (a pane scrolls under the bar, which is
+   outside it) data-stuck follows that pane, and data-stuck-pane says so. */
 [data-sticky-bar] {
   transition: box-shadow var(--motion-hover, 150ms ease-in-out);
 }
 [data-sticky-bar][data-stuck] {
   box-shadow: var(--shadow-card);
 }
+/* A list beside another panel (round 114d, F1; src/stickyBar.ts): its bar is at the top of that panel. Only the search
+   leaves on a scroll down (data-search-hidden): the bar moves up by it and the part past the panel's edge is clipped. No
+   layout changes and nothing writes the scroll. Never while the field has focus or holds a query. */
+[data-list-search] {
+  clip-path: inset(0 -1rem -1rem);
+  transition: transform var(--motion-hover, 150ms ease-in-out), clip-path var(--motion-hover, 150ms ease-in-out), box-shadow var(--motion-hover, 150ms ease-in-out);
+}
+[data-list-search][data-search-hidden]:not(:has([data-query], input:focus)) {
+  transform: translateY(calc(-1 * var(--semi-search-hide)));
+  clip-path: inset(var(--semi-search-hide) -1rem -1rem);
+}
+/* a bar with nothing but the search leaves whole, its shadow too */
+[data-sticky-bar][data-list-search][data-search-hidden="all"] {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-list-search] {
+    transition: none;
+  }
+}
 /* Under a sticky RouteHeader in the document scroller (#246) the frame sets --semi-bar-top, the header's height, in its
    style attribute. A Page fixed does not scroll under it. */
 [style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
   top: var(--semi-bar-top);
+}
+/* A bar on a fixed page (round 114b, B3): the card stays and a pane scrolls, so nothing scrolls under the bar and it never sticks;
+   from 664px it is an ordinary block. As a sticky child of the page (overflow-hidden, the padded box that is its scroller) the browser
+   holds its border box inside the page's padding, which cancels STICKY_TOOLBAR's -my-2.5 and put its content 10px lower than
+   on a page that scrolls (where its scroller is the card, with no padding): the first content sat 34px below the header, not 24px.
+   Below 664px a list + reader scrolls as one in the card (src/stickyBar.ts `flowCard`) and the bar sticks there as before. */
+@media (width >= 41.5rem) {
+  [data-page-fixed] > [data-sticky-bar],
+  [data-page-fixed] > [data-sticky-toolbar] {
+    position: relative;
+    top: auto;
+  }
 }
 /* A ListReader under the bar stays in that one scroller: the list and, in one pane, the reader are part of the page (no
    scroller of their own; the reader's header sticks under the bar). Side by side (the container widths of ListReader's
@@ -444,7 +991,8 @@ html[data-shell-screen] body {
   }
 }
 /* BarActions, outside SearchPill (its `actions`): hidden (out of flow and a11y tree) until StickyContextBar is stuck and
-   not searching. The cap gives max-width a number to animate to: a button with a label (showLabel) is cut at it (max-w-[24rem]). */
+   not searching. The cap bounds the width: a button with a label (showLabel) is cut at it (max-w-[24rem]). The width itself is
+   not animated (a transition there relays the bar out on every frame, right at the pin, while a person scrolls); only the fade is. */
 .semi-bar-actions {
   position: absolute;
   display: flex;
@@ -457,20 +1005,132 @@ html[data-shell-screen] body {
   pointer-events: none;
   transition:
     opacity var(--motion-hover, 150ms ease-in-out),
-    max-width var(--motion-hover, 150ms ease-in-out),
     visibility 0s linear 150ms;
 }
-[data-sticky-bar][data-stuck]:not([data-searching]) .semi-bar-actions {
-  position: static;
-  max-width: 24rem;
-  overflow: visible;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition:
-    opacity var(--motion-hover, 150ms ease-in-out),
-    max-width var(--motion-hover, 150ms ease-in-out),
-    visibility 0s;
+/* Not on a phone: a stuck row there has no action buttons (the page's are on its title row). Not on a fixed page either
+   (data-stuck-pane): its title row, with the page's actions, never scrolls away. */
+@media (width >= 48rem) {
+  [data-sticky-bar][data-stuck]:not([data-searching], [data-stuck-pane]) .semi-bar-actions {
+    position: static;
+    max-width: 24rem;
+    overflow: visible;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity var(--motion-hover, 150ms ease-in-out),
+      visibility 0s;
+  }
+}
+/* The page's search in the route header (round 114c, E3; 114d, F1; src/SearchPill.tsx, src/RouteHeader.tsx): from md the
+   SearchPill of a StickyContextBar on a page with one list is drawn in the header's holder, an icon button (the 160px field
+   while it holds a query). The holder keeps its size; the field is an overlay on the holder's right edge that grows leftwards
+   to 20rem on focus, over what is beside it, so nothing relayouts (the holder is layout-contained). The in-bar copy that the
+   server renders is hidden from md, as is a bar that then holds nothing else. */
+@media (width >= 48rem) {
+  [data-sticky-bar] > [data-search-up] {
+    display: none;
+  }
+  [data-sticky-bar]:not(:has(> :not([data-search-up], [data-stuck-back]))) {
+    display: none;
+  }
+  [data-route-search],
+  [data-panel-search] {
+    contain: layout;
+  }
+  :is([data-route-search-pill], [data-panel-search-pill]) {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    max-width: calc(100vw - 8rem);
+    transition: width var(--motion-tooltip);
+  }
+  :is([data-route-search-pill], [data-panel-search-pill]):has([data-field-frame]):focus-within,
+  :is([data-route-search-pill], [data-panel-search-pill])[data-open] {
+    width: 20rem;
+  }
+  :is([data-route-search-pill], [data-panel-search-pill]):focus-within [data-field-frame] {
+    box-shadow: var(--shadow-card);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([data-route-search-pill], [data-panel-search-pill]) {
+    transition: none;
+  }
+}
+/* A phone's stuck row (src/stickyRow.tsx): the way back at its start, beside the search or the tabs; the rows under them
+   keep the full width. The title bar above keeps no title over a sticky row, and a toolbar of title and action buttons
+   (SubpageToolbar, AppShell's actions slot) scrolls with the page instead of sticking. */
+[data-stuck-back] {
+  display: none;
+}
+@media (width < 48rem) {
+  [data-sticky-bar][data-stuck]:has(> [data-stuck-back]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--semi-spacing);
+  }
+  [data-sticky-tabs][data-stuck]:has(> [data-stuck-back]) {
+    display: flex;
+    align-items: center;
+    gap: var(--semi-spacing);
+  }
+  :is([data-sticky-bar], [data-sticky-tabs])[data-stuck]:not([role="dialog"] *) > [data-stuck-back] {
+    display: flex;
+    margin-inline-start: calc(-2 * var(--semi-spacing));
+  }
+  [data-sticky-bar][data-stuck] > [data-stuck-back] {
+    grid-area: 1 / 1;
+  }
+  [data-sticky-bar][data-stuck] > [data-stuck-back] ~ * {
+    grid-column: 1 / -1;
+  }
+  [data-sticky-bar][data-stuck] > [data-stuck-back] + * {
+    grid-area: 1 / 2;
+  }
+  /* as tall as the button, never taller than the tabs it joins: the content under it does not move */
+  [data-sticky-tabs][data-stuck] > [data-stuck-back] {
+    margin-block: calc(-1 * var(--semi-spacing));
+  }
+  [data-sticky-tabs][data-stuck] > [data-stuck-back] ~ * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* a frame of your own with a sticky RouteHeader keeps it, with no page title in it (AppShell's scrolls away, below): the
+     current crumb keeps its place for a screen reader */
+  [data-route-header][data-sticky-row]:not([data-shell-column] > *) [data-bar-title] {
+    visibility: hidden;
+  }
+  [data-route-header][data-sticky-row]:not([data-shell-column] > *) [aria-current="page"] {
+    opacity: 0;
+  }
+  [data-sticky-toolbar] {
+    position: relative;
+    top: 0;
+  }
+  /* AppShell without the tab bar: the route header lies over the top of the card, which keeps its room at the start of
+     its content, and leaves with the scroll (useHeaderLeaves) */
+  [data-shell-column][data-header-leaves] {
+    position: relative;
+  }
+  [data-shell-column][data-header-leaves] > [data-route-header] {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: calc(var(--z-sticky) + 1);
+    background-color: var(--semi-app);
+  }
+  [data-shell-column][data-header-leaves] > [data-shell-card]::before {
+    content: "";
+    flex: none;
+    height: var(--semi-header-room, 0px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .semi-bar-actions,
@@ -542,4 +1202,149 @@ html[data-shell-screen] body {
 }
 @utility rounded-in-panel-* {
   border-radius: max(0px, calc(var(--semi-radius-panel) - --spacing(--value(integer))));
+}
+
+/* The float buttons of a phone (src/floatDock.tsx): every page scroll ends clear of them. On a fixed page the panels
+   are that much shorter. */
+@media (width < 48rem) {
+  :root[style*="--semi-float-inset"] :is([data-shell-container], body:not(:has([data-app-shell])))::after {
+    content: "";
+    display: block;
+    flex: none;
+    height: var(--semi-float-inset);
+  }
+  /* a focused control scrolls clear of them too */
+  /* not over a composer stuck at the end: the caret would sit in the padding and every key scrolled the content */
+  :root[style*="--semi-float-inset"] [data-shell-card]:not(:has([data-composer="sticky"])) {
+    scroll-padding-bottom: calc(var(--semi-float-inset) + var(--semi-bottom-bar, 0px));
+  }
+}
+
+/* A phone's keyboard under a text field (round 113u K2, src/keyboardScreen.ts): the screen that holds it is as tall as
+   what stays visible and follows Safari's pan, so its head stays, its content scrolls and the field stands on the
+   keyboard. The tab bar is under the keyboard anyway. */
+@media (width < 48rem) {
+  [data-semi-kb-screen] { top: var(--semi-vv-top); bottom: auto; height: var(--semi-vv-height); }
+  [data-semi-kb-screen] > [aria-modal="true"] { max-height: 100%; }
+  [data-app-shell][data-semi-kb-screen] { position: relative; }
+  [data-app-shell][data-semi-kb-screen] [data-tab-bar] { display: none; }
+  [data-app-shell][data-semi-kb-screen] [data-shell-column] > [data-shell-card] {
+    --semi-bottom-bar: 0px;
+    --semi-bottom-pad: initial;
+    --semi-shell-inset: env(safe-area-inset-bottom);
+    padding-bottom: 0;
+  }
+  [data-app-shell][data-semi-kb-screen] [data-shell-column] > [data-shell-card] > [data-shell-container] { padding-bottom: 0; }
+  [data-semi-kb-screen] [data-composer] { padding-bottom: 0.75rem; }
+  [data-semi-kb-screen] [data-composer] textarea { max-height: calc(var(--semi-vv-height) * 0.4); }
+}
+@media (width < 40rem) {
+  [data-semi-kb-screen] > [aria-modal="true"] { height: 100%; }
+}
+
+/* The one sliding mark of a selection (src/slideMark.tsx): a SegmentedControl's pill and the selected mark of a nav. It
+   moves with `transform` and its size only; `data-slide` is set by the change that is a slide (another item chosen), not by
+   the first paint, a resize or a nav coming back. A nav's mark (the sidebar, the SubNav card) is set only while the page
+   change setting ("Hiệu ứng chuyển trang", off by default) is on: else it moves at once. A SegmentedControl's pill always
+   slides. Reduced motion turns both off. */
+[data-slide-mark] {
+  transition: none;
+}
+[data-slide-mark][data-slide] {
+  transition: transform var(--motion-slide), width var(--motion-slide), height var(--motion-slide);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slide-mark][data-slide] {
+    transition: none;
+  }
+}
+/* Once the mark is there, the selected item paints no fill of its own (it has one in the server HTML, before the mark). No
+   transition on it, so the two never show together. */
+[data-slide-host] [data-nav-on] {
+  background-color: transparent;
+  transition-property: none;
+}
+
+/* Nav item press (round 113z Z3, one reaction since round 114c E4): a nav item carries `data-nav-item`. Pressed, the ITEM itself
+   (never its text span, so a label cannot shift) scales to its press token: `--motion-press-row` (0.99) for a wide row (the
+   sidebar, a SubNav, the drawer), `--motion-press-icon` (0.95) in a rail (icons only), `--motion-press` (0.98) for a tab
+   (`data-nav-item="tab"`) and a tab bar item (`"bar"`). Released, it settles back. When an item BECOMES the selected one without the person pressing it (a shortcut,
+   Back, a link elsewhere) it settles from the same scale once (src/navSelect.ts sets `data-nav-pop`); the item that was
+   pressed never replays, and the selected mark only moves (no pop). Always on (no page-motion setting), none under
+   reduced motion (the tokens are 1 there and the rules sit in no-preference), never on a disabled item, no layout shift. */
+@keyframes semi-select {
+  from { scale: var(--semi-nav-press); }
+  to { scale: 1; }
+}
+[data-nav-item] {
+  --semi-nav-press: var(--motion-press-row);
+  transition: color var(--motion-hover), background-color var(--motion-hover), border-color var(--motion-hover), opacity var(--motion-hover), scale var(--motion-select);
+}
+[data-nav-item="tab"], [data-nav-item="bar"] {
+  --semi-nav-press: var(--motion-press);
+}
+/* A rail (the main nav's under 120px, a SubNav's beside the content from md) holds icon-only items: the icon press, 0.95 (E4). */
+@container nav (width < 120px) {
+  [data-nav-item] {
+    --semi-nav-press: var(--motion-press-icon);
+  }
+}
+@media (min-width: 48rem) {
+  [data-subnav-rail] [data-nav-item] {
+    --semi-nav-press: var(--motion-press-icon);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-nav-item]:not(:disabled, [aria-disabled="true"]):active {
+    scale: var(--semi-nav-press);
+  }
+  [data-nav-item][data-nav-pop] {
+    animation: semi-select var(--motion-select) backwards;
+  }
+}
+
+/* Banner toast (src/Toast.tsx, DESIGN_SYSTEM §14c): an iOS-style banner on a touch device (the primary pointer is coarse, at
+   any width: a phone, an iPad) and below sm with any pointer. It slides down from the top edge, leaves
+   upward (`[data-leaving]`, 220 ms, set in Toast.tsx), follows a swipe up (the card writes its own transform) and has the
+   one blurred material Semi allows on a floating card (decision of round 113z, C-154; docs/DECISIONS.md): the panel colour
+   at 88% over a 20px backdrop blur. 88% keeps text-muted at 4.5:1 in both themes on the worst background behind it (black
+   in light, white in dark; tests/toast-phone.spec.ts), so the blur adds feel, not legibility. Opaque panel colour where
+   `backdrop-filter` is unsupported and under `prefers-reduced-transparency` / `prefers-contrast: more`. With a fine pointer
+   from sm up it is the plain card, bottom right. A re-keyed card (`updateToast`, data-rev above 0) appears in place, without the slide. */
+@media (width < 40rem), (pointer: coarse) {
+  .semi-toast {
+    touch-action: none;
+    --semi-toast-away: translateY(calc(-100% - 2rem - env(safe-area-inset-top, 0px)));
+  }
+  .semi-toast[data-rev="0"] {
+    animation: semi-toast-in 340ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards; /* backwards, not both: a kept end frame would beat the swipe's own transform */
+  }
+  .semi-toast[data-leaving] {
+    pointer-events: none;
+    transform: var(--semi-toast-away);
+    transition: transform 220ms cubic-bezier(0.4, 0, 1, 1);
+  }
+}
+@keyframes semi-toast-in {
+  from { transform: translateY(calc(-100% - 2rem - env(safe-area-inset-top, 0px))); }
+  to { transform: none; }
+}
+@media ((width < 40rem) or (pointer: coarse)) and (prefers-reduced-motion: reduce) {
+  .semi-toast[data-rev="0"] { animation: none; }
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media (width < 40rem), (pointer: coarse) {
+    .semi-toast {
+      background-color: color-mix(in srgb, var(--semi-panel) 88%, transparent);
+      -webkit-backdrop-filter: blur(20px) saturate(1.8);
+      backdrop-filter: blur(20px) saturate(1.8);
+    }
+  }
+}
+@media ((width < 40rem) or (pointer: coarse)) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
+  .semi-toast {
+    background-color: var(--semi-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

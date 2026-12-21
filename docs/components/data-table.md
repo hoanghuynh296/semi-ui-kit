@@ -15,7 +15,7 @@ A table that sorts, filters, selects and pages rows on the client, built on Tabl
 |---|---|
 | A static table with no interaction | Table |
 | Entities with images and states | a grid of Card |
-| Server-side paging and sorting | control sort / page, pass the current page's rows |
+| Server-side paging and sorting | control sort, pass usePagedList's rows and put its pager after the table |
 
 ## Import
 
@@ -257,7 +257,9 @@ export default function DataTableControlSize() {
 
 Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable
 column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk
-actions bar), page with Pagination. Shows skeleton rows while `loading` and an EmptyState when nothing is left.
+actions bar), page with Pagination (on a touch device and below md: the next `pageSize` rows as the end is reached, `LoadMore`, and
+Back to the list shows what was loaded at the same place; `paging` / `loadMore` change that). Shows skeleton rows while `loading` and an EmptyState when nothing
+is left.
 When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what
 still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table
 focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table
@@ -275,15 +277,17 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 | `defaultSort` | `DataTableSort` |  |  |
 | `onSortChange` | `(sort: DataTableSort \| null) => void` |  |  |
 | `onResultsChange` | `(rows: T[]) => void` |  | Called with the searched + sorted rows (all pages) whenever the result order changes, so a DetailOverlay's ‹ › walks the table's exact order. |
-| `selectable` | `boolean` | `false` | Add a checkbox column. |
+| `selectable` | `boolean` |  | The checkbox column. Default: shown when the app takes the selection (`selected`, `onSelectedChange` or `bulkActions`); `false` hides it. On a touch device (every phone and iPad) it is hidden until a row is long-pressed (as `Item`). |
 | `selected` | `string[]` |  |  |
 | `onSelectedChange` | `(ids: string[]) => void` |  |  |
 | `activeRowId` | `null \| string` |  | ID of the currently open record (`useDetailParam().openId`): paints that row `bg-item-selected` (`aria-current="true"`), distinct from checked rows (`bg-item-checked`). |
-| `bulkActions` | `(ids: string[]) => ReactNode` |  | Shown above the table while rows are selected: buttons that act on the selection. On 1.0 list pages (#149), prefer `FilterChipRow` / `PhoneFilterBar` `selection` instead so checking a row never pushes the list down. |
-| `pageSize` | `number` | `0` | Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. |
+| `bulkActions` | `(ids: string[]) => ReactNode` |  | Shown above the table while rows are selected: buttons that act on the selection. On 1.0 list pages (#149), prefer the filter row's `selection` (`FilterChipRow`) instead so checking a row never pushes the list down. |
+| `pageSize` | `number` | `0` | Rows per page (per chunk where the table loads in chunks); 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. |
+| `paging` | `'auto' \| 'pages' \| 'chunks'` |  | `"auto"` (default): a table loads in chunks as the end is reached on a touch device (the primary pointer is coarse, any width) and below `md`, and has the numbered pager with a fine pointer. `"pages"`: numbered pages on a touch device too, from `md` up; choose it for an admin table that needs its total, a jump to a page, a selection per page or an export. `"chunks"`: chunks on every device (a feed-like table). |
+| `loadMore` | `'scroll' \| 'button'` |  | What loads the next chunk: `"scroll"` (default) as the end is reached, `"button"` when "Tải thêm" is pressed (a footer stays reachable). |
 | `loading` | `boolean` | `false` |  |
 | `empty` | `React.ReactNode` |  | Shown when there are no rows (or none match the search). |
-| `onRowClick` | `(row: T) => void` |  | Make rows clickable (open the record). Keep a link or button in the row for keyboard users. |
+| `onRowClick` | `(row: T) => void` |  | Make rows clickable (open the record). Keep a link or button in the row for keyboard users: the record's name as a plain `<button type="button">` or `Link` with `FOCUS_RING` (never `Button`: its own padding and border push the name off the column's edge). |
 | `stickyFirstColumn` | `boolean` | `false` | Keep the first column (and the checkbox column) in place while the table scrolls sideways, so every row stays named. The table then sits on `bg-card`. |
 | `stickyHeader` | `boolean` | `false` | Keep the header in view while the page scrolls (below a `StickyContextBar` when there is one). Off by default: it takes height from the rows. Turn it on only for a page with little above the table, or when the user asks for it. No effect while the table scrolls sideways. |
 | `controlSize` | `'small' \| 'regular' \| 'large'` |  | Control size tier of this region (data-control-size): small 28 / regular 34 / large 40; unset = the product default (compact density: small). |
@@ -306,11 +310,13 @@ A two-line cell: a title and one secondary line (12px, muted).
 
 ## Notes
 
+- The checkbox column shows by default once the app takes the selection (`selected`, `onSelectedChange` or `bulkActions`), with no "Select" button; bulk actions follow the ticks. On phones (below 640px) the boxes are hidden until a row is long-pressed: that ticks it, then a tap ticks, and unticking the last one leaves.
 - Folding is measured on the table's own box (not the viewport), from each column's one-line width: a table in a split view or next to the rail folds as soon as it is too narrow. Folding happens after hydration: the server HTML shows every column, so a table with priorities may shift once on first load at tablet width.
 - The order the table shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (or read it from `onResultsChange`): use it to step through the results in a DetailOverlay (‹ ›, “n / N”), see the detail-overlay docs.
 - A new `search`, sort or `pageSize` starts at page 1. When rows go away and no longer reach the current page (deleted, filtered by the app), the table shows the last page that has some; a list emptied for a moment (a reload) keeps its page.
 - `colSpan` counts the columns as you pass them: an app that hides or reorders columns returns the count for those. The cell covers the same columns whatever is folded: it sits on those still shown, and is on the folded line (with its own column's header) when none is. It can widen its columns, so it counts in what folds; `wrap` lets it wrap instead. With `stickyFirstColumn`, a first cell over several columns wraps and never widens its columns (give it text, not a node that cannot wrap); while the table scrolls it stays in the pinned column, as wide as its header, and an empty cell covers the others.
 - Pass `activeRowId` to highlight the open record's row (`bg-item-selected`, `aria-current="true"`); checked rows use `bg-item-checked`.
 - A table wider than its box draws a 2px strong line (outline-line) on each edge that has columns past it (in every table; with `stickyFirstColumn` the left line is the pinned column's edge) and keeps the first column (and the checkbox column) in place with `stickyFirstColumn`; the table then sits on `bg-card`. The sorted column never folds: its header is the only sort control.
+- On a touch device (the primary pointer is coarse, any width: a phone, an iPad) and below md `pageSize` is the size of a chunk, not of a page: no numbered pager, the next rows come as the end is reached, with the count and an end mark, and Back shows the table as it was left (LoadMore). With a fine pointer from md the numbered pager stays. Nothing to write for that default; choose `paging` for the table: "pages" keeps the pager on a touch device from md up (an admin table that needs its total, a jump to a page, a selection per page or an export), "chunks" loads in chunks on every device (a feed-like table); `loadMore="button"` loads a chunk when "Tải thêm" is pressed, so a footer after the table stays reachable. A server-paged table passes `usePagedList`'s `rows` without `pageSize` and puts `<Pagination {...list.pager} />` after it.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/data-table/ and the types in src/ -->

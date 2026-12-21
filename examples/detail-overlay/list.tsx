@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, DetailOverlay, Item, ItemGroup, Menu, SplitButton, TOUCH_ROW, toast, useDetailParam } from "@semi/ui";
+import { Badge, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam, type RecordState } from "@semi/ui";
 
 const ORDERS = Array.from({ length: 12 }, (_, i) => ({
   id: `DH-${1040 + i}`,
@@ -14,6 +14,9 @@ const ORDERS = Array.from({ length: 12 }, (_, i) => ({
       : null,
 }));
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
+// the record's state: the header's mark and the body's Badge are the same one
+const PAID: RecordState = { tone: "emerald", label: "Đã trả" };
+const UNPAID: RecordState = { tone: "amber", label: "Chưa trả" };
 
 // Click a row: the order opens over the list with ?item= in the URL. ‹ › (or ← →) go through the list, Back or Esc
 // closes it and the list is where it was. Reload with ?item=DH-1045 to open it from a link.
@@ -21,6 +24,7 @@ export default function DetailOverlayList() {
   const { openId, open, show, close } = useDetailParam("item");
   const index = ORDERS.findIndex((o) => o.id === openId);
   const order = index >= 0 ? ORDERS[index] : null;
+  const state = order?.paid ? PAID : UNPAID;
   return (
     <>
       <ItemGroup label="Đơn hàng">
@@ -32,13 +36,14 @@ export default function DetailOverlayList() {
         open={order !== null}
         onClose={close}
         title={order ? `Đơn ${order.id}${order.note ? ` — ${order.note}` : ""}` : ""}
+        state={order ? state : undefined}
         subtitle={order?.customer}
         index={index}
         total={ORDERS.length}
         onPrev={index > 0 ? () => show(ORDERS[index - 1].id) : undefined}
         onNext={index >= 0 && index < ORDERS.length - 1 ? () => show(ORDERS[index + 1].id) : undefined}
         onCopyLink={() => (navigator.clipboard?.writeText(window.location.href), toast({ title: "Đã sao chép liên kết" }))}
-        side={
+        actions={
           order && (
             <>
               <SplitButton
@@ -52,32 +57,35 @@ export default function DetailOverlayList() {
                   { label: "Khách tự lấy", icon: "store", onSelect: () => toast({ title: "Khách tự lấy" }) },
                 ]}
               />
-              <div className={`flex items-center gap-2 ${TOUCH_ROW}`}>
-                <Button iconOnly icon="printer" aria-label="In đơn" />
-                <Button iconOnly icon="copy" aria-label="Nhân bản" />
-                <Menu
-                  label={`Thao tác khác với ${order.id}`}
-                  items={[
-                    { label: "Sửa đơn", icon: "edit", onSelect: () => undefined },
-                    { label: "Huỷ đơn", icon: "close", danger: true, onSelect: () => toast({ title: "Đã huỷ", tone: "danger" }) },
-                  ]}
-                />
-              </div>
-              <dl className="grid grid-cols-2 gap-3">
-                <div>
-                  <dt className="text-ui text-muted">Tổng tiền</dt>
-                  <dd className="text-ui text-strong tabular-nums">{vnd(order.total)}</dd>
-                </div>
-                <div>
-                  <dt className="text-ui text-muted">Thanh toán</dt>
-                  <dd>
-                    <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
-                      {order.paid ? "Đã trả" : "Chưa trả"}
-                    </Badge>
-                  </dd>
-                </div>
-              </dl>
+              {/* every other action in one ⋯: on a phone it sits left of the main one, in the header */}
+              <Menu
+                label={`Thao tác khác với ${order.id}`}
+                items={[
+                  { label: "Sửa đơn", icon: "edit", onSelect: () => undefined },
+                  { label: "In đơn", icon: "printer", onSelect: () => undefined },
+                  { label: "Nhân bản", icon: "copy", onSelect: () => undefined },
+                  { label: "Huỷ đơn", icon: "close", danger: true, onSelect: () => toast({ title: "Đã huỷ", tone: "danger" }) },
+                ]}
+              />
             </>
+          )
+        }
+        side={
+          order && (
+            <dl className="grid grid-cols-2 gap-3">
+              <div>
+                <dt className="text-ui text-muted">Tổng tiền</dt>
+                <dd className="text-ui text-strong tabular-nums">{vnd(order.total)}</dd>
+              </div>
+              <div>
+                <dt className="text-ui text-muted">Thanh toán</dt>
+                <dd>
+                  <Badge tone={state.tone} size="sm">
+                    {state.label}
+                  </Badge>
+                </dd>
+              </div>
+            </dl>
           )
         }
       >

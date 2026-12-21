@@ -196,7 +196,9 @@ async function measureConstants(browser: Browser, entry: "base" | "scoped", layo
   return now;
 }
 /** Class constants added since v1.5.1 (nothing to compare with). */
-const NEW_CONSTANTS = /^(BADGE_ICON\.|BADGE_SURFACE\.|STICKY_TABS$)/;
+// 1.13: BTN_BRAND / MODAL_BTN_BRAND (brand by opt-in, C-113v R6), CARD_ROW, the press tokens PRESS_ICON / PRESS_ROW (C-173), and the
+// phone's PANEL_COLUMN, ROW_MENU_TRIGGER, ROW_PANEL.
+const NEW_CONSTANTS = /^(BADGE_ICON\.|BADGE_SURFACE\.|STICKY_TABS$|BTN_BRAND$|MODAL_BTN_BRAND$|CARD_ROW$|PRESS_ICON$|PRESS_ROW$|PANEL_COLUMN$|ROW_MENU_TRIGGER$|ROW_PANEL$)/;
 function sameControls151(key: string, now: Record<string, Record<string, string>>) {
   if (process.env.SEMI_TYPE_WRITE_151) writeFileSync(CONTROL_V151, JSON.stringify({ ...fixture(CONTROL_V151), [key]: now }, null, 1) + "\n");
   const then = fixture(CONTROL_V151)[key] as typeof now;
@@ -554,7 +556,7 @@ for (const entry of ["base", "scoped"] as const)
     const all = await constants();
     const sheet = await classCss(process.cwd(), [...Object.values(all), "block", "h-control"], entry);
     const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT|ICON_BTN|ICON_BTN_DANGER|VIEWPORT_TOOL|VIEWPORT_PILL_BTN|VIEWPORT_ROUND_BTN)$/.test(n));
-    expect(targets.length).toBe(30);
+    expect(targets.length).toBe(31); // 1.13: MODAL_BTN_BRAND
     const num = (s: string, re: RegExp) => parseFloat(re.exec(s)![1]);
     for (const v of VIEWPORTS)
       await at(browser, v, async (page) => {
@@ -696,36 +698,39 @@ const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|
 /** The only files whose v1.4.0 strings may be read as h-control / w-control (#357); any other file with a moved string fails the test below instead of being rewritten silently. */
 const MOVED_TO_CONTROL = ["src/AppShell.tsx", "src/Chat.tsx", "src/FilterChipRow.tsx", "src/NumPadPopup.tsx", "src/SearchPill.tsx"];
 /** How many v1.4.0 strings the fallback rewrites (AppShell's are rewritten up front, above). */
-const MOVED_TO_CONTROL_COUNT = 5;
+const MOVED_TO_CONTROL_COUNT = 8; // FilterChipRow and NumPadPopup's, and the six strings that are gone (KpiCard, AppShell main action, DetailOverlay's title and sub line, ListReader's clamp) count too
 const COMPONENT_CLASSES = Object.fromEntries(
   Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map((c) => (f === "src/AppShell.tsx" ? controlLook(focusLook(c)) : focusLook(c)))]),
 );
 /** Strings that are written differently since v1.4.0: now (without the text-size classes) to v1.4.0. */
 const REWRITTEN: [string, string, string][] = [
-  ["src/Item.tsx", "block text-ui font-medium break-words", "block text-ui font-medium break-words"], // 1.12.0: wraps; its colour comes from `locked`
+  ["src/Item.tsx", "text-ui font-medium + block break-words + text-strong", "text-ui font-medium block break-words text-strong"], // 1.12.0: wraps; its colour comes from `locked`; built from three literals
   ["src/AppShell.tsx", "hidden w-full text-center text-control font-semibold leading-none truncate", "hidden w-full text-center text-chrome font-semibold leading-none truncate"],
   ["src/AppShell.tsx", "truncate text-control font-semibold text-strong tracking-tight", "truncate text-chrome font-semibold text-strong tracking-tight"],
 ];
 /**
  * v1.4.0 strings that 1.12.0 changed on purpose (wrap instead of truncate, heavier titles, text-control in the filter
- * sheet): [file, v1.4.0, 1.12.0 without text-size classes]. The new string is what the text-size classes must not change.
+ * sheet): [file, v1.4.0, 1.12.0 without text-size classes, file it is in now when it moved]. The new string is what the
+ * text-size classes must not change. A string that is now built from two literals is written "a + b" (each is looked up
+ * in the file, or in "path::literal"), as the element's classes are.
  */
-const SINCE_112: [string, string, string][] = [
+const SINCE_112: [string, string, string, string?][] = [
   ["src/Agent.tsx", "flex-1 min-w-0 truncate text-ui font-medium text-strong", "flex-1 min-w-0 break-words text-ui font-medium text-strong"],
   ["src/Agent.tsx", "block text-ui font-medium text-strong truncate", "block text-ui font-medium text-strong break-words"],
   ["src/Agent.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
   ["src/Chart.tsx", "text-body truncate", "min-w-0 text-body break-words"],
-  ["src/Chat.tsx", "min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate", "min-w-0 flex-1 text-lead font-semibold text-strong tracking-tight break-words line-clamp-2"],
+  ["src/Chat.tsx", "min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate", "styles/surfaces.ts::min-w-0 text-lead font-semibold text-strong tracking-tight break-words + flex-1 min-w-0 + line-clamp-2"], // the head is the Drawer's (MODAL_TITLE)
   ["src/Command.tsx", "block truncate", "block break-words"],
   ["src/Command.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
   ["src/Command.tsx", "flex-1 min-w-0 truncate", "flex-1 min-w-0 break-words"],
   ["src/FileDrop.tsx", "text-ui text-strong truncate", "text-ui text-strong break-all"],
-  ["src/FilterPanel.tsx", "h-11 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer", "h-11 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer"],
+  ["src/FilterPanel.tsx", "h-11 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer", "h-11 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover active:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer"], // 1.13: a press fill
   ["src/FilterPanel.tsx", "flex-1 text-center text-lead font-medium text-strong truncate", "flex-1 text-center text-lead font-semibold text-strong truncate"],
   ["src/FilterPanel.tsx", "flex-1 min-w-0 truncate text-ui font-medium text-strong", "flex-1 min-w-0 break-words text-ui font-medium text-strong"],
-  ["src/HintTextarea.tsx", "block text-ui font-medium text-strong truncate", "block text-ui font-medium text-strong break-words"],
-  ["src/HintTextarea.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
-  ["src/Item.tsx", "block text-ui text-muted truncate", "block text-chrome text-muted break-words"],
+  ["src/HintTextarea.tsx", "block text-ui font-medium text-strong truncate", "block text-ui font-medium text-strong break-words", "src/hintSuggestions.tsx"], // moved
+  ["src/HintTextarea.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words", "src/hintSuggestions.tsx"],
+  ["src/HintTextarea.tsx", "max-w-28 truncate text-chrome text-muted shrink-0", "max-w-28 truncate text-chrome text-muted shrink-0", "src/hintSuggestions.tsx"],
+  ["src/Item.tsx", "block text-ui text-muted truncate", "block text-chrome text-muted [&_[data-badge]]:h-auto [&_[data-badge]]:align-bottom + break-words"], // one line (truncate) or wrapping, by the row's `oneLine`
   ["src/MediaCard.tsx", "text-ui font-medium text-strong truncate", "text-ui font-medium text-strong break-words"],
   ["src/MediaCard.tsx", "text-overline text-muted truncate", "text-overline text-muted break-words"],
   ["src/MegaMenu.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
@@ -736,7 +741,19 @@ const SINCE_112: [string, string, string][] = [
   ["src/WorkspaceLayout.tsx", "text-lead font-medium text-strong truncate", "text-lead font-semibold text-strong break-words"],
   ["src/WorkspaceLayout.tsx", "text-ui text-muted truncate", "text-ui text-muted break-words"],
   ["src/pageTitleText.ts", "font-sans text-figure font-normal text-strong truncate", "font-sans text-page-title font-medium text-strong break-words"],
+  ["src/Breadcrumb.tsx", "inline-flex items-center gap-1 text-muted hover:text-strong rounded-chip truncate", "inline-flex items-center gap-1 text-muted hover:text-strong rounded-chip active:opacity-70 transition-hover truncate"], // 1.13: a press reaction
+  ["src/Chat.tsx", "absolute bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition", "absolute left-1/2 -translate-x-1/2 w-control h-control rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition", "src/messageParts.tsx"], // moved; the caller sets `bottom-3`
+  ["src/DetailOverlay.tsx", "flex-1 min-w-[calc(60%+2.25rem)] px-1", "flex-1 basis-0 px-1"], // the header's lines (BarLines)
+  ["src/DetailOverlay.tsx", "truncate @max-[36rem]/detail-header:whitespace-normal @max-[36rem]/detail-header:break-words @max-[36rem]/detail-header:line-clamp-3", ""], // gone: at rest the whole title, scrolled one line by crossfade (C-180)
+  ["src/DetailOverlay.tsx", "text-ui text-muted truncate", ""], // gone with it: the sub line is BarLines' (C-180)
+  ["src/ListReader.tsx", "line-clamp-3", ""], // gone: the reader's title is whole (C-180)
+  ["src/Page.tsx", "flex-1 min-w-0 truncate text-left", "flex-1 min-w-0 truncate text-left md:in-data-[subnav-rail]:sr-only"], // the SubNav rail
+  ["src/RouteHeader.tsx", "block truncate text-ui font-medium text-strong", "block truncate text-ui font-medium text-strong", "src/accountMenu.tsx"], // moved (C-185)
+  ["src/RouteHeader.tsx", "block truncate text-chrome text-muted", "block truncate text-chrome text-muted", "src/accountMenu.tsx"],
+  ["src/SearchPill.tsx", "w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-muted hover:text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-focus", "w-control h-control shrink-0 rounded-full flex items-center justify-center text-muted hover:text-strong hover:bg-tint-hover active:bg-tint-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid"], // 1.13: h-control, a press fill
   ["src/KpiCard.tsx", "truncate", ""], // gone: the sub line wraps
+  ["src/AppShell.tsx", "w-full", ""], // gone: the nav's main action is a 32px tile with a plain label, not a full-width button (C-175)
+  ["src/AppShell.tsx", "@max-[120px]/nav:px-0 @max-[120px]/nav:h-control", ""], // gone with it
 ];
 const key = (cls: string[]) => [...cls].sort().join(" ");
 for (const entry of ["base", "scoped"] as const)
@@ -744,9 +761,9 @@ for (const entry of ["base", "scoped"] as const)
     const words = (s: string) => s.replace(/\$\{[^}]*(\}|$)/g, " ").split(/\s+/).filter(Boolean);
     const wrap = /"([^"]+)"/.exec(readFileSync(join(process.cwd(), "src/wrapTouch.ts"), "utf8"))![1];
     const now: Record<string, Map<string, string>> = {};
-    for (const name of readdirSync(join(process.cwd(), "src")).filter((f) => /\.tsx?$/.test(f))) {
-      const map = (now[`src/${name}`] = new Map<string, string>());
-      for (const line of readFileSync(join(process.cwd(), "src", name), "utf8").split("\n"))
+    for (const [dir, name] of ["src", "styles"].flatMap((d) => readdirSync(join(process.cwd(), d)).filter((f) => /\.tsx?$/.test(f)).map((f) => [d, f] as const))) {
+      const map = (now[`${dir}/${name}`] = new Map<string, string>());
+      for (const line of readFileSync(join(process.cwd(), dir, name), "utf8").split("\n"))
         for (const [, literal] of line.matchAll(/["`]([^"`]*)["`]/g)) {
           const all = words(literal).filter((c) => !/^semi-(icon-btn|touch-)/.test(c)); // the marks of touch spacing (#250) have their own tests
           const added = all.some((c) => c.startsWith("semi-touch:") || c === "semi-marks");
@@ -755,22 +772,29 @@ for (const entry of ["base", "scoped"] as const)
           if (added || !map.has(k)) map.set(k, all.join(" ") + (added && line.includes("WRAP_TOUCH") ? ` ${wrap}` : ""));
         }
     }
+    const sinceEntry = (f: string, c: string) => SINCE_112.find(([file, was]) => file === f && key(words(focusLook(was))) === key(words(c)));
     const since = (f: string, c: string) => {
-      const to = SINCE_112.find(([file, was]) => file === f && key(words(focusLook(was))) === key(words(c)))?.[2];
-      return to && focusLook(to);
+      const to = sinceEntry(f, c)?.[2];
+      return to && to.split(" + ").map((part) => focusLook(part)).join(" + ");
     };
     for (const [f, was] of SINCE_112) expect(COMPONENT_CLASSES[f].map((c) => key(words(c))), `${f}: "${was}" is not a v1.4.0 string`).toContain(key(words(focusLook(was))));
     let moved = 0;
     const pairs = [
-      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => { const k = since(f, c) ?? (now[f]?.has(key(words(c))) ? c : MOVED_TO_CONTROL.includes(f) ? controlLook(c) : c); if (k !== c && !since(f, c)) moved++; return [f, k, k]; }).filter(([, is]) => is)), // a string that moved to h-control / w-control (#357) reads as the new classes
-      ...REWRITTEN,
+      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => { const k = since(f, c) ?? (now[f]?.has(key(words(c))) ? c : MOVED_TO_CONTROL.includes(f) ? controlLook(c) : c); if (k !== c && !since(f, c)) moved++; return [f, k, k, sinceEntry(f, c)?.[3] ?? f]; }).filter(([, is]) => is)), // a string that moved to h-control / w-control (#357) reads as the new classes
+      ...REWRITTEN.map(([f, is, was]) => [f, is, was, f]),
     ];
     expect(pairs.length).toBeGreaterThan(70);
     expect(moved, "strings read as h-control / w-control (the allow-listed files only)").toBe(MOVED_TO_CONTROL_COUNT);
-    const rows = pairs.map(([f, is, was]) => {
-      const cls = now[f].get(key(words(is)));
-      expect(cls, `${f}: no class string is "${is}" without its text-size classes`).toBeTruthy();
-      return [f, was, cls!];
+    const rows = pairs.map(([f, is, was, file]) => {
+      // a string built from two literals is the two, each as the source has it (with its text-size classes)
+      const parts = is.split(" + ").map((part) => {
+        const [at, literal] = part.includes("::") ? part.split("::") : [file, part];
+        const found = now[at]?.get(key(words(literal)));
+        expect(found, `${f}: no class string in ${at} is "${literal}" without its text-size classes`).toBeTruthy();
+        return found!;
+      });
+      const plain = was.split(" + ").map((part) => part.split("::").pop()).join(" ");
+      return [f, plain, parts.join(" ")];
     });
     const sheet = await classCss(process.cwd(), rows.flatMap(([, a, b]) => [a, b]), entry);
     for (const v of VIEWPORTS)

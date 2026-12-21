@@ -312,8 +312,11 @@ export function migrateSource(src, { css = false, mode = "light" } = {}) {
   const changes = [];
   const unresolved = [];
   const skipped = [];
+  // a line with a recorded exception (`semi-lint-allow <rule>: <reason>`) keeps its classes: nobody "fixes" them back
+  const rows = src.split(/\r?\n/);
+  const kept = (line) => /(?:\/\/|\/\*)\s*semi-lint-allow\s+[\w-]+\s*:\s*(?!\*\/)\S/.test(`${rows[line - 2] ?? ""}\n${rows[line - 1] ?? ""}`);
   for (const s of strings) {
-    if (s.start === undefined) continue;
+    if (s.start === undefined || kept(s.line)) continue;
     const raw = src.slice(s.start, s.end);
     if (raw.includes("\\")) continue; // escapes: leave for a person
     const r = migrateClassString(raw, mode);
@@ -331,7 +334,7 @@ export function migrateSource(src, { css = false, mode = "light" } = {}) {
   for (const [start, end, value] of edits.sort((a, b) => b[0] - a[0])) code = code.slice(0, start) + value + code.slice(end);
   // Findings the codemod cannot fix (literal colour values, off-scale sizes, arbitrary colours) are reported too.
   for (const f of analyse(code, { css })) {
-    if (f.rule === "literal-colour-value" && !unresolved.some((u) => u.line === f.line && u.token === f.token)) unresolved.push({ line: f.line, token: f.token });
+    if (f.rule === "literal-colour-value" && !kept(f.line) && !unresolved.some((u) => u.line === f.line && u.token === f.token)) unresolved.push({ line: f.line, token: f.token });
   }
   return { code, changes, unresolved, skipped };
 }

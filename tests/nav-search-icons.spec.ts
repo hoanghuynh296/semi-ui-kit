@@ -1,4 +1,4 @@
-// #172, #179, #181: AppShell collapsible nav groups, mainAction external primary link,
+// #172, #179, #181: AppShell collapsible nav groups, mainAction external link (a tile and a label),
 // pinned bottom nav CommandDialog search (desktop, rail, phone drawer), and /foundations/ + /icons/.
 import { expect, test, type Page } from "@playwright/test";
 import { a11yHits } from "./contrast";
@@ -53,7 +53,7 @@ test("collapsible nav groups: default collapsed on /, click and keyboard toggle,
   await expect(buttonLink).toHaveAttribute("aria-current", "page");
 });
 
-test("mainAction renders GitHub Repository as a brand primary external link (#172)", async ({ page }) => {
+test("mainAction renders GitHub Repository as an external link with a neutral tile (#172, E6)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/", "light");
 
@@ -63,7 +63,9 @@ test("mainAction renders GitHub Repository as a brand primary external link (#17
   await expect(ghLink).toHaveAttribute("href", "https://github.com/hoanghuynh296/semi-ui-kit");
   await expect(ghLink).toHaveAttribute("target", "_blank");
   await expect(ghLink).toHaveAttribute("rel", /noopener/);
-  await expect(ghLink).toHaveClass(/bg-primary/);
+  // E6: the fill is on the control tile in front of the label (neutral: the docs' main action is not the brand's), not on the row
+  await expect(ghLink.locator(":scope > span").first()).toHaveClass(/bg-main-button/);
+  await expect(ghLink).not.toHaveClass(/bg-(primary|main-button)\b/);
 });
 
 test("phone drawer supports collapsible nav groups, external mainAction, and bottom CommandDialog trigger (#172, #181)", async ({ page }) => {
@@ -122,7 +124,12 @@ test("RouteHeader has no global search; pinned bottom nav trigger stays sticky a
   expect(beforeBox).toBeTruthy();
   expect(asideBox).toBeTruthy();
   expect(beforeBox!.y + beforeBox!.height).toBeLessThanOrEqual(asideBox!.y + asideBox!.height + 1);
-  expect(beforeBox!.y).toBeGreaterThan(asideBox!.y + asideBox!.height - 80);
+  // the footer stands right above the strip (E5: the avatar, Settings and the tools, the nav's last row), which is at the bottom
+  const stripBox = await aside.locator("[data-semi-nav-tools]").boundingBox();
+  expect(stripBox).toBeTruthy();
+  expect(stripBox!.y + stripBox!.height).toBeGreaterThan(asideBox!.y + asideBox!.height - 24);
+  expect(beforeBox!.y + beforeBox!.height).toBeLessThanOrEqual(stripBox!.y + 1);
+  expect(beforeBox!.y).toBeGreaterThan(stripBox!.y - 80);
 
   // Expand multiple component groups so the nav scrolls, then scroll to bottom and confirm trigger stays pinned
   for (const group of ["Actions", "Forms", "Overlays", "Data display"]) {
@@ -158,6 +165,30 @@ test("RouteHeader has no global search; pinned bottom nav trigger stays sticky a
       expect(overflow, `overflow on ${path} at ${width}px`).toBeLessThanOrEqual(0);
     }
   }
+});
+
+test("the palette hotkey ignores a held key and an IME key", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/", "light");
+  const cmdDialog = page.getByRole("dialog", { name: "Bảng lệnh" });
+  // wait until the hotkey is live
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(cmdDialog).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await page.keyboard.press("Escape");
+  await expect(cmdDialog).toBeHidden();
+  await page.evaluate(() => {
+    const apple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+    const init = { key: "k", code: "KeyK", ctrlKey: !apple, metaKey: apple, bubbles: true, cancelable: true };
+    window.dispatchEvent(new KeyboardEvent("keydown", { ...init, repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { ...init, isComposing: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { ...init, keyCode: 229 }));
+  });
+  await page.waitForTimeout(200);
+  await expect(cmdDialog).toBeHidden();
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(cmdDialog).toBeVisible();
 });
 
 test("CommandDialog opens via click or ⌘K/Ctrl+K, guards IME, supports keyboard navigation, and navigates to pages, components, and icons (#181)", async ({ page }) => {
@@ -257,11 +288,14 @@ test("/icons/ uses StickyContextBar + SearchPill with / shortcut, clear button, 
   await expect(bar).toHaveAttribute("role", "search");
   await expect(bar).toHaveAttribute("aria-label", "Tìm và lọc icon");
 
-  const searchbox = bar.getByRole("searchbox", { name: "Tìm icon" });
+  // round 114c (E3): from md the search is the route header's, at its right end; the bar keeps the filter row
+  const header = page.locator("[data-route-search]");
+  await expect(bar.getByRole("searchbox")).toHaveCount(0);
+  const searchbox = header.getByRole("searchbox", { name: "Tìm icon" });
   await expect(searchbox).toHaveValue("sparkles");
 
   // Clear button clears the search pill
-  await bar.getByRole("button", { name: /Xoá tìm kiếm|Clear search/i }).click();
+  await header.getByRole("button", { name: /Xoá tìm kiếm|Clear search/i }).click();
   await expect(searchbox).toHaveValue("");
 
   // Blur and press "/" shortcut to focus SearchPill

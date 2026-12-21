@@ -91,6 +91,8 @@ test("detail-overlay-url: a DetailOverlay on local state warns; useDetailParam, 
   const FAIL = [
     `const [sel, setSel] = useState(null);\n<DetailOverlay open={sel !== null} onClose={() => setSel(null)} title="Đơn hàng" />`,
     `<DetailOverlay\n  open={isOpen}\n  onClose={close}\n  title={t}\n>\n  <p />\n</DetailOverlay>`,
+    // a prop beside local state: still local
+    `function L({ rows }: P) {\n  const [sel, setSel] = useState(null);\n  return <DetailOverlay open={sel !== null && rows.length > 0} onClose={() => setSel(null)} title="x" />;\n}`,
   ];
   for (const code of FAIL) assert.deepEqual(rules(code), ["detail-overlay-url"], code);
   const PASS = [
@@ -98,6 +100,9 @@ test("detail-overlay-url: a DetailOverlay on local state warns; useDetailParam, 
     `const sp = useSearchParams();\n<DetailOverlay open={sp.get("open") !== null} onClose={close} title="x" />`,
     `export function OrderOverlay({ open, onClose }: Props) {\n  return <DetailOverlay open={open} onClose={onClose} title="x" />;\n}`,
     `function O(props) {\n  return <DetailOverlay open={props.open} onClose={props.onClose} title="x" />;\n}`,
+    // the parent holds the record (useDetailParam there): an expression over this component's own props
+    `export function OrderOverlay({ order, onClose }: { order: Order | null; onClose: () => void }) {\n  return <DetailOverlay open={order !== null} onClose={onClose} title={order?.id} />;\n}`,
+    `const O = ({ id: openId }: P) => <DetailOverlay open={Boolean(openId)} onClose={close} title="x" />;`,
     `<DetailOverlay {...overlay} title="x" />`,
   ];
   for (const code of PASS) assert.deepEqual(rules(code), [], code);
@@ -127,8 +132,12 @@ test("overline-place (C-032): text-overline on a section label passes; on a butt
     `const LABEL = "text-overline text-muted";`,
     `export function Panel() {\n  return (\n    <aside>\n      <section>\n        <div className="px-3 pt-2 text-overline text-muted">\n          Tài liệu tham khảo\n        </div>\n      </section>\n    </aside>\n  );\n}`,
     `        <div className="flex items-center justify-between">\n          <span className={cn("text-overline", "text-muted")}>Bước 1/3</span>\n        </div>`,
+    // E9: the route header's parent crumb of a tablet page, links inside a list that carries the marker
+    `<ol data-route-parent="" className="flex text-overline text-muted">\n  <li><Link href="/orders" className="py-1">Đơn hàng</Link></li>\n</ol>`,
   ];
   for (const code of PASS) assert.deepEqual(rules(code), [], code);
+  // the marker is for the list that holds the parent crumbs, not for any link
+  assert.deepEqual(rules(`<Link href="/x" className="text-overline">Xem tất cả</Link>`), ["overline-place"]);
 });
 
 test("card-hover-actions-touch: CardActions without a label is a hard error; with a label or a spread it is not", () => {
@@ -156,17 +165,19 @@ test("card-hover-actions-touch: CardActions without a label is a hard error; wit
   assert.deepEqual(rule(`// <CardActions actions={a} />\nconst a = 1;`), []);
 });
 
-test("hand-press: a hand-written active:scale warns; PRESS and a disabled: / aria-disabled: reset do not (#218, #238)", () => {
+test("hand-press: a literal active:scale warns (also 0.98); the three press tokens and a disabled: / aria-disabled: reset do not (#218, #238)", () => {
   for (const code of [
     `<Link className="rounded-control hover:bg-item-hover active:scale-95" href="/a" />`,
     `const TILE = "p-3 active:scale-[0.99] transition-hover";`,
     `<Link className="motion-safe:active:scale-90" href="/a" />`,
+    `const X = "motion-safe:active:scale-[0.98] transition-hover";`,
   ])
     assert.deepEqual(rules(code), ["hand-press"], code);
   for (const code of [
     `<Link className={\`\${PRESSABLE} rounded-card p-card\`} href="/a" />`,
-    `const X = "motion-safe:active:scale-[0.98] disabled:active:!scale-100";`,
-    `const X = "motion-safe:active:scale-[0.98] aria-disabled:active:!scale-100";`,
+    `const X = "motion-safe:active:scale-(--motion-press) disabled:active:!scale-100";`,
+    `const X = "motion-safe:active:scale-(--motion-press-icon) aria-disabled:active:!scale-100";`,
+    `const X = "motion-safe:active:scale-(--motion-press-row)";`,
     `<Link className="hover:scale-105" href="/a" />`,
   ])
     assert.deepEqual(rules(code), [], code);
@@ -294,4 +305,11 @@ test("filter-under-search: a search and a chip row outside StickyContextBar warn
   ])
     assert.deepEqual(found(code), [], code);
   assert.ok(WARN.some(([w]) => w === "filter-under-search"));
+});
+
+test("filter-select: a select inside StickyContextBar warns; chips there and a select elsewhere do not", () => {
+  const found = (code) => patternHits(code).filter(([r]) => r === "filter-select").map(([, line]) => line);
+  assert.deepEqual(found(`<StickyContextBar>\n  <SearchPill />\n  <CustomSelect options={o} />\n  <select />\n</StickyContextBar>`), [3, 4]);
+  assert.deepEqual(found(`<StickyContextBar>\n  <FilterChipRow filters={f} />\n</StickyContextBar>\n<CustomSelect options={o} />`), []);
+  assert.ok(WARN.some(([w]) => w === "filter-select"));
 });

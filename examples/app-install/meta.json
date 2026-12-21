@@ -1,0 +1,53 @@
+{
+  "title": "Install as an app",
+  "group": "Setup",
+  "description": "What a product adds so that it opens as its own app from a home screen, with no browser bar on any route: appManifest (app/manifest.ts: name, colours, icons, scope = the app root), appMetadata (the Apple meta tags) and appViewport (viewport-fit=cover) in the root layout; useFullscreen is the Fullscreen API as a setting, and FullscreenRow is the \"Toàn màn hình\" switch of \"Giao diện\" (browser tabs only).",
+  "components": [
+    "appManifest",
+    "appMetadata",
+    "appViewport",
+    "useFullscreen",
+    "FullscreenRow"
+  ],
+  "when": [
+    "Every product that renders AppShell: people add it to their phone or tablet home screen (semi-lint warns no-manifest without a manifest).",
+    "A control of your own that takes a viewer or a kiosk screen fullscreen in a browser tab (useFullscreen)."
+  ],
+  "instead": [
+    {
+      "need": "A theme or language choice",
+      "use": "AccountMenu preferences (the \"Giao diện\" screen)"
+    },
+    {
+      "need": "A link that opens another site",
+      "use": "ExternalLink"
+    }
+  ],
+  "a11y": [
+    "The fullscreen switch is a native switch button named \"Toàn màn hình\": Space and Enter toggle it, and Escape leaves fullscreen, as the browser does."
+  ],
+  "notes": [
+    "Scope: `root` is the manifest's `scope`, `start_url` and `id`; every route of the product must sit under it. A link that leaves the scope opens iOS's browser bar (a Safari sheet over the app); with no manifest iOS takes the scope from the page that was added, so a shortcut added on one screen shows the bar on every other. Use the base path with `root` when the app is served under one.",
+    "Files a product adds: app/manifest.ts, the metadata and viewport of app/layout.tsx, PNG icons in public/ (icon-192.png, icon-512.png, icon-maskable-512.png) and app/apple-icon.png (180 x 180), all from the brand kit's mark. /semi-new-app writes them; /semi-check adds them to an app without.",
+    "Status bar (iOS 26, measured): `default` style starts the page below the bar and tints the bar with the page's theme-color, with light or dark text to read on it. ThemeProvider keeps that meta on the theme's panel colour in an installed app, following the person's Light / Dark; give `appViewport({ themeColor })` only to pin one colour. iOS ignores `background_color` (the splash is white).",
+    "Safe areas: viewport-fit=cover lets the page reach the screen's edges. AppShell pads them itself (from md its frame, below md the route header, the column and the tab bar); a full-screen layer of your own pads with env(safe-area-inset-*).",
+    "FullscreenRow is drawn by the \"Giao diện\" screen: a product adds nothing. It renders nothing in an installed app (display-mode standalone / fullscreen, navigator.standalone) and where there is no Fullscreen API (iPhone Safari)."
+  ],
+  "examples": [
+    {
+      "file": "manifest",
+      "title": "app/manifest.ts",
+      "description": "The web app manifest of a product: name, colours and the scope. The preview prints what it returns."
+    },
+    {
+      "file": "layout",
+      "title": "Root layout: Apple meta tags and viewport",
+      "preview": "none",
+      "description": "metadata with appMetadata, viewport with appViewport, ThemeScript and ThemeProvider."
+    },
+    {
+      "file": "fullscreen",
+      "title": "A fullscreen switch of your own"
+    }
+  ]
+}

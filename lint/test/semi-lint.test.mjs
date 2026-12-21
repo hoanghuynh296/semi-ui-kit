@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { filesToScan, scan } from "../semi-lint.mjs";
@@ -21,6 +21,7 @@ test("external-link: raw external hrefs and window.open are flagged, ExternalLin
   assert.deepEqual(lint("window.open(url)"), ["external-link"]);
   assert.deepEqual(lint('<ExternalLink href="https://example.com">docs</ExternalLink>'), []);
   assert.deepEqual(lint('<Link href="/settings">x</Link>'), []);
+  assert.deepEqual(lint('<Button href="https://example.com">docs</Button>'), []);
 });
 
 test("ignore: generated files are not scanned", () => {
@@ -264,4 +265,91 @@ test("gradient (C-022): old forms stay errors, new forms warn, only Semi's own S
   }
   assert.ok(lint('<div className="absolute inset-x-0 bottom-0 h-8 blur-xl bg-panel" />').includes("glow"));
   assert.deepEqual(run({ "x.tsx": '<div className="bg-linear-gradient-free bg-line" />\n' }).warn, ["x.tsx:1"]);
+});
+
+test("own-blur (C-154): an app's backdrop blur warns; Semi's own toast banner and scrims are the exception", () => {
+  const run = (files, pkgName) => {
+    const dir = mkdtempSync(join(tmpdir(), "semi-lint-"));
+    mkdirSync(join(dir, "styles"));
+    mkdirSync(join(dir, "app"));
+    if (pkgName) writeFileSync(join(dir, "package.json"), JSON.stringify({ name: pkgName }));
+    const paths = Object.entries(files).map(([f, src]) => {
+      writeFileSync(join(dir, f), src);
+      return join(dir, f);
+    });
+    const r = scan(paths, {}, dir);
+    rmSync(dir, { recursive: true });
+    return { warn: r.warnings.filter((w) => w.rule === "own-blur").map((w) => `${w.file}:${w.line}`), hard: r.hard.map((h) => h.rule) };
+  };
+  // Semi's own toast banner, taken from the real stylesheet
+  const css = readFileSync(new URL("../../styles/base-global.css", import.meta.url), "utf8");
+  const toast = css.slice(css.indexOf("@supports (backdrop-filter"), css.indexOf("@media (width < 40rem) and ((prefers-reduced-transparency"));
+  assert.match(toast, /\.semi-toast/);
+  assert.match(toast, /backdrop-filter: blur\(/);
+  assert.deepEqual(run({ "styles/base-global.css": toast }, "@semi/ui").warn, [], "Semi's own toast passes");
+  // the same lines in an app (or a package of another name) warn
+  assert.ok(run({ "app/toast.css": toast }, "my-app").warn.length >= 2, "a copy in an app warns");
+  assert.ok(run({ "app/toast.css": toast }).warn.length >= 2, "no package name: warns");
+  // class names
+  for (const c of ["backdrop-blur-md", "backdrop-blur-xl bg-app/95", "backdrop-saturate-150", "backdrop-filter"]) {
+    assert.deepEqual(run({ "app/x.tsx": `<header className="sticky top-0 ${c}" />\n` }, "my-app").warn, ["app/x.tsx:1"], c);
+    assert.deepEqual(run({ "app/x.tsx": `<header className="sticky top-0 ${c}" />\n` }, "@semi/ui").warn, [], `${c} in Semi's own files`);
+  }
+  // a warning, never a failure; a suppression with a reason silences it
+  assert.deepEqual(run({ "app/x.tsx": '<header className="backdrop-blur-md" />\n' }, "my-app").hard, []);
+  assert.deepEqual(run({ "app/x.tsx": '// semi-lint-allow own-blur: the product owner asked for it\n<header className="backdrop-blur-md" />\n' }, "my-app").warn, []);
+  // plain blur- is still the hard glow rule
+  assert.ok(lint('<div className="blur-xl" />').includes("glow"));
+});
+
+// ---- no-manifest: an app that renders AppShell is installable ----
+const manifestLint = (files, { cfg = {}, only } = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), "semi-lint-"));
+  for (const [p, code] of Object.entries(files)) {
+    mkdirSync(join(dir, p, ".."), { recursive: true });
+    writeFileSync(join(dir, p), code);
+  }
+  const paths = (only || Object.keys(files).filter((p) => /\.(tsx?|jsx?)$/.test(p))).map((p) => join(dir, p));
+  const r = scan(paths, cfg, dir);
+  rmSync(dir, { recursive: true });
+  return r.warnings.filter((w) => w.rule === "no-manifest").map((w) => [w.file, w.line]);
+};
+const SHELL_LAYOUT = 'import { AppShell } from "@semi/ui";\nexport default function L({ children }) {\n  return <AppShell sections={S}>{children}</AppShell>;\n}\n';
+const ROOT_LAYOUT = 'export const metadata = { title: "App" };\nexport default function R({ children }) {\n  return <html><body>{children}</body></html>;\n}\n';
+
+test("no-manifest: an app with AppShell and no manifest is warned once, at its layout", () => {
+  assert.deepEqual(manifestLint({ "app/layout.tsx": ROOT_LAYOUT, "app/(app)/layout.tsx": SHELL_LAYOUT }), [["app/(app)/layout.tsx", 3]]);
+  // the shell in a component the layout renders: reported where AppShell is
+  assert.deepEqual(manifestLint({ "app/layout.tsx": ROOT_LAYOUT, "components/Shell.tsx": SHELL_LAYOUT }), [["components/Shell.tsx", 3]]);
+  // two shells (two route groups): one warning
+  assert.equal(manifestLint({ "app/layout.tsx": ROOT_LAYOUT, "app/(a)/layout.tsx": SHELL_LAYOUT, "app/(b)/layout.tsx": SHELL_LAYOUT }).length, 1);
+  // a site without AppShell is not an app to install
+  assert.deepEqual(manifestLint({ "app/layout.tsx": ROOT_LAYOUT, "app/page.tsx": "export default () => <p>x</p>;\n" }), []);
+});
+
+test("no-manifest: a manifest file, a manifest helper or a link silences it", () => {
+  const base = { "app/layout.tsx": ROOT_LAYOUT, "app/(app)/layout.tsx": SHELL_LAYOUT };
+  assert.deepEqual(manifestLint({ ...base, "app/manifest.ts": "export default () => ({});\n" }), []);
+  assert.deepEqual(manifestLint({ ...base, "public/manifest.webmanifest": "{}" }), []);
+  assert.deepEqual(manifestLint({ ...base, "src/app/manifest.ts": "export default () => ({});\n" }), []);
+  assert.deepEqual(manifestLint({ ...base, "app/layout.tsx": ROOT_LAYOUT.replace('title: "App"', 'title: "App", manifest: "/site.json"') }), []);
+  assert.deepEqual(manifestLint({ ...base, "app/layout.tsx": '<link rel="manifest" href="/m.json" />\n' + ROOT_LAYOUT }), []);
+  // --files mode: only the shell file is linted, the manifest is still found on disk
+  assert.deepEqual(manifestLint({ ...base, "app/manifest.ts": "export default () => ({});\n" }, { only: ["app/(app)/layout.tsx"] }), []);
+  assert.deepEqual(manifestLint(base, { only: ["app/(app)/layout.tsx"] }), [["app/(app)/layout.tsx", 3]]);
+});
+
+test("no-manifest: skip in semi-lint.json, a comment exception and Semi's own repo are not warned; it is a warning, never a hard hit", () => {
+  const base = { "app/layout.tsx": ROOT_LAYOUT, "app/(app)/layout.tsx": SHELL_LAYOUT };
+  assert.deepEqual(manifestLint(base, { cfg: { skip: { "no-manifest": ["app/(app)/"] } } }), []);
+  assert.deepEqual(manifestLint(base, { cfg: { disable: ["no-manifest"] } }), []);
+  assert.deepEqual(manifestLint({ ...base, "app/(app)/layout.tsx": SHELL_LAYOUT.replace("  return <AppShell", "  // semi-lint-allow no-manifest: internal tool, never installed\n  return <AppShell") }), []);
+  assert.deepEqual(manifestLint({ ...base, "package.json": '{"name":"@semi/ui"}' }), []);
+  const dir = mkdtempSync(join(tmpdir(), "semi-lint-"));
+  mkdirSync(join(dir, "app/(app)"), { recursive: true });
+  writeFileSync(join(dir, "app/(app)/layout.tsx"), SHELL_LAYOUT);
+  const r = scan([join(dir, "app/(app)/layout.tsx")], {}, dir);
+  rmSync(dir, { recursive: true });
+  assert.equal(r.hard.length, 0);
+  assert.equal(r.hits.filter((h) => h.rule === "no-manifest").length, 0);
 });

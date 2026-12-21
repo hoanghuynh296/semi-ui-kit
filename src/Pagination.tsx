@@ -1,8 +1,12 @@
 "use client";
 
-// Page-number pager: ‹ 1 … 4 [5] 6 … 12 ›. Current page = primary tint, others neutral (Dashboard style).
+// Page-number pager: ‹ 1 … 4 [5] 6 … 12 ›. Current page = primary tint, others neutral (Dashboard style). With `more`
+// (usePagedList), a touch device (any width) and a phone width (below md) have no numbers: the list loads on as its end is
+// reached (LoadMore, C-130, C-159).
 import React, { useRef, useSyncExternalStore } from "react";
 import { useSemiLocale } from "./locale";
+import { LoadMore, type LoadMoreProps } from "./LoadMore";
+import { useChunked } from "./paging";
 import { Icon } from "./Icon";
 import { useRefocus } from "./useRefocus";
 
@@ -34,23 +38,26 @@ function phonePageWindow(current: number, pages: number): (number | null)[] {
 /** A touch phone: the same media as Tailwind's `pointer-coarse:max-sm:` (BTN_HIT). */
 const PHONE_TOUCH = "(pointer: coarse) and (max-width: 39.99rem)";
 const subscribePhone = (cb: () => void) => {
-  const mq = window.matchMedia(PHONE_TOUCH);
+  const mq = window.matchMedia?.(PHONE_TOUCH);
+  if (!mq) return () => {};
   mq.addEventListener("change", cb);
   return () => mq.removeEventListener("change", cb);
 };
 /** After mount only: the server and the hydration pass render the full window (one list, never two). */
 function usePhoneTouch(): boolean {
-  return useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_TOUCH).matches, () => false);
+  return useSyncExternalStore(subscribePhone, () => !!window.matchMedia?.(PHONE_TOUCH)?.matches, () => false);
 }
 
 // 32px drawn; on a touch phone (pointer-coarse + max-sm) each button grows to 44 × 44 (BTN_HIT: a dense row, so real
 // size rather than a pseudo-element that would cover a neighbour) and the phone window keeps them on one row (gap 0:
 // the 44px boxes touch, they do not overlap).
-const BTN = "min-w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-ui font-medium tabular-nums inline-flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid disabled:opacity-40 disabled:pointer-events-none";
+const BTN = "min-w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) motion-safe:active:scale-(--motion-press-icon) px-2 rounded-control text-ui font-medium tabular-nums inline-flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid disabled:opacity-40 disabled:pointer-events-none";
 
 /**
  * Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a
- * stale `?page=` link): then it stays, with no current page, and Previous goes to the last page.
+ * stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. A touch device (the
+ * primary pointer is coarse, any width) and a phone width (below md) have no numbered pager: spread `usePagedList`'s
+ * `pager` and the same element loads the next chunk as the end is reached (or when "Tải thêm" is pressed).
  */
 export function Pagination({
   page,
@@ -58,6 +65,8 @@ export function Pagination({
   onChange,
   disabled = false,
   className = "",
+  more,
+  chunked: chunkedProp,
 }: {
   /** Current page, 1-based. It may be past `pages`: no button is current then, and Previous goes to the last page. */
   page: number;
@@ -70,8 +79,17 @@ export function Pagination({
    */
   disabled?: boolean;
   className?: string;
+  /**
+   * The same list loaded in chunks: where the list is chunked this is drawn in place of the numbers (`LoadMore`); its
+   * error also shows above the numbers. Comes with `usePagedList`'s `pager`, whose rows are every loaded chunk then.
+   */
+  more?: LoadMoreProps;
+  /** Whether the list loads in chunks now (`usePagedList`'s `pager.chunked`). Without it: a touch device or below md. */
+  chunked?: boolean;
 }) {
   const t = useSemiLocale();
+  const auto = useChunked();
+  const chunked = (chunkedProp ?? auto) && more !== undefined;
   const phone = usePhoneTouch();
   const navRef = useRef<HTMLElement>(null);
   const prevRef = useRef<HTMLButtonElement>(null);
@@ -81,7 +99,9 @@ export function Pagination({
     // the button that had it, unless it is gone or disabled (Next on the last page)
     (held) => (held.isConnected && !held.matches(":disabled") ? held : (navRef.current?.querySelector<HTMLElement>("[aria-current]") ?? prevRef.current)),
   );
-  if (pages <= 1 && page <= 1) return null;
+  if (more && chunked) return <LoadMore {...more} />;
+  const failed = more?.error ? <LoadMore {...more} hasMore={false} total={undefined} shown={0} anchorRef={undefined} /> : null;
+  if (pages <= 1 && page <= 1) return failed;
   const last = Math.max(1, pages);
   const go = (p: number) => p >= 1 && p <= last && p !== page && onChange(p);
   const numbers = (items: (number | null)[]) =>
@@ -104,8 +124,9 @@ export function Pagination({
         </button>
       ),
     );
-  return (
-    <nav ref={navRef} data-semi="Pagination" aria-label={t.pagination} className={`flex items-center justify-center gap-1 pointer-coarse:max-sm:gap-0 semi-touch:gap-0 flex-wrap ${className}`}>
+  const nav = (
+    // with `more`, the server's HTML has no numbers on a phone either
+    <nav ref={navRef} data-semi="Pagination" aria-label={t.pagination} className={`flex items-center justify-center gap-1 pointer-coarse:max-sm:gap-0 semi-touch:gap-0 flex-wrap ${more ? "max-md:hidden " : ""}${className}`}>
       <button
         ref={prevRef}
         type="button"
@@ -127,5 +148,13 @@ export function Pagination({
         <Icon name="chevron" size="sm" className="icon-unset-4" />
       </button>
     </nav>
+  );
+  return failed ? (
+    <>
+      {failed}
+      {nav}
+    </>
+  ) : (
+    nav
   );
 }

@@ -10,11 +10,20 @@ export function cn(...parts: Array<string | false | null | undefined | 0>): stri
 export const FOCUS_RING =
   "outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
 
-/** Press feedback of a button or a control (#218): it shrinks to 98% while pressed, in the hover timing (transition-hover
- * carries `scale`). Only where motion is welcome (`motion-safe:`), so reduced motion keeps it still. Buttons, icon
- * buttons, chips, toggles, checkboxes and switches only: never a row, a card or a list item (a large surface that shrinks
- * looks broken); those press with their hover fill (`active:bg-item-hover`, see PRESSABLE). */
-export const PRESS = "motion-safe:active:scale-[0.98]";
+/** Press feedback (#218; three sizes since round 114c, E4): the pressed element itself (never its text span, so a label cannot
+ * shift) shrinks by about 2px whatever its width, in the hover timing (`transition-hover` carries `scale`). Only where motion
+ * is welcome (`motion-safe:`), so reduced motion keeps it still. CSS cannot divide by the width, so there are three steps,
+ * chosen by what is pressed: `PRESS_ICON` (0.95, `--motion-press-icon`) an icon-only control under about 48px: icon buttons,
+ * checkboxes, switches, dots; `PRESS` (0.98, `--motion-press`) a button, chip, toggle, tab or inline item; `PRESS_ROW` (0.99,
+ * `--motion-press-row`) a wide row you press, 160px and up (a nav item: `data-nav-item` does it for you). Never a literal
+ * `scale-[0.98]` (lint `hand-press`). Buttons, icon buttons, chips, toggles, checkboxes and switches only: never a list
+ * item, a card or a table row (a large surface that shrinks looks broken); those press with their hover fill (`active:bg-item-hover`,
+ * see PRESSABLE). */
+export const PRESS = "motion-safe:active:scale-(--motion-press)";
+/** `PRESS` for an icon-only control under about 48px (0.95 = the same shrink in px as the 0.98 of a button). */
+export const PRESS_ICON = "motion-safe:active:scale-(--motion-press-icon)";
+/** `PRESS` for a wide row of 160px and up that is pressed as a control (0.99). A nav item already has it (`data-nav-item`). */
+export const PRESS_ROW = "motion-safe:active:scale-(--motion-press-row)";
 
 /** The click area of a control drawn smaller than 24px (a dot, a thumb, a text button in a line): at least 24 × 24 px
  * around its centre (WCAG 2.5.8), 44 × 44 px on a touch screen (and on every touch width under a text size, `semi-touch:`), from a pseudo-element, so the visible size and the

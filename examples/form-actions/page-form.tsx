@@ -23,7 +23,7 @@ export default function FormActionsPageForm() {
   const { confirmLeave } = useUnsavedGuard(dirty);
   const router = useRouter();
 
-  // after a save, go on with confirmLeave: the form is clean, so it only drops the guard's history entry (Back stays one press)
+  // the form is clean after a save (the guard popped its history entry itself), so confirmLeave goes straight on
   useEffect(() => {
     if (saved !== EMPTY) void confirmLeave(() => router.push("/components/button/"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -36,6 +36,7 @@ export default function FormActionsPageForm() {
     setTimeout(() => {
       setSaving(false);
       setSaved(values); // not dirty any more: leaving does not ask
+      // the form goes on to a screen that does not show the new printer: say it. Where the next screen shows it, no toast
       toast({ title: "Đã tạo máy in", tone: "success" });
     }, 600);
   };

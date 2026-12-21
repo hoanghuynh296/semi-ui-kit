@@ -40,7 +40,7 @@ test("fills: the text on each fill reaches 4.5:1, the hover keeps it, an explici
     assert.ok(contrast(f.on, f.hover) >= 4.5);
   }
   assert.equal(secondary.on, "#ffffff");
-  assert.deepEqual(Object.keys(r.tokens).sort(), ["fonts", "guide", "name", "newTag", "package", "primary", "secondary", "semi"]);
+  assert.deepEqual(Object.keys(r.tokens).sort(), ["buttons", "fonts", "guide", "name", "package", "primary", "secondary", "semi"]);
   assert.doesNotMatch(r.css, /accent|neutral|data-style|--color-primary-\d|--semi-(canvas|panel|text-|focus|danger|success)/);
   // Every pair of the report is a text pair (hard) or a fill-against-page note (soft).
   assert.ok(r.report.filter((x) => !x.soft).every((x) => x.ok && x.min === 4.5));
@@ -55,6 +55,17 @@ test("secondary: absent = the primary's values on the secondary tokens; present 
   assert.match(two.css, /--semi-secondary: #ff8a00;/);
   assert.equal(two.tokens.guide.color.secondaryRule !== null, true);
   assert.equal(one.tokens.guide.color.secondaryRule, null);
+});
+
+test("buttons: main buttons are neutral unless brand.json says \"brand\"", () => {
+  const plain = gen(brand());
+  assert.equal(plain.tokens.buttons, "neutral");
+  assert.doesNotMatch(plain.css, /--semi-(main-button|on-main-button)/);
+  assert.match(plain.tokens.guide.color.rule, /màu trung tính[\s\S]*variant="brand"/);
+  const on = gen(brand({ buttons: "brand" }));
+  assert.match(on.css, /--semi-main-button: var\(--semi-primary\);\n  --semi-main-button-hover: var\(--semi-primary-hover\);\n  --semi-on-main-button: var\(--semi-on-primary\);/);
+  assert.match(on.tokens.guide.color.rule, /"buttons": "brand"/);
+  assert.match(validateBrand(brand({ buttons: "primary" })).errors.join("\n"), /buttons: "primary"/);
 });
 
 test("fonts: sans required, display optional (without it --font-display-family is not set, so titles use the UI sans)", () => {
@@ -354,12 +365,10 @@ test("semi-brand check ignores the @semi/ui version stamp, not a real change", (
   rmSync(dir, { recursive: true });
 });
 
-test("1.0 New tag (#146): the generator writes the New tag text per theme by the AA rule", () => {
+test("the New tag is neutral: a kit sets nothing for it", () => {
   const { css, tokens: t } = gen(brand({ name: "Vàng", package: "@x/brand", primary: "#ffd400" }));
-  assert.equal(t.newTag.dark, "#ffd400");
-  assert.equal(t.newTag.light, tokens.semantic["color-text-strong"].light.toLowerCase());
-  assert.match(css, /--semi-new-tag-text-dark: #ffd400;/);
-  assert.match(css, /--semi-new-tag-text-light: #111111;/);
+  assert.equal("newTag" in t, false);
+  assert.doesNotMatch(css, /new-tag/);
 });
 
 test("a static display face loads 700 for the big TextTabs; a one-weight face warns instead", () => {

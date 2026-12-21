@@ -5,7 +5,8 @@
 // written to the element and an `input` event is dispatched, so the caller's onChange (controlled) or the
 // DOM value (uncontrolled, defaultValue) and onBlur work unchanged.
 import React, { useRef, useState } from "react";
-import { NumPadPopup, useCoarsePointer } from "./NumPadPopup";
+import { NumPadPopup } from "./NumPadPopup";
+import { useTouchDevice } from "./touch";
 import { useField } from "./Field";
 import { kindAttrs } from "./fieldKinds";
 import { useSemiLocale } from "./locale";
@@ -31,7 +32,7 @@ const setNativeValue = (el: HTMLInputElement, v: string) => {
 
 export function NumberInput({ ref, numpadLabel, unit, integer, onClick, readOnly, disabled, type = "number", className, ...rest }: Props) {
   ensureFocusModality();
-  const coarse = useCoarsePointer();
+  const coarse = useTouchDevice();
   const t = useSemiLocale();
   const field = useField();
   const own = useRef<HTMLInputElement | null>(null);

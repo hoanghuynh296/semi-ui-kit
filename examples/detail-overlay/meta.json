@@ -1,7 +1,7 @@
 {
   "title": "Detail overlay",
   "group": "Overlays",
-  "description": "An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. The side panel holds the actions (SplitButton, an icon row, ⋯); existing detail routes stay as deep-link targets.",
+  "description": "An item of a list opens over the list instead of on its own page: its own URL (?open=<id> with useDetailParam, Next App Router safe), ‹ › and ← → through the current results with “n / N”, close / Esc / Back return to the list at the same scroll position. `actions` (the main button and ⋯) top the side column, become a bar pinned at the bottom below 1024px and on a phone sit in the header at the top right, `side` holds the facts; on a phone the title and subtitle are large on top of the body and ‹ › are a floating pill at the bottom; existing detail routes stay as deep-link targets.",
   "components": [
     "DetailOverlay"
   ],
@@ -32,8 +32,8 @@
   ],
   "a11y": [
     "A modal dialog named by its title (an h2), focus trapped and returned to the row that opened it; Escape closes.",
-    "‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N” (also under 400px with `largeTitle`, where it is not drawn); ← → do not fire inside inputs, menus or sliders.",
-    "With `largeTitle` the h2 stays the one heading and the dialog's name; the header's copy is aria-hidden and changes opacity only (none of the fade under reduced motion).",
+    "‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N”; ← → do not fire inside inputs, menus or sliders.",
+    "The h2 in the body (from md drawn on the header's row) stays the one heading and the dialog's name; the header's copy is aria-hidden and fades only (no fade under reduced motion).",
     "‹ › are 44px from centre to centre; on touch from 640px each takes its own 44px, drawn 34px."
   ],
   "examples": [
@@ -49,15 +49,17 @@
     },
     {
       "file": "large",
-      "title": "A large title on touch",
-      "description": "`largeTitle`: under 1024px or with a coarse pointer the whole title and subtitle sit on top of the content, and the header shows the title on one line once it has scrolled away. `barTitle` is the header's text for a title with a Badge."
+      "title": "A record on a phone, a title with a Badge",
+      "description": "Below md, with nothing to turn on: the whole title and subtitle sit on top of the content, and the header shows them on one line each once scrolled away. `barTitle` is the header's text for a title with a Badge."
     }
   ],
   "notes": [
+    "A record with a state (paid, waiting, closed…) passes `state` ({ tone, label, icon? }, type RecordState): its icon sits beside the title, also in a phone's header once scrolled away, with the word as its accessible name. Give the state row in the body a Badge with the same tone, icon and label: that row is where people learn the icon. ReaderHeader, PageTitle and Page take the same prop.",
+    "The record's actions go in `actions`, never in `side` or `children`: on a phone a main action at the end of `side` is a long scroll away. `actions` is one main Button / SplitButton (reply, the status change), then one ⋯ Menu: on a phone they are the header, main one at the top right and ⋯ left of it, so no third button.",
     "Open a record from elsewhere on the same route (a CommandPalette item, a notification) with the hook's `open(id)` or `openDetail(id)`, not `router.push(\"?open=…\")`: browsers without the Navigation API (Firefox, Safari < 26) do not tell the hook about Next's own same-route navigation, so the overlay would not open unless the list re-renders. To another route, navigate with the param in the URL; the hook reads it when the list mounts.",
     "Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.",
     "Walk the results the list shows: for a DataTable build them with its own helpers, `sortRows(searchRows(rows, columns, search), columns, sort)` (all pages, the table's comparator), never a copy of the comparator. Keep filters and the query in the URL too (useFilterParams), so ‹ › and a shared link walk the same results.",
-    "A cut title (one line, or 3 in a narrow dialog) gets a chevron toggle (aria-expanded, aria-controls the heading) that shows it whole, for touch screens where the native tooltip never shows (#196); open DH-1046 to see it.",
-    "`largeTitle` (opt-in, 1.5.0+) is for records with long titles that are read on a phone or tablet: the title and subtitle wrap on top of the main column and no toggle is needed (a long word breaks; one piece that does not wrap, such as a `Badge` wider than the column, can still make the content scroll sideways). The header stays one 56px row and is the overlay's own bar: it does not drive the route header of the page behind, nor does a `Page largeTitle` inside `children` drive it. With a mouse from 1024px nothing changes, so a title still takes one line there. The title collapses with the overlay's own scroller: content that scrolls inside a scroller of its own leaves it at rest. Give a title with a `Badge` a `barTitle`, or the header shows its whole text. Memoise a title that is a node (`useMemo`): with or without `largeTitle`, a new node on a render scrolls the content to its top. An overlay whose `children` start with the same title drops that one."
+    "From md the header is one 56px row: at rest the whole title is on it, however long (further lines go down into the record), and once the record scrolls it shows one line with … (C-180); open DH-1046 to see it. Nothing to write.",
+    "A phone (below md) needs nothing: the title and subtitle wrap on top of the body (a long word breaks), ⋯ and the main action are in the header, ‹ › are a floating pill at the bottom and the content scrolls clear of it. The header is the overlay's own bar: it does not drive the route header of the page behind. The title collapses with the overlay's own scroller: content that scrolls inside a scroller of its own leaves it at rest. Give a title with a `Badge` a `barTitle` (the header's one line at every width), or the header shows its whole text. Memoise a title that is a node (`useMemo`): a new node on a render scrolls the content to its top. An overlay whose `children` start with the same title drops that one. `largeTitle` has no effect."
   ]
 }

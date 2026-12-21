@@ -6,6 +6,14 @@ import { FOCUS_RING } from "./utils";
  * keeps its 2px line). Add padding at the call site: p-card (sm:p-panel for a roomy one), never tighter (semi-lint card-padding). */
 export const CARD = "bg-card border-card rounded-card shadow-card min-w-0";
 
+/**
+ * The padding of a card that holds rows (a switch, a radio group, a checkbox list, rows of a list): 16px at the sides, 8px above
+ * and below the rows, so the text of the first and last row is never closer than that to the card's edge, whatever height the
+ * row's touch target gives it. Put it on the card that has the rows directly (`${CARD} ${CARD_ROW}`), never `px-4` alone (A8;
+ * the card-row sweep in tests/card-rows.spec.ts fails a row that is closer).
+ */
+export const CARD_ROW = "px-4 py-2";
+
 /** Bordered card for dense data views (a table or a list of rows that needs a frame): the panel fill and a 1px line, the look of CARD before 0.36. */
 export const CARD_BORDERED = "bg-panel border border-line rounded-card shadow-card min-w-0";
 
@@ -41,14 +49,15 @@ export const STATUS_DOT = {
 
 /** Sub-page toolbar row (filters left, actions right) that sticks to the top of the scrolling content panel.
  * Bleeds to the panel's side padding so cards scroll under an opaque strip; the negative y margin keeps the layout
- * gap unchanged. On phones it sits below the safe area, which `before:` paints over. */
+ * gap unchanged. On phones it sits below the safe area, which `before:` paints over. On a `Page fixed` (nothing scrolls under
+ * it, from 664px) it is `relative` (styles/base-global.css): its offset does not depend on its scroller. */
 export const STICKY_TOOLBAR =
-  "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-6 px-4 sm:px-6 -my-2.5 py-2.5 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
+  "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-[var(--semi-page-x,--spacing(6))] px-4 sm:px-[var(--semi-page-x,--spacing(6))] -my-2.5 py-2.5 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
 
 /** A tab bar that sticks to the top of the scrolling content panel (the `sticky` prop of TextTabs, PillTabs, Tabs and
  * SegmentedControl): STICKY_TOOLBAR's bleed and opaque strip, 8px above and below the row. */
 export const STICKY_TABS =
-  "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-6 px-4 sm:px-6 -my-2 py-2 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
+  "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-[var(--semi-page-x,--spacing(6))] px-4 sm:px-[var(--semi-page-x,--spacing(6))] -my-2 py-2 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
 
 /** Tonal tile inside a card (stats, readings, nested rows): one step off the card (bg-card-field), no border. */
 export const TILE = "rounded-control bg-card-field";
@@ -68,7 +77,7 @@ export const COUNT_BADGE_CORNER = "absolute -top-1 -right-1 pointer-events-none"
 export const NEW_TAG = "inline-flex items-center h-4 px-1.5 rounded-full bg-new-tag text-on-new-tag text-tag leading-none shrink-0";
 
 /** Text link on the right of a section heading ("Quản lý ›"). */
-export const SECTION_LINK = "ml-auto inline-flex items-center gap-1 text-ui font-medium text-muted hover:text-strong transition-hover";
+export const SECTION_LINK = "ml-auto inline-flex items-center gap-1 text-ui font-medium active:opacity-70 text-muted hover:text-strong transition-hover";
 
 /** Empty state: dashed card, icon above one short line. Usually a <button> that adds the first item. */
 export const EMPTY =
@@ -83,13 +92,13 @@ export const EMPTY_PHONE_CAP = "max-sm:p-4 max-sm:gap-2 max-sm:max-h-[40svh] max
 
 /** Square icon-only action button in a card header (edit, delete, more): 28px, 44px on a touch width under a text size. */
 export const ICON_BTN =
-  "semi-icon-btn semi-icon-btn-sm w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong bg-tint hover:bg-tint-hover transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98]";
+  "semi-icon-btn semi-icon-btn-sm w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong bg-tint hover:bg-tint-hover active:bg-tint-hover transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-(--motion-press)";
 export const ICON_BTN_DANGER =
-  "semi-icon-btn semi-icon-btn-sm w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-danger-fg bg-tint hover:bg-danger-bg active:bg-danger-border transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98]";
+  "semi-icon-btn semi-icon-btn-sm w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-danger-fg bg-tint hover:bg-danger-bg active:bg-danger-border transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-(--motion-press)";
 
 /** Close button in modal headers: visible background pill with clear contrast, easily tappable on dark backgrounds; 44px on a touch phone (BTN_HIT). */
 export const MODAL_CLOSE =
-  "semi-icon-btn w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-[0.98] shrink-0";
+  "semi-icon-btn w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover active:bg-tint-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid motion-safe:active:scale-(--motion-press) shrink-0";
 
 /** Status pill (device state, job result): coloured 15% fill + 300 text. */
 export const STATUS_PILL = "inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-chrome font-medium whitespace-nowrap";
@@ -238,14 +247,19 @@ export const SCROLL_EDGE = {
 /** A page form's column (D13): never wider than `max-w-2xl`, fields stacked `gap-stack`, labels above the controls. */
 export const FORM_PAGE = "w-full max-w-2xl flex flex-col gap-stack";
 
+/** The column of a sub nav page's one content panel (C-186): from `md` as wide as a page form (672px), left aligned, the
+ * same for every item; Semi's "Giao diện" screen and its card take it too. */
+export const PANEL_COLUMN = "md:max-w-2xl";
+
 /** The action row of a form (`FormActions`): right-aligned, a destructive action alone on the left. Phones get 44px buttons from the component. */
 export const FORM_ACTIONS = "flex items-center justify-end gap-2 flex-wrap";
 
 /**
  * `FormActions` on a page: sticks to the bottom of the scrolling page, over the page background (`bg-app`; the panel colour inside the AppShell card), with a line above.
+ * From `sm` the line is as wide as the form it closes (a `max-w-2xl` column included); on a phone it reaches the edges.
  * The component adds the safe-area padding and lifts it above the on-screen keyboard (`bottom`).
  */
-export const FORM_ACTIONS_STICKY = "sticky bottom-0 z-sticky -mx-4 sm:-mx-6 px-4 sm:px-6 pt-3 bg-app border-t border-divider";
+export const FORM_ACTIONS_STICKY = "sticky bottom-0 z-sticky max-sm:-mx-4 max-sm:px-4 pt-3 bg-app border-t border-divider";
 
 /** Form field label above an input/select/textarea. */
 export const FIELD_LABEL = "block text-ui font-medium text-muted mb-1";
@@ -262,9 +276,13 @@ export const FIELD_INPUT =
 export const FIELD_TEXTAREA =
   "w-full bg-field border border-field-line rounded-control px-3 py-2 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted focus:border-field-line-focus focus:bg-field-focus outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover disabled:opacity-40";
 
-/** The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones. */
+/**
+ * The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones. From md the
+ * padding is at least the safe area (an installed app with `viewport-fit=cover`: the status bar, the home indicator, a
+ * landscape notch; 0 in a browser tab); below md the phone's own pieces pad the top (header, column) and the bottom (tab bar).
+ */
 export const SHELL_OUTER =
-  "h-dvh overflow-hidden flex flex-col md:flex-row sm:p-2 sm:gap-2 bg-canvas text-body";
+  "h-dvh overflow-hidden flex flex-col md:flex-row sm:p-2 sm:gap-2 md:pt-[max(0.5rem,env(safe-area-inset-top))] md:pr-[max(0.5rem,env(safe-area-inset-right))] md:pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pl-[max(0.5rem,env(safe-area-inset-left))] bg-canvas text-body";
 /** The nav panel: `panel`, radius 16, a container (`@container/nav`) so the rail hides labels with a container query. Width: AppShell. */
 export const SHELL_NAV =
   "@container/nav max-md:hidden shrink-0 rounded-panel bg-panel flex flex-col overflow-hidden select-none motion-safe:[transition:width_var(--motion-slide)]";
@@ -284,4 +302,18 @@ export const SHELL_ASIDE = SHELL_NAV;
 export const SHELL_MAIN = SHELL_CARD;
 /** The centred page container inside the card (AppShell without `flush`): at most 1440px, 16 / 24px padding. */
 export const SHELL_CONTAINER =
-  "flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-8 sm:pb-10 flex flex-col";
+  "flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-4 sm:px-[var(--semi-page-x,--spacing(6))] pt-4 sm:pt-6 pb-8 sm:pb-10 flex flex-col";
+
+/**
+ * A list row that holds a ⋯ `Menu` (rule Y2, DESIGN_SYSTEM §14b "A row with a menu"): the row is the one panel, not a button
+ * beside a button. Its hover, focus and open-menu fill covers the ⋯ too; the selected row adds `bg-item-selected`. Put the row's
+ * main control (a button, `flex-1 min-w-0`, no fill of its own) and `<Menu inRow … />` inside it. `Item` is already such a row.
+ */
+export const ROW_PANEL =
+  "group/row flex items-center rounded-control transition-hover hover:bg-raised has-[:focus-visible]:bg-raised has-[[aria-expanded=true]]:bg-raised";
+
+/** The ⋯ of a row (`Menu inRow`): no fill of its own, shown on the row's hover, focus or open menu on a pointer device, always
+ * on touch, 44px hit on a phone. Needs `group/row` on the row (`ROW_PANEL`, `Item`). */
+export const ROW_MENU_TRIGGER =
+  "semi-icon-btn motion-safe:active:scale-(--motion-press-icon) inline-flex items-center justify-center shrink-0 w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control bg-transparent text-muted hover:text-strong transition-hover outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer " +
+  "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:hover)]:aria-expanded:opacity-100";

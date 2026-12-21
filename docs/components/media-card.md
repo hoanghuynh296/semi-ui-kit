@@ -126,8 +126,8 @@ opens it (Space too for the button form); slot buttons follow it in the tab orde
 | `ratio` | `number` | `16 / 9` | Width / height of the media frame. |
 | `label` | `string` |  | Accessible name of the card's link or button when the caption alone is not enough (default: the caption). |
 | `className` | `string` |  |  |
-| `href` | `string \| undefined` |  |  |
-| `onClick` | `undefined \| () => void` |  |  |
+| `href` | `string` |  |  |
+| `onClick` | `() => void` |  |  |
 
 ## Accessibility
 

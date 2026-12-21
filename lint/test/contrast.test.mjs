@@ -88,7 +88,7 @@ test("the block covers every theme scope, each selector doubled (wins over brand
 
 test("the build refuses a brand token, a token without both themes, a weak line and a weak text", () => {
   const broken = (change) => { const t = structuredClone(tokens); change(t.contrast); return contrastErrors(t).join("\n"); };
-  for (const k of ["color-primary", "color-primary-hover", "color-on-primary", "color-secondary", "color-on-secondary", "color-new-tag", "color-on-new-tag", "color-new-tag-text-dark"])
+  for (const k of ["color-primary", "color-primary-hover", "color-on-primary", "color-secondary", "color-on-secondary"])
     assert.match(broken((c) => (c[k] = { dark: "#ffffff", light: "#000000" })), new RegExp(`contrast ${k}: a brand token`));
   assert.match(broken((c) => (c["color-line"] = { dark: "#9a9a9a" })), /color-line: not a semantic token, or without/);
   assert.match(broken((c) => (c["color-nope"] = { dark: "#fff", light: "#000" })), /color-nope: not a semantic token/);

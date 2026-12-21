@@ -1,14 +1,21 @@
 "use client";
 
-// #250: a pane people can hide (the list of ListReaderLayout, the sub-nav of a two-column Page). Internal.
-// One toggle that never changes pane: it sits at the start of the pane that stays, hides the other one and brings it
-// back. It only shows while both panes fit (the caller's container query), so the automatic narrow
-// layout is untouched, and the shortcut follows it: no visible toggle, no shortcut.
+// #250: a pane people can hide (the list of ListReaderLayout) or collapse (the sub-nav of a two-column Page). Internal.
+// The list: one toggle that never changes pane: it sits at the start of the pane that stays, hides the other one and brings it
+// back. The sub-nav (round 114b, B5): it never hides, it collapses to a rail. Round 114c (E1): its card draws no icon; a tap
+// on an empty area toggles it (Page.tsx), and one visually hidden button stays for the keyboard and screen readers (it shows
+// when it holds the focus, as a skip link does). Either toggle only is there while both panes fit (the caller's container
+// query), so the automatic narrow layout is untouched, and the shortcut follows it: no toggle, no shortcut.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./Button";
+import { cn } from "../styles/utils";
 import { useSemiLocale } from "./locale";
 import { isApple, isEditableTarget, shortcutText } from "./navShortcuts";
 import type { PaneHideOptions } from "./paneHideOptions";
+
+/** The sub-nav's toggle: `sr-only`, and a keyboard user who lands on it sees it (top right of the card, over it). */
+const HIDDEN_TOGGLE =
+  "sr-only focus-within:z-10 focus-within:top-1! focus-within:left-auto! focus-within:right-1 focus-within:m-0 focus-within:size-auto focus-within:overflow-visible focus-within:[clip-path:none] focus-within:whitespace-normal focus-within:rounded-control focus-within:bg-card";
 
 const KEYS = { list: { code: "Backslash", key: "\\" }, subnav: { code: "BracketLeft", key: "[" } } as const;
 export type PaneKind = keyof typeof KEYS;
@@ -17,14 +24,14 @@ const LAYOUT = { list: "[data-list-reader]", subnav: '[data-page-layout="two-col
 /** The pane itself. */
 const OWN = { list: "[data-reader-list]", subnav: "[data-page-subnav]" } as const;
 const LAYER = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
-/** Controls that stand in for a pane: its toggle, and what the narrow layout shows instead (Back, the sheet trigger). */
+/** Controls that stand in for a pane: its toggle, and what the narrow layout shows instead (Back, the dropdown trigger). */
 const NARROW = { list: "[data-reader-header] > button", subnav: "[data-page-subnav-trigger]" } as const;
 
 const layoutOf = (kind: PaneKind, pane: Element | null) => pane?.closest<HTMLElement>(LAYOUT[kind]) ?? null;
 const shown = (el: HTMLElement) => el.getClientRects().length > 0;
-/** The toggle of this pane, if it is on screen: it is always inside the pane's sibling. */
+/** The toggle of this pane, if it is on screen: inside its layout, never in the pane itself. */
 export const visibleToggle = (kind: PaneKind, pane: HTMLElement | null) =>
-  [...(pane?.parentElement?.querySelectorAll<HTMLElement>(`[data-pane-toggle="${kind}"] button`) ?? [])].find((el) => shown(el) && el.closest(LAYOUT[kind]) === layoutOf(kind, pane));
+  [...(layoutOf(kind, pane)?.querySelectorAll<HTMLElement>(`[data-pane-toggle="${kind}"] button`) ?? [])].find((el) => shown(el) && el.closest(LAYOUT[kind]) === layoutOf(kind, pane));
 /** A modal dialog the pane is not in. */
 const modalElsewhere = (pane: HTMLElement) => [...document.querySelectorAll<HTMLElement>('[aria-modal="true"], dialog[open]')].some((el) => !el.contains(pane) && shown(el));
 /** A list drawn as a listbox in the layout (pane, main card, reader) is no layer; one that an expanded control points at is. */
@@ -64,6 +71,9 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
   const { storageKey, shortcut = true } = opts;
   // undefined until the person or the storage decides: till then options that arrive late (a subNav that loads) apply
   const [choice, setChoice] = useState<boolean>();
+  // the remembered choice is read: `hidden` is the person's (before it, the option's). The sub-nav's rail is set before
+  // paint by a script / a layout effect from the same storage, so the page only takes over from here.
+  const [ready, setReady] = useState(false);
   const hidden = enabled && (choice ?? Boolean(opts.defaultHidden));
   const [id, setId] = useState<string>();
   const onChange = useRef(opts.onHiddenChange);
@@ -75,7 +85,7 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
     if (hidden && pane?.contains(document.activeElement) && !shown(pane)) visibleToggle(kind, pane)?.focus();
   }, [hidden, kind, paneRef]);
 
-  // a resize, or a layout that mounts in the page, can hide the focused control (the toggle, Back, the sheet trigger, a
+  // a resize, or a layout that mounts in the page, can hide the focused control (the toggle, Back, the dropdown trigger, a
   // row of the pane): focus goes to what took its place. A callback ref: `<Page enter>` draws new nodes per route.
   const ref = useCallback((pane: HTMLElement | null) => {
     paneRef.current = pane;
@@ -101,11 +111,15 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
       const box = el.closest<HTMLElement>(`${OWN[kind]}, [data-pane-toggle="${kind}"], ${NARROW[kind]}`);
       if (!el.isConnected || (active && active !== document.body && active !== el) || !box || shown(box) || layoutOf(kind, box) !== layout) return;
       const first = (sel: string) => [...layout.querySelectorAll<HTMLElement>(sel)].find(shown);
-      (
-        visibleToggle(kind, paneRef.current) ??
-        first(kind === "list" ? NARROW.list : `${NARROW.subnav} button`) ??
-        first(`${OWN[kind]} :is(a[href], button:not([disabled]), [tabindex="0"])`)
-      )?.focus({ preventScroll: true });
+      // the sub-nav's trigger is in the route header when the page has one (Page.tsx, B6): React draws it a frame after the card hides
+      const trigger = () => (kind === "list" ? first(NARROW.list) : first(`${NARROW.subnav} button`) ?? [...document.querySelectorAll<HTMLElement>("[data-route-subnav] button")].find(shown));
+      const hand = () => {
+        if (document.activeElement && document.activeElement !== document.body && document.activeElement !== el) return;
+        (visibleToggle(kind, paneRef.current) ?? trigger() ?? first(`${OWN[kind]} :is(a[href], button:not([disabled]), [tabindex="0"])`))?.focus({ preventScroll: true });
+      };
+      const found = visibleToggle(kind, paneRef.current) ?? trigger();
+      if (found || kind === "list") hand();
+      else requestAnimationFrame(() => requestAnimationFrame(hand));
     });
     layout.addEventListener("focusin", onIn);
     layout.addEventListener("focusout", onOut);
@@ -123,8 +137,18 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
   }, [enabled]);
 
   const readKey = useRef<string>(undefined);
-  useEffect(() => {
-    if (!enabled || !storageKey || readKey.current === storageKey) return;
+  // before paint: the sub-nav's rail would otherwise shift the page once (the list pane has the same effect, one frame earlier)
+  useLayoutEffect(() => {
+    if (!enabled) {
+      setReady(false);
+      return;
+    }
+    if (!storageKey) {
+      setReady(true);
+      return;
+    }
+    setReady(true);
+    if (readKey.current === storageKey) return;
     const first = readKey.current === undefined;
     readKey.current = storageKey;
     let v: string | null = null;
@@ -173,10 +197,13 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
   }, [enabled, shortcut, kind, paneRef]);
 
   const focusToggle = useCallback(() => visibleToggle(kind, paneRef.current)?.focus({ preventScroll: true }), [kind, paneRef]);
-  return { ref, enabled, hidden, toggle, focusToggle, shortcut: enabled && shortcut, id: enabled ? id : undefined };
+  return { ref, enabled, ready, hidden, toggle, focusToggle, shortcut: enabled && shortcut, id: enabled ? id : undefined };
 }
 
-/** The toggle. `className` carries the caller's container query (shown only while both panes fit). */
+/**
+ * The toggle. `className` carries the caller's container query (there only while both panes fit). The list's is a visible icon
+ * button; the sub-nav's is visually hidden (`sr-only`) until it has the focus: the card collapses by a tap on its empty area.
+ */
 export function PaneToggle({ kind, pane, className }: { kind: PaneKind; pane: ReturnType<typeof usePaneHide>; className?: string }) {
   const t = useSemiLocale();
   const ref = useRef<HTMLSpanElement>(null);
@@ -195,7 +222,7 @@ export function PaneToggle({ kind, pane, className }: { kind: PaneKind; pane: Re
   const label = kind === "list" ? (pane.hidden ? t.showList : t.hideList) : pane.hidden ? t.showSubNav : t.hideSubNav;
   const key = KEYS[kind].key;
   return (
-    <span ref={ref} data-pane-toggle={kind} className={className}>
+    <span ref={ref} data-pane-toggle={kind} className={cn(className, kind === "subnav" && HIDDEN_TOGGLE)}>
       {/* a native title, as on the shell's collapse button: the toggle moves when it is pressed, a Tooltip would stay behind */}
       <Button
         variant="ghost"
@@ -204,6 +231,8 @@ export function PaneToggle({ kind, pane, className }: { kind: PaneKind; pane: Re
         icon="sidebar"
         aria-label={label}
         aria-controls={pane.id}
+        // the sub-nav's toggle states what it controls, like the main nav's
+        aria-expanded={kind === "subnav" ? !pane.hidden : undefined}
         aria-keyshortcuts={pane.shortcut ? `Alt+${key}` : undefined}
         title={pane.shortcut && mod ? `${label} (${shortcutText([mod, key])})` : label}
         onClick={pane.toggle}

@@ -11,9 +11,9 @@
     "dismissToast"
   ],
   "when": [
-    "Confirm an action happened (Đã lưu): toast.success, shown once, never a modal.",
+    "A result that is not in front of the user (copied, exported, saved out of sight): toast.success, once, never a modal. A change the screen shows (a saved form, a switch, a new row) gets no toast.",
     "Right after a destructive action (archive, remove, delete, move): toast.undo with Hoàn tác.",
-    "Work that takes a moment (save, import, send): toast.promise."
+    "Work that takes a moment and whose result will not be on screen (import, export): toast.promise."
   ],
   "instead": [
     {
@@ -31,7 +31,8 @@
   ],
   "a11y": [
     "A live region (polite, assertive for danger); toasts with an action stay until dismissed or wait longer.",
-    "The stack is a region named by the locale's notifications string with two sibling live regions (danger assertive, the rest polite), never nested. Auto-dismiss pauses on hover and on keyboard focus.",
+    "The stack is a region named by the locale's notifications string with two sibling live regions (danger assertive, the rest polite), never nested. Auto-dismiss pauses on hover, on keyboard focus and while a finger is on it (a touch device).",
+    "A touch device's swipe up to dismiss is extra: the Bỏ qua (×) button and the action stay for keyboard and screen reader users.",
     "A toast with an action or undo waits 8 s (and while hovered or focused); undo is a real button, so it is reachable by keyboard. A pending (promise) toast has no timer until it settles.",
     "Alt+T (ToastHost hotkey, false turns it off; ignored while typing and in IME composition; Firefox's Alt menu is a caveat) moves keyboard focus to the newest toast's action; focus pauses its timer. ToastHost durationScale multiplies every auto-dismiss time (WCAG 2.2.1)."
   ],
@@ -52,6 +53,7 @@
     }
   ],
   "notes": [
+    "On a touch device (the primary pointer is coarse, at any width: a phone, an iPad) and below sm with any pointer a toast is an iOS-style banner (round 113z, C-154; round 114a, C-161): it slides down from the top edge under the safe area and leaves upward, a swipe up dismisses it (the timer pauses while a finger is on it), and its surface is a blurred translucent material (opaque where backdrop-filter is unsupported, under reduced transparency and more contrast). A fine pointer from sm up keeps the plain card at the bottom right; from sm up the banner is centred at the top, at most 28rem wide. Apps change nothing (the touch test is useTouchDevice(), never your own). Never write backdrop-blur yourself (semi-lint own-blur): this is the one blurred floating card.",
     "<ToastHost /> goes once in the root layout (see Theme › Root layout); every toast() call anywhere shows there. No <Suspense> is needed around it: the route-change watcher inside ToastHost has its own boundary, so it is safe in a root layout that prerenders dynamic routes.",
     "Feedback rule (§14c): normal action → toast.undo only; dangerous → confirm, then toast.undo (hold the real delete / send until `onCommit`); success is one toast, never a modal. The same text still showing is replaced, not stacked.",
     "`toast(opts)` keeps working; `toast.success(title, opts | ms)` etc. are shorthands. Use `updateToast(id, patch)` to change a toast that is still showing.",

@@ -1,0 +1,41 @@
+{
+  "title": "Message thread",
+  "group": "AI",
+  "description": "A chat between people, short messages back and forth (not email): `MessageThread` with `ThreadMessage`s, and `ChatComposer sticky` under it. It opens at the newest message, never past its start, always follows the user's own send, follows the other side only at the end (else \"jump to latest\"), and each message shows its own state: sending, failed with retry, time.",
+  "components": [
+    "MessageThread",
+    "ThreadMessage"
+  ],
+  "when": [
+    "Short messages back and forth between people: a chat with a customer, a support chat, comments on a record."
+  ],
+  "instead": [
+    {
+      "need": "Email, a ticket written as a document, other long reading",
+      "use": "The mail recipe (doc list-reader, inbox): sender, recipients, time, Attachment; reply in the header opening the composer form"
+    },
+    {
+      "need": "A conversation with an AI",
+      "use": "AIChat (or ChatList + UserMessage / AssistantMessage)"
+    },
+    {
+      "need": "A log of events on a record (who changed what)",
+      "use": "ItemGroup"
+    }
+  ],
+  "a11y": [
+    "The messages are a role=\"log\" (give it `label`): a new one is announced. Sending and failed are a status line on the message with a filled icon and words; retry is a named button. \"Jump to latest\" is a named button."
+  ],
+  "notes": [
+    "No toast for a message: the message itself says sending, failed (with retry) or its time.",
+    "The thread uses the scroller around it (the reader of `ListReaderLayout`, a record), never one of its own, so a large title scrolls with it. In a `ListReaderLayout` each thread opens at its end; elsewhere give it `key={conversationId}`."
+  ],
+  "examples": [
+    {
+      "file": "thread",
+      "title": "A thread with a customer",
+      "description": "Send: the message shows sending, then its time; a failed one has retry. The customer answers after a moment: scrolled up, you stay where you are.",
+      "preview": "frame"
+    }
+  ]
+}

@@ -73,7 +73,7 @@ export default function HomePage() {
           </p>
           <div className="grid gap-2 @2xl:grid-cols-2">
             {AGENT_FILES.map((f) => (
-              <a key={f.title} href={f.href} className={`rounded-control border border-line bg-field p-3 hover:border-line-hover transition ${FOCUS_RING}`}>
+              <a key={f.title} href={f.href} className={`rounded-control border border-line bg-field p-3 hover:border-line-hover active:bg-item-hover transition ${FOCUS_RING}`}>
                 <div className="text-ui font-medium text-strong">{f.title}</div>
                 <div className="text-ui text-muted">{f.text}</div>
               </a>

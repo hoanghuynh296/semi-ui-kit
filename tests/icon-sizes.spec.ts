@@ -68,7 +68,10 @@ test("icons · the opt-out on <html>: every icon of the components has its v1.4.
   // and its compact option popovers draw an option's icon 14px (was 16)
   expect(now["FilterChipRow o.icon#1"]).toMatch(/^14x14/);
   delete now["FilterChipRow o.icon#1"];
-  expect(Object.keys(was).filter((k) => !now[k]).sort()).toEqual(["FilterChipRow back#1", "FilterChipRow chevron#1", "FilterChipRow o.icon#1"]);
+  // 1.13.0: the shell's nav strip drew its own More / tool icons (AppShell more, tool.icon), the chat's disclosure chevron became a
+  // minus / chevronUp toggle, and the HintTextarea's per-mode icon went; those call sites no longer exist
+  const gone = ["AppShell more#1", "AppShell tool.icon ?? ", "Chat chevronDown#1", "FilterChipRow back#1", "FilterChipRow chevron#1", "FilterChipRow o.icon#1", "HintTextarea m.icon#1"];
+  expect(Object.keys(was).filter((k) => !now[k]).sort()).toEqual(gone);
   expect(Object.fromEntries(Object.entries(now).filter(([k]) => was[k]))).toEqual(Object.fromEntries(Object.entries(was).filter(([k]) => now[k])));
 });
 
@@ -389,7 +392,7 @@ const ALONE: [string, string, number, string][] = [
   ["side-panel", "[data-semi=SidePanelToggle] svg", 14, "icon-lg"],
   ["workspace-layout", "main [data-semi=Stepper] svg", 16, "icon-lg"],
   ["menu", "main button[data-semi=Menu].w-control svg", 16, "icon-lg"],
-  ["../demo/sticky-list", "[data-semi=BarActions] button svg", 24, "icon-lg"],
+  ["../demo/sticky-list/?search=bar", "[data-semi=BarActions] button svg", 24, "icon-lg"],
   ["toggle", "main [data-semi=Toggle]:not(:has(svg ~ *)) svg, main [data-semi=ToggleGroup] button svg:only-child", 16, "icon-lg"],
   ["card-actions", "main [data-semi=CardActions] button svg", 16, "icon-md"],
   ["code-block", "main [data-semi=CodeBlock] button svg", 14, "icon-md-control"],
@@ -399,7 +402,9 @@ test("icons · an icon-only button of a bar takes icon-lg, one in the content ic
     await at(browser, v, async (page) => {
       let found = 0;
       for (const [doc, selector, unset, role] of ALONE) {
-        await page.goto(`/components/${doc}/`);
+        await page.goto(`/components/${doc}${doc.includes("?") ? "" : "/"}`); // the bar holds the actions only with the search in it (?search=bar, 114c)
+        // the page is hydrated and shows its icon-only button before anything is measured (CI saw one page not yet there)
+        await expect.poll(() => page.locator(selector).evaluateAll((all) => all.filter((e) => e.checkVisibility() && !e.nextSibling && !e.previousSibling).length), `${v[0]} ${doc} shows one`).toBeGreaterThan(0);
         for (const id of SIZES) {
           await textSize(page, id);
           const widths = await page.locator(selector).evaluateAll((all) => all.filter((e) => e.checkVisibility() && !e.nextSibling && !e.previousSibling).map((e) => Math.round(parseFloat(getComputedStyle(e).width) * 10) / 10));

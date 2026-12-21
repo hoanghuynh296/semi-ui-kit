@@ -1,9 +1,27 @@
-// Filled twins (SF Symbols ".fill") drawn by `<Icon filled>`: one even-odd path each in the 24 box, original to Semi.
-// Outline is the default. A name gets a twin only when it says a state: status, selection / toggle, the selected
-// tab, a swipe action or media transport (docs/DESIGN_SYSTEM.md §15). A name without one stays outline.
+// The filled twin of every icon (SF Symbols ".fill"), drawn by `<Icon filled>` in the 24 box, original to Semi. The kit
+// does not say which icon marks a state: the app does, so every name has one (the Record type and a test enforce it).
+// Three ways to draw it:
+//   - a string: one even-odd path, filled, no stroke;
+//   - layers: solid `fill` areas (stroked like the outline, so they reach its extent) with `cut` lines and `hole` areas
+//     knocked out, then `line` strokes at the outline's weight and `heavy` strokes;
+//   - LINES: a glyph that is only lines (arrow, chevron, plus, close…) is the same path at HEAVY_STROKE times the weight.
 import type { IconName } from "./Icon";
 
-export const FILLED_ICONS: Partial<Record<IconName, string>> = {
+export interface FilledLayers {
+  fill?: string;
+  cut?: string;
+  hole?: string;
+  line?: string;
+  /** `true`: the outline's own path. */
+  heavy?: string | true;
+}
+
+/** How much heavier than the outline a line-only twin is drawn. */
+export const HEAVY_STROKE = 1.6;
+
+const LINES: FilledLayers = { heavy: true };
+
+export const FILLED_ICONS: Record<IconName, string | FilledLayers> = {
   // Status marks: a state the reader scans for (Badge, Alert, Toast, field message, file row)
   check: "M12 2a10 10 0 100 20 10 10 0 000-20z M17.2 9.3l-6.7 6.9-3.7-3.7 1.5-1.5 2.2 2.2 5.2-5.4z",
   circleX: "M12 2a10 10 0 100 20 10 10 0 000-20z M8.5 7.1l3.5 3.5 3.5-3.5 1.4 1.4-3.5 3.5 3.5 3.5-1.4 1.4-3.5-3.5-3.5 3.5-1.4-1.4 3.5-3.5-3.5-3.5z",
@@ -14,6 +32,7 @@ export const FILLED_ICONS: Partial<Record<IconName, string>> = {
   minus: "M12 2a10 10 0 100 20 10 10 0 000-20z M7 11h10v2H7z",
   calendar: "M7 2h2v2h6V2h2v2h2a2 2 0 012 2v13a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h2z M5 9v1.6h14V9z",
   shield: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+  spam: "M8.3 1h7.4L23 8.3v7.4L15.7 23H8.3L1 15.7V8.3z M11 6.5h2V13h-2z M12 14.4a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6z",
   shieldAlert: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 01-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 011-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 011.52 0C14.51 3.81 17 5 19 5a1 1 0 011 1z M11 7.5h2V13h-2z M12 14.4a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6z",
   badgeCheck: "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z M17.2 9.3l-6.7 6.9-3.7-3.7 1.5-1.5 2.2 2.2 5.2-5.4z",
   zap: "M13 2L4 14h7l-1 8 9-12h-7z",
@@ -92,6 +111,123 @@ export const FILLED_ICONS: Partial<Record<IconName, string>> = {
   skipForward: "M6.5 3.4c-2 -1.2 -4.5 .2 -4.5 2.6v12c0 2.4 2.5 3.8 4.5 2.6l10 -6a3 3 0 0 0 0 -5.2zM20.8 3h0a1.2 1.2 0 0 1 1.2 1.2v15.6a1.2 1.2 0 0 1 -1.2 1.2h0a1.2 1.2 0 0 1 -1.2 -1.2v-15.6a1.2 1.2 0 0 1 1.2 -1.2z",
   fastForward: "M11.5 5.5c0-2.2 2.6-3.2 4.1-1.7l6.7 6.8a2 2 0 0 1 0 2.8l-6.7 6.8c-1.5 1.5-4.1.5-4.1-1.7zM1.5 5.5c0-2.2 2.6-3.2 4.1-1.7l5 5v6.4l-5 5c-1.5 1.5-4.1.5-4.1-1.7z",
   rewind: "M12.5 5.5c0 -2.2 -2.6 -3.2 -4.1 -1.7l-6.7 6.8a2 2 0 0 0 0 2.8l6.7 6.8c1.5 1.5 4.1 .5 4.1 -1.7zM22.5 5.5c0 -2.2 -2.6 -3.2 -4.1 -1.7l-5 5v6.4l5 5c1.5 1.5 4.1 .5 4.1 -1.7z",
+  // Solid areas with knocked-out detail, on the outline's own geometry
+  slicer: { fill: "M12 3l8 4.5v9L12 21l-8-4.5v-9z", cut: "M4.5 7.8L12 12l7.5-4.2M12 12v8.5" },
+  palette: { fill: "M12 21a9 9 0 1 1 0-18c4.97 0 9 3.58 9 8a4 4 0 0 1-4 4h-1.5a1.5 1.5 0 0 0-1.1 2.5A1.5 1.5 0 0 1 12 21z", cut: "M7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01" },
+  spool: { fill: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z", cut: "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM12 5v4M12 15v4" },
+  coin: { fill: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z", cut: "M12 7.5v9M14.5 9.25c-.6-.7-1.5-1-2.5-1-1.4 0-2.5.8-2.5 1.9 0 2.6 5 1.3 5 3.9 0 1.1-1.1 1.95-2.5 1.95-1 0-1.9-.35-2.5-1" },
+  plug: { fill: "M7 7h10v4a5 5 0 0 1-10 0z", line: "M9 3v4M15 3v4M12 16v5" },
+  sensor: { fill: "M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0z", hole: "M11 18a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z" },
+  thermometer: { fill: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z", cut: "M12 9v8" },
+  nozzle: { fill: "M9 3h6v5l-2 3v3h-2v-3L9 8z", line: "M12 17v4" },
+  bed: { fill: "M5 14h14v3H5z", line: "M3 17h18M8 14v-2M12 14v-2M16 14v-2" },
+  fan: { fill: "M12 8c0-3 1-5 3.5-5S19 6 12 10zM12 12c3 0 5 1 5 3.5S14 19 10 12zM12 12c0 3-1 5-3.5 5S5 14 12 10zM10 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z", hole: "M12 10h.01" },
+  edit: { fill: "M16.732 3.732a2.5 2.5 0 1 1 3.536 3.536L6.5 21.036H3v-3.572z", cut: "M14.5 5l4.5 4.5" },
+  copy: { fill: "M10 2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z", line: "M4 8v12a2 2 0 0 0 2 2h10M4 8a2 2 0 0 1 2-2M16 22a2 2 0 0 0 2-2" },
+  search: { fill: "M4 10.5a6.5 6.5 0 1 0 13.0 0a6.5 6.5 0 1 0 -13.0 0z", cut: "M7.5 10.5a3 3 0 0 1 3-3", heavy: "M21 21l-4.8-4.8" },
+  logout: { fill: "M16 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3z", line: "M10 17l5-5-5-5M15 12H3" },
+  sidebar: { fill: "M4 4h5v16H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", line: "M9 4h11a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H9" },
+  external: { fill: "M5 6h6l7 7v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z", cut: "M10 14l6-6", line: "M15 3h6v6M14.5 9.5L21 3" },
+  backspace: { fill: "M9.42 19.17l-6.375-6.375a1.125 1.125 0 0 1 0-1.59L9.42 4.83a2.25 2.25 0 0 1 1.59-.66h8.49a2.25 2.25 0 0 1 2.25 2.25v11.25a2.25 2.25 0 0 1-2.25 2.25h-8.49a2.25 2.25 0 0 1-1.59-.75z", cut: "M12 9.75l4.5 4.5M16.5 9.75l-4.5 4.5" },
+  scissors: { fill: "M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z", hole: "M6 6h.01M6 18h.01", heavy: "M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12" },
+  brush: { fill: "M10.3 13.7L19.5 4.5a1.5 1.5 0 0 1 2.1 2.1L12.4 15.8zM7.5 16a2.5 2.5 0 0 0-3.6.1c-1.1 1.3 0 3.3-.9 4.9 2.6.2 5.8-.6 5.8-3.3a2.5 2.5 0 0 0-1.3-1.7z" },
+  smartphone: { fill: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z", cut: "M10.5 18h3" },
+  branch: { fill: "M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z", line: "M6 3v12M18 9a9 9 0 0 1-9 9" },
+  percent: { fill: "M4 6.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0zM15 17.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0z", heavy: "M19 5L5 19" },
+  qrCode: { fill: "M3 3h5v5H3zM16 3h5v5h-5zM3 16h5v5H3z", hole: "M5.5 5.5h.01M18.5 5.5h.01M5.5 18.5h.01", line: "M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1" },
+  packageOpen: { fill: "M7.2 2.2a1.64 1.64 0 0 1 1.63 0L12 4l3.2-1.8a1.67 1.67 0 0 1 1.6 0L21 4.57a1.93 1.93 0 0 1 0 3.36L19 9l2 .07a1.93 1.93 0 0 1 0 3.36L20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13l-1-.57a1.93 1.93 0 0 1 0-3.36L5 8l-2-.07a1.93 1.93 0 0 1 0-3.36z", cut: "M5 8l7 4 7-4M5 8l7-4 7 4M12 12v10" },
+  award: { fill: "M6 8a6 6 0 1 0 12 0a6 6 0 1 0 -12 0zM8.5 13l-1.5 8.5 5-3 5 3-1.5-8.5z", hole: "M10.5 8a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0z" },
+  calculator: { fill: "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z", cut: "M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01" },
+  server: { fill: "M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z", cut: "M6 6h.01M6 18h.01" },
+  cpu: { fill: "M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", cut: "M9 8h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z", line: "M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2" },
+  bug: { fill: "M10 7h4a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4zM9 7V6a3 3 0 0 1 6 0v1z", cut: "M7 8h10M12 12v8", line: "M14.12 3.88L16 2M21 21a4 4 0 0 0-3.81-4M21 5a4 4 0 0 1-3.55 3.97M22 13h-4M3 21a4 4 0 0 1 3.81-4M3 5a4 4 0 0 0 3.55 3.97M6 13H2M8 2l1.88 1.88" },
+  gitCommit: { fill: "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z", heavy: "M3 12h5M16 12h5" },
+  gitPullRequest: { fill: "M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z", heavy: "M13 6h3a2 2 0 0 1 2 2v7M6 9v12" },
+  gauge: { fill: "M3.34 19a10 10 0 1 1 17.32 0z", cut: "M12 14l4-4", hole: "M11 14a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z" },
+  wrench: { fill: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" },
+  crosshair: { fill: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z", cut: "M12 3v4M12 17v4M3 12h4M17 12h4", hole: "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z" },
+  ruler: { fill: "M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0z", cut: "M14.5 12.5l2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2" },
+  magnet: { fill: "M2.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.029-6.029a1 1 0 1 1 3 3l-6.029 6.029a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.365-6.367A1 1 0 0 0 8.716 4.282z", cut: "M5.9 8.9l2.2 2.2M12.9 15.9l2.2 2.2" },
+  pipette: { fill: "M11 8l5 5-6.586 7.414A2 2 0 0 1 8 21H3v-2.172a2 2 0 0 1 .586-1.414zM18 9l.4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z", line: "M2 22l.414-.414" },
+  shapes: { fill: "M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1zM4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1zM14 17.5a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0z" },
+  focus: { fill: "M8.5 12a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0z", heavy: "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" },
+  orbit: { fill: "M8.5 12a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0zM17 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM3 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z", line: "M20.341 6.484A10 10 0 0 1 10.266 21.85M3.659 17.516A10 10 0 0 1 13.74 2.152" },
+  usb: { fill: "M8.5 7a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0zM2.5 20a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0zM21 3l-3 1 2 2zM17.5 12l1.5-1.5 1.5 1.5-1.5 1.5z", line: "M4.7 19.3L19 5M9.26 7.68L5 12l2 5M10 14l5 2 3.5-3.5" },
+  hardDrive: { fill: "M2.212 11.577L5.45 5.11A2 2 0 0 1 7.24 4h9.52a2 2 0 0 1 1.79 1.11l3.238 6.467a2 2 0 0 1 .212.896V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.527a2 2 0 0 1 .212-.896z", cut: "M3 12h18M6 16h.01M10 16h.01" },
+  circuitBoard: { fill: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", cut: "M11 9h4a2 2 0 0 0 2-2V3M7 21v-4a2 2 0 0 1 2-2h4M7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM13 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z" },
+  cable: { fill: "M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1zM4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z", line: "M17 21v-2M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10M21 21v-2M3 5V3M7 5V3" },
+  battery: { fill: "M4 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z", heavy: "M22 10v4" },
+  hammer: { fill: "M12 9l-9.373 9.373a1 1 0 0 0 3.001 3L15 12zM9 3h3.516a6 6 0 0 1 4.243 1.757l1.657 1.657A2 2 0 0 1 19 7.828v.344a2 2 0 0 0 .586 1.414L21.5 11.5l-3 3-1.914-1.914A2 2 0 0 0 15.172 12H14l-2-2V8.485a6 6 0 0 0-1.757-4.242z", line: "M18 15l4-4" },
+  fileCode: { fill: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", cut: "M14 2v5a1 1 0 0 0 1 1h5M10 12.5L8 15l2 2.5M14 12.5l2 2.5-2 2.5" },
+  fileArchive: { fill: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", cut: "M14 2v5a1 1 0 0 0 1 1h5M9 5v1M9 9v1M9 13v1M7.5 17.5a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0z" },
+  filePlus: { fill: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", cut: "M14 2v5a1 1 0 0 0 1 1h5M9 15h6M12 12v6" },
+  fileSpreadsheet: { fill: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", cut: "M14 2v5a1 1 0 0 0 1 1h5M8 13h2M14 13h2M8 17h2M14 17h2" },
+  folderPlus: { fill: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z", cut: "M12 10v6M9 13h6" },
+  folderOpen: { fill: "M6 14l1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4z", line: "M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" },
+  headphones: { fill: "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z", line: "M3 15v-3a9 9 0 0 1 18 0v3" },
+  film: { fill: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", cut: "M7 3v18M3 7.5h4M3 12h4M3 16.5h4M17 3v18M17 7.5h4M7 12h10M17 12h4M17 16.5h4" },
+  eraser: { fill: "M7 21l-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21z", cut: "M5 11l9 9", line: "M22 21H13" },
+  viewReset: { fill: "M12 7l4.3 2.5v5L12 17l-4.3-2.5v-5z", cut: "M7.7 9.5L12 12l4.3-2.5M12 12v5", heavy: "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" },
+  mention: { fill: "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z", line: "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" },
+  emoji: { fill: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z", cut: "M9 9v1M15 9v1M16.472 15a6 6 0 0 1-8.943 0" },
+  globe: { fill: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z", cut: "M12 3a13.05 13.05 0 0 0 0 18a13.05 13.05 0 0 0 0-18M3.5 12h17" },
+  findReplace: { fill: "M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z", line: "M14 4a1 1 0 0 1 1-1M15 10a1 1 0 0 1-1-1M21 4a1 1 0 0 0-1-1M21 9a1 1 0 0 1-1 1M3 7l3 3 3-3M6 10V5a2 2 0 0 1 2-2h2" },
+  paragraph: { fill: "M13 4H9.5a4.5 4.5 0 0 0 0 9H13z", line: "M13 4v16M17 4v16M13 4h6" },
+  textDirectionLtr: { fill: "M10 3H7a3 3 0 0 0 0 6h3z", line: "M10 3v11M10 3h5M14 3v11M18 14l4 4H2M22 18l-4 4" },
+  textDirectionRtl: { fill: "M14 3h-3a3 3 0 0 0 0 6h3z", line: "M14 3v11M14 3h6M18 3v11M22 18H2l4-4M6 22l-4-4" },
+  quote: { fill: "M10 8H6.5A1.5 1.5 0 0 0 5 9.5V14h5zM19 8h-3.5A1.5 1.5 0 0 0 14 9.5V14h5z", heavy: "M10 14c0 2.2-1.2 3.6-3.5 4.5M19 14c0 2.2-1.2 3.6-3.5 4.5" },
+  codeBlock: { fill: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", cut: "M10 9l-3 3 3 3M14 15l3-3-3-3" },
+  pageBreak: { fill: "M6 8V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v4zM6 16v4a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-4z", line: "M3 12h2M8 12h2M14 12h2M19 12h2" },
+  imageInsert: { fill: "M5 3h7.5l1 5.5 7.5 2.5v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", cut: "M21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21", hole: "M7.5 9a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0z", line: "M16 5h6M19 2v6" },
+  embed: { fill: "M5 3h14a2 2 0 0 1 2 2v7h-8v9H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM15 15.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z", cut: "M6 21l5-5", hole: "M7.5 9a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0z" },
+  table: { fill: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", cut: "M3 9h18M3 15h18M10 9v12" },
+  tableInsertRowAbove: { fill: "M3 12h18v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", line: "M12 2v6M9 5h6M5.5 3H5a2 2 0 0 0-2 2v7M18.464 3H19a2 2 0 0 1 2 2v7" },
+  tableInsertRowBelow: { fill: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7H3z", line: "M12 22v-6M9 19h6M5.5 21H5a2 2 0 0 1-2-2v-7M18.464 21H19a2 2 0 0 0 2-2v-7" },
+  tableInsertColumnLeft: { fill: "M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7z", line: "M5 15V9M8 12H2M3 5.536V5a2 2 0 0 1 2-2h7M3 18.464V19a2 2 0 0 0 2 2h7" },
+  tableInsertColumnRight: { fill: "M5 3h7v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", line: "M19 15V9M16 12h6M21 5.536V5a2 2 0 0 0-2-2h-7M21 18.464V19a2 2 0 0 1-2 2h-7" },
+  tableDeleteRow: { fill: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7H3z", line: "M3 12v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7", heavy: "M10 14.5l4 4M14 14.5l-4 4" },
+  tableDeleteColumn: { fill: "M5 3h7v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", line: "M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7", heavy: "M14.5 10l4 4M18.5 10l-4 4" },
+  tableDelete: { fill: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4H3z", line: "M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9", heavy: "M9.5 12.5l5 5M14.5 12.5l-5 5" },
+  tableMergeCells: { fill: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", cut: "M3 9h18M3 15h18M12 3v6M12 15v6" },
+  tableSplitCell: { fill: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", cut: "M3 9h18M3 15h18M12 9v6" },
+  tableHeaderRow: { fill: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3H3z", line: "M3 8v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8M3 11.5h18M12 11.5V21" },
+  shopee: { fill: "M4 6h16l-1.5 13.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z", cut: "M14 10.2a1.8 1.8 0 0 0-1.8-1.2h-.4a1.8 1.8 0 0 0 0 3.5h.4a1.8 1.8 0 0 1 0 3.5h-.4a1.8 1.8 0 0 1-1.8-1.2", line: "M9 6a3 3 0 0 1 6 0" },
+  lazada: { fill: "M12 21C6 16.5 3 12.5 3 8.5A4.5 4.5 0 0 1 12 6.5A4.5 4.5 0 0 1 21 8.5c0 4-3 8-9 12.5z", cut: "M12 6.5V12l4.5 3.5M12 12l-4.5 3.5" },
+  tiki: { fill: "M22 14c0 4.4-3.6 7-8 7H9c-3 0-6-2.5-6-5.5 0-3 3-5.5 7-5.5h8c2.2 0 4 1.8 4 4z", cut: "M12 15.5c1 1.5 2 2 3.5 1.5M17 13h.01", line: "M11 3v2M9 4a2 2 0 0 1 2 2M13 4a2 2 0 0 0-2 2M3 15.5l-2-2.5c1-1.5 2-1 3 0" },
+  sendo: { fill: "M12 3c-2.5 4-2.5 8 0 12 2.5-4 2.5-8 0-12z", line: "M10 7C6 9 5 13 8 16c2 1.5 3.5 1.8 4 1.8M14 7c4 2 5 6 2 9-2 1.5-3.5 1.8-4 1.8M4 21c3-1 5.5-1 8-1s5 0 8 1" },
+  chotot: { fill: "M6 6h15l-2 7.5a1.5 1.5 0 0 1-1.5 1.2h-9A1.5 1.5 0 0 1 7 13.500zM7.5 18.5a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0zM15.5 18.5a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0z", cut: "M11 9.500l1.500 1.500 3-3", line: "M3 4h2.500L6 6" },
+  momo: { fill: "M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z", cut: "M5 16V9l3.5 4L12 9v7M12 16V9l3.500 4L19 9v7" },
+  zalopay: { fill: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", cut: "M8 8.500h8l-8 7h8M17 9.500a3.500 3.500 0 0 1 0 5" },
+  viettelMoney: { fill: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z", cut: "M12 12c-1.8-2.200-3.500-3-5.200-3A2.800 2.800 0 0 0 4 12a2.800 2.800 0 0 0 2.800 3c1.700 0 3.400-.8 5.200-3 1.800 2.200 3.500 3 5.200 3a2.800 2.800 0 0 0 2.800-3A2.800 2.800 0 0 0 17.200 9c-1.700 0-3.400.8-5.200 3z" },
+  ghtk: { fill: "M9 6h11l-2.500 10h-11zM7 18.5a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0zM15 18.5a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0z", cut: "M9 6l4.500 5 4.500-5", line: "M3 8h3M2 11h4M4 14h3" },
+  ghn: { fill: "M13 3a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM18 10h4v4h-4z", heavy: "M8 13l4-2 3 3 4-1M7 19l5-6-2-4M10 19l-3 3" },
+  viettelPost: { fill: "M2 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z", cut: "M2 6l8 6 8-6", line: "M18 8l4-2M18 12l4-1M18 16h3" },
+  grab: { fill: "M7 6h10a6 6 0 0 1 0 12H7A6 6 0 0 1 7 6z", cut: "M7 10h10a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4z" },
+  zalo: { fill: "M21 11.500a8.380 8.380 0 0 1-.9 3.800 8.500 8.500 0 0 1-7.600 4.700 8.380 8.380 0 0 1-3.800-.9L3 21l1.900-5.700a8.380 8.380 0 0 1-.9-3.800 8.500 8.500 0 0 1 4.700-7.600 8.380 8.380 0 0 1 3.800-.9h.5a8.500 8.500 0 0 1 8 8.500z", cut: "M9.500 9h5l-5 6h5" },
+  viettel: { fill: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z", cut: "M7.500 9a3.500 3.500 0 0 1 3.500 3.500V15H7.500M13 9a3.500 3.500 0 0 1 3.500 3.500V15H13" },
+  vnpost: { fill: "M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", cut: "M3 8l9 6 9-6M12.5 11.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0zM15 11.5h3" },
+  tgdd: { fill: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z", cut: "M9.500 9.500l3.500 1.500 3-1.5M12 11v3.500M12 14.500l-2.500 3M12 14.500l3 2.500", hole: "M12.5 6.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z" },
+  packagePlus: "M12 1.9l9.5 5.2q.5.3.5.9v3.5h-8a2 2 0 0 0-2 2v8.6L2.5 16.9q-.5-.3-.5-.9V8q0-.6.5-.9zM3.9 7.6l.7-1.3L12 10.4l7.4-4.1.7 1.3-8.1 4.5zM8.2 4l6.6 3.7-.8 1.4-6.7-3.8zM17 14h2v3h3v2h-3v3h-2v-3h-3v-2h3z",
+  more: { fill: "M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z" },
+  archive: { fill: "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", cut: "M2.5 9.5h19 M10 13.5h4" },
+  highlight: { fill: "M14 4L9.4 8.6a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0L22 12zM9 11l-6 6v3h9l3-3z", cut: "M9 11l6 6" },
+  // Line-only glyphs: no area to fill, so the outline's path at the heavier stroke (HEAVY_STROKE)
+  reply: LINES, replyAll: LINES, forward: LINES,
+  plus: LINES, close: LINES, menu: LINES, equal: LINES, arrow: LINES, arrowRight: LINES,
+  chevron: LINES, chevronDown: LINES, chevronUp: LINES, back: LINES, send: LINES, resize: LINES,
+  expand: LINES, shrink: LINES, download: LINES, upload: LINES, refresh: LINES, reset: LINES,
+  undo: LINES, redo: LINES, rotateCw: LINES, rotateCcw: LINES, repeat: LINES, shuffle: LINES,
+  merge: LINES, move: LINES, crop: LINES, flipHorizontal: LINES, code: LINES, terminal: LINES,
+  sliders: LINES, power: LINES, wifi: LINES, activity: LINES, trendingUp: LINES, trendingDown: LINES,
+  barcode: LINES, bluetooth: LINES, paperclip: LINES, scanLine: LINES, webhook: LINES,
+  bold: LINES, italic: LINES, underline: LINES, strikethrough: LINES, subscript: LINES, superscript: LINES,
+  textColor: LINES, clearFormatting: LINES, textCase: LINES, upperCase: LINES, lowerCase: LINES, fontSize: LINES,
+  fontFamily: LINES, heading: LINES, heading1: LINES, heading2: LINES, heading3: LINES, heading4: LINES,
+  heading5: LINES, heading6: LINES, horizontalRule: LINES, lineHeight: LINES, alignLeft: LINES, alignCenter: LINES,
+  alignRight: LINES, alignJustify: LINES, indent: LINES, outdent: LINES, list: LINES, orderedList: LINES,
+  checklist: LINES, nestedList: LINES, hyperlink: LINES, unlink: LINES, footnote: LINES, specialCharacter: LINES,
+  formula: LINES, spellcheck: LINES, tiktok: LINES, be: LINES, fpt: LINES, vinfast: LINES,
+  vnpay: LINES,
 };
 
 /** The twins that mark a state by their own shape: a grey `Badge` fills these; its other icons are category labels. */

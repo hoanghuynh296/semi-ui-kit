@@ -31,7 +31,7 @@ const isIconName = (v: unknown): v is IconName => typeof v === "string" && v in 
 /**
  * Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected
  * fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus;
- * the group is one tab stop.
+ * the group is one tab stop. Below md the chosen card also carries a check.
  */
 export function OptionCards<T extends string = string>({
   value,
@@ -118,12 +118,12 @@ export function OptionCards<T extends string = string>({
             onClick={() => !isDisabled && onChange(o.value)}
             onKeyDown={onKeyDown(i)}
             className={cn(
-              "w-full min-w-0 min-h-11 semi-touch:min-h-(--semi-touch-target) text-left rounded-card border px-4 py-3 flex items-start gap-3 transition-hover cursor-pointer select-none",
+              "w-full min-w-0 min-h-11 semi-touch:min-h-(--semi-touch-target) text-left rounded-card active:bg-item-hover border px-4 py-3 flex items-start gap-3 transition-hover cursor-pointer select-none",
               "outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
               "disabled:opacity-40 disabled:cursor-not-allowed",
               selected
                 ? "bg-item-selected border-outline-line text-strong"
-                : "bg-transparent border-field-line text-body hover:bg-item-hover hover:text-strong",
+                : "bg-transparent border-field-line text-body hover:bg-item-hover active:bg-item-hover hover:text-strong",
             )}
           >
             {o.icon !== undefined && (
@@ -134,6 +134,10 @@ export function OptionCards<T extends string = string>({
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className={cn("text-ui font-medium truncate semi-marks", selected ? "text-strong" : "text-body")}>{o.label}</span>
               {o.description && <span className="text-ui text-muted">{o.description}</span>}
+            </span>
+            {/* a phone: the chosen card says so with a check too, not only its fill; every card keeps its room */}
+            <span aria-hidden data-option-check="" className="md:hidden shrink-0 w-4 h-5 flex items-center justify-center">
+              {selected && <Icon name="check" size="sm" />}
             </span>
           </button>
         );

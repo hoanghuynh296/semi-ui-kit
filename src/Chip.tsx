@@ -11,11 +11,11 @@ import { Icon, TONE_TEXT, type TileTone } from "./Icon";
 import { type SemanticTone, TONAL_SURFACE } from "../styles/surfaces";
 
 export const CHIP_BASE =
-  "shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full text-ui font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer";
+  "shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full text-ui font-medium whitespace-nowrap transition-hover motion-safe:active:scale-(--motion-press) outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid cursor-pointer";
 
 const CHIP_ON = "bg-raised text-strong";
 
-const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover";
+const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover active:bg-tint-hover";
 
 /** Leading check of a selected chip (the non-colour cue). A hand-built chip (CHIP_BASE + chipClass) adds it itself:
  * `{active && <Icon name="check" className={CHIP_CHECK} />}`. */

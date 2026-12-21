@@ -488,3 +488,24 @@ test("1.0.0 tabs: flags deprecated Pills, PageTabsTitle, Tabs variant=\"segmente
   assert.equal(reported.filter(([f]) => f === "a.tsx").length, 4);
   assert.equal(reported.filter(([f]) => f === "b.css").length, 1);
 });
+
+test("collapse-header removes the no-op prop from <Page> only, in the plain forms, and twice changes nothing", async () => {
+  const { removeCollapseHeader } = await import("../../migrations/1.13.0-collapse-header.mjs");
+  const src = `import { Page, Other } from "@semi/ui";\nconst a = <Page fixed collapseHeader layout="work">x</Page>;\nconst b = <Page collapseHeader={false} title="t" />;\nconst c = <Page collapseHeader={on} onClick={() => 1}>x</Page>;\nconst d = <Other collapseHeader />;\n`;
+  const out = removeCollapseHeader(src);
+  assert.match(out, /<Page fixed layout="work">/);
+  assert.match(out, /<Page title="t" \/>/);
+  assert.match(out, /<Page collapseHeader=\{on\} onClick/, "a computed value is left for a hand fix");
+  assert.match(out, /<Other collapseHeader \/>/);
+  assert.equal(removeCollapseHeader(out), out);
+  const own = `const Page = () => null;\nconst e = <Page collapseHeader />;\n`;
+  assert.equal(removeCollapseHeader(own), own, "not imported from @semi/ui: untouched");
+});
+
+test("collapse-header documents what it skips: an aliased import and a computed value stay for a hand fix", async () => {
+  const { removeCollapseHeader } = await import("../../migrations/1.13.0-collapse-header.mjs");
+  const aliased = `import { Page as AppPage } from "@semi/ui";\nconst a = <AppPage collapseHeader>x</AppPage>;\n`;
+  assert.equal(removeCollapseHeader(aliased), aliased, "an aliased Page is not found: delete the prop by hand");
+  const computed = `import { Page } from "@semi/ui";\nconst a = <Page collapseHeader={narrow}>x</Page>;\nconst b = <Page collapseHeader={isMobile ? true : false} />;\n`;
+  assert.equal(removeCollapseHeader(computed), computed, "a computed value stays: delete the prop by hand");
+});

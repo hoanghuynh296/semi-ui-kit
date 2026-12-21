@@ -16,6 +16,7 @@ import {
   type TabBeforeChange,
 } from "./tabUtils";
 import type { TabChangeMeta } from "./useTabParam";
+import { SlideMark } from "./slideMark";
 import { cn } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
 
@@ -89,12 +90,7 @@ export function SegmentedControl<T extends string = string>({
           className="relative inline-flex items-center gap-1 p-0.5 h-control pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-full border border-divider bg-item-hover"
         >
           {pill && (
-            <span
-              aria-hidden
-              data-pill=""
-              className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
-              style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
-            />
+            <SlideMark box={{ x: pill.left, w: pill.width }} animate data={{ "data-pill": "" }} className="top-0.5 bottom-0.5 rounded-full bg-item-hover" />
           )}
           {options.map((o, n) => {
             const on = o.key === value;
@@ -109,7 +105,7 @@ export function SegmentedControl<T extends string = string>({
                 tabIndex={o.key === tabStopKey ? 0 : -1}
                 onClick={(e) => onItemClick(o, e)}
                 className={cn(
-                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-[calc(var(--semi-spacing-control)-6px)] px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid",
+                  "relative z-10 inline-flex items-center justify-center shrink-0 motion-safe:active:scale-(--motion-press) whitespace-nowrap h-[calc(var(--semi-spacing-control)-6px)] px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid",
                   BTN_HIT,
                   o.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                   on ? "text-strong" : "text-muted hover:text-strong",

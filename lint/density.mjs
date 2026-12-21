@@ -16,7 +16,7 @@ export const DENSITY_RULES = [
   ["box-nesting", "At most three framed boxes inside each other (page panel › card › tile): a fourth frame is noise; use space, a divider or plain text instead."],
   ["type-mix", "At most four text sizes in one box (title, body, label, caption): a fifth size makes the box read as a collage. Under data-text-size, text-control and text-chrome count as one size."],
   ["colour-noise", "At most three colours (brand + status) in one box: colour means something (§3), so more reads as decoration."],
-  ["primary-actions", "One filled brand button (primary / secondary) per standalone page or modal (the nav's mainAction is not counted): the rest are neutral (subtle, surface, inverse, outline, ghost)."],
+  ["primary-actions", "One filled main button (primary / brand / secondary) per standalone page or modal (the nav's mainAction is not counted): the rest are neutral (subtle, surface, inverse, outline, ghost)."],
   ["cramped-boxes", "Boxes side by side keep 8px or more between them (gap-group between cards, gap-stack between tiles), or share an edge on purpose (0)."],
   ["double-line", "One line between two things: a border next to another border (card edge + row divider, divide-y + border-b) reads as a double line."],
   ["action-off-screen", "Warning: a button, switch or button-styled link sits inside the visible part of a horizontal scroller at rest (fold secondary columns with DataTable priority, move row actions into DetailOverlay or •••, or wrap the toolbar)."],
@@ -334,18 +334,19 @@ export function densityAudit(opts) {
     if (hues.size > 3) hit("colour-noise", box, `${hues.size} colours`);
   }
 
-  // primary-actions: filled brand (bg-primary / bg-secondary) buttons per view (dialog, form, example, page);
+  // primary-actions: filled main (bg-main-button, neutral by default) and brand (bg-primary / bg-secondary) buttons per view (dialog, form, example, page);
   // the nav's own mainAction sits in its own scope (<aside> / <nav>) and is not counted against the page.
   const hasBrand = (c) => c[3] > 0.5 && chroma(c) > 24;
   const brandFills = [accent, secondary].filter(hasBrand);
-  if (brandFills.length) {
+  {
     const views = new Map();
     for (const el of root.querySelectorAll("button, a[href], [role=button]")) {
       // A selected day, an "on" switch or the current tab is a state, not an action.
       // A SplitButton's ▾ (data-split-menu) is part of its main action: one primary, not two.
       if (!visible(el) || skipped(el) || el.matches("[data-split-menu]") || el.closest("[role=switch], [role=checkbox], [role=radio], [role=tab], [role=gridcell], [aria-pressed=true], [aria-selected=true], [aria-checked=true], [aria-current]")) continue;
       const bg = rgba(css(el).backgroundColor);
-      if (bg[3] < 0.9 || !brandFills.some((bf) => near(bg, bf, 12))) continue;
+      // bg-main-button says it is a main button (its neutral fill is also the inverse button's, which a card may repeat).
+      if (bg[3] < 0.9 || !(el.classList.contains("bg-main-button") || brandFills.some((bf) => near(bg, bf, 12)))) continue;
       // A nested data-theme scope (the same screen shown in light and in dark) is a view of its own: the brand fill
       // is one colour in both themes, so the twin of a main button is not a second one.
       // The nav's mainAction (<aside> / <nav>) is its own scope, separate from the page's main action.
@@ -353,7 +354,7 @@ export function densityAudit(opts) {
       if (!view || view === document.documentElement || (view !== root && !root.contains(view))) view = el.closest("main") || root;
       views.set(view, [...(views.get(view) || []), el]);
     }
-    for (const [view, btns] of views) if (btns.length > 1) hit("primary-actions", view, `${btns.length} filled brand buttons: ${btns.map(textOf).filter(Boolean).slice(0, 3).join(" · ")}`);
+    for (const [view, btns] of views) if (btns.length > 1) hit("primary-actions", view, `${btns.length} filled main buttons: ${btns.map(textOf).filter(Boolean).slice(0, 3).join(" · ")}`);
   }
 
   // cramped-boxes: neighbouring boxes closer than 8px, but not touching (a shared edge is on purpose).
@@ -442,9 +443,12 @@ export function densityAudit(opts) {
   const intendedScroller = (sc, sLeft, sRight) => {
     if (scrollerOk.has(sc)) return scrollerOk.get(sc);
     const tabList = isTabScroller(sc);
+    // a filter row's first control is often a choice (an inline segmented control's radio), not an action
+    const filterRow = !!sc.closest("[data-filter-row], [data-semi=FilterChipRow]");
     let meant =
       tabList ||
-      !!sc.closest("[data-filter-row], [data-semi=FilterChipRow], [aria-roledescription=carousel], [data-semi=Carousel]") ||
+      filterRow ||
+      !!sc.closest("[aria-roledescription=carousel], [data-semi=Carousel]") ||
       sc.hasAttribute("data-rail") ||
       sc.hasAttribute("data-edges") ||
       isSlideTrack(sc);
@@ -473,7 +477,7 @@ export function densityAudit(opts) {
         if (uniform && k0.left >= sLeft - 2 && k0.right <= sRight + 2 && peek) meant = true;
       }
     }
-    const ok = meant && firstVisible(sc, sLeft, sRight, tabList);
+    const ok = meant && firstVisible(sc, sLeft, sRight, tabList || filterRow);
     scrollerOk.set(sc, ok);
     return ok;
   };

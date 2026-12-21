@@ -10,8 +10,8 @@ import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useDialog } from "./a11y";
-import { useHistoryLayer } from "./historyLayer";
 import { isTopDialog, overModalDialog, subscribeDialogs } from "./dialogStack";
+import { closedByBrowser } from "./browserBack";
 import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
 import { useSheetDrag, useSheetKeyboard, useSheetWidth, type DrawerDetent } from "./sheetDetents";
@@ -46,8 +46,11 @@ export function Drawer({
   onDetentChange,
   nonModalAtMedium = false,
   closeButton = true,
-  history = false,
+  history,
   onBodyScroll,
+  headStart: headStartProp,
+  headEnd: headEndProp,
+  grouped = false,
   children: childrenProp,
 }: {
   open: boolean;
@@ -84,13 +87,27 @@ export function Drawer({
   /** The X in the head. `false` for a sheet that has its own "Xong" (Escape, the scrim and a drag down still close it). @default true */
   closeButton?: boolean;
   /**
-   * The sheet owns one history entry while it is open: the back swipe / Back button closes it (calls `onClose`) instead of
-   * leaving the page; closing by hand pops the entry. Filters written to the URL meanwhile (`useFilterParams`) are kept.
-   * Stacked sheets close one at a time. Not for a sheet whose open state is already in the URL (`useDetailParam`). @default false
+   * The back swipe / Back button closes the sheet (calls `onClose`) instead of leaving the page: while it blocks the page
+   * it owns one history entry, and closing by hand pops it. Filters written to the URL meanwhile (`useFilterParams`) are
+   * kept, stacked sheets close one at a time, and a sheet whose open state is in the URL (`useDetailParam`) gets no second
+   * entry. `false`: no entry (the app handles Back itself). `true`: also while a `nonModalAtMedium` sheet is at medium.
+   * Unset: an entry while the sheet is modal.
    */
   history?: boolean;
   /** The body (the scrolling part between the head and the footer) scrolled: `OptionSheet` grows a long list to large by it. */
   onBodyScroll?: (scrollTop: number) => void;
+  /**
+   * The leading side of the head (iOS style): "Đặt lại", a back button. With `headStart` or `headEnd` the title is
+   * centred between them and there is no X (`closeButton` is ignored).
+   */
+  headStart?: React.ReactNode;
+  /** The trailing side of the head: "Xong". See `headStart`. */
+  headEnd?: React.ReactNode;
+  /**
+   * The inset grouped look of the phone sheets (`FilterSheet`, `OptionSheet`): the surface is `bg-canvas` and the head has
+   * no line under it, so the content's rounded `bg-panel` groups stand out. @default false
+   */
+  grouped?: boolean;
   children: React.ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -107,7 +124,7 @@ export function Drawer({
     if (open) {
       setShown(true);
       setOwn(null); // a new opening starts at its own detent again
-    }
+    } else if (closedByBrowser()) setShown(false); // the back swipe has slid it away already: no second exit
   }
   if (!open && shown && !sheet) setShown(false);
   const closing = !open && shown && sheet;
@@ -126,9 +143,11 @@ export function Drawer({
   const overModal = useSyncExternalStore(subscribeDialogs, () => open && rests && nonModalAtMedium && overModalDialog(ref.current), () => false);
   const modal = !(sheet && nonModalAtMedium && detent === "medium" && !overModal);
   // what it showed last, while it slides out
-  const content = useRef({ title: titleProp, footer: footerProp, children: childrenProp });
-  if (open) content.current = { title: titleProp, footer: footerProp, children: childrenProp };
-  const { title, footer, children } = closing ? content.current : { title: titleProp, footer: footerProp, children: childrenProp };
+  const now = { title: titleProp, footer: footerProp, children: childrenProp, headStart: headStartProp, headEnd: headEndProp };
+  const content = useRef(now);
+  if (open) content.current = now;
+  const { title, footer, children, headStart, headEnd } = closing ? content.current : now;
+  const sides = headStart !== undefined || headEnd !== undefined;
 
   const active = open && mounted;
   // what is on body before the sheet's own children put anything there (their effects run before this one's)
@@ -146,8 +165,7 @@ export function Drawer({
     hadFocus.current = false;
     if (!root.contains(document.activeElement) && isTopDialog(root)) root.querySelector<HTMLElement>("[data-sheet-grabber],button")?.focus({ preventScroll: true });
   }, [sheet]);
-  const { titleId } = useDialog(ref, active, onClose, { autoFocusFirstField, modal });
-  useHistoryLayer(history && active, onClose);
+  const { titleId } = useDialog(ref, active, onClose, { autoFocusFirstField, modal, history });
   const keyboard = useSheetKeyboard(ref, active && sheet);
   const drag = useSheetDrag({ panel: ref, open, active: active && sheet, detents: list, setDetent, onClose });
   // turned modal while open (grown, rotated), or its focused grabber went: focus comes in, unless a dialog on top has it;
@@ -206,7 +224,17 @@ export function Drawer({
   useEffect(() => setMounted(true), []);
   if ((!open && !closing) || !mounted) return null;
 
-  const head = (
+  const head = sides ? (
+    <>
+      <div className="min-w-0 flex-1 basis-0 flex justify-start">{headStart}</div>
+      <div className="min-w-0 max-w-[60%] min-h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) flex items-center">
+        <h2 id={titleId} className={cn(MODAL_TITLE, "text-center line-clamp-2 semi-marks")}>
+          {title}
+        </h2>
+      </div>
+      <div className="min-w-0 flex-1 basis-0 flex justify-end">{headEnd}</div>
+    </>
+  ) : (
     <>
       <div
         data-sheet-nodrag={clamp.expanded ? "" : undefined}
@@ -252,10 +280,10 @@ export function Drawer({
         data-closing={closing ? "" : undefined}
         onTransitionEnd={closing ? (e) => e.target === e.currentTarget && setShown(false) : undefined}
         style={sheet && keyboard ? ({ "--semi-sheet-kb": `${keyboard.inset}px`, "--semi-sheet-visible": `${keyboard.visible}px` } as React.CSSProperties) : undefined}
-        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid", className)}
+        className={cn("absolute border-line", grouped ? "bg-canvas" : "bg-panel", "shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-2 focus-visible:outline-solid", className)}
       >
         {sheet ? (
-          <div data-sheet-head="" className="relative shrink-0 touch-none select-none border-b border-divider" onPointerDown={drag.onPointerDown}>
+          <div data-sheet-head="" className={cn("relative shrink-0 touch-none select-none", !grouped && "border-b border-divider")} onPointerDown={drag.onPointerDown}>
             {list.length > 1 ? (
               <button
                 type="button"
@@ -278,11 +306,12 @@ export function Drawer({
             <div className="px-5 pt-6 pb-3 flex items-center justify-between gap-3">{head}</div>
           </div>
         ) : (
-          <div className="px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 border-b border-divider shrink-0">{head}</div>
+          <div className={cn("px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 shrink-0", !grouped && "border-b border-divider")}>{head}</div>
         )}
-        <div className="relative flex-1 min-h-0 flex flex-col">
+        <div className={cn("relative flex-1 min-h-0 flex flex-col", grouped && "[&>[data-scroll-edge]]:from-canvas")}>
           <div
             ref={bodyRef}
+            data-sheet-body=""
             onScroll={onBodyScroll ? (e) => onBodyScroll(e.currentTarget.scrollTop) : undefined}
             // at medium most content scrolls: keyboard users scroll it here (as in confirmDialog)
             tabIndex={sheet && edges.focusable ? 0 : undefined}

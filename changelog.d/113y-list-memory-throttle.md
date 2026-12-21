@@ -1,0 +1,1 @@
+- **Fixed: a chunked list no longer writes sessionStorage on every scroll event** (internal `useListMemory`). The scroll position is kept in memory per event and stored once per frame, and at once on a click and `pagehide`; Back and reload show the list as before.

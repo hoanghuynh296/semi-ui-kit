@@ -1,7 +1,7 @@
 // Browser checks of the docs export: every page (and every component doc) reaches WCAG AA in both themes, axe finds
 // no serious issue, nothing overflows a phone, the theme applies before paint, dialogs and menus are
 // keyboard-operable, and the agent files are served.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import tokens from "../tokens/tokens.json" with { type: "json" };
 import docs from "../examples/list.generated.json" with { type: "json" };
@@ -9,7 +9,7 @@ import { a11yHits, lowContrast } from "./contrast";
 import { densityAudit } from "../lint/density.mjs";
 
 const DOC_PAGES = docs.map((d) => `/components/${d.id}/`);
-const PAGES = ["/", "/components/", "/foundations/", "/foundations/text-size/", "/icons/", "/logos/", "/demo/app-shell/", ...["", "orders/", "inbox/", "settings/", "assistant/"].map((r) => `/demo/showcase/${r}`), ...DOC_PAGES];
+const PAGES = ["/", "/components/", "/foundations/", "/foundations/text-size/", "/icons/", "/logos/", "/demo/app-shell/", ...["", "orders/", "orders/new/", "mail/", "email/", "settings/"].map((r) => `/demo/showcase/${r}`), ...DOC_PAGES];
 /** Pages checked at phone width: the gallery shows one example of every doc. */
 const THEMES = ["dark", "light"] as const;
 const example = (page: Page, id: string) => page.locator(`[data-example="${id}"]`);
@@ -149,15 +149,19 @@ function phoneOverflow(page: Page) {
         if (b.right > cb.right + 1 || b.left < cb.left - 1) out.push(`sticky-bar "${(el.textContent || "").trim().slice(0, 30)}"`);
         continue;
       }
-      if (!clipped && (b.right > right || b.left < left)) out.push(`${el.tagName.toLowerCase()} "${(el.textContent || "").trim().slice(0, 30)}"`);
+      // A scroller drawn as `px-0.5 -mx-0.5` (a chip row: room for the focus ring) lines its content up with the gutter: its content edge counts
+      const own = getComputedStyle(el);
+      const pad = own.overflowX !== "visible" ? [parseFloat(own.paddingLeft), parseFloat(own.paddingRight)] : [0, 0];
+      if (!clipped && (b.right - pad[1] > right || b.left + pad[0] < left)) out.push(`${el.tagName.toLowerCase()} "${(el.textContent || "").trim().slice(0, 30)}"`);
     }
     return out.slice(0, 5);
   });
 }
 
-/** Pick a theme in the route header's theme menu of the docs site. */
+/** Pick a theme in the theme menu of the docs site (the nav strip's tools from md). */
 async function pickTheme(page: Page, name: "Sáng" | "Tối" | "Hệ thống") {
-  await page.locator("header").getByRole("button", { name: "Giao diện", exact: true }).click();
+  // from md the route header's actions sit in the nav strip (C-174); the default viewport is a desktop
+  await page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Giao diện", exact: true }).click();
   await page.getByRole("menu", { name: "Giao diện" }).getByRole("menuitemradio", { name }).click();
 }
 
@@ -244,6 +248,18 @@ test("Modal traps focus, closes on Escape and returns focus to the opener", asyn
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
+});
+
+test("a Popover inside a Modal closes on a press elsewhere in the dialog body", async ({ page }) => {
+  await open(page, "/components/modal/", "dark");
+  await example(page, "modal/layers").getByRole("button", { name: "Chọn vật liệu" }).click();
+  const dialog = page.getByRole("dialog", { name: "Vật liệu in" });
+  await dialog.getByRole("button", { name: "Nhiệt độ gợi ý" }).click();
+  const pop = page.getByRole("dialog", { name: "Nhiệt độ gợi ý" });
+  await expect(pop).toBeVisible();
+  await dialog.getByRole("heading").first().click();
+  await expect(pop).toBeHidden();
+  await expect(dialog).toBeVisible();
 });
 
 test("Escape closes the layer inside a Modal first; Tab in a portaled Popover does not jump back into the Modal", async ({ page }) => {
@@ -734,20 +750,22 @@ for (const size of ["legacy", ""] as const)
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(create).toBeFocused();
-  // the bottom row stacks: 34×34 tools one above the other, a count badge, the ••• menu by keyboard
+  // the bottom row stacks (5 slots at most with the avatar, E5): 34×34 buttons one above the other, a count badge; the tool that does not fit
+  // (the help) and the product's menu are in the ••• menu, opened by keyboard
   const bell = aside.getByRole("button", { name: "Thông báo 12" });
-  const help = aside.getByRole("button", { name: "Trợ giúp" });
-  const [bb, hb] = [await bell.boundingBox(), await help.boundingBox()];
-  expect(bb).toMatchObject({ width: 34, height: 34 }); // touch sizes are below 640px only
-  expect(hb!.y).toBe(bb!.y + 34 + 4);
-  await expect(bell.getByText("12")).toBeVisible();
-  await help.focus();
-  await expect(tip).toHaveText("Trợ giúp");
   const more = aside.getByRole("button", { name: "Thêm" });
+  await expect(aside.getByRole("button", { name: "Trợ giúp" })).toHaveCount(0);
+  const [bb, mb0] = [await bell.boundingBox(), await more.boundingBox()];
+  expect(bb).toMatchObject({ width: 34, height: 34 }); // touch sizes are below 640px only
+  expect(mb0!.y).toBe(bb!.y + 34 + 4);
+  await expect(bell.getByText("12")).toBeVisible();
+  await bell.focus();
+  await expect(tip).toHaveText("Thông báo");
   await more.focus();
   await page.keyboard.press("Enter");
   const moreMenu = page.getByRole("menu", { name: "Thêm" });
-  await expect(moreMenu.getByRole("menuitem", { name: "Cài đặt" })).toBeFocused();
+  await expect(moreMenu.getByRole("menuitem", { name: "Trợ giúp" })).toBeVisible();
+  await expect(moreMenu.getByRole("menuitem", { name: "Cài đặt" })).toBeVisible();
   // opened from the bottom row, the Menu stays on screen
   const mb = await moreMenu.boundingBox();
   expect(mb!.y + mb!.height).toBeLessThanOrEqual(1194);
@@ -852,7 +870,8 @@ for (const theme of THEMES) {
   test(`AppShell account avatar menu: a proper menu by keyboard, header, theme Light / Dark / System, account, sign-out · ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, "/demo/app-shell/", theme);
-    const avatar = page.locator("header").getByRole("button", { name: "Tài khoản: Lan Phạm" });
+    // from md the avatar is the first button of the nav's strip (B1)
+    const avatar = page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Tài khoản: Lan Phạm" });
     await expect(avatar).toHaveAttribute("aria-haspopup", "menu");
     const menu = page.getByRole("menu", { name: "Tài khoản: Lan Phạm" });
     await expect(async () => {
@@ -860,31 +879,31 @@ for (const theme of THEMES) {
       await page.keyboard.press("ArrowDown");
       await expect(menu).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
-    // the header (name, detail) is not an item; a set of choices opens on the current one
+    // the header (name, detail) is not an item; the theme is no choice of this menu (C-149): an app with no Settings keeps one item "Giao diện"
     await expect(page.getByText("Cửa hàng Quận 1")).toBeVisible();
-    await expect(menu.getByRole("menuitemradio")).toHaveText(["Sáng", "Tối", "Hệ thống"]);
-    const current = menu.getByRole("menuitemradio", { name: theme === "dark" ? "Tối" : "Sáng" });
-    await expect(current).toBeFocused();
-    await expect(current).toHaveAttribute("aria-checked", "true");
+    await expect(menu.getByRole("menuitemradio")).toHaveCount(0);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Giao diện", "Tài khoản", "Đăng xuất"]);
+    await expect(menu.getByRole("menuitem", { name: "Giao diện" })).toBeFocused();
     await page.keyboard.press("End");
     await expect(menu.getByRole("menuitem", { name: "Đăng xuất" })).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await expect(menu.getByRole("menuitem", { name: "Tài khoản" })).toBeFocused();
     expect(await lowContrast(page)).toEqual([]);
-    // pick the other theme, then System
+    // "Giao diện" opens the screen in a dialog: pick the other theme, then System; Escape returns focus to the avatar
     const other = theme === "dark" ? "Sáng" : "Tối";
-    await menu.getByRole("menuitemradio", { name: other }).focus();
+    await page.keyboard.press("Home");
     await page.keyboard.press("Enter");
-    await expect(menu).toBeHidden();
-    await expect(avatar).toBeFocused();
+    const dialog = page.getByRole("dialog", { name: "Giao diện" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("radio", { name: other }).check();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme === "dark" ? "light" : "dark");
-    await page.keyboard.press("Enter");
-    await menu.getByRole("menuitemradio", { name: "Hệ thống" }).focus();
-    await page.keyboard.press(" ");
+    await dialog.getByRole("radio", { name: "Hệ thống" }).check();
     expect(await page.evaluate(() => localStorage.getItem("semi-theme"))).toBe("system");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
     await expect(avatar).toBeFocused();
     // the header action holds its own state (a slot is a component)
-    const star = page.locator("header").getByRole("button", { name: "Ghim trang" });
+    const star = page.locator("[data-semi-nav-tools]").getByRole("button", { name: "Ghim trang" });
     await star.click();
     await expect(star).toHaveAttribute("aria-pressed", "true");
   });
@@ -1222,10 +1241,16 @@ test("AI chat over a Modal: focus goes to the field, Escape closes only the chat
   const chat = page.getByRole("dialog", { name: "Trợ lý AI" });
   await expect(chat).toBeVisible();
   await expect(chat.getByRole("textbox")).toBeFocused();
+  // the chat floats and blocks nothing (C-089, C-131): Tab goes on from it into the Modal under it, and the Modal's trap keeps
+  // focus in the two layers, never on the page behind
+  const modal = page.getByRole("dialog", { name: /HMS 0300-0100/ });
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press("Tab");
-    expect(await chat.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+    expect(await page.evaluate(() => document.activeElement && document.activeElement !== document.body)).toBe(true);
+    expect(await chat.evaluate((d, m) => d.contains(document.activeElement) || m!.contains(document.activeElement), await modal.elementHandle())).toBe(true);
   }
+  // back in the chat's field, Escape closes the chat and leaves the Modal
+  await chat.getByRole("textbox").focus();
   await page.keyboard.press("Escape");
   await expect(chat).toBeHidden();
   await expect(page.getByRole("dialog", { name: /HMS 0300-0100/ })).toBeVisible();
@@ -1723,8 +1748,9 @@ test("List page block: title row with its action on one row, views and filters i
     const page = await browser.newPage({ viewport: { width, height: 932 }, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     await open(page, "/components/list-page/", phone ? "light" : "dark");
     const ex = example(page, "list-page/page");
-    const title = ex.getByRole("heading", { level: 1, name: "Đơn hàng" });
-    const create = ex.getByRole("button", { name: "Tạo đơn" });
+    // from md under AppShell the title and the action are drawn in the route header, outside the example (C-172, C-183); a phone keeps them in the card
+    const title = page.getByRole("heading", { level: 1, name: "Đơn hàng" }).filter({ visible: true });
+    const create = page.getByRole("button", { name: "Tạo đơn" }).filter({ visible: true });
     await expect(create).toBeVisible();
     const [t, c] = [await title.boundingBox(), await create.boundingBox()];
     expect(Math.abs(c!.y + c!.height / 2 - (t!.y + t!.height / 2))).toBeLessThan(Math.max(t!.height, c!.height) / 2);
@@ -1741,32 +1767,45 @@ test("List page block: title row with its action on one row, views and filters i
       await expect(page).not.toHaveURL(/f\.branch/);
       await expect(page).toHaveURL(/[?&]view=done(&|$)/);
     } else {
-      // from the keyboard (a mouse click would leave the pointer over the bottom sheet that opens under it)
-      const type = ex.getByRole("button", { name: "Đang xử lý" });
-      await type.focus();
+      // the phone's one pill carries a single "Bộ lọc và sắp xếp" button: the views, the sort and every filter are rows of one sheet,
+      // each choice a pushed page of radios (a choice goes back to the sheet). From the keyboard (a mouse click would leave the
+      // pointer over the bottom sheet that opens under it)
+      await ex.getByRole("button", { name: /^Bộ lọc và sắp xếp/ }).focus();
       await page.keyboard.press("Enter");
-      const views = page.getByRole("menu", { name: "Đang xử lý" });
-      await expect(views.getByRole("menuitemradio", { name: "Đang xử lý" })).toBeFocused();
-      await expect(views.getByRole("menuitemradio", { name: "Đang xử lý" })).toHaveAttribute("aria-checked", "true");
+      const panel = page.getByRole("dialog");
+      await expect(panel).toHaveAccessibleName("Bộ lọc");
+      const row = (name: RegExp) => panel.getByRole("button", { name });
+      const open = async (name: RegExp, heading: string) => {
+        await row(name).focus();
+        await page.keyboard.press("Enter");
+        // the dialog is named by the page that is pushed
+        await expect(page.getByRole("dialog", { name: heading }).getByRole("heading", { name: heading })).toBeVisible();
+      };
+      // the views: opens on the current one, ↓ moves, Enter picks and goes back
+      await open(/^Trạng thái đơn/, "Trạng thái đơn");
+      await expect(panel.getByRole("radio", { name: "Đang xử lý" })).toBeFocused();
+      await expect(panel.getByRole("radio", { name: "Đang xử lý" })).toHaveAttribute("aria-checked", "true");
       await page.keyboard.press("ArrowDown");
-      await expect(views.getByRole("menuitemradio", { name: "Đã xong" })).toBeFocused();
+      await expect(panel.getByRole("radio", { name: "Đã xong" })).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/[?&]view=done(&|$)/);
-      await ex.getByRole("button", { name: /^Bộ lọc/ }).click();
-      const panel = page.getByRole("dialog", { name: "Bộ lọc" });
-      await panel.getByRole("button", { name: /^Chi nhánh/ }).click();
+      await expect(row(/^Trạng thái đơn\s*Đã xong/)).toBeVisible();
+      // a filter: Space picks, the row says it, "Tất cả" clears it from the URL
+      await open(/^Chi nhánh/, "Chi nhánh");
       const radio = panel.getByRole("radio", { name: "Hồ Chí Minh" });
       await radio.focus();
       await page.keyboard.press("Space");
       await expect(page).toHaveURL(/[?&]f\.branch=hcm(&|$)/);
-      await expect(panel.getByRole("button", { name: /^Chi nhánh\s*Hồ Chí Minh/ })).toBeVisible();
+      await expect(row(/^Chi nhánh\s*Hồ Chí Minh/)).toBeVisible();
+      await open(/^Chi nhánh/, "Chi nhánh");
+      await expect(panel.getByRole("radio", { name: "Hồ Chí Minh" })).toBeFocused();
       await page.keyboard.press("ArrowDown");
-      await expect(panel.getByRole("radio", { name: "Hà Nội" })).toBeChecked();
+      await expect(panel.getByRole("radio", { name: "Hà Nội" })).toBeFocused();
+      await page.keyboard.press("Space");
       await expect(page).toHaveURL(/[?&]f\.branch=hn(&|$)/);
-      await page.keyboard.press("ArrowUp");
-      await expect(panel.getByRole("radio", { name: "Hồ Chí Minh" })).toBeChecked();
-      await page.keyboard.press("ArrowUp");
-      await expect(panel.getByRole("radio", { name: "Tất cả" })).toBeChecked();
+      await open(/^Chi nhánh/, "Chi nhánh");
+      await panel.getByRole("radio", { name: "Tất cả" }).focus();
+      await page.keyboard.press("Space");
       await expect(page).not.toHaveURL(/f\.branch/);
       expect(await lowContrast(page)).toEqual([]);
       await page.keyboard.press("Escape");
@@ -2692,66 +2731,96 @@ for (const size of ["legacy"] as const)
     await optOut(page, undefined, size);
     await open(page, "/components/page/", width === 430 ? "light" : "dark");
 
+    // The title is drawn where the shell puts it: in the route header from `md` under AppShell's wide route header (the card then
+    // has no title row, and its body starts at the card padding), in the card's own header otherwise. The h1 is found by its
+    // name, wherever it is, and the card's spacing is measured against the place it is in.
+    const h1Of = (name: string) => page.getByRole("heading", { level: 1, name, exact: true }).filter({ visible: true });
+    const inCard = async (h1: Locator, layout: Locator) => h1.evaluate((h, l) => (l as Element).contains(h), await layout.elementHandle());
+
     // 1. Work layout
     const work = example(page, "page/work").locator('[data-page-layout="work"]');
     await expect(work).toBeVisible();
+    const workH1 = h1Of("Tổng quan xưởng in");
+    await expect(workH1).toHaveCount(1);
+    const workUp = !(await inCard(workH1, work));
     const wm = await work.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const h1 = el.querySelector("h1") as HTMLElement;
-      const h1Cs = getComputedStyle(h1);
-      const header = el.querySelector("[data-page-header]") as HTMLElement;
+      const header = el.querySelector("[data-page-header]") as HTMLElement | null;
       const body = el.querySelector("[data-page-body]") as HTMLElement;
       return {
         padX: parseFloat(cs.paddingLeft),
         padTop: parseFloat(cs.paddingTop),
-        headerToBody: Math.round(body.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
-        h1Size: parseFloat(h1Cs.fontSize),
-        h1Weight: parseInt(h1Cs.fontWeight, 10),
+        hasHeader: header !== null,
+        headerToBody: header ? Math.round(body.getBoundingClientRect().top - header.getBoundingClientRect().bottom) : -1,
+        bodyFromTop: Math.round(body.getBoundingClientRect().top - el.getBoundingClientRect().top),
       };
     });
+    const w1 = await workH1.evaluate((h) => ({ size: parseFloat(getComputedStyle(h).fontSize), weight: parseInt(getComputedStyle(h).fontWeight, 10) }));
     expect(wm.padX, `work padX at ${width}`).toBe(width < 768 ? 16 : 24);
-    expect(wm.padTop, `work padTop at ${width}`).toBe(32);
-    expect(wm.headerToBody, `work header->body at ${width}`).toBe(32);
-    expect(wm.h1Size).toBe(22); // text-page-title, under every text size
-    expect(wm.h1Weight).toBe(500);
+    expect(wm.padTop, `work padTop at ${width}`).toBe(width < 640 ? 16 : 24);
+    if (workUp) {
+      // the title and the action are in the route header: the card holds no header, its body starts at the card padding
+      expect(wm.hasHeader, `work card header at ${width}`).toBe(false);
+      expect(wm.bodyFromTop, `work body from the card top at ${width}`).toBe(wm.padTop);
+    } else {
+      expect(wm.headerToBody, `work header->body at ${width}`).toBe(32);
+    }
+    // text-page-title (22) in the route header and on a phone; a tablet's page keeps its large title (text-hero, 36) in the card (§4 "a page with a parent")
+    expect(w1.size, `work title size at ${width}`).toBe(workUp || width < 768 ? 22 : 36);
+    expect(w1.weight, `work title weight at ${width}`).toBe(workUp || width < 768 ? 500 : 400);
 
     // 2. Reading layout
     const reading = example(page, "page/reading").locator('[data-page-layout="reading"]');
     await reading.scrollIntoViewIfNeeded();
+    const readingH1 = h1Of("Chọn vật liệu cho bản in");
+    await expect(readingH1).toHaveCount(1);
+    const readingUp = !(await inCard(readingH1, reading));
     const rm = await reading.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const col = el.querySelector("[data-page-column]") as HTMLElement;
-      const colCs = getComputedStyle(col);
-      const h1 = el.querySelector("h1") as HTMLElement;
-      const h1Cs = getComputedStyle(h1);
       const intro = el.querySelector("[data-page-intro]") as HTMLElement;
-      const sections = Array.from(el.querySelectorAll("[data-page-section]")) as HTMLElement[];
-      const s1Heading = sections[0].querySelector("h2") as HTMLElement;
-      const grid = sections[0].querySelector("[data-page-grid]") as HTMLElement;
-      const gridCs = getComputedStyle(grid);
       return {
         padX: parseFloat(cs.paddingLeft),
+        padTop: parseFloat(cs.paddingTop),
         padBottom: parseFloat(cs.paddingBottom),
-        maxW: parseFloat(colCs.maxWidth),
-        h1Size: parseFloat(h1Cs.fontSize),
-        h1Weight: parseInt(h1Cs.fontWeight, 10),
-        titleToIntro: Math.round(intro.getBoundingClientRect().top - h1.getBoundingClientRect().bottom),
-        headingToGrid: Math.round(grid.getBoundingClientRect().top - s1Heading.getBoundingClientRect().bottom),
-        gridGap: parseFloat(gridCs.columnGap || gridCs.gap),
+        maxW: parseFloat(cs.maxWidth),
+        introFromTop: Math.round(intro.getBoundingClientRect().top - el.getBoundingClientRect().top),
       };
     });
-    expect(rm.padX).toBe(16);
-    expect(rm.padBottom).toBe(64);
-    expect(rm.maxW).toBe(1536);
-    expect(rm.h1Size).toBe(44);
-    expect(rm.h1Weight).toBe(500);
-    expect(rm.titleToIntro).toBe(28);
-    expect(rm.headingToGrid).toBe(16);
-    expect(rm.gridGap).toBe(8);
+    const r1 = await readingH1.evaluate((h, l) => {
+      const intro = (l as Element).querySelector("[data-page-intro]") as HTMLElement;
+      return { size: parseFloat(getComputedStyle(h).fontSize), weight: parseInt(getComputedStyle(h).fontWeight, 10), titleToIntro: Math.round(intro.getBoundingClientRect().top - h.getBoundingClientRect().bottom) };
+    }, await reading.elementHandle());
+    // the reading example's frame is the container: the same margins as every layout
+    expect(rm.padX, `reading padX at ${width}`).toBe(width < 640 ? 16 : 24);
+    expect(rm.padTop).toBe(width < 640 ? 16 : 24);
+    expect(rm.padBottom).toBe(width < 640 ? 32 : 40);
+    expect(rm.maxW).toBe(1440);
+    expect(r1.weight).toBe(500);
+    if (readingUp) {
+      // the title is in the route header (22 / 500 there): the card opens with the intro at its padding
+      expect(r1.size, `reading title in the route header at ${width}`).toBe(22);
+      expect(rm.introFromTop, `reading intro from the card top at ${width}`).toBe(rm.padTop);
+    } else {
+      expect(r1.size).toBe(44);
+      expect(r1.titleToIntro).toBe(28);
+    }
 
     // 3. Two-column layout
     const two = example(page, "page/two-column").locator('[data-page-layout="two-column"]');
     await two.scrollIntoViewIfNeeded();
+    const twoH1 = h1Of("Hộp thư");
+    await expect(twoH1).toHaveCount(1);
+    const twoUp = !(await inCard(twoH1, two));
+    if (width < 768) {
+      // a phone: the SubNav is the page's list screen, under the title; the content waits for a tap
+      await expect(two.locator("[data-page-subnav]")).toBeVisible();
+      await expect(two.locator("[data-page-main]")).toBeHidden();
+      await expect(two.locator("[data-page-subnav-trigger]")).toBeHidden();
+      const [titleBox, navBox] = [(await twoH1.boundingBox())!, (await two.locator("[data-page-subnav]").boundingBox())!];
+      expect(navBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+      await page.close();
+      continue;
+    }
     const tm = await two.evaluate((el) => {
       const subWrap = el.querySelector("[data-page-subnav]") as HTMLElement;
       const nav = el.querySelector("[data-subnav]") as HTMLElement;
@@ -2762,17 +2831,18 @@ for (const size of ["legacy"] as const)
       const subR = subWrap.getBoundingClientRect();
       const mainR = main.getBoundingClientRect();
       const navCs = getComputedStyle(nav);
-      const mainCs = getComputedStyle(main);
+      const pageCs = getComputedStyle(el); // the page is its own column: the container of every layout
       const glCs = getComputedStyle(groupLabel);
       const itemCs = getComputedStyle(items[0]);
       return {
         subW: Math.round(subR.width),
         hGap: Math.round(mainR.left - subR.right),
-        vGap: Math.round(mainR.top - subR.bottom),
         stacked: mainR.top >= subR.bottom - 1,
         navPadTop: parseFloat(navCs.paddingTop),
         navPadLeft: parseFloat(navCs.paddingLeft),
-        mainPadX: parseFloat(mainCs.paddingLeft),
+        pagePadX: parseFloat(pageCs.paddingLeft),
+        subLeft: subR.left,
+        columnsTop: Math.min(subR.top, mainR.top),
         glHeight: Math.round(groupRow.getBoundingClientRect().height),
         glSize: parseFloat(glCs.fontSize),
         glWeight: parseInt(glCs.fontWeight, 10),
@@ -2782,8 +2852,8 @@ for (const size of ["legacy"] as const)
         itemGap: Math.round(items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().bottom),
       };
     });
-    expect(tm.navPadTop).toBe(20);
-    expect(tm.navPadLeft).toBe(10);
+    expect(tm.navPadTop).toBe(16);
+    expect(tm.navPadLeft).toBe(8);
     expect(tm.glHeight).toBe(34);
     expect(tm.glSize).toBe(10);
     expect(tm.glWeight).toBe(500);
@@ -2791,14 +2861,18 @@ for (const size of ["legacy"] as const)
     expect(tm.itemSize).toBe(12);
     expect(tm.itemWeight).toBe(500);
     expect(tm.itemGap).toBe(2);
-    if (width >= 768) {
-      expect(tm.stacked).toBe(false);
-      expect(tm.subW).toBe(240);
-      expect(tm.hGap).toBe(4);
-      expect(tm.mainPadX).toBe(24);
+    expect(tm.stacked).toBe(false);
+    expect(tm.subW).toBe(240);
+    expect(tm.hGap).toBe(16);
+    expect(tm.pagePadX).toBe(24);
+    const tb = (await twoH1.boundingBox())!;
+    if (twoUp) {
+      // the title is in the route header, above the page's card
+      expect(tb.y + tb.height, `two-column title above the card at ${width}`).toBeLessThanOrEqual((await two.boundingBox())!.y);
     } else {
-      expect(tm.stacked).toBe(true);
-      expect(tm.vGap).toBe(4);
+      // the title is above both columns, on the sub-nav's left edge: where every page's title is
+      expect(Math.round(tb.x - tm.subLeft)).toBe(0);
+      expect(tb.y + tb.height).toBeLessThanOrEqual(tm.columnsTop);
     }
     await page.close();
   }
@@ -2816,13 +2890,8 @@ for (const size of ["legacy", "", "dense", "standard"] as const)
   const rowTop = async () => (await firstRow.boundingBox())!.y - (await ex.boundingBox())!.y; // in the example: focus may scroll the page
   const topBefore = await rowTop();
 
-  const chon = ex.getByRole("button", { name: "Chọn", exact: true }).filter({ visible: true });
-  await chon.focus();
-  await page.keyboard.press("Enter");
-  const doneBtn = ex.getByRole("button", { name: "Xong", exact: true }).filter({ visible: true });
-  await expect(doneBtn).toBeFocused();
-  expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
-
+  // checkboxes are on by default (C-087): no "Chọn" button, ticking a row is the way in
+  await expect(ex.getByRole("button", { name: "Chọn", exact: true })).toHaveCount(0);
   const cb1 = firstRow.getByRole("checkbox");
   await cb1.focus();
   await page.keyboard.press("Space");
@@ -2831,45 +2900,44 @@ for (const size of ["legacy", "", "dense", "standard"] as const)
   expect(await countEl.evaluate((el) => parseInt(getComputedStyle(el).fontWeight, 10))).toBe(600);
   expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
 
+  const doneBtn = ex.getByRole("button", { name: "Xong", exact: true }).filter({ visible: true });
   await doneBtn.click();
-  await expect(chon).toBeFocused();
+  await expect(countEl).toHaveCount(0);
+  await expect(cb1).not.toBeChecked();
   expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
 
   // Card grid: checkbox toggles check without opening detail
   await ex.getByRole("button", { name: "Lưới" }).click();
-  await chon.click();
   await ex.getByRole("checkbox").first().click();
   await expect(countEl).toHaveText("1 đã chọn");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.close();
 
-  // Phone (430): selection mode keeps first item at the exact same y
+  // Phone (430, touch): the checks are hidden until a 500ms press (C-171); the first item keeps the exact same y
   const phone = await browser.newPage({ viewport: { width: 430, height: 900 }, isMobile: true, hasTouch: true });
   await optOut(phone, undefined, size);
   await open(phone, "/components/list-page/", "light");
   const pex = example(phone, "list-page/page");
   const firstItem = pex.getByRole("region", { name: "Danh sách đơn hàng" }).getByRole("button").first();
   await expect(firstItem).toBeVisible();
-  const phoneChon = pex.getByRole("button", { name: "Chọn", exact: true }).filter({ visible: true });
-  await phoneChon.scrollIntoViewIfNeeded();
+  await firstItem.scrollIntoViewIfNeeded();
   const phoneTopBefore = (await firstItem.boundingBox())!.y;
-  await phoneChon.click();
+  const at = (await firstItem.locator("span.font-medium").first().boundingBox())!;
+  await phone.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await phone.mouse.down();
+  await phone.waitForTimeout(700);
+  await phone.mouse.up();
+  const phoneCount = pex.locator("[data-selection-bar]").getByRole("status").filter({ visible: true });
+  await expect(phoneCount).toHaveText("1 đã chọn");
   // under dense (nothing set) and standard the bar's view label takes two lines: the selection bar keeps that height (#296)
   expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
-  await pex.getByRole("checkbox").filter({ visible: true }).first().click();
-  await expect(pex.locator("[data-selection-bar]").getByRole("status").filter({ visible: true })).toHaveText("1 đã chọn");
-  expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
   const phoneXong = pex.getByRole("button", { name: "Xong", exact: true }).filter({ visible: true });
-  await phoneXong.click();
-  await expect(phoneChon).toBeFocused();
-  expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
   // a width change while selecting (the bar's labels wrap differently), then "Xong": the list stays put
-  await phoneChon.click();
   await phone.setViewportSize({ width: 375, height: 900 });
   await expect(phoneXong).toBeVisible();
   const narrowTop = (await firstItem.boundingBox())!.y;
   await phoneXong.click();
-  await expect(phoneChon).toBeFocused();
+  await expect(phoneCount).toHaveCount(0);
   expect(Math.abs((await firstItem.boundingBox())!.y - narrowTop)).toBeLessThanOrEqual(0.5);
   await phone.close();
 });
@@ -2883,6 +2951,9 @@ test("List + reader: sticky ReaderHeader with matching button heights, independe
   await expect(listPane).toBeVisible();
 
   const header = readerPane.locator("[data-reader-header]");
+  // nothing is preselected: the person picks a mail
+  await expect(header).toHaveCount(0);
+  await listPane.getByRole("button").first().click();
   await expect(header).toBeVisible();
   const moreBtn = header.getByRole("button", { name: "Thao tác khác" });
   const mainBtn = header.getByRole("button", { name: "Trả lời" });
@@ -2907,6 +2978,10 @@ test("List + reader: sticky ReaderHeader with matching button heights, independe
     const nex = example(narrow, "list-reader/inbox");
     const nList = nex.locator("[data-reader-list]");
     const nReader = nex.locator("[data-reader-pane]");
+    // a phone starts on the list, not on a preselected mail
+    await expect(nList).toBeVisible();
+    await expect(nReader).toBeHidden();
+    await nList.getByRole("button").first().click();
     await expect(nReader).toBeVisible();
     await expect(nList).toBeHidden();
     await nReader.getByRole("button", { name: "Về danh sách" }).click();
@@ -2951,21 +3026,23 @@ test("WorkspaceLayout action bar, SplitButton fullWidth, PageSkeleton workspace,
   await expect(ws).toBeVisible();
   expect(await ws.locator(":scope > div").count()).toBe(2);
 
-  // 4. Settings page uses PillTabs on Page layout="reading"
+  // 4. Settings page uses PillTabs on Page layout="work" (left aligned)
   await open(page, "/components/settings-page/", "dark");
   const sp = example(page, "settings-page/page");
-  await expect(sp.locator('[data-page-layout="reading"]')).toBeVisible();
+  await expect(sp.locator('[data-page-layout="work"]')).toBeVisible();
   await expect(sp.getByRole("tablist", { name: "Mục cấu hình" })).toBeVisible();
 
   // 5. ListReaderLayout inside AppShell page="fixed" (/demo/list-reader/): card never scrolls, list & reader scroll independently
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, "/demo/list-reader/", "dark");
+  await open(page, "/demo/list-reader/?open=m-1", "dark");
   const listPane = page.locator("[data-reader-list]");
   const readerPane = page.locator("[data-reader-pane]");
   const header = readerPane.locator("[data-reader-header]");
   await expect(listPane).toBeVisible();
   await expect(readerPane).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toContainText("Báo giá hạt tiêu đen");
+  // E8: the open record is named by the reader, never by a level of the route header's trail
+  await expect(header).toContainText("Báo giá hạt tiêu đen");
+  await expect(page.locator("header[data-semi=RouteHeader]")).not.toContainText("Báo giá hạt tiêu đen");
 
   const headerBefore = (await header.boundingBox())!.y;
   await listPane.evaluate((el) => { el.scrollTop = 240; });
@@ -3019,36 +3096,36 @@ test("search fields are capsules (#357): SearchPill and the RouteHeaderBanner fi
   expect(await banner.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(9999);
 });
 
-test("a page with panels in a row (data-panels) keeps 16px to its sides and bottom, one without keeps 24px (#368)", async ({ browser }) => {
+test("a page with panels in a row (data-panels) keeps 16px under them and every page's sides (#368)", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   await open(page, "/demo/list-reader/", "light");
   await expect(page.locator("[data-list-reader][data-panels]")).toBeVisible();
-  const pad = () => page.locator("[data-page-main]").evaluate((el) => {
+  const pad = () => page.locator("[data-page-column]").evaluate((el) => {
     const cs = getComputedStyle(el);
     return { l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight), b: parseFloat(cs.paddingBottom), t: parseFloat(cs.paddingTop) };
   });
   const withPanels = await pad();
-  expect([withPanels.l, withPanels.r, withPanels.b]).toEqual([16, 16, 16]);
-  // the same page without the mark falls back to the page's own 24px; the top is untouched by the rule
+  expect([withPanels.l, withPanels.r, withPanels.b]).toEqual([24, 24, 16]);
+  // the same page without the mark falls back to the container's own bottom; sides and top are untouched by the rule
   await page.locator("[data-list-reader]").evaluate((el) => el.removeAttribute("data-panels"));
   const without = await pad();
-  expect([without.l, without.r, without.b]).toEqual([24, 24, 24]);
+  expect([without.l, without.r, without.b]).toEqual([24, 24, 40]);
   expect(without.t).toBe(withPanels.t);
   await page.context().close();
 });
 
-test("panels in a row: stays 16px in one pane and on a phone, nothing bleeds past the viewport (#368)", async ({ browser }) => {
+test("panels in a row: the same in one pane and on a phone, nothing bleeds past the viewport (#368)", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 700, height: 900 } })).newPage();
   await open(page, "/demo/list-reader/", "light");
   await expect(page.locator("[data-list-reader][data-panels]")).toBeAttached();
   for (const width of [700, 430]) {
     await page.setViewportSize({ width, height: 900 });
-    const sides = await page.locator("[data-page-main]").evaluate((el) => {
+    const sides = await page.locator("[data-page-column]").evaluate((el) => {
       const cs = getComputedStyle(el);
       return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight), parseFloat(cs.paddingBottom)];
     });
-    expect(sides).toEqual([16, 16, 16]);
-    // nothing bleeds past the viewport (a search row's negative margin follows the 16px)
+    expect(sides).toEqual(width < 640 ? [16, 16, 16] : [24, 24, 16]);
+    // nothing bleeds past the viewport (a search row's negative margin follows the phone's 16px)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   await page.close();
@@ -3060,4 +3137,122 @@ test("logos gallery: the build copies the logo files, and they load (#420)", asy
   await expect.poll(loaded).toBeGreaterThan(0);
   await page.getByRole("radio", { name: "Thương hiệu" }).click();
   await expect.poll(loaded).toBeGreaterThan(0);
+});
+
+test("a title with actions beside it and one without are at the same place (component doc, icons)", async ({ page }) => {
+  for (const width of [390, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const at = async (path: string) => {
+      await open(page, path, "dark");
+      const box = (await page.locator("#main h1").first().boundingBox())!;
+      return [Math.round(box.x), Math.round(box.y)];
+    };
+    expect(await at("/icons/"), `at ${width}`).toEqual(await at("/components/breadcrumb/"));
+  }
+});
+
+test("nav marks: a count and a dot in the nav, the rail and the phone drawer, part of the item's name", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await open(page, "/demo/app-shell/", "dark");
+  const nav = page.locator("aside");
+  await expect(nav.getByRole("button", { name: "Hộp thư Có mới" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Đang xử lý 5" })).toBeVisible(); // the open sub-item's own
+  const orders = nav.getByRole("link", { name: /^Đơn hàng/ });
+  await expect(orders.locator("[data-nav-mark]")).toBeHidden(); // open: its sub-items speak for themselves
+  await nav.getByRole("button", { name: "Khách hàng" }).click();
+  await expect(nav.getByRole("link", { name: "Đơn hàng Có mới" })).toBeVisible(); // closed: a dot, not the count
+  // the rail: the mark sits on the icon's corner and the name keeps it
+  await page.setViewportSize({ width: 900, height: 900 });
+  const inbox = nav.getByRole("button", { name: "Hộp thư Có mới" });
+  const [item, dot] = [(await inbox.boundingBox())!, (await inbox.locator("[data-nav-mark=dot]").boundingBox())!];
+  expect(dot.x + dot.width / 2).toBeGreaterThan(item.x + item.width / 2);
+  expect(dot.y).toBeLessThan(item.y + item.height / 2);
+  await expect(nav.getByRole("button", { name: "Đơn trễ hạn Có mới" })).toBeVisible();
+  await page.close();
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await open(phone, "/demo/app-shell/", "dark");
+  await phone.locator("header").getByRole("button", { name: "Mở menu" }).click();
+  const drawer = phone.getByRole("dialog", { name: "Sales Hub" });
+  await expect(drawer.getByRole("button", { name: "Hộp thư Có mới" })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Đơn hàng Có mới" })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Đơn trễ hạn Có mới" })).toBeVisible();
+  await drawer.getByRole("button", { name: "Đơn hàng Có mới" }).click();
+  // the level is the dialog now, named by the item
+  await expect(phone.getByRole("dialog", { name: "Đơn hàng" }).getByRole("button", { name: "Đang xử lý 5" })).toBeVisible();
+  await phone.close();
+});
+
+test("a two-column page on a phone: the SubNav is the list screen under the title, and the title is where every page's is", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const title = async (path: string) => {
+    await open(page, path, "dark");
+    const box = (await page.locator("h1").first().boundingBox())!;
+    return { x: Math.round(box.x), y: Math.round(box.y), bottom: box.y + box.height };
+  };
+  const doc = await title("/components/breadcrumb/");
+  const two = await title("/demo/list-reader/");
+  // a large title, as on iOS: at the same side margin, its box a few pixels off the 22px one
+  expect(two.x).toBe(doc.x);
+  expect(Math.abs(two.y - doc.y)).toBeLessThanOrEqual(12);
+  const nav = page.locator("[data-page-subnav]");
+  await expect(nav).toBeVisible();
+  expect((await nav.boundingBox())!.y).toBeGreaterThanOrEqual(two.bottom);
+  await expect(page.locator("[data-page-subnav-trigger]")).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.close();
+});
+
+test("List page block: the headers and the sort menu are one sort, and every row is reachable on a phone", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await open(page, "/components/list-page/", "dark");
+  const ex = example(page, "list-page/page");
+  const date = ex.locator("thead th", { hasText: "Ngày" });
+  await expect(date).toHaveAttribute("aria-sort", "descending"); // the default
+  // the row's way in starts on the column's edge
+  const headX = (await ex.locator("thead th", { hasText: "Mã đơn" }).getByRole("button").boundingBox())!.x;
+  expect(Math.round((await ex.locator("tbody tr").first().getByRole("button", { name: /^SO-/ }).boundingBox())!.x)).toBe(Math.round(headX));
+  await date.getByRole("button").click();
+  await expect(date).toHaveAttribute("aria-sort", "ascending"); // it reverses: "no sort" would read back as descending
+  // not a menu choice: the menu stays, named "Sort"
+  await expect(ex.getByRole("button", { name: "Sắp xếp", exact: true }).filter({ visible: true })).toBeVisible();
+  await ex.locator("thead th", { hasText: "Tổng" }).getByRole("button").click();
+  await ex.locator("thead th", { hasText: "Tổng" }).getByRole("button").click();
+  await expect(ex.getByRole("button", { name: "Sắp xếp: Giá trị cao" }).filter({ visible: true })).toBeVisible();
+  await page.close();
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await open(phone, "/components/list-page/", "dark");
+  const list = example(phone, "list-page/page");
+  const rows = list.getByText(/^SO-\d+$/).filter({ visible: true });
+  // a touch device has no numbered pager (C-130, C-159): the end of the list loads the next chunk, so every row is reachable
+  await expect(list.getByRole("button", { name: "Trang sau" })).toHaveCount(0);
+  await expect(rows.first()).toBeVisible();
+  const chunk = await rows.count();
+  expect(chunk).toBeGreaterThan(0);
+  await expect(async () => {
+    await rows.last().scrollIntoViewIfNeeded();
+    await phone.mouse.wheel(0, 400);
+    expect(await rows.count()).toBeGreaterThan(chunk);
+  }).toPass({ timeout: 15_000 });
+  await phone.close();
+});
+
+test("AI chat kept mounted: hidden until shown, over the modal that opened it, hidden again after closing", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/components/ai-chat/", "dark");
+  const ex = example(page, "ai-chat/over-modal");
+  const chat = page.getByRole("dialog", { name: "Trợ lý AI" });
+  await expect(chat).toHaveCount(0); // never shown: not in the accessibility tree
+  await ex.getByRole("button", { name: "Mở lỗi máy in" }).click();
+  const opener = page.getByRole("button", { name: "Hỏi AI về lỗi này" });
+  await opener.click();
+  await expect(chat).toBeVisible();
+  const field = chat.getByRole("textbox");
+  await field.fill("nháp");
+  await chat.getByRole("button", { name: "Đóng", exact: true }).click();
+  await expect(chat).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(field).toHaveValue("nháp");
 });

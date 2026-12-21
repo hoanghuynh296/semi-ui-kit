@@ -5,15 +5,34 @@
 //   reload / tab close / address bar  → the browser's own `beforeunload` prompt (its text cannot be changed)
 //   a link click inside the app       → one capture-phase click listener asks with `confirmDialog` (mount <ConfirmHost />),
 //                                       then repeats the click, so next/link, basePath and prefetch work as usual
-//   back / forward                    → one history entry is added while dirty; leaving it asks the same question
+//   back / forward                    → one history entry is added while dirty; leaving it asks the same question. It is a
+//                                       layer of historyLayer.ts: popped when the form is clean again (save, Huỷ, typed
+//                                       back), so it is never a Back that shows nothing. A form inside an overlay adds
+//                                       none: Back there is the overlay's close (its ×), which keeps the draft or asks
+// Unsaved values are asked about where they are (rule X1): on a two-column Page the guard belongs to the item the values
+// were typed in (the one on screen when the form turned dirty). Another `?sub=` item (a choice in the SubNav, a link),
+// and Back from a phone's item screen to its list, leave that item and ask, the same on phone and desktop. While another
+// item or the list is on screen the guard is asleep: one section's values never make another ask (guardSection.ts).
 // A navigation the app starts in code (router.push after a button) is the app's: wrap it in `confirmLeave(() => …)`.
 // Once the user agreed to leave, the guard drops its history entry first and stops warning, so the navigation that
-// follows is the only one: Back is one press, and nothing asks twice. After a save the entry is a "spent" marker:
-// navigate on with `confirmLeave(() => router.push(…))` (clean form: no question, the spent entry is popped first).
-import { useCallback, useEffect, useRef } from "react";
+// follows is the only one: Back is one press, and nothing asks twice. A `router.push` made while the form turns clean
+// lands too (historyLayerCore.ts holds it until the entry is popped).
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { confirmDialog } from "./confirmDialog";
 import { GUARD_STATE_KEY, leavesPage } from "./formGuard";
+import { historyLayers } from "./historyLayer";
+import { NO_SECTION, registerSectionGuard, sectionLanding, sectionOnScreen, subscribeSection } from "./guardSection";
 import { useSemiLocale } from "./locale";
+import { isStep, LIST_STEP, popEntry, UNDER_GUARD } from "./urlState";
+
+export interface UnsavedGuardOptions {
+  /**
+   * Called once when the person confirms "Rời đi", before the page leaves (another `SubNav` item, a phone's way back to its
+   * list, a tab, a link, Back, `confirmLeave`). Reset the typed draft here (`setDraft(saved)`), so "Rời đi" always drops it, on
+   * a phone too, where the section stays mounted (hidden) under the list. Without it nothing changes: the app's state is kept.
+   */
+  onDiscard?: () => void;
+}
 
 export interface UnsavedGuard {
   /**
@@ -24,96 +43,189 @@ export interface UnsavedGuard {
   confirmLeave: (then?: () => void) => Promise<boolean>;
 }
 
-const mark = () => (history.state as Record<string, unknown> | null)?.[GUARD_STATE_KEY];
-/** The current history entry is the guard's live marker (the form is dirty). */
-const marked = () => mark() === true;
-/** The current entry is a spent marker: the form was saved, the entry is a plain copy of the page that a later navigation pops first. */
-const spent = () => mark() === "spent";
-const stateWith = (value: true | "spent") => ({ ...(history.state as object | null), [GUARD_STATE_KEY]: value });
+const under = () => (history.state as Record<string, unknown> | null)?.[UNDER_GUARD] === true;
+/** Once no traversal of ours is on its way. */
+const settled = () => new Promise<void>((resolve) => historyLayers().whenSettled(resolve));
 
 /** After "Rời đi" a navigation that does not happen (a declined delete, say) must not leave the form unguarded for good. */
 const GRACE_MS = 1000;
 
-/** Steps back off the guard's history entry (live or spent, when it is the current one) and resolves once the browser is on the page's own entry. */
-function popMarker(): Promise<void> {
-  if (!marked() && !spent()) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = () => {
-      window.removeEventListener("popstate", done);
-      clearTimeout(timer);
-      resolve();
-    };
-    // Fallback if no popstate ever arrives (a browser that ignores history.back() here). It races a slow popstate: if the
-    // timer wins, `go()` runs one step early and the late popstate is swallowed by `leaving`; a stray extra entry is the worst case.
-    const timer = setTimeout(done, 400);
-    window.addEventListener("popstate", done);
-    history.back();
+// One history entry for the page, however many guards are dirty (two forms on a settings page ask once).
+/** The attached (mounted and dirty) guards: what each does when Back takes the entry. */
+type Handle = { current: () => void; live: () => boolean; discard: () => void };
+const guards = new Set<Handle>();
+/** Releases the entry while there is (or is about to be) one. */
+let entry: (() => void) | null = null;
+/** On the way back to a phone's list: nothing is added until it lands. */
+let stepping = false;
+/** One question at a time, whichever guard asks (two dirty forms on a page ask once per click or Back). */
+let asking = false;
+/** The user agreed to leave: no more prompts (beforeunload, back) until a form turns dirty again. */
+let leaving = false;
+let unwatch: (() => void) | null = null;
+
+/** Add the guard's entry. Not under an overlay (the form is in it): Back closes that, and the guard waits until it is gone. */
+function arm() {
+  if (entry || stepping || leaving || ![...guards].some((g) => g.live()) || historyLayers().hasOverlay()) return;
+  let cancelled = false;
+  entry = () => void (cancelled = true);
+  historyLayers().whenSettled(() => {
+    if (cancelled) return;
+    // over a phone's item screen, that entry is noted: landing on it again means Back left the guard's
+    if (isStep(LIST_STEP)) history.replaceState({ ...(history.state as object), [UNDER_GUARD]: true }, "");
+    entry = historyLayers().open(() => [...guards].pop()?.current(), { [GUARD_STATE_KEY]: true });
   });
 }
 
+/** Pops the entry (nothing when there is none, or Back already took it). */
+function disarm() {
+  const release = entry;
+  entry = null;
+  release?.();
+}
+
+/** The navigation had its time: if a form is still mounted and dirty, it did not leave. Guard again, entry included. */
+function rearmAfterGrace() {
+  setTimeout(() => {
+    if (!leaving || ![...guards].some((g) => g.live())) return;
+    leaving = false;
+    arm();
+  }, GRACE_MS);
+}
+
+function attach(onBack: Handle) {
+  guards.add(onBack);
+  unwatch ??= historyLayers().onChange(arm);
+  arm();
+}
+
+function detach(onBack: Handle) {
+  guards.delete(onBack);
+  if (guards.size) return;
+  unwatch?.();
+  unwatch = null;
+  disarm();
+}
+
 /**
+ * Warns before unsaved values are lost, where they are typed (rule X1): leaving the section that holds them asks, the same on
+ * a phone and a desktop: another `SubNav` item, a phone's way back to its list, a link, browser Back, reload. Each section
+ * guards its own values: while another item or the list shows, the guard is asleep.
+ *
+ * Use it only where losing the values costs real work (X2): a form that edits or creates a stored record, or text the person
+ * wrote. Search, filters, view options and a one-field quick input (invite by email) are not guarded: they are discarded
+ * silently, so leave the hook off them.
+ *
  * `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a
  * successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`,
- * `leave`, `stay`).
+ * `leave`, `stay`). "Rời đi" resets nothing by itself: pass `onDiscard` and reset the typed draft there, so leaving always drops
+ * it, on every device and every way out (a phone keeps the section mounted, hidden, under its list). Without `onDiscard`
+ * the app's state is kept and the guard asks again when the person is back on that item.
  */
-export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
+export function useUnsavedGuard(dirty: boolean, options?: UnsavedGuardOptions): UnsavedGuard {
   const t = useSemiLocale();
   const tRef = useRef(t);
   tRef.current = t;
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
-  const asking = useRef(false);
-  /** The user agreed to leave: no more prompts (beforeunload, back) until the form is dirty again. */
-  const leaving = useRef(false);
-  /** The guard effect is attached (mounted and dirty). */
-  const active = useRef(false);
+  const discardRef = useRef(options?.onDiscard);
+  discardRef.current = options?.onDiscard;
+  /** The person confirmed "Rời đi": the app drops its draft (once per confirmation). */
+  const discard = useCallback(() => discardRef.current?.(), []);
+  // the section the values were typed in: what Page showed when the form turned dirty (NO_SECTION: not a two-column page)
+  const shown = useSyncExternalStore(subscribeSection, sectionOnScreen, () => NO_SECTION);
+  const home = useRef<string | null>(null);
+  if (!dirty) home.current = null;
+  else home.current ??= shown;
+  /** Dirty, and its values are on screen: only then it guards anything. */
+  const live = dirty && (home.current === NO_SECTION || home.current === shown);
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  const dirtyRef = useRef(live);
+  dirtyRef.current = live;
 
   const ask = useCallback(async () => {
-    if (asking.current) return false;
-    asking.current = true;
+    if (asking) return false;
+    asking = true;
     try {
       const s = tRef.current;
       return await confirmDialog({ title: s.unsavedTitle, message: s.unsavedChanges, confirmLabel: s.leave, cancelLabel: s.stay, tone: "danger" });
     } finally {
-      asking.current = false;
+      asking = false;
     }
   }, []);
 
+  /** The user's Back took the guard's entry: stay (it comes back by itself) or leave. */
+  const onBack = () => {
+    if (leaving) return;
+    void ask().then((ok) => {
+      if (!ok) return;
+      // one entry serves every dirty guard of the page: all of them drop their draft
+      for (const g of [...guards]) g.discard();
+      if (under() && isStep(LIST_STEP)) {
+        // agreed: the next Back only shows the phone's list; the content stays mounted, the guard asleep there
+        stepping = true;
+        disarm();
+        // popEntry gives up waiting for the popstate after a second, so `stepping` never sticks
+        popEntry(() => {
+          stepping = false;
+          arm();
+        });
+        return;
+      }
+      leaving = true;
+      disarm();
+      // the grace runs from the back itself: a layer may hold it for longer than GRACE_MS
+      historyLayers().whenSettled(() => {
+        history.back();
+        rearmAfterGrace();
+      });
+    });
+  };
+  const handle = useRef<Handle>({ current: () => {}, live: () => false, discard: () => {} }).current;
+  handle.current = onBack;
+  handle.live = () => liveRef.current;
+  handle.discard = discard;
+
   /** Agreed to leave: stop guarding, drop the history entry, then run the navigation. */
   const leaveThen = useCallback(async (go?: () => void) => {
-    leaving.current = true;
-    await popMarker();
+    leaving = true;
+    disarm();
+    await settled();
     go?.();
-    // The navigation had its time: if we are still here and dirty, `go` did not leave. Guard again, entry included.
-    setTimeout(() => {
-      if (!active.current || !dirtyRef.current) return;
-      leaving.current = false;
-      if (!marked()) history.pushState(stateWith(true), "");
-    }, GRACE_MS);
+    rearmAfterGrace();
   }, []);
 
   const confirmLeave = useCallback(
     async (then?: () => void) => {
       if (!dirtyRef.current) {
-        await popMarker(); // after a save: the spent entry goes first, so Back is one press
+        // after a save: the entry goes first, so Back is one press (unless another form on the page is still dirty)
+        if (!guards.size || (guards.size === 1 && guards.has(handle))) disarm();
+        await settled();
         then?.();
         return true;
       }
       if (!(await ask())) return false;
+      discard();
       await leaveThen(then);
       return true;
     },
-    [ask, leaveThen],
+    [ask, leaveThen, discard],
   );
 
   useEffect(() => {
-    if (!dirty) return;
-    active.current = true;
-    leaving.current = false;
+    if (!live) return;
+    leaving = false;
+    // a choice in the Page's SubNav that leaves this item asks through us
+    const unregister = registerSectionGuard({
+      ask,
+      leave: () => {
+        discard();
+        return leaveThen();
+      },
+    });
 
     // reload, close the tab, type another address
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (leaving.current) return;
+      if (leaving) return;
       e.preventDefault();
       e.returnValue = "";
     };
@@ -122,13 +234,17 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     // a link inside the app: stop it, ask, then click it again once the user agrees
     let repeating = false;
     const onClick = (e: MouseEvent) => {
-      if (repeating || leaving.current) return;
+      if (repeating || leaving) return;
       const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[href]") : null;
-      if (!a || !leavesPage(e, { href: a.href, target: a.target, download: a.hasAttribute("download") }, location.href)) return;
+      if (!a || !leavesPage(e, { href: a.href, target: a.target, download: a.hasAttribute("download") }, location.href, home.current || undefined, sectionLanding())) return;
       e.preventDefault();
       e.stopPropagation();
+      // another dirty guard's listener must not ask the same click again
+      e.stopImmediatePropagation();
       void ask().then((ok) => {
         if (!ok) return;
+        // one answer serves every dirty guard of the page, like Back
+        for (const g of [...guards]) g.discard();
         void leaveThen(() => {
           repeating = true;
           try {
@@ -142,32 +258,16 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
     document.addEventListener("click", onClick, true);
 
     // back / forward: one extra entry on top of the page, so the first "back" lands on the page itself and can be asked about
-    if (spent()) history.replaceState(stateWith(true), "");
-    else if (!marked()) history.pushState(stateWith(true), "");
-    const onPopState = () => {
-      if (leaving.current || marked()) return;
-      void ask().then((ok) => {
-        if (ok) {
-          leaving.current = true;
-          history.back();
-        } else if (!marked()) {
-          history.pushState(stateWith(true), "");
-        }
-      });
-    };
-    window.addEventListener("popstate", onPopState);
+    attach(handle);
 
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
-      window.removeEventListener("popstate", onPopState);
-      active.current = false;
-      // Saved (dirty → false) and still on this page: the entry becomes a spent marker. Never history.back() here: the
-      // app navigates on right after saving and a pending back would cancel that navigation. The next
-      // `confirmLeave(then)` pops a spent entry before `then`. (On unmount `dirty` is still true: history is left alone.)
-      if (!dirtyRef.current && marked()) history.replaceState(stateWith("spent"), "");
+      unregister();
+      // saved, cancelled, typed back, or the form is gone: the entry goes too (kept when the page was left)
+      detach(handle);
     };
-  }, [dirty, ask, leaveThen]);
+  }, [live, ask, leaveThen, discard]);
 
   return { confirmLeave };
 }

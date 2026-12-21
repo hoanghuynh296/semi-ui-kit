@@ -1303,7 +1303,12 @@ export function auditSingleApp(cwd) {
     if (k && (!Array.isArray(k) || k.some((prefix) => (file || "").startsWith(prefix)))) return kept.push({ check, file, reason: Array.isArray(k) ? "" : String(k) });
     issues.push({ phase: "structure", kind: "decision", check, file, what, fix, ...extra });
   };
-  const setup = (check, file, what, fix, kind = "setup", extra = {}) => issues.push({ phase: "foundation", kind, check, file, what, fix, ...extra });
+  // a setup check the app's user asked to keep otherwise stands the same way (`keep` with the reason)
+  const setup = (check, file, what, fix, kind = "setup", extra = {}) => {
+    const k = keep[check];
+    if (k && (!Array.isArray(k) || k.some((prefix) => (file || "").startsWith(prefix)))) return kept.push({ check, file, reason: Array.isArray(k) ? "" : String(k) });
+    issues.push({ phase: "foundation", kind, check, file, what, fix, ...extra });
+  };
 
   if (!hasSemiUi) setup("semi-ui", "package.json", "@semi/ui chưa được cài", "cài @semi/ui (giữ nguyên Next / Tailwind)");
   const semiUiVersion = installedVersion(cwd, deps);

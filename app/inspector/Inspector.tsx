@@ -348,7 +348,7 @@ export function ComponentInspector() {
             style={{ left: -9999, top: -9999 }}
           >
             {info.id ? (
-              <Link href={pageOf(info.id)} tabIndex={-1} className="text-ui font-medium text-strong underline-offset-2 hover:underline">
+              <Link href={pageOf(info.id)} tabIndex={-1} className="text-ui font-medium text-strong underline-offset-2 hover:underline active:opacity-70 transition-hover">
                 {info.name}
               </Link>
             ) : (

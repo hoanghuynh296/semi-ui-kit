@@ -20,9 +20,11 @@ export interface LinkInfo {
 /**
  * True when a click on a link is an in-app navigation to another page, the kind that unmounts a dirty form: a plain
  * left click, same origin, not a new tab / download / modifier click, and a different path or query (a hash on the
- * same page stays). Anything else (new tab, other site, anchor jump) must not be intercepted.
+ * same page stays). Anything else (new tab, other site, anchor jump) must not be intercepted. `section` is the two-column
+ * item the guarded values belong to: a link to the same page that lands on another item leaves it too. A link with no
+ * `?sub=` lands on `landing` (the default item on a wide screen, "" for a phone's list).
  */
-export function leavesPage(click: ClickInfo, link: LinkInfo, currentHref: string): boolean {
+export function leavesPage(click: ClickInfo, link: LinkInfo, currentHref: string, section?: string, landing = ""): boolean {
   if (click.defaultPrevented || click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return false;
   if (link.download || (link.target && link.target !== "_self")) return false;
   let to: URL;
@@ -34,7 +36,11 @@ export function leavesPage(click: ClickInfo, link: LinkInfo, currentHref: string
     return false;
   }
   if (to.origin !== from.origin || !/^https?:$/.test(to.protocol)) return false;
-  return to.pathname !== from.pathname || to.search !== from.search;
+  const item = to.searchParams.get("sub");
+  for (const url of [from, to]) url.searchParams.delete("sub");
+  if (to.pathname !== from.pathname || to.searchParams.toString() !== from.searchParams.toString()) return true;
+  // the same page: only another item of its two-column layout leaves the section whose values are guarded
+  return Boolean(section) && (item ?? landing) !== section;
 }
 
 /**
@@ -47,5 +53,5 @@ export function keyboardInset(vv: { height: number; offsetTop: number; scale: nu
   return inset > 80 ? inset : 0;
 }
 
-/** The marker `useUnsavedGuard` puts on the history entry it adds, so back / forward can be told apart: `true` while the form is dirty, `"spent"` after a save. */
+/** The marker `useUnsavedGuard` puts on the history entry it adds while the form is dirty (popped when it is clean again). */
 export const GUARD_STATE_KEY = "__semiUnsavedGuard";

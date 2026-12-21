@@ -1,7 +1,7 @@
 {
   "title": "Button",
   "group": "Actions",
-  "description": "The action control, 1.0 variants: subtle (default) for ordinary actions, surface for toolbar actions, inverse for the main action of a card or a list title row, outline beside an inverse one, ghost for icon buttons, primary / secondary (the brand fills) only for the one main button of a page, a dialog or the nav, danger (solid red) for destructive actions, danger-subtle (the danger tint) for a destructive action that is not the main one. Spinner shows work in progress inside the control that runs it.",
+  "description": "The action control, 1.0 variants: subtle (default) for ordinary actions, surface for toolbar actions, inverse for the main action of a card or a list title row, outline beside an inverse one, ghost for icon buttons, primary for the one main button of a page, a dialog or the nav (neutral; the brand fill only when the product opts in: data-buttons=\"brand\" or brand.json buttons), brand (one signature action) and secondary (the brand secondary) as opt-in brand fills, danger (solid red) for destructive actions, danger-subtle (the danger tint) for a destructive action that is not the main one. Spinner shows work in progress inside the control that runs it.",
   "components": [
     "Button",
     "Spinner"
@@ -11,12 +11,13 @@
     "Icon-only toolbar actions (iconOnly + aria-label); an attention count on one with badge.",
     "Dialog footers (size=\"modal\": 44px touch target on phones): commit primary, cancel subtle, a destructive confirm danger.",
     "The one call to action of a page header: size=\"lg\" (40px; lint one-large-button warns on a second one in the same header). A small pill CTA: size=\"pill\" (24px, fully rounded).",
-    "Round icon buttons over media, in an overlay header or beside a carousel (iconOnly + shape=\"round\"); the inverse pill of a list title row (size=\"xs\" shape=\"round\")."
+    "Round icon buttons over media, in an overlay header or beside a carousel (iconOnly + shape=\"round\"); the inverse pill of a list title row (size=\"xs\" shape=\"round\").",
+    "A page's action that goes somewhere (the form of a new record, a download): `href` draws next/link with the button's look."
   ],
   "instead": [
     {
-      "need": "Go to another page",
-      "use": "next/link (styled with BTN_* from @semi/ui/styles when it must look like a button)"
+      "need": "A link inside text, a row or a card",
+      "use": "next/link (a button look only for a page or card action: Button href)"
     },
     {
       "need": "Link to another site",
@@ -32,7 +33,7 @@
     }
   ],
   "a11y": [
-    "Renders a real <button type=\"button\"> (pass type=\"submit\" in forms).",
+    "Renders a real <button type=\"button\"> (pass type=\"submit\" in forms); with `href` a real link, announced and keyboard-operated as one (Enter, not Space).",
     "iconOnly requires aria-label (the types enforce it); keep a title for the tooltip. With badge, say the count in the aria-label (\"Thông báo, 3 chưa đọc\").",
     "loading sets aria-busy and blocks clicks. Keyboard focus is a 2px outline in the strong text colour on every variant; disabled is neutral for every variant.",
     "A 24px hit area at every size that grows to 44px on a touch screen (any-pointer-coarse), without a bigger drawn button.",
@@ -42,12 +43,17 @@
     {
       "file": "variants",
       "title": "Variants",
-      "description": "subtle (default) for ordinary actions, surface for toolbar actions, inverse for a card's or a list title row's main action, outline beside it, ghost for quiet and icon actions, primary / secondary (brand) for the one main button of the page or dialog, danger (solid red, white text) for destructive, danger-subtle (tint, line, danger text) for a quieter destructive action. The second row is disabled: neutral for every variant."
+      "description": "subtle (default) for ordinary actions, surface for toolbar actions, inverse for a card's or a list title row's main action, outline beside it, ghost for quiet and icon actions, primary for the one main button of the page or dialog (neutral unless opted into the brand), brand / secondary (opt-in brand fills), danger (solid red, white text) for destructive, danger-subtle (tint, line, danger text) for a quieter destructive action. The second row is disabled: neutral for every variant."
     },
     {
       "file": "icons",
       "title": "Icon and icon-only",
       "description": "icon adds a leading icon; iconOnly needs an aria-label."
+    },
+    {
+      "file": "link",
+      "title": "A link that looks like a button",
+      "description": "href: next/link with the variant's look; target=\"_blank\" adds rel=\"noopener noreferrer\"."
     },
     {
       "file": "round",
@@ -67,7 +73,7 @@
     {
       "file": "feedback",
       "title": "Hover and press",
-      "description": "One hover timing (transition-hover, 150ms) and one press for every control: buttons, icon buttons, chips, toggles, checkboxes and switches shrink to 98% while pressed (PRESS; none under reduced motion). Rows, list items, cards and an app's own tiles (PRESSABLE) never shrink: they keep their hover fill while pressed. Hover shows on any device with a pointer that can hover (any-hover), an iPad with a trackpad too."
+      "description": "One hover timing (transition-hover, 150ms) and one press for every control: buttons, icon buttons, chips, toggles, checkboxes and switches shrink by about 2px while pressed, in three sizes by width (PRESS 98%, PRESS_ICON 95% for an icon-only control, PRESS_ROW 99% for a wide row; none under reduced motion). Rows, list items, cards and an app's own tiles (PRESSABLE) never shrink: they keep their hover fill while pressed. Hover shows on any device with a pointer that can hover (any-hover), an iPad with a trackpad too."
     }
   ]
 }

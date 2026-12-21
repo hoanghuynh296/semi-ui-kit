@@ -31,16 +31,17 @@ test("FormActions: Huỷ (subtle) then Tạo (primary), right-aligned; the destr
   expect(Math.abs(save!.x + save!.width - (rb!.x + rb!.width))).toBeLessThanOrEqual(2); // right edge
 });
 
-test("FormActions in a Modal: the footer, the same order, 44px buttons on a phone", async ({ browser }) => {
+test("FormActions in a Modal on a phone: Lưu in the header, 44px, no Huỷ and no footer (113u)", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   await page.goto(PAGE);
   await page.locator('[data-example="form-actions/modal"]').getByRole("button", { name: "Đổi tên máy in" }).click();
   const dialog = page.getByRole("dialog", { name: "Đổi tên máy in" });
-  await expect(dialog.locator('[data-form-actions="modal"]')).toBeVisible();
-  expect((await dialog.locator("[data-form-actions] button").allInnerTexts()).map((s) => s.trim())).toEqual(["Huỷ", "Lưu"]);
-  for (const name of ["Huỷ", "Lưu"]) expect((await dialog.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeCloseTo(44, 0);
-  expect(await dialog.locator('[data-form-actions="modal"]').evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
-  await dialog.getByRole("button", { name: "Huỷ" }).click();
+  const save = dialog.locator("[data-modal-head]").getByRole("button", { name: "Lưu", exact: true });
+  await expect(save).toBeVisible();
+  expect((await save.boundingBox())!.height).toBeCloseTo(44, 0);
+  await expect(dialog.getByRole("button", { name: "Huỷ" })).toHaveCount(0);
+  await expect(dialog.locator("[data-modal-foot]")).toBeHidden();
+  await dialog.getByRole("button", { name: "Đóng" }).click();
   await expect(dialog).toHaveCount(0);
   await page.close();
 });
@@ -63,6 +64,8 @@ async function phoneWithTallForm(browser: import("@playwright/test").Browser, ke
     return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
   }, FORM);
   await page.evaluate((form) => {
+    // the docs page's own title is not this form's screen: the row stays with the form (a screen's goes to the header, 113u)
+    document.querySelectorAll("[data-page-title-row]").forEach((el) => el.removeAttribute("data-page-title-row"));
     const f = document.querySelector(form) as HTMLElement;
     for (let el: HTMLElement | null = f; el && el !== document.body; el = el.parentElement) el.style.overflow = "visible";
     const spacer = document.createElement("div");
@@ -261,7 +264,7 @@ test("useUnsavedGuard · a plain <a> (hard navigation) asks once, then leaves wi
   expect(browserPrompts).toEqual([]);
 });
 
-test("useUnsavedGuard · save: the entry is spent, confirmLeave(router.push) goes on without a question and Back is one press", async ({ page }) => {
+test("useUnsavedGuard · save: the entry is popped, confirmLeave(router.push) goes on without a question and Back is one press", async ({ page }) => {
   await page.goto("/components/button/");
   await clickNav(page, "Forms", "/components/form-actions/");
   await expect(page).toHaveURL(/\/components\/form-actions\/$/);
@@ -283,21 +286,21 @@ test("useUnsavedGuard · save: the entry is spent, confirmLeave(router.push) goe
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 
-test("useUnsavedGuard · saved but staying: the entry is spent, not a marker, and the browser no longer prompts", async ({ page }) => {
+test("useUnsavedGuard · saved but staying: the entry is popped and the browser no longer prompts", async ({ page }) => {
   await page.goto(PAGE);
   const state = () => page.evaluate(() => (history.state as Record<string, unknown> | null)?.__semiUnsavedGuard);
   const d = page.locator('[data-example="form-actions/destructive"] form');
   await d.getByLabel("Tên máy in").fill("Bambu P1S đổi tên");
   await expect.poll(state).toBe(true);
   await d.evaluate((el) => (el as HTMLFormElement).requestSubmit()); // saves: clean again, stays on the page
-  await expect.poll(state).toBe("spent");
+  await expect.poll(state).toBeUndefined();
   const prevented = await page.evaluate(() => {
     const e = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(e);
     return e.defaultPrevented;
   });
   expect(prevented).toBe(false);
-  // dirty again re-uses the spent entry instead of stacking another one
+  // dirty again takes the same place in the history instead of stacking another entry
   const n = await historyLength(page);
   await d.getByLabel("Tên máy in").fill("lại");
   await expect.poll(state).toBe(true);

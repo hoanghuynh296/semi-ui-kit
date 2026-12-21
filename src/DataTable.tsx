@@ -1,18 +1,24 @@
 "use client";
 
 // A data table that sorts, filters, selects and pages rows on the client, built on Table. Feed it rows and column
-// definitions; it keeps sort / page / selection state itself unless you control them.
+// definitions; it keeps sort / page / selection state itself unless you control them. On a phone (below md) its pages
+// are chunks loaded as the end is reached, with no numbered pager (C-130).
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Checkbox } from "./Choice";
 import { EmptyState } from "./Feedback";
 import { Icon, type IconName } from "./Icon";
 import { Pagination } from "./Pagination";
+import { LoadMore } from "./LoadMore";
+import { useListMemory, useListScroll } from "./listMemory";
+import { useChunked } from "./paging";
+import type { LoadMoreMode, PagingMode } from "./paging";
 import { Skeleton } from "./Skeleton";
 import { skeletonCellClass } from "./skeletonShape";
 import { TABLE, TBody, TD, TH, THead, TR } from "./Table";
 import { foldColumns, rowCells, type FoldSpan } from "./dataTableFold";
 import { searchRows, sortRows } from "./listQuery";
 import { useSemiLocale } from "./locale";
+import { useLongPress } from "./useLongPress";
 import { FOCUS_RING, HIT_AREA, cn, TOUCH_ROW } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
 
@@ -59,7 +65,9 @@ export interface DataTableSort {
 /**
  * Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable
  * column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk
- * actions bar), page with Pagination. Shows skeleton rows while `loading` and an EmptyState when nothing is left.
+ * actions bar), page with Pagination (on a touch device and below md: the next `pageSize` rows as the end is reached, `LoadMore`, and
+ * Back to the list shows what was loaded at the same place; `paging` / `loadMore` change that). Shows skeleton rows while `loading` and an EmptyState when nothing
+ * is left.
  * When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what
  * still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table
  * focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table
@@ -77,12 +85,14 @@ export function DataTable<T>({
   defaultSort,
   onSortChange,
   onResultsChange,
-  selectable = false,
+  selectable: selectableProp,
   selected: selectedProp,
   onSelectedChange,
   activeRowId,
   bulkActions,
   pageSize = 0,
+  paging,
+  loadMore,
   loading = false,
   empty,
   onRowClick,
@@ -102,7 +112,10 @@ export function DataTable<T>({
   onSortChange?: (sort: DataTableSort | null) => void;
   /** Called with the searched + sorted rows (all pages) whenever the result order changes, so a DetailOverlay's ‹ › walks the table's exact order. */
   onResultsChange?: (rows: T[]) => void;
-  /** Add a checkbox column. */
+  /**
+   * The checkbox column. Default: shown when the app takes the selection (`selected`, `onSelectedChange` or
+   * `bulkActions`); `false` hides it. On a touch device (every phone and iPad) it is hidden until a row is long-pressed (as `Item`).
+   */
   selectable?: boolean;
   selected?: string[];
   onSelectedChange?: (ids: string[]) => void;
@@ -110,15 +123,31 @@ export function DataTable<T>({
   activeRowId?: string | null;
   /**
    * Shown above the table while rows are selected: buttons that act on the selection.
-   * On 1.0 list pages (#149), prefer `FilterChipRow` / `PhoneFilterBar` `selection` instead so checking a row never pushes the list down.
+   * On 1.0 list pages (#149), prefer the filter row's `selection` (`FilterChipRow`) instead so checking a row never pushes the list down.
    */
   bulkActions?: (ids: string[]) => React.ReactNode;
-  /** Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. */
+  /**
+   * Rows per page (per chunk where the table loads in chunks); 0 shows all rows. A new search, sort or page size starts at page 1; when the
+   * rows no longer reach the current page, the table shows the last page that has some.
+   */
   pageSize?: number;
+  /**
+   * `"auto"` (default): a table loads in chunks as the end is reached on a touch device (the primary pointer is coarse,
+   * any width) and below `md`, and has the numbered pager with a fine pointer. `"pages"`: numbered pages on a touch
+   * device too, from `md` up; choose it for an admin table that needs its total, a jump to a page, a selection per page
+   * or an export. `"chunks"`: chunks on every device (a feed-like table).
+   */
+  paging?: PagingMode;
+  /** What loads the next chunk: `"scroll"` (default) as the end is reached, `"button"` when "Tải thêm" is pressed (a footer stays reachable). */
+  loadMore?: LoadMoreMode;
   loading?: boolean;
   /** Shown when there are no rows (or none match the search). */
   empty?: React.ReactNode;
-  /** Make rows clickable (open the record). Keep a link or button in the row for keyboard users. */
+  /**
+   * Make rows clickable (open the record). Keep a link or button in the row for keyboard users: the record's name as a
+   * plain `<button type="button">` or `Link` with `FOCUS_RING` (never `Button`: its own padding and border push the name
+   * off the column's edge).
+   */
   onRowClick?: (row: T) => void;
   /**
    * Keep the first column (and the checkbox column) in place while the table scrolls sideways, so every row stays
@@ -135,6 +164,8 @@ export function DataTable<T>({
   controlSize?: "small" | "regular" | "large";
   className?: string;
 }) {
+  const selectable = selectableProp ?? (selectedProp !== undefined || onSelectedChange !== undefined || bulkActions !== undefined);
+  const press = useLongPress();
   const t = useSemiLocale();
   const [ownSort, setOwnSort] = useState<DataTableSort | null>(defaultSort ?? null);
   const sort = sortProp === undefined ? ownSort : sortProp;
@@ -176,7 +207,12 @@ export function DataTable<T>({
   useEffect(() => {
     if (!loading && sorted.length > 0) setPage((p) => Math.min(p, pages));
   }, [loading, sorted.length, page, pages]);
-  const visible = useMemo(() => (pageSize > 0 ? sorted.slice((current - 1) * pageSize, current * pageSize) : sorted), [sorted, current, pageSize]);
+  const chunked = useChunked(paging) && pageSize > 0;
+  const list = useListMemory(`table:${label}`, JSON.stringify([search, sort?.key, sort?.dir, pageSize]), chunked);
+  const from = chunked ? 0 : (current - 1) * pageSize;
+  const to = (chunked ? list.chunks : current) * pageSize;
+  const visible = useMemo(() => (pageSize > 0 ? sorted.slice(from, to) : sorted), [sorted, from, to, pageSize]);
+  useListScroll(list, !loading && visible.length > 0);
   const visibleIds = visible.map(getRowId);
   const onPage = visibleIds.filter((id) => selected.includes(id)).length;
 
@@ -308,12 +344,20 @@ export function DataTable<T>({
         }
       : { className: undefined, style: undefined };
   const toggleSort = (key: string) => {
-    const next: DataTableSort | null = !sort || sort.key !== key ? { key, dir: "asc" } : sort.dir === "asc" ? { key, dir: "desc" } : null;
+    let next: DataTableSort | null = !sort || sort.key !== key ? { key, dir: "asc" } : sort.dir === "asc" ? { key, dir: "desc" } : null;
+    // Controlled (URL state), "no sort" reads back as the default: on the default's own column it would change nothing,
+    // so that header only reverses.
+    if (!next && sortProp !== undefined && defaultSort?.key === key) next = { key, dir: "asc" };
     if (sortProp === undefined) setOwnSort(next);
     onSortChange?.(next);
   };
   const toggleRow = (id: string, on: boolean) => setSelected(on ? [...selected, id] : selected.filter((x) => x !== id));
   const togglePage = (on: boolean) => setSelected(on ? [...new Set([...selected, ...visibleIds])] : selected.filter((id) => !visibleIds.includes(id)));
+
+  // touch device: the checkbox column takes no room until something is ticked; a focused box still shows (keyboard way in)
+  const phoneHidden = selected.length === 0;
+  const checkCell = phoneHidden && "touch:not-focus-within:w-0! touch:not-focus-within:p-0!";
+  const checkBox = phoneHidden && "touch:[td:not(:focus-within)>&]:sr-only touch:[th:not(:focus-within)>&]:sr-only";
 
   return (
     <div data-semi="DataTable" data-control-size={controlSize} className={cn("space-y-3", className)}>
@@ -339,11 +383,12 @@ export function DataTable<T>({
             <caption className="sr-only">{label}</caption>
             {/* stickyHeader: below the StickyContextBar (--semi-sticky-head); not while the table scrolls sideways, since that
                 box is then the header's scroller */}
-            <THead className={stickyHeader && !edges.scrolls ? cn("[&>tr>th]:sticky [&>tr>th]:top-(--semi-sticky-head,0px) [&>tr>th]:z-sticky", stickyFirstColumn ? "[&>tr>th]:bg-card" : "[&>tr>th]:bg-app") : undefined}>
+            <THead className={stickyHeader && !edges.scrolls ? cn("[&>tr>th]:sticky [&>tr>th]:top-[calc(var(--semi-sticky-head,0px)-var(--semi-search-shift,0px))] [&>tr>th]:z-sticky motion-safe:[&>tr>th]:[transition:top_var(--motion-hover)]", stickyFirstColumn ? "[&>tr>th]:bg-card" : "[&>tr>th]:bg-app") : undefined}>
               <TR>
                 {selectable && (
-                  <TH data-check="" {...pinned(false, 0)} className={cn("w-10 max-sm:any-pointer-coarse:h-11 semi-touch:h-(--semi-touch-target)", pinned(false, 0).className)}>
+                  <TH data-check="" {...pinned(false, 0)} className={cn("w-10 max-sm:any-pointer-coarse:h-11 semi-touch:h-(--semi-touch-target)", checkCell, pinned(false, 0).className)}>
                     <Checkbox
+                      className={cn(checkBox)}
                       checked={onPage > 0 && onPage === visibleIds.length}
                       indeterminate={onPage > 0 && onPage < visibleIds.length}
                       onChange={togglePage}
@@ -370,7 +415,7 @@ export function DataTable<T>({
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
-                          className={cn("relative inline-flex items-center gap-1 align-top semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
+                          className={cn("relative inline-flex items-center gap-1 align-top semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] motion-safe:active:scale-(--motion-press) transition-hover rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
                         >
                           {c.header}
                           <Icon name={active && sort!.dir === "desc" ? "chevronDown" : "chevronUp"} size="sm" className={active ? "opacity-100" : "opacity-40"} />
@@ -413,14 +458,17 @@ export function DataTable<T>({
                       <TR
                         key={id}
                         onClick={onRowClick ? () => onRowClick(row) : undefined}
+                        {...(selectable
+                          ? press({ onLongPress: () => !isSel && toggleRow(id, true), onTap: () => selected.length > 0 && (toggleRow(id, !isSel), true), ignore: "[data-check]" })
+                          : undefined)}
                         aria-selected={selectable ? isSel : undefined}
                         aria-current={isOpen ? "true" : undefined}
-                        className="group/row"
+                        className={cn("group/row", selectable && "touch:select-none touch:[-webkit-touch-callout:none]")}
                       >
                         {selectable && (
-                          <TD onClick={(e) => e.stopPropagation()} {...pinned(false, 0)}>
+                          <TD data-check="" onClick={(e) => e.stopPropagation()} {...pinned(false, 0)} className={cn(checkCell, pinned(false, 0).className)}>
                             {/* a block, not an inline box: on the text baseline the font's metrics would add to the row's height */}
-                            <Checkbox className="flex! w-fit" checked={isSel} onChange={(on) => toggleRow(id, on)} aria-label={t.selectRow} />
+                            <Checkbox className={cn("flex! w-fit", checkBox)} checked={isSel} onChange={(on) => toggleRow(id, on)} aria-label={t.selectRow} />
                           </TD>
                         )}
                         {cells.shown.map(({ column: c, keys, span }, ci) => {
@@ -495,7 +543,13 @@ export function DataTable<T>({
         </div>
         {!loading && visible.length === 0 && <div className="border-t border-divider">{empty ?? <EmptyState icon="search" title={t.noData} className="!border-0" />}</div>}
       </div>
-      {pageSize > 0 && pages > 1 && !loading && <Pagination page={current} pages={pages} onChange={setPage} className="justify-end" />}
+      {chunked ? (
+        !loading && (
+          <LoadMore shown={visible.length} total={pages > 1 ? sorted.length : undefined} hasMore={visible.length < sorted.length} onMore={() => list.more(list.chunks)} button={loadMore === "button"} anchorRef={list.anchor} />
+        )
+      ) : (
+        pageSize > 0 && pages > 1 && !loading && <Pagination page={current} pages={pages} onChange={setPage} className="justify-end max-md:hidden" />
+      )}
     </div>
   );
 }

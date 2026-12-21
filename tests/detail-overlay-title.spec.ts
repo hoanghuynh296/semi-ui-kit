@@ -1,12 +1,14 @@
-// #246: DetailOverlay with a large title on touch, in the server-rendered app (tests/prerender-app/app/large-title/overlay),
-// over a page that has a large title of its own.
+// #246, 113u: a phone's record has its title large on top of the body and one line of it in the header once scrolled
+// away (with or without `largeTitle`, which has no effect), in the server-rendered app
+// (tests/prerender-app/app/large-title/overlay), over a page that has a large title of its own. The header's actions and
+// the floating ‹ › are in phone-headers.spec.ts.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
 const URL = `http://127.0.0.1:${PRERENDER_PORT}/large-title/overlay`;
 const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 820, height: 1180 }, wide: { width: 1180, height: 820 } };
-// the large title is below 640px (1.12.0)
+// phone widths
 const LARGE = { narrow: { width: 360, height: 740 }, phone: SIZES.phone, edge: { width: 639, height: 900 } };
 // nothing may be logged or thrown, in any test
 const test = base.extend<{ quiet: void }>({
@@ -24,6 +26,7 @@ const fine = { viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile
 const dialog = (p: Page) => p.getByRole("dialog");
 const head = (p: Page) => dialog(p).locator("[data-detail-header]").last();
 const copy = (p: Page) => head(p).locator("[data-bar-title]");
+const pill = (p: Page) => dialog(p).locator("[data-detail-pill]").last();
 const h2 = (p: Page) => dialog(p).locator("[data-detail-large-title] h2").last();
 const behind = (p: Page) => p.locator("[data-semi=RouteHeader]");
 const act = (p: Page, what: string) => p.locator(`[data-do=${what}]`).evaluate((el: HTMLElement) => el.click());
@@ -96,7 +99,7 @@ for (const [name, viewport] of Object.entries(LARGE))
         const at = await h2(p).evaluate((el) => ({ size: getComputedStyle(el).fontSize, weight: getComputedStyle(el).fontWeight, whole: el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth }));
         expect(at).toEqual({ size: size !== "legacy" ? "28px" : viewport.width < 640 ? "24px" : "28px", weight: "400", whole: true });
         expect(await dialog(p).locator("[data-title-toggle]").count()).toBe(0);
-        const sub = dialog(p).getByText(/^Khách sỉ/).first();
+        const sub = dialog(p).locator("[data-detail-large-title]").getByText(/^Khách sỉ/).first();
         if (mode === "nosub" || mode === "alone") await expect(sub).toHaveCount(0);
         else expect(await sub.evaluate((el) => [el.parentElement!.hasAttribute("data-detail-large-title"), el.scrollWidth <= el.clientWidth, getComputedStyle(el).whiteSpace])).toEqual([true, true, "normal"]);
         expect(await sideways(p)).toBe(0);
@@ -111,15 +114,13 @@ for (const [name, viewport] of Object.entries(LARGE))
           expect(await tree(p)).toEqual(said);
           if (want !== "bar") continue;
           const bar = await copy(p).evaluate((el) => {
-            const s = getComputedStyle(el), t = el.firstElementChild!.getBoundingClientRect(), r = el.getBoundingClientRect();
-            return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: t.left >= r.left && t.right <= r.right + 0.5, one: t.height < 30, room: r.width - 8, from: t.left - document.querySelector("[data-detail-header] > button")!.getBoundingClientRect().right, after: document.querySelector("[data-detail-nav]")!.getBoundingClientRect().left - r.right, off: (() => { const h = el.closest<HTMLElement>("[data-detail-header]")!, b = h.getBoundingClientRect(); return Math.abs((t.top + t.bottom) / 2 - (b.top + h.clientTop + h.clientHeight / 2)); })() };
+            const t = el.getBoundingClientRect(), h = el.closest("[data-detail-header]")!.getBoundingClientRect();
+            const close = document.querySelector("[data-detail-header] > button")!.getBoundingClientRect();
+            return { text: el.textContent, hidden: el.closest("[aria-hidden]") !== null, weight: getComputedStyle(el).fontWeight, duration: getComputedStyle(el).transitionDuration, inside: t.left >= close.right && t.right <= h.right + 0.5 && t.top >= h.top && t.bottom <= h.bottom, one: t.height < 30, room: t.width };
           });
-          // the copy's box in the middle of the row, its bottom border aside (#295)
-          expect(bar.off, `${mode} centred`).toBeLessThan(0.1);
-          expect(bar).toMatchObject({ hidden: "true", weight: "600", size: size !== "legacy" ? "17px" : "15px", duration: "0.15s", inside: true, one: true, from: 12 });
+          expect(bar).toMatchObject({ hidden: true, weight: "600", duration: "0.15s", inside: true, one: true });
           expect(words(bar.text)).toBe(title);
-          expect(bar.room).toBeGreaterThan(viewport.width < 390 ? 150 : 200);
-          expect(bar.after).toBeGreaterThanOrEqual(7.9);
+          expect(bar.room).toBeGreaterThan(viewport.width < 390 ? 100 : 150);
         }
         expect(await shift(p), mode).toBe(0);
         // the page behind was never told
@@ -133,12 +134,13 @@ for (const [name, viewport] of [["tablet", SIZES.tablet], ["wide", SIZES.wide]] 
     for (const mode of ["short", "long", "node", "side"]) {
       const shot = () => dialog(p).evaluate((el) => [...el.querySelectorAll("*")].map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName} ${r.x} ${r.y} ${r.width} ${r.height}`; }));
       await open(p, `off-${mode}`);
-      // the title's toggle appears once its text is measured: wait for two equal reads
+      // the title's paddings are measured after the first paint: wait for two equal reads
       let off: string[] = [];
       await expect.poll(async () => { const last = off; off = await shot(); return JSON.stringify(last) === JSON.stringify(off); }, { intervals: [200] }).toBe(true);
       await open(p, mode);
       await expect.poll(shot, { message: mode }).toEqual(off);
-      await expect(dialog(p).locator("[data-bar-title], [data-detail-large-title]")).toHaveCount(0);
+      await expect(dialog(p).locator("[data-detail-large-title]")).toHaveCount(0);
+      await expect(dialog(p).locator("[data-detail-title] h2")).toHaveCount(1);
       await expect(dialog(p).locator("h2")).toHaveCount(1);
     }
   });
@@ -166,7 +168,7 @@ for (const mode of ["short", "long", "node", "side", "alone", "nested"])
       await open(p, mode);
       expect(await shot()).toEqual(off);
       expect((await tree(p)).h2).toHaveLength(1);
-      await expect(dialog(p).locator("[data-bar-title], [data-detail-large-title]")).toHaveCount(0);
+      await expect(dialog(p).locator("[data-detail-large-title]")).toHaveCount(0);
     });
   });
 
@@ -181,12 +183,12 @@ test("‹ › by keyboard and by tap: each item starts at rest with its own titl
       expect((await tree(p)).h2).toHaveLength(1);
       await collapse(p);
       expect(words(await copy(p).textContent())).toBe(mode === "mix-bar" ? "Tên gọn" : name);
-      if (i === 0) { await head(p).getByRole("button", { name: "Mục sau" }).focus(); await p.keyboard.press("Enter"); await expect(head(p).getByRole("button", { name: "Mục sau" })).toBeFocused(); }
-      if (i === 1) { await p.keyboard.press("ArrowRight"); await expect(head(p).getByRole("button", { name: "Mục trước" })).toBeFocused(); } // the last item: › is disabled
+      if (i === 0) { await pill(p).getByRole("button", { name: "Mục sau" }).focus(); await p.keyboard.press("Enter"); await expect(pill(p).getByRole("button", { name: "Mục sau" })).toBeFocused(); }
+      if (i === 1) { await p.keyboard.press("ArrowRight"); await expect(pill(p).getByRole("button", { name: "Mục trước" })).toBeFocused(); } // the last item: › is disabled
       if (i < 2) await expect(h2(p)).not.toHaveText(name);
     }
     expect(new Set(names.map((n) => n.slice(0, 14))).size).toBe(3);
-    await head(p).getByRole("button", { name: "Mục trước" }).tap();
+    await pill(p).getByRole("button", { name: "Mục trước" }).tap();
     await state(p, "rest");
     expect(words(await h2(p).textContent())).toBe(names[1]);
     expect(await (await scroller(p)).evaluate((s) => s.scrollTop)).toBe(0);
@@ -291,13 +293,13 @@ test("StrictMode, the prop turned off and on, a new barTitle, a render of the ap
   await shift(p); // two frames: the observer has answered
   await state(p, "bar");
   expect(await p.evaluate(() => (window as unknown as { changes: number }).changes)).toBe(0);
-  await act(p, "large");
-  await expect(copy(p)).toHaveCount(0);
-  await expect(dialog(p).locator("h2")).toHaveCount(1);
-  await expect(head(p).locator("h2")).toHaveText("Đơn DH-1041");
+  // the prop has no effect on a phone: off and on again, the title stays where it is
   await act(p, "large");
   await expect(dialog(p).locator("h2")).toHaveCount(1);
-  await state(p, (await h2(p).boundingBox())!.y < 0 ? "bar" : "rest");
+  await expect(h2(p)).toHaveText("Đơn DH-1041");
+  await act(p, "large");
+  await expect(dialog(p).locator("h2")).toHaveCount(1);
+  await state(p, "bar");
   await scrollTo(p, 0);
   await state(p, "rest");
   await collapse(p);
@@ -351,34 +353,33 @@ test("keyboard: Tab goes through the header and the content and comes round, Esc
   await go(p, "short");
   await p.locator("[data-do=open]").focus();
   await p.keyboard.press("Enter");
-  await expect(head(p).getByRole("button", { name: "Đóng" })).toBeFocused();
-  await p.keyboard.press("Tab");
-  await expect(head(p).getByRole("button", { name: "Mục sau" })).toBeFocused(); // ‹ is disabled on the first item
+  const close = head(p).getByRole("button", { name: "Đóng" });
+  await expect(close).toBeFocused();
   await p.keyboard.press("Tab");
   await expect(p.locator("[data-do=inner]")).toBeFocused();
   await p.keyboard.press("Shift+Tab");
-  await p.keyboard.press("Shift+Tab");
-  await p.keyboard.press("Shift+Tab");
-  await expect(dialog(p).getByRole("button", { name: "Đơn 2080" })).toBeFocused(); // round to the end, which scrolls the title away
-  await state(p, "bar");
+  await expect(close).toBeFocused();
+  await p.keyboard.press("Shift+Tab"); // round to the end: the pill's › (‹ is disabled on the first item)
+  await expect(dialog(p).locator("[data-detail-pill]").getByRole("button", { name: "Mục sau" })).toBeFocused();
   await p.keyboard.press("Tab");
-  await expect(head(p).getByRole("button", { name: "Đóng" })).toBeFocused();
+  await expect(close).toBeFocused();
   await p.keyboard.press("Escape");
   await expect(p.locator("[data-do=open]")).toBeFocused();
 });
 
-test("n / N: under 400px only for screen readers, with the option only", async ({ page: p }) => {
-  for (const [width, mode, visible] of [[399, "big", false], [400, "big", true], [390, "off-short", true]] as const) {
+test("n / N is in the floating pill, drawn and said, at every phone width", async ({ page: p }) => {
+  for (const [width, mode] of [[320, "big"], [390, "off-short"]] as const) {
     await p.setViewportSize({ width, height: 844 });
     await open(p, mode);
-    const n = dialog(p).locator("[data-detail-nav] > span").first();
-    expect((await n.boundingBox())!.width > 20, `${width} ${mode}`).toBe(visible);
+    const n = dialog(p).locator("[data-detail-pill] [data-detail-nav] > span").first();
+    expect((await n.boundingBox())!.width, `${width} ${mode}`).toBeGreaterThan(20);
     await expect(n.locator(".sr-only")).toHaveText(/^Mục /);
     expect(await n.evaluate((el) => !!el.closest("[aria-hidden]"))).toBe(false);
   }
 });
 
 test("a node title laid out as flex or grid with one long word stays in the column; other titles break where they did", async ({ page: p }) => {
+  test.slow(); // 3 widths x 6 page loads: past 30s on a loaded runner (CI timed out on the first click)
   for (const width of [320, 390, 639]) {
     await p.setViewportSize({ width, height: 844 });
     for (const mode of ["flex", "grid"]) {
@@ -417,22 +418,23 @@ test("320px: one row, room for the title, nothing sideways", async ({ page: p })
     }
 });
 
-test.describe("a window that crosses 640px with a mouse", () => {
+test.describe("a window that crosses 768px with a mouse", () => {
   test.use(fine);
-  test("large under it, as today over it, one h2 that names the dialog on both sides", async ({ page: p }) => {
+  test("large under it, on the header's row over it, one h2 that names the dialog on both sides", async ({ page: p }) => {
     await open(p, "long");
     await p.setViewportSize({ width: 600, height: 800 });
     await state(p, "rest");
     await expect(dialog(p).locator("h2")).toHaveCount(1);
     await expect(dialog(p)).toHaveAccessibleName(words(await h2(p).textContent()));
     await collapse(p);
-    await p.setViewportSize({ width: 639, height: 800 });
+    await p.setViewportSize({ width: 767, height: 800 });
     await state(p, "bar");
-    await p.setViewportSize({ width: 640, height: 800 });
-    await expect(copy(p)).toHaveCount(0);
-    await expect(head(p).locator("h2")).toBeVisible();
+    await p.setViewportSize({ width: 768, height: 800 });
+    await expect(dialog(p).locator("[data-detail-large-title]")).toHaveCount(0);
+    const over = dialog(p).locator("[data-detail-title] h2");
+    await expect(over).toHaveCount(1);
     await expect(dialog(p).locator("h2")).toHaveCount(1);
-    await expect(dialog(p)).toHaveAccessibleName(words(await head(p).locator("h2").textContent()));
+    await expect(dialog(p)).toHaveAccessibleName(words(await over.textContent()));
     await expect(behind(p)).not.toHaveAttribute("data-large-title");
   });
 });

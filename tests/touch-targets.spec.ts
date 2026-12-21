@@ -35,6 +35,18 @@ async function hydrated(page: Page) {
   });
 }
 
+/** A touch device shows no check column until a 500ms long press on a row starts the selection (C-171). */
+async function startSelection(page: Page, table: string) {
+  const row = page.locator(`main ${table} tbody tr`).first();
+  await row.scrollIntoViewIfNeeded();
+  const b = (await row.locator("td").nth(1).boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await expect(row.getByRole("checkbox")).toBeChecked();
+}
+
 // [doc page, locator inside main, name, drawn size with a mouse]
 const CONTROLS: [string, string, string, [number, number]][] = [
   ["subpage-toolbar", '[data-example="subpage-toolbar/refresh"] button[aria-label="Làm mới"]', "icon-only Button (BTN_ICON)", [34, 34]],
@@ -755,6 +767,8 @@ for (const size of ["legacy", "", "standard"])
         await hydrated(page);
         at = doc;
       }
+      // DataTable's check column is hidden on a touch device until a long press starts the selection (C-087, C-171)
+      if (name === "DataTable select-all") await startSelection(page, '[data-example="data-table/orders"]');
       const box = await hitBox(page.locator("main").locator(sel).first());
       expect.soft(Math.min(box.w, box.h), name).toBeGreaterThanOrEqual(44);
       expect.soft(box.lands, `${name}: a tap near each edge of the 44px box lands on it`).toBe(true);
@@ -832,6 +846,7 @@ for (const size of ["legacy", "", "dense", "standard"])
       await optOut(page, size);
       await page.goto(`/components/${SELECT_ALL[0]}/`);
       await hydrated(page);
+      await startSelection(page, '[data-example="data-table/orders"]'); // the check column shows once a long press starts the selection (C-171)
       const box = await hitBox(page.locator("main").locator(SELECT_ALL[1]).first());
       expect.soft(Math.min(box.w, box.h), SELECT_ALL[2]).toBeGreaterThanOrEqual(w < 640 ? 44 : 24);
       expect.soft(box.lands, `${SELECT_ALL[2]}: a tap near each edge of its box lands on it`).toBe(true);
@@ -1018,8 +1033,9 @@ for (const theme of ["dark", "light"] as const) {
 // #250, 1.12.0: from 640px a touch screen has no touch spacing and no 44px floor: rows of icon-only controls are those
 // of a mouse, taps their own, none under 24px. Page: tests/prerender-app/app/touch-spacing.
 const SPACING = [
-  { name: "shell tools", sel: "[data-semi-nav-panel] .semi-touch-row > button" },
-  { name: "route header", sel: "[data-route-slot=right] > button" },
+  { name: "shell tools", sel: "[data-semi-nav-tools] > button" },
+  // the header's actions: in the nav's strip from md (B1), in the header bar of a drawer phone below it
+  { name: "header actions", sel: "[data-semi-nav-tools] .semi-touch-row > button, [data-route-slot=right] .semi-touch-row > button" },
   { name: "page title", sel: "[data-row=page-title] .semi-icon-btn" },
   { name: "section pager", sel: "[data-row=section-header] .semi-icon-btn" },
   { name: "toolbar", sel: "[data-row=toolbar] .semi-icon-btn" },
@@ -1129,7 +1145,8 @@ test("a text size, a touch phone and a mouse: the rows keep their gaps (#250)", 
       );
     return out;
   };
-  const drawn = (row: (typeof SPACING)[number]) => ({ "page title": 8, "section pager": 8, toolbar: 8, "guide steps": 8, "item actions": 8, "reader actions": 8, "app header": 8, "app row": 8, "app row, ICON_BTN": 4, "app row, xs": 4, "chat panel": 10 })[row.name]!;
+  // chat panel: its head is the Drawer's (gap-3 = 12, owner feedback 429, 443fa539), it was 10 in 1.12
+  const drawn = (row: (typeof SPACING)[number]) => ({ "page title": 8, "section pager": 8, toolbar: 8, "guide steps": 8, "item actions": 8, "reader actions": 8, "app header": 8, "app row": 8, "app row, ICON_BTN": 4, "app row, xs": 4, "chat panel": 12 })[row.name]!;
   const want = Object.fromEntries(SPACING.slice(2, -1).map((r) => [r.name, Array(r.name === "toolbar" ? 2 : 1).fill(drawn(r))]));
   for (const [width, height, touch, size] of [[390, 844, true, "legacy"], [390, 844, true, ""], [639, 900, true, "legacy"], [820, 1180, true, "dense"], [1180, 820, true, "standard"], [820, 1180, false, "legacy"], [1440, 900, false, ""], [1440, 900, false, "legacy"]] as const) {
     const page = await spacingPage(browser, width, height, { "data-text-size": size }, touch);
@@ -1140,14 +1157,14 @@ test("a text size, a touch phone and a mouse: the rows keep their gaps (#250)", 
   }
 });
 
-test("touch 820: ‹ › of DetailOverlay and the title's toggle are those of a mouse, their taps their own, also in compact (#250, 1.12.0)", async ({ browser }) => {
+test("touch 820: ‹ › of DetailOverlay are those of a mouse, their taps their own, also in compact (#250, 1.12.0)", async ({ browser }) => {
   for (const density of ["", "compact"]) {
     const read = async (touch: boolean) => {
       const page = await spacingPage(browser, 820, 1180, density ? { "data-density": density } : {}, touch);
-      await page.getByRole("button", { name: "Open detail" }).click();
+      await page.getByRole("button", { name: "Open detail" }).dispatchEvent("click"); // the fixture's open chat panel covers it
       await expect(page.locator("[data-detail-nav]")).toBeVisible();
       await page.waitForTimeout(350);
-      const out = await controls(page, "[data-title-toggle], [data-detail-nav] button");
+      const out = await controls(page, "[data-detail-nav] button");
       await page.close();
       return out;
     };

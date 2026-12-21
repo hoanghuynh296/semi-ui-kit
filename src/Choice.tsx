@@ -12,7 +12,7 @@ const LABEL = "text-ui text-body";
 const DESC = "text-ui text-muted";
 /** A labelled row on a touch phone (`pointer-coarse` + `max-sm`): 12px above and below, so the row, every pixel of which
  *  toggles the control, is at least 44px tall and a list of rows never shares a tap point (#187). */
-const ROW_HIT = "pointer-coarse:max-sm:py-3 pointer-coarse:max-sm:min-w-11 semi-touch:py-3 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
+const ROW_HIT = "transition-hover active:opacity-70 pointer-coarse:max-sm:py-3 pointer-coarse:max-sm:min-w-11 semi-touch:py-3 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 /** A box without a label inside a text size, on touch or under 64rem (`semi-touch:`, a mouse there too) (#294): 4px around
  *  it, so it takes 24 × 24px of the layout (WCAG 2.5.8) and a row with 10px above and below (`py-2.5`) is 44px apart from
  *  the next even at the dense line height: the 44px areas (HIT_AREA) of a list of select boxes then never overlap, so a tap
@@ -77,7 +77,7 @@ export function Checkbox({
           aria-describedby={description ? `${id}-desc` : undefined}
           onChange={(e) => onChange(e.target.checked)}
           className={cn(
-            "peer relative appearance-none w-4 h-4 rounded-chip border transition-hover motion-safe:active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed",
+            "peer relative appearance-none w-4 h-4 rounded-chip border transition-hover motion-safe:active:scale-(--motion-press-icon) cursor-pointer disabled:cursor-not-allowed",
             on ? "bg-inverted border-transparent" : "bg-field border-control-line hover:border-control-line-hover",
             FOCUS_RING,
           )}
@@ -149,7 +149,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative shrink-0 rounded-full border transition-hover motion-safe:active:scale-[0.98] disabled:active:scale-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed p-px",
+        "relative shrink-0 rounded-full border transition-hover motion-safe:active:scale-(--motion-press-icon) disabled:active:scale-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed p-px",
         track,
         HIT_AREA,
         checked ? "bg-inverted hover:bg-inverted-hover border-transparent" : "bg-track border-line hover:border-line-hover",

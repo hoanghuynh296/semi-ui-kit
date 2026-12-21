@@ -9,10 +9,12 @@
 import React, { useId } from "react";
 import Link from "next/link";
 import { Icon } from "./Icon";
+import { BelowTitle, ShellActionsSlot, ShellBack, useShellTitle } from "./shellPhone";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { WORKSPACE_BOX, WORKSPACE_ROOM } from "./workspaceBox";
 import { scrollFade } from "./scrollFade";
+import { PageEnterAuto, useSelectionTurn } from "./pageEnterCore";
 
 // Side by side from 52rem (832px at a 16px root) of the layout's own width: the 380px panel + a 16px gap + the result.
 // The threshold follows the root font size and the panel does not, so the result keeps its 436px at a root of 16px or
@@ -25,9 +27,10 @@ export function WorkspaceLayout({
   result,
   panelLabel,
   resultLabel,
+  enter = true,
   className,
 }: {
-  /** Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs above it when the tool has parts. */
+  /** Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs on its `tabs` when the tool has parts; nothing else above the title. */
   header?: React.ReactNode;
   /** The controls: `WorkspaceSection`s. Scrolls inside the panel side by side (from 832px of layout width, 1.5.0+; before: `lg`). */
   panel: React.ReactNode;
@@ -39,14 +42,17 @@ export function WorkspaceLayout({
   panelLabel?: string;
   /** Name of the result region (default "Kết quả"). */
   resultLabel?: string;
+  /** The page change animation (`PageEnter`, off until the person turns it on): the panel and the result fade in as one group when a tab of the header's `tabs` or a nav item is chosen. `false` is never, here, also under a layout-level `PageEnter` (an app that wants none anywhere: `<PageEnter disabled>` once in the layout). @default true */
+  enter?: boolean;
   /** Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. */
   className?: string;
 }) {
   const t = useSemiLocale();
-  return (
+  const layout = (
     <div
       data-semi="WorkspaceLayout"
       data-page-type="workspace"
+      data-motion-off={enter ? undefined : ""}
       className={cn(WORKSPACE_ROOM, "min-w-0 gap-group", className)}
     >
       <div className={cn(WORKSPACE_BOX, "gap-[inherit] [align-items:inherit]")}>
@@ -84,6 +90,7 @@ export function WorkspaceLayout({
       </div>
     </div>
   );
+  return enter ? <PageEnterAuto>{layout}</PageEnterAuto> : layout;
 }
 
 /** Back + tool name (+ one meta line) at the top of the workspace panel; `tabs` (a `ToggleGroup`) sit above it. */
@@ -106,19 +113,25 @@ export function WorkspaceHeader({
   onBack?: () => void;
   /** Accessible name of the back button: where it goes ("Về Mua hàng"). Default "Quay lại". */
   backLabel?: string;
-  /** Segmented tabs of the tool's parts, full width above the title (`<ToggleGroup className="w-full" …/>`). */
+  /** Segmented tabs of the tool's parts, full width above the title (`<ToggleGroup className="w-full" …/>`); below `md` under it. */
   tabs?: React.ReactNode;
   /** 1 (default): the tool name is the page title. 2 when the page already has an h1. */
   headingLevel?: 1 | 2;
 }) {
   const t = useSemiLocale();
   const H = `h${headingLevel}` as const;
+  // under AppShell's tab bar the page's title row has the way back (unless the header has its own) and the home actions
+  const shell = useShellTitle() && headingLevel === 1;
+  const tabsRef = useSelectionTurn();
+  const ownBack = Boolean(backHref || onBack);
   const label = backLabel ?? t.back;
-  const round = cn("w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center", FOCUS_RING);
+  const round = cn("w-control h-control semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover active:bg-tint-hover flex items-center justify-center", FOCUS_RING);
   return (
     <div data-semi="WorkspaceHeader" className="flex flex-col gap-3">
-      {tabs}
-      <div className="flex items-center gap-2 min-w-0">
+      {/* below md nothing is above the title (C-116) */}
+      {tabs ? <div ref={tabsRef} data-page-turn="" className="min-w-0 max-md:order-1">{tabs}</div> : null}
+      <div data-shell-mark={shell ? "" : undefined} className="flex items-center gap-2 min-w-0">
+        {shell && !ownBack && <ShellBack />}
         {backHref ? (
           <Link href={backHref} aria-label={label} title={label} className={round}>
             <Icon name="back" size="sm" className="icon-unset-4" />
@@ -128,11 +141,13 @@ export function WorkspaceHeader({
             <Icon name="back" size="sm" className="icon-unset-4" />
           </button>
         ) : null}
-        <div className="min-w-0">
+        <div className={cn("min-w-0", shell && "max-md:flex-1")}>
           <H className={"text-lead font-semibold text-strong break-words"}>{title}</H>
           {description && <p className={"text-ui text-muted break-words"}>{description}</p>}
         </div>
+        {shell && <ShellActionsSlot />}
       </div>
+      {headingLevel === 1 ? <BelowTitle /> : null}
     </div>
   );
 }
@@ -227,7 +242,7 @@ export function Stepper({
     e.preventDefault();
     set(to);
   };
-  const btn = "w-control h-control pointer-coarse:max-sm:size-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint-hover disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
+  const btn = "w-control h-control pointer-coarse:max-sm:size-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint-hover active:bg-tint-hover disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 focus-visible:outline-solid";
   return (
     <div data-semi="Stepper" className={cn("flex items-center gap-1 h-11 px-1 pointer-coarse:max-sm:px-0 semi-touch:px-0 rounded-control bg-tint", disabled && "opacity-60", className)}>
       <button type="button" tabIndex={-1} className={btn} onClick={() => set(value - step)} disabled={disabled || value <= min} aria-label={t.decrease(label)} title={t.decrease(label)}>

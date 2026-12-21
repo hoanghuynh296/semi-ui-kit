@@ -144,13 +144,15 @@ test("SearchPill debounce: a filter chip pushed while typing keeps the query on 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/filters/a`);
   const bar = page.getByRole("search", { name: "Search orders" }).filter({ visible: true });
-  const search = bar.getByRole("searchbox", { name: "Search orders" });
+  // one list and nothing else to search: the field sits behind the header's search icon (C-179)
+  const search = page.getByRole("searchbox", { name: "Search orders" }).filter({ visible: true });
   const paid = bar.getByRole("button", { name: "Paid" });
   // a hydrated chip row first
   await paid.click();
   await expect(page).toHaveURL(/\?f\.paid=1$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/filters\/a$/);
+  await page.getByRole("banner").getByRole("button", { name: "Search orders" }).click();
   await search.fill("tiêu");
   await expect(page).not.toHaveURL(/q=/);
   await paid.click();
@@ -353,6 +355,24 @@ test("AppShell nav shortcuts under Next's App Router (#144): Alt + digit clicks 
   await expect(page).toHaveURL(/\/shell\/a$/);
 });
 
+test("two dirty forms on one page: a link click asks once and 'Rời đi' discards both", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/shell-guard`);
+  const link = page.locator("aside").getByRole("link", { name: "Home" });
+  await expect(async () => {
+    await page.getByRole("textbox", { name: "Note", exact: true }).fill("a");
+    await page.getByRole("textbox", { name: "Other" }).fill("b");
+    await expect(link).toHaveAttribute("title", /\((Alt\+1|⌥1)\)$/, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await link.click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(1);
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("alertdialog")).toHaveCount(1);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Rời đi" }).click();
+  await expect(page).toHaveURL(/\/shell\/a$/);
+  expect((await page.evaluate(() => (window as unknown as { __discards: string[] }).__discards)).sort()).toEqual(["a", "b"]);
+});
+
 async function replayTwice(page: import("@playwright/test").Page) {
   const replayed = page.getByRole("dialog", { name: "Replayed intro" });
   for (let round = 0; round < 2; round++) {
@@ -523,7 +543,8 @@ test("Page layouts prerender cleanly under Next's App Router: work, reading, two
   ] as const) {
     await page.goto(`${BASE}${path}`);
     await expect(page.locator(`[data-page-layout="${layout}"]`)).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    // these routes load no stylesheet, so a two-column page's phone heading (hidden by CSS) is there too
+    await expect(page.getByRole("heading", { level: 1, name: heading }).first()).toBeVisible();
   }
 });
 
@@ -531,13 +552,11 @@ test("List selection & List + reader under Next's App Router: keyboard selection
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/layouts/work`);
   const desktopBar = page.locator('[data-filter-row]').first();
-  const chon = desktopBar.getByRole("button", { name: "Chọn", exact: true });
-  await chon.focus();
-  await page.keyboard.press("Enter");
+  // a fine pointer shows the checks by default, no "Chọn" button (C-087, C-171)
+  await expect(desktopBar.getByRole("button", { name: "Chọn", exact: true })).toHaveCount(0);
   const doneBtn = desktopBar.getByRole("button", { name: "Xong", exact: true });
-  await expect(doneBtn).toBeFocused();
 
-  // Check first row via keyboard -> count updates -> primary bulk action fires -> Xong returns focus to Chọn
+  // Check first row via keyboard -> count updates -> primary bulk action fires -> Xong clears the selection
   const firstCb = page.locator("tbody tr").first().getByRole("checkbox");
   await firstCb.focus();
   await page.keyboard.press("Space");
@@ -545,11 +564,11 @@ test("List selection & List + reader under Next's App Router: keyboard selection
   await desktopBar.getByRole("button", { name: "Xuất CSV" }).click();
   await expect(page.getByTestId("bulk-log")).toHaveText("exported:SO-1001");
   await doneBtn.click();
-  await expect(chon).toBeFocused();
+  await expect(firstCb).not.toBeChecked();
+  await expect(desktopBar.getByRole("status")).not.toHaveText("1 đã chọn");
 
   // Card grid: checkbox checks without opening ?open=; card button opens ?open= without toggling check
   await page.getByRole("button", { name: "Lưới" }).click();
-  await chon.click();
   await page.locator('[data-testid="desktop-list"]').getByRole("checkbox", { name: "Chọn SO-1001" }).click();
   await expect(desktopBar.getByRole("status")).toHaveText("1 đã chọn");
   await expect(page).not.toHaveURL(/open=/);
@@ -557,14 +576,16 @@ test("List selection & List + reader under Next's App Router: keyboard selection
   await expect(page).toHaveURL(/open=SO-1002/);
   await expect(desktopBar.getByRole("status")).toHaveText("1 đã chọn");
 
-  // List + reader: empty state -> click item writes ?open=m-1 & updates RouteHeader crumb -> Back closes
+  // List + reader: empty state -> click item writes ?open=m-1 (no crumb added) -> Back closes
   await page.goto(`${BASE}/layouts/reader`);
   const listPane = page.locator("[data-reader-list]");
   const readerPane = page.locator("[data-reader-pane]");
   await expect(readerPane).toContainText("Chọn một mục để xem.");
   await listPane.getByRole("button", { name: /Báo giá hạt tiêu đen/ }).click();
   await expect(page).toHaveURL(/\/layouts\/reader\?open=m-1$/);
-  await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toContainText("Báo giá hạt tiêu đen");
+  // a record opened with ?open= never adds a crumb (C-177): the title is the reader's
+  await expect(readerPane.locator("[data-reader-header]")).toContainText("Báo giá hạt tiêu đen");
+  await expect(page.getByRole("navigation", { name: "Đường dẫn" })).not.toContainText("Báo giá hạt tiêu đen");
   await readerPane.locator("[data-reader-header]").getByRole("button", { name: "Trả lời" }).click();
   await expect(page.getByTestId("reader-action-log")).toHaveText("reply:m-1");
   await page.goBack();
@@ -636,8 +657,10 @@ test("a hidden Page inside PageEnter keeps the shell padding; a visible Page, tw
   // a visible Page: the shell container is zeroed, as before
   await open("shell-visible-page");
   expect(await box()).toEqual({ pad: "0px 0px 0px 0px", max: "none" });
+  // two-column too, and its content card stays the one card of every page (its title sits where theirs does)
   await open("shell-visible-two-column");
-  expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  expect(await box()).toEqual({ pad: "0px 0px 0px 0px", max: "none" });
+  expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   await open("shell-visible-fixed");
   expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).overflowY)).toBe("hidden");
 });
@@ -665,43 +688,50 @@ test("AppShell marks <html> (the document does not scroll) before hydration; a p
   expect(await marked()).toBe(false);
 });
 
-test("Page collapseHeader (#367): server HTML is the open page with a hidden show-header control; it hydrates without a mismatch and collapses", async ({ page, request }) => {
-  const html = await (await request.get(`${BASE}/collapse-header`)).text();
-  expect(html).not.toContain("data-collapsed");
-  expect(html).toMatch(/<button[^>]*data-page-reveal[^>]*hidden/);
-  const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text())); // not the favicon
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.setViewportSize({ width: 1280, height: 700 });
-  await page.goto(`${BASE}/collapse-header`);
-  await page.waitForFunction(() => (document.querySelector("[data-semi=Page]") as HTMLElement | null)?.style.transition !== "");
-  const panel = page.getByTestId("panel");
-  const box = (await panel.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.wheel(0, 200);
-  await expect(page.locator("[data-semi=Page][data-collapsed]")).toHaveCount(1);
-  await expect(page.locator("[data-page-reveal]")).toHaveAttribute("aria-expanded", "false");
-  expect(errors).toEqual([]);
-});
-
-test("the showcase under Next's App Router (#371): every screen is prerendered; ⌘K lists its commands; delete asks first and Hoàn tác restores across screens", async ({ page, request }) => {
-  for (const route of ["", "/orders", "/inbox", "/settings", "/assistant"]) expect((await request.get(`${BASE}/demo/showcase${route}`)).ok(), route).toBe(true);
+test("the showcase under Next's App Router (#371): every screen is prerendered; ⌘K lists its commands; cancelling an order asks first and Hoàn tác restores it", async ({ page, request }) => {
+  for (const route of ["", "/orders", "/orders/new", "/mail", "/email", "/settings"]) expect((await request.get(`${BASE}/demo/showcase${route}`)).ok(), route).toBe(true);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/demo/showcase/orders`);
-  await page.getByRole("cell", { name: "KM-2080" }).click();
-  await expect(page).toHaveURL(/\?open=KM-2080$/);
+  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "GM-2318" }) });
+  await expect(row).toContainText("Chờ xác nhận");
+  await row.getByRole("cell").nth(2).click();
   await page.getByRole("button", { name: /^Thao tác khác với/ }).click();
-  await page.getByRole("menuitem", { name: "Xoá đơn" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Xoá" }).click();
-  await expect(page.getByRole("cell", { name: "KM-2080" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Huỷ đơn" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Huỷ đơn" }).click();
+  await expect(row).toContainText("Đã huỷ");
   await page.getByRole("button", { name: "Hoàn tác" }).click();
-  await expect(page.getByRole("cell", { name: "KM-2080" })).toBeVisible();
+  await expect(row).toContainText("Chờ xác nhận");
   await page.keyboard.press("ControlOrMeta+k");
-  await expect(page.getByRole("dialog", { name: "Tìm hoặc tạo" }).getByRole("option", { name: "Xem luật trên màn hình này" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Tìm hoặc tạo" }).getByRole("option", { name: "Tạo đơn" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Luật" }).click();
-  await expect(page.getByRole("dialog", { name: "Luật trên màn hình này" })).toContainText("Bảo vệ theo rủi ro");
   expect(errors).toEqual([]);
+});
+
+test("a page's content starts where a plain view's does: the one shell container, at 390, 1440 and 2560; the title is in the header on wide screens (C-162)", async ({ page }) => {
+  const at = async (path: string, selector: string) => {
+    await page.goto(`${BASE}/${path}`);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(300);
+    return (await page.locator(selector).first().boundingBox())!;
+  };
+  for (const width of [390, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const plain = await at("shell-plain-view", "[data-testid=plain-view]");
+    const body = await at("shell-visible-page", "text=Visible >> nth=-1");
+    const title = await at("shell-visible-page", "h1");
+    // the page's own content and a plain view share the container's left edge: Page does not zero its padding
+    expect(body.x, `x at ${width}`).toBeCloseTo(plain.x, 0);
+    if (width < 768) {
+      // phone: the title is the first line of the content, at the container's left edge, a control line under its top
+      expect(title.x, `title x at ${width}`).toBeCloseTo(plain.x, 0);
+      expect(title.y - plain.y, `title y at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(title.y - plain.y, `title y at ${width}`).toBeLessThanOrEqual(8);
+    } else {
+      // wide: the title is in the route header, above the container
+      const container = await at("shell-visible-page", "[data-shell-container]");
+      expect(title.y + title.height, `title above the container at ${width}`).toBeLessThanOrEqual(container.y + 1);
+    }
+  }
 });

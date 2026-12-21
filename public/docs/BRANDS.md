@@ -1,7 +1,7 @@
 # Thương hiệu trên Semi (brand kit)
 
 **Bắt đầu từ đây.** Semi là brand builder: bạn định nghĩa thương hiệu một lần, mọi sản phẩm và mọi agent làm theo.
-Mỗi thương hiệu (công ty con, khách hàng) có **một brand kit riêng** sinh ra từ Semi: logo, màu nút chính, font, giọng
+Mỗi thương hiệu (công ty con, khách hàng) có **một brand kit riêng** sinh ra từ Semi: logo, màu thương hiệu, font, giọng
 văn, kèm một brand book để xem. Mọi sản phẩm của thương hiệu cài brand kit, nên luôn cùng nhận diện, cùng luật.
 
 | Bạn đang ở | Gõ | Để làm gì |
@@ -25,8 +25,8 @@ Sản phẩm (Manager, Store, …)       chỉ dùng: không tự chọn màu / 
 
 - **Bạn chỉ quyết định vài thứ**, một lần, trong repo brand: brief (sản phẩm, người dùng, tính cách), logo, màu chính,
   màu phụ (tuỳ chọn), font, giọng văn. Chữ trên nút và màu hover do Semi tự chọn. Từ 1.0 màu thương hiệu **chỉ** cho nút
-  chính (của trang, hộp thoại, thanh điều hướng), badge đếm cần chú ý, nhãn "Mới" và gạch chân tab lớn đang chọn; mặt
-  nền, chữ, đường viền, mục đang chọn và focus là xám trung tính của Semi, giống nhau cho mọi thương hiệu (`docs/TOKENS.md`).
+  chính (của trang, hộp thoại, thanh điều hướng), badge đếm cần chú ý và gạch chân tab lớn đang chọn; mặt nền, chữ,
+  đường viền, mục đang chọn, nhãn "Mới" và focus là xám trung tính của Semi, giống nhau cho mọi thương hiệu (`docs/TOKENS.md`).
 - **Chữ trên nút luôn đạt chuẩn đọc rõ (WCAG AA, 4.5:1):** bộ sinh chọn chữ trắng, gần đen hoặc đen, và báo lỗi nếu chữ
   bạn tự chọn (`"on"`) không đạt.
 - **Sản phẩm không thể đi lệch:** `semi-lint` chặn việc ghi đè màu thương hiệu trong sản phẩm (`brand-override`),
@@ -76,7 +76,7 @@ Agent chạy trang preview **của chính repo brand** (`npm run preview`) và g
   nền rối), màu theo vai trò kèm **tỉ lệ màu trên một màn hình**, chữ (mẫu font có dấu tiếng Việt, câu tagline), giọng
   văn (nên / không nên, nút, lỗi, trạng thái trống ở sáng và tối), hình ảnh.
 - **Ứng dụng:** dashboard, ứng dụng điện thoại, trang giới thiệu, email, mỗi màn ở sáng và tối, chữ theo giọng văn.
-- **UI kit** (cho developer): màu nút chính, chữ trên nó và màu hover, cỡ chữ, bảng
+- **UI kit** (cho developer): màu thương hiệu trên nút, chữ trên nó và màu hover, cỡ chữ, bảng
   điểm đọc rõ, tải `brand.css`, `brand.json` và logo, cùng **toàn bộ component của Semi** (ví dụ, code, API).
 
 Cả ba phần nằm chung một dashboard (menu bên trái, thanh tab dưới trên điện thoại), như trang component. Đổi sáng / tối
@@ -89,7 +89,7 @@ Repo kit sau bước này:
 
 ```
 brand.json          lựa chọn của bạn (file duy nhất người sửa)
-dist/brand.css      sinh ra: màu nút chính / phụ, chữ trên nút, hover, font (đã kiểm tra đọc rõ)
+dist/brand.css      sinh ra: màu chính / phụ, chữ trên nút, hover, font (đã kiểm tra đọc rõ)
 dist/brand.json     sinh ra: toàn bộ giá trị + font để sản phẩm nạp
 assets/             logo (bạn đưa vào)
 dist/logo/          sinh ra: logo để sản phẩm import (@3dnoobs/brand/dist/logo/full.svg)
@@ -139,7 +139,7 @@ Next.js + `@semi/ui` + `@3dnoobs/brand`, rồi nối sẵn:
 ```
 
 Thứ tự import là bắt buộc: `brand.css` **sau** `@semi/ui/tokens.css`. Kit ghi đè biến của Semi ở cùng độ ưu tiên
-(specificity), nên file nhập sau mới thắng; nhập ngược thì màu nút chính và font của brand không có tác dụng.
+(specificity), nên file nhập sau mới thắng; nhập ngược thì màu và font của brand không có tác dụng.
 
 ```tsx
 // app/layout.tsx: font của brand, mật độ đã chọn, theme mặc định theo loại sản phẩm
@@ -293,7 +293,8 @@ dải của brand cùng cách sửa: chạy `/semi-brand update` trong repo bran
 | Khoá | Giá trị | Quy chuẩn |
 |---|---|---|
 | `name`, `package` | Tên hiển thị, tên npm (`@scope/brand`) | Bắt buộc |
-| `primary` | Hex, hoặc `{ "color": "#hex", "on": "#hex" }` | Bắt buộc. Màu của nút chính, badge đếm cần chú ý, nhãn "Mới", gạch chân tab lớn đang chọn. Cùng một màu ở cả hai theme. `on` (tuỳ chọn) là chữ trên nút, phải đạt 4.5:1; bỏ qua thì bộ sinh chọn |
+| `primary` | Hex, hoặc `{ "color": "#hex", "on": "#hex" }` | Bắt buộc. Màu của nút đặc trưng (và nút chính khi `buttons` là `"brand"`), badge đếm cần chú ý, gạch chân tab lớn đang chọn. Cùng một màu ở cả hai theme. `on` (tuỳ chọn) là chữ trên nút, phải đạt 4.5:1; bỏ qua thì bộ sinh chọn |
+| `buttons` | `"neutral"` (mặc định) hoặc `"brand"` | Màu của mọi nút chính (`Button variant="primary"`). Mặc định trung tính; `"brand"` khi chủ sản phẩm muốn nút chính màu thương hiệu. Một hành động đặc trưng riêng lẻ thì để mặc định và dùng `variant="brand"` trên nút đó (app không có kit: `<html data-buttons="brand">`) |
 | `secondary` | Như `primary`, hoặc `null` | Tuỳ chọn: chỉ cho nút chính thứ hai (`bg-secondary` + `text-on-secondary`). Không có thì các token `secondary` lấy giá trị của `primary` |
 | `fonts.sans` | Tên Google Font | Bắt buộc: font giao diện (`font-sans`) |
 | `fonts.display` | Tên Google Font | Tuỳ chọn: font hiển thị (`font-display`) cho hero, tiêu đề trang đọc, tab lớn, tiêu đề mục kiểu tạp chí. Không có thì dùng font giao diện. Tiêu đề 400 / 500, tab lớn 700: font không có bản variable cần `"weight": ["400", "500", "700"]` (thiếu 700 thì kit tự thêm vào font hiển thị) |
@@ -319,11 +320,12 @@ Từ 1.0 bộ sinh **chỉ** làm hai việc cho mỗi màu (`primary`, `seconda
   không thì chữ trắng, rồi gần đen `#0c0d0e`, rồi đen: cái đầu tiên đạt 4.5:1 (luôn có một cái đạt).
 - **Hover** (`primary-hover`, `secondary-hover`): cùng sắc, độ sáng OKLCH lệch `hoverStep` (0.06, `brand/params.mjs`)
   ra xa chữ trên nút (tối hơn dưới chữ trắng, sáng hơn dưới chữ tối), nên chữ vẫn đạt 4.5:1.
-- **Chữ của nhãn “Mới”** (`new-tag-text-dark`, `new-tag-text-light`, 1.0 #146): nhãn là màu chính 18%; chữ là màu chính nếu
-  đạt 4.5:1 trên nền đó (trên canvas, app, panel và card của theme), không thì màu chữ đậm của theme.
+- **Nhãn “Mới”** không theo thương hiệu: nền xám trung tính (`track`), chữ đậm của theme, đạt 4.5:1 ở mọi bộ nhận diện.
+
+Khi `"buttons": "brand"`, `dist/brand.css` còn trỏ `--semi-main-button`, `--semi-main-button-hover`, `--semi-on-main-button` (nút chính) về màu chính.
 
 `dist/brand.css` chỉ đặt `--semi-primary`, `--semi-primary-hover`, `--semi-on-primary`, `--semi-secondary`,
-`--semi-secondary-hover`, `--semi-on-secondary`, `--semi-new-tag-text-dark`, `--semi-new-tag-text-light` (trên `:root`, `[data-theme]`, `.dark`, `.light`) và
+`--semi-secondary-hover`, `--semi-on-secondary` (trên `:root`, `[data-theme]`, `.dark`, `.light`) và
 `--font-sans-family`, `--font-display-family` (chỉ khi có `fonts.display`). Không sinh thang màu, màu trung tính, chữ màu
 chính, nền chọn, focus hay màu trạng thái: đó là của Semi, giống nhau cho mọi thương hiệu (`docs/TOKENS.md`).
 

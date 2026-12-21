@@ -2,12 +2,14 @@
 
 // AI chat of the Semi Design System (docs/DESIGN_SYSTEM.md §14b), extracted from 3D Noobs Studio. UI only: the app keeps
 // the messages, streams the answer and talks to the model; these parts draw it and report send / stop / retry.
-//   <AIChat title="Trợ lý AI" shown={open} onClose={close} messages={msgs} busy={streaming}
-//     onSend={ask} onStop={abort} onRetry={retry} onNewChat={reset} empty={<ChatIntro title="…">…</ChatIntro>} />
-// Or compose the parts: ChatPanel (side panel) > ChatView (loading / setup / list) > ChatList + ChatComposer, with
+//   <AIChat title="Trợ lý" shown={open} onClose={close} history={useChatHistory(`assistant:${user.id}`, store)}
+//     onSend={ask} onStop={abort} onRetry={retry} empty={<ChatIntro title="…">…</ChatIntro>} />
+// Or compose the parts: ChatPanel (floating window, or docked in a workspace) > ChatView (loading / setup / list) > ChatList + ChatComposer, with
 // UserMessage, AssistantMessage, ChatError, ChatThinking, ChatIntro, ChatSuggestion inside.
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+// The app's own chat takes `history={useChatHistory(…)}` (chatHistory.ts) instead: a list of conversations, then one.
+import React, { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal, flushSync } from "react-dom";
+import { usePathname } from "next/navigation";
 import { Icon, IconTile, type IconName } from "./Icon";
 import { Button } from "./Button";
 import { CustomSelect, type CustomSelectOption } from "./CustomSelect";
@@ -15,16 +17,29 @@ import { ExternalLink } from "./ExternalLink";
 import { Markdown } from "./Markdown";
 import { Skeleton } from "./Skeleton";
 import { STATUS_ICON } from "./Toast";
-import { useDialog, type SemiName } from "./a11y";
+import { type SemiName } from "./a11y";
+import { useBottomClearance } from "./bottomClearance";
+import type { ChatHistory } from "./chatHistory";
+import { ChatHistoryList } from "./chatHistoryList";
+import { dialogStack } from "./dialogStack";
+import { useHistoryLayer } from "./historyLayer";
+import { ChatFloat, focusChatFloat } from "./floatDock";
+import { MESSAGE_SENT, useFollowEnd } from "./followEnd";
+import type { HintTrigger } from "./HintTextarea";
+import { useHintSuggestions } from "./hintSuggestions";
+import { useKeyboardScreen } from "./keyboardScreen";
+import { isPhone, subscribePhone } from "./phoneQuery";
+import { isTouchDevice } from "./touch";
 import { useSemiLocale } from "./locale";
-import { MODAL_CLOSE } from "../styles/surfaces";
+import { JumpToLatest, MessageState, type MessageStatus } from "./messageParts";
+import { MODAL_CLOSE, MODAL_HEAD, MODAL_TITLE } from "../styles/surfaces";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 // ─── Classes ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A tappable row in a chat (suggested request, follow-up choice, link): one look for all of them. */
 export const CHAT_ROW = cn(
-  "group w-full flex items-center gap-3 text-left text-ui text-body hover:text-strong rounded-card bg-field hover:bg-raised border border-line hover:border-outline-line px-3 py-2.5 transition disabled:opacity-40 disabled:pointer-events-none",
+  "group w-full flex items-center gap-3 text-left active:bg-item-hover text-ui text-body hover:text-strong rounded-card bg-field hover:bg-raised border border-line hover:border-outline-line px-3 py-2.5 transition disabled:opacity-40 disabled:pointer-events-none",
   FOCUS_RING,
 );
 /** A small label chip in a chat (events, tags the AI understands). */
@@ -32,21 +47,25 @@ export const CHAT_CHIP = "text-ui text-body rounded-control bg-field border bord
 /** The scrolling message list. */
 const CHAT_LIST = "flex-1 overflow-y-auto overscroll-contain px-4 py-4 flex flex-col gap-4 min-h-0";
 /** The bar that holds the composer at the bottom of a chat (clear of the home indicator on phones). */
-const COMPOSER_BAR = "relative p-3 border-t border-divider shrink-0 max-sm:pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-var(--semi-shell-inset,0px)))]";
+const COMPOSER_BAR = "p-3 border-t border-divider shrink-0";
+const COMPOSER_PANEL = "relative max-sm:pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-var(--semi-shell-inset,0px)))]";
+/** `sticky`: a reply box that ends a scrolling view, above the tab bar and the home indicator. */
+const COMPOSER_STICKY =
+  "sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky mt-auto bg-app max-md:pb-[var(--semi-bottom-pad,max(0.75rem,calc(env(safe-area-inset-bottom)-var(--semi-shell-inset,0px))))]";
 /** The input box around the textarea and its buttons. */
 const COMPOSER_BOX =
   "flex flex-col gap-1 bg-field border border-field-line rounded-card p-1 pl-2 focus-within:border-field-line-focus focus-within:bg-field-focus has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-focus transition-colors min-w-0";
 /** The question field: grows with the text up to 45% of the screen, then scrolls inside. */
 const COMPOSER_FIELD =
-  "flex-1 min-w-0 block resize-none max-h-[45dvh] overflow-y-auto bg-transparent px-1.5 py-1.5 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none disabled:opacity-40";
-const SMALL_ACTION = cn("w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control text-muted hover:text-strong hover:bg-raised flex items-center justify-center transition shrink-0", FOCUS_RING);
+  "flex-1 min-w-0 block resize-none max-h-[45dvh] overflow-y-auto bg-transparent px-1.5 py-1.5 pointer-coarse:max-sm:py-2.5 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none disabled:opacity-40";
+const SMALL_ACTION = cn("w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control text-muted hover:text-strong motion-safe:active:scale-(--motion-press-icon) hover:bg-raised flex items-center justify-center transition shrink-0", FOCUS_RING);
 
 // ─── Messages ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Small sparkles tile in front of every AI answer (pulses while it streams). */
 export function ChatAvatar({ busy = false, icon = "sparkles" }: { busy?: boolean; icon?: IconName }) {
   return (
-    <span data-semi="ChatAvatar" className={cn("w-6 h-6 rounded-control bg-item-selected text-strong flex items-center justify-center shrink-0", busy && "motion-safe:animate-pulse")}>
+    <span data-semi="ChatAvatar" className={cn("w-6 h-6 rounded-full bg-item-selected text-strong flex items-center justify-center shrink-0", busy && "motion-safe:animate-pulse")}>
       <Icon name={icon} size="sm" />
     </span>
   );
@@ -67,16 +86,37 @@ export function ChatThinking({ label }: { label?: string }) {
   );
 }
 
-/** The user's message, right-aligned. `failed`: its answer failed (shown dimmed, not sent again). */
-export function UserMessage({ failed = false, children }: { failed?: boolean; children: React.ReactNode }) {
+/**
+ * The user's message, right-aligned; long unbroken strings wrap. Its state is on it: `status="sending"`, `"failed"` with
+ * `onRetry`, else `time`. `failed` is another thing: its answer failed (shown dimmed, not sent again).
+ */
+export function UserMessage({
+  failed = false,
+  status,
+  time,
+  onRetry,
+  children,
+}: {
+  failed?: boolean;
+  status?: MessageStatus;
+  /** When it was sent, under the message. */
+  time?: React.ReactNode;
+  /** Sends a message that did not go (`status="failed"`) again. */
+  onRetry?: () => void;
+  children: React.ReactNode;
+}) {
   return (
-    <div data-semi="UserMessage"
-      className={cn(
-        "self-end max-w-[85%] rounded-panel rounded-br-chip px-3 py-2 text-ui whitespace-pre-wrap break-words border",
-        failed ? "bg-field border-line text-muted" : "bg-item-selected border-outline-line text-strong",
-      )}
-    >
-      {children}
+    <div data-semi="UserMessage" data-message="" data-own="" className="self-end max-w-[85%] min-w-0 flex flex-col items-end gap-1">
+      <div
+        data-message-body=""
+        className={cn(
+          "max-w-full rounded-panel rounded-br-chip px-3 py-2 text-ui whitespace-pre-wrap wrap-anywhere border",
+          failed ? "bg-field border-line text-muted" : "bg-item-selected border-outline-line text-strong",
+        )}
+      >
+        {children}
+      </div>
+      <MessageState status={status} time={time} onRetry={onRetry} />
     </div>
   );
 }
@@ -93,10 +133,10 @@ export function AssistantMessage({
   children: React.ReactNode;
 } & SemiName) {
   return (
-    <div data-semi={semi} className="self-start w-full flex gap-2">
+    <div data-semi={semi} data-message="" className="self-start w-full flex gap-2">
       <ChatAvatar busy={busy} />
       <div className="min-w-0 flex-1 pt-0.5">
-        <div className="text-ui text-body leading-relaxed break-words">{children}</div>
+        <div className="text-ui text-body leading-relaxed wrap-anywhere">{children}</div>
         {actions && !busy && <div className="mt-1 -ml-1.5 flex items-center gap-2">{actions}</div>}
       </div>
     </div>
@@ -117,13 +157,13 @@ export function ChatError({
   const t = useSemiLocale();
   const s = STATUS_ICON[tone];
   return (
-    <div data-semi={semi} role={tone === "danger" ? "alert" : "status"} className="self-start flex gap-2 max-w-[96%]">
+    <div data-semi={semi} data-message="" role={tone === "danger" ? "alert" : "status"} className="self-start flex gap-2 max-w-[96%]">
       <span className={cn("w-6 h-6 rounded-control border flex items-center justify-center shrink-0", s.surface, s.fg)}>
         <Icon name="alert" filled size="sm" />
       </span>
       <div className="min-w-0 flex flex-col items-start gap-1.5">
         {/* body colour like Alert: tone text on its tint misses AA on canvas in light mode */}
-        <div className={cn("text-ui text-body rounded-card px-3 py-2 break-words border", s.surface)}>{children}</div>
+        <div className={cn("max-w-full text-ui text-body rounded-card px-3 py-2 wrap-anywhere border", s.surface)}>{children}</div>
         {onRetry && (
           <Button size="sm" variant="ghost" icon="refresh" onClick={onRetry}>
             {t.chatRetry}
@@ -222,14 +262,12 @@ export function ChatSuggestions({ label, children }: { label?: React.ReactNode; 
 
 // ─── List ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Within this many px of the end counts as "at the bottom". */
-const STICK_SLACK = 32;
-
 /**
- * The scrolling message list (role="log"). Follows new text only while the reader is at the bottom: scrolled up to
- * read, it stays put and offers "jump to latest". Streamed tokens are not read out one by one; when `busy` ends the
- * finished answer (`announcement`, else "answer complete") is announced once. `empty` (only the intro / suggestions
- * showing) keeps it at the top so the intro is read from its start.
+ * The scrolling message list (role="log"). It opens at the newest message; after the user's own send it scrolls to that
+ * message wherever they were; anything else is followed only while they are at the bottom: scrolled up to read, it stays
+ * put and offers "jump to latest". Streamed tokens are not read out one by one; when `busy` ends the finished answer
+ * (`announcement`, else "answer complete") is announced once. `empty` (only the intro / suggestions showing) keeps it
+ * at the top so the intro is read from its start.
  */
 export function ChatList({
   "data-semi": semi = "ChatList",
@@ -248,44 +286,11 @@ export function ChatList({
 } & SemiName) {
   const t = useSemiLocale();
   const ref = useRef<HTMLDivElement>(null);
-  const stick = useRef(true);
-  /** scrollTop the list last set itself while following the stream (0: none to compare with). */
-  const pinned = useRef(0);
-  const [away, setAway] = useState(false);
   const [said, setSaid] = useState("");
   const wasBusy = useRef(busy);
   const emptyRef = useRef(empty);
   emptyRef.current = empty;
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const follow = () => {
-      if (emptyRef.current) {
-        el.scrollTop = 0;
-        return;
-      }
-      // The reader scrolled up since the list last pinned itself, but the scroll event has not run yet (a stream tick
-      // came first): stop following instead of pulling them back down.
-      if (stick.current && pinned.current && el.scrollTop < Math.min(pinned.current, el.scrollHeight - el.clientHeight) - 2) {
-        stick.current = false;
-        setAway(true);
-      }
-      if (stick.current) {
-        el.scrollTop = el.scrollHeight;
-        pinned.current = el.scrollTop;
-      }
-    };
-    follow();
-    const mo = new MutationObserver(follow);
-    mo.observe(el, { childList: true, subtree: true, characterData: true });
-    const ro = new ResizeObserver(follow);
-    ro.observe(el);
-    return () => {
-      mo.disconnect();
-      ro.disconnect();
-    };
-  }, []);
+  const { away, onScroll, jump } = useFollowEnd(ref, { own: true, hold: emptyRef });
 
   useEffect(() => {
     if (wasBusy.current && !busy) setSaid(announcement?.trim() || t.chatAnswerDone);
@@ -293,43 +298,12 @@ export function ChatList({
     wasBusy.current = busy;
   }, [busy, announcement, t.chatAnswerDone]);
 
-  const onScroll = () => {
-    const el = ref.current;
-    if (!el) return;
-    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_SLACK;
-    stick.current = bottom;
-    if (bottom) pinned.current = el.scrollTop;
-    setAway(!bottom);
-  };
-
-  const jump = () => {
-    const el = ref.current;
-    if (!el) return;
-    stick.current = true;
-    pinned.current = 0; // the smooth scroll passes lower positions on its way down: not the reader scrolling up
-    setAway(false);
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  };
-
   return (
     <div data-semi={semi} className="relative flex-1 min-h-0 flex flex-col">
       <div ref={ref} role="log" aria-live="off" aria-label={label} aria-busy={busy || undefined} onScroll={onScroll} className={CHAT_LIST}>
         {children}
       </div>
-      {away && (
-        <button
-          type="button"
-          onClick={jump}
-          aria-label={t.chatJumpToLatest}
-          title={t.chatJumpToLatest}
-          className={cn(
-            "absolute bottom-3 left-1/2 -translate-x-1/2 w-control h-control semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition",
-            FOCUS_RING,
-          )}
-        >
-          <Icon name="chevronDown" size="sm" className="icon-unset-4" />
-        </button>
-      )}
+      {away && <JumpToLatest onClick={jump} className="bottom-3" />}
       <div className="sr-only" role="status" aria-live="polite">
         {said}
       </div>
@@ -345,8 +319,12 @@ function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: st
     const el = ref.current;
     if (!el) return;
     const fit = () => {
+      // measured with the row held: a field collapsed for a moment would let the messages' scroller clamp its position
+      const row = el.parentElement;
+      if (row) row.style.minHeight = `${row.offsetHeight}px`;
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight}px`;
+      if (row) row.style.minHeight = "";
     };
     fit();
     let width = el.clientWidth;
@@ -360,12 +338,35 @@ function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: st
   }, [ref, value]);
 }
 
+/** The one action of an empty composer ("Soạn giúp"): it stands where send does until the user types. */
+export interface ChatComposerAction {
+  icon: IconName;
+  /** Accessible name and tooltip. */
+  label: string;
+  /** Usually fills the field (the app sets `value`). */
+  onClick: () => void;
+  /** It is working (the AI is drafting): a spinner, clicks blocked. */
+  loading?: boolean;
+  disabled?: boolean;
+}
+
+/** A tap on a composer button keeps the field focused, so the keyboard stays and nothing moves under the finger. */
+const keepKeyboard = (e: React.MouseEvent) => {
+  if (isTouchDevice()) e.preventDefault();
+};
+
 /**
- * The question field with send / stop, and an optional `toolbar` under it (model picker, attachments). Controlled:
- * the caller keeps the text (so it can fill it, e.g. from a suggestion). Enter sends, Shift+Enter breaks the line, and
- * Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the
- * field once the answer to a typed question is done (not after one the app started itself: that would pop up the
- * keyboard on a tablet).
+ * One box with the field and, inside it, send / stop: the composer of every chat and reply (a customer's message, a
+ * ticket, a comment thread), not only of an AI chat; never a `Textarea` beside a button. Controlled: the caller keeps
+ * the text (so it can fill it, e.g. from a suggestion). `emptyAction` takes send's place while the field is empty;
+ * `triggers` add "/" snippets or "@" mentions; `toolbar` is a row under the field (model picker, attachments).
+ *
+ * A reply box under a thread is `sticky`, the last child of the scrolling view. On a phone with the keyboard up the
+ * screen that holds the composer (modal, chat, record, AppShell) fits what stays visible: only the composer rises.
+ *
+ * Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK)
+ * only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app
+ * started itself: that would pop up the keyboard on a tablet).
  */
 export function ChatComposer({
   value,
@@ -380,6 +381,9 @@ export function ChatComposer({
   rows = 1,
   inputRef,
   toolbar,
+  emptyAction,
+  triggers,
+  sticky = false,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -394,13 +398,34 @@ export function ChatComposer({
   maxLength?: number;
   rows?: number;
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+  /** A row under the field, inside the box. */
   toolbar?: React.ReactNode;
+  /** While the field is empty (and not `busy`), this stands where send does; typing swaps send back in. */
+  emptyAction?: ChatComposerAction;
+  /** "/" snippets, "@" mentions: the suggestion list of `HintTextarea`, opening above the box. Say it in `placeholder`. */
+  triggers?: HintTrigger[];
+  /** A reply box that ends a scrolling view (a reader, a record, a page): stays at its bottom, on the view's surface. */
+  sticky?: boolean;
 }) {
   const t = useSemiLocale();
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const ref = inputRef ?? ownRef;
   const sent = useRef(false);
   useAutoGrow(ref, value);
+  const formRef = useRef<HTMLFormElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const lift = useKeyboardScreen(formRef, { lift: sticky, nested: true });
+  const hints = useHintSuggestions({ value, onChange, triggers: triggers ?? [], textareaRef: ref, anchorRef: boxRef, disabled, preferAbove: true });
+  const hintId = useId();
+  const stopping = busy && Boolean(onStop);
+  const action = !busy && !value.trim() ? emptyAction : undefined;
+  // the action leaves once the field has text: a keyboard user who pressed it goes on in the field
+  const pressed = useRef(false);
+  useLayoutEffect(() => {
+    if (!value.trim() || !pressed.current) return;
+    pressed.current = false;
+    if (!document.activeElement || document.activeElement === document.body) ref.current?.focus();
+  }, [value, ref]);
 
   useEffect(() => {
     if (!busy && sent.current) {
@@ -414,18 +439,22 @@ export function ChatComposer({
     if (!text || busy || disabled) return;
     sent.current = true;
     onSend(text);
+    formRef.current?.dispatchEvent(new CustomEvent(MESSAGE_SENT, { bubbles: true }));
   };
   const hint = placeholder ?? t.chatPlaceholder;
 
   return (
     <form data-semi="ChatComposer"
-      className={COMPOSER_BAR}
+      data-composer={sticky ? "sticky" : ""}
+      ref={formRef}
+      className={cn(COMPOSER_BAR, sticky ? COMPOSER_STICKY : COMPOSER_PANEL)}
+      style={lift ? { bottom: lift } : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <div data-field-frame="" className={COMPOSER_BOX}>
+      <div ref={boxRef} data-field-frame="" className={COMPOSER_BOX}>
         <div className="flex items-end gap-2 min-w-0">
           <textarea
             ref={ref}
@@ -435,8 +464,17 @@ export function ChatComposer({
             disabled={disabled}
             data-autofocus
             aria-label={ariaLabel ?? hint}
-            onChange={(e) => onChange(e.target.value)}
+            {...(triggers?.length ? { ...hints.aria, "aria-describedby": hintId } : undefined)}
+            onChange={(e) => {
+              onChange(e.target.value);
+              hints.typed(e.target);
+            }}
+            onSelect={(e) => hints.readCaret(e.currentTarget)}
+            onFocus={() => hints.setFocused(true)}
+            onBlur={() => hints.setFocused(false)}
             onKeyDown={(e) => {
+              hints.onKeyDown(e);
+              if (e.defaultPrevented) return; // the suggestion list took it
               // keyCode 229: Safari reports the IME's confirming Enter with isComposing already false
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
@@ -446,14 +484,37 @@ export function ChatComposer({
             placeholder={hint}
             className={COMPOSER_FIELD}
           />
-          {busy && onStop ? (
-            <Button iconOnly icon="stop" aria-label={t.chatStop} onClick={onStop} className="shrink-0" />
+          {stopping ? (
+            <Button key="stop" iconOnly icon="stop" aria-label={t.chatStop} onClick={onStop} onMouseDown={keepKeyboard} className="shrink-0" />
+          ) : action ? (
+            <Button
+              key="action"
+              iconOnly
+              icon={action.icon}
+              aria-label={action.label}
+              loading={action.loading}
+              disabled={disabled || action.disabled}
+              onMouseDown={keepKeyboard}
+              onClick={(e) => {
+                pressed.current = document.activeElement === e.currentTarget;
+                action.onClick();
+              }}
+              className="shrink-0"
+            />
           ) : (
-            <Button type="submit" variant="primary" iconOnly icon="send" aria-label={t.chatSend} disabled={busy || disabled || !value.trim()} className="shrink-0" />
+            <Button key="send" type="submit" variant="primary" iconOnly icon="send" aria-label={t.chatSend} disabled={busy || disabled || !value.trim()} onMouseDown={keepKeyboard} className="shrink-0" />
           )}
         </div>
         {toolbar && <div className="pl-1 pb-0.5 flex items-center gap-1.5 min-w-0 text-chrome text-muted">{toolbar}</div>}
       </div>
+      {triggers?.length ? (
+        <>
+          <span id={hintId} className="sr-only">
+            {triggers.map((tr) => `${t.hintType} ${tr.char} ${tr.hint}`).join(". ")}
+          </span>
+          {hints.list}
+        </>
+      ) : null}
     </form>
   );
 }
@@ -585,6 +646,13 @@ export function ChatView({
   );
 }
 
+const subscribeWide = (cb: () => void) => {
+  const q = window.matchMedia("(min-width: 40rem)");
+  q.addEventListener("change", cb);
+  return () => q.removeEventListener("change", cb);
+};
+const isWide = () => window.matchMedia("(min-width: 40rem)").matches;
+
 /** Height of the on-screen keyboard: iOS does not resize the layout viewport, so the panel lifts its bottom edge
  *  above the keyboard to keep the field in view instead of scrolling the page. */
 function useKeyboardInset(active: boolean): number {
@@ -607,6 +675,67 @@ function useKeyboardInset(active: boolean): number {
 }
 
 export const CHAT_PANEL_WIDTH = 380;
+// where an open chat takes the whole screen (Tailwind's max-sm)
+const COVERS = "(width < 40rem)";
+function subscribeCovers(onChange: () => void) {
+  const query = window.matchMedia?.(COVERS); // not in a test DOM
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+/** Width of a minimised floating chat (from md; on phones it is a float button). */
+const MIN_BAR = 256;
+/** Between floating chats and the screen's edge (8px below `sm`). */
+const DOCK_GAP = 16;
+
+// The floating chats side by side, the first opened at the right edge. From `sm` their total width is published as
+// `--semi-chat-dock` on <html>, so the toasts (bottom right) stand beside them.
+let dock: { id: string; width: number }[] = [];
+const dockListeners = new Set<() => void>();
+const dockSubscribe = (cb: () => void) => {
+  dockListeners.add(cb);
+  return () => void dockListeners.delete(cb);
+};
+function setDock(next: typeof dock) {
+  dock = next;
+  const root = document.documentElement.style;
+  if (dock.length && window.matchMedia("(min-width: 40rem)").matches) root.setProperty("--semi-chat-dock", `${dock.reduce((n, s) => n + s.width + 8, DOCK_GAP - 8)}px`);
+  else root.removeProperty("--semi-chat-dock");
+  dockListeners.forEach((cb) => cb());
+}
+
+/** Takes a place in the row of floating chats; returns the width of those to its right. */
+function useDockSlot(active: boolean, width: number): number {
+  const id = useId();
+  useEffect(() => {
+    if (!active) return;
+    return () => setDock(dock.filter((s) => s.id !== id));
+  }, [active, id]);
+  useEffect(() => {
+    if (!active) return;
+    setDock(dock.some((s) => s.id === id) ? dock.map((s) => (s.id === id ? { id, width } : s)) : [...dock, { id, width }]);
+  }, [active, id, width]);
+  return useSyncExternalStore(
+    dockSubscribe,
+    () => {
+      let before = 0;
+      for (const s of dock) {
+        if (s.id === id) break;
+        before += s.width + 8;
+      }
+      return before;
+    },
+    () => 0,
+  );
+}
+
+/** Tells a panel that belongs to the route `scope` whether the app is still on it or on one of its child routes. */
+function ScopeWatch({ scope, onChange }: { scope: string; onChange: (inside: boolean) => void }) {
+  const path = (usePathname() ?? "").replace(/\/+$/, "");
+  const root = scope.replace(/\/+$/, "");
+  const inside = path === root || path.startsWith(`${root}/`);
+  useEffect(() => onChange(inside), [inside]);
+  return null;
+}
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 900;
 /** Room left for what is beside the panel (the workspace, the page under a modal). */
@@ -615,6 +744,14 @@ const KEEP_FREE = 240;
 function clampWidth(w: number, el: HTMLElement | null): number {
   const room = (el?.offsetParent as HTMLElement | null)?.clientWidth || window.innerWidth;
   return Math.round(Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, room - KEEP_FREE, w)));
+}
+
+/** Focus for the level a chat with a history is on. A mouse goes to the field; a touch keeps the keyboard down (`rest`). */
+function levelTarget(root: HTMLElement, rest: HTMLElement): HTMLElement {
+  const list = root.querySelector<HTMLElement>("[data-chat-history]");
+  const fine = window.matchMedia("(pointer: fine)").matches;
+  if (list) return list.querySelector<HTMLElement>("[data-chat-current]") ?? list.querySelector<HTMLElement>("[data-chat-new]") ?? rest;
+  return (fine ? root.querySelector<HTMLElement>("[data-autofocus]:not(:disabled)") : null) ?? rest;
 }
 
 /** Width from `sm` up, dragged on the left edge; double click = default; remembered under `storageKey` (null = not). */
@@ -687,18 +824,34 @@ function usePanelWidth(panelRef: React.RefObject<HTMLElement | null>, defaultWid
 }
 
 /**
- * The side panel an AI conversation opens in. `placement="workspace"`: inside the nearest positioned parent, beside
- * the content (a tool's canvas, the page). `"screen"`: over the whole page as a dialog, also above an open Modal.
- * Phones always get the full screen. Resizable from `sm` (remembered per `widthKey`); Escape and × close it.
- * Keep it mounted with `shown={false}` while it slides out, then unmount.
+ * The panel an AI conversation is in. `placement="screen"` (default): a floating chat window at the bottom right, over
+ * no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be
+ * closed, from md also minimised (a phone has × only), and stands clear of bottom bars and toasts. `"workspace"`:
+ * docked inside the nearest positioned parent, beside the content (a tool's canvas). Phones get the full screen.
+ * Minimised: its title bar at the bottom right; a window narrowed below md while minimised is a round float button with
+ * its `icon` (named by `title`) instead.
+ * With AppShell's `header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`).
+ * Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it.
+ *
+ * With `history` (`useChatHistory`, the app's own chat) it has two levels: the list of conversations, with "new
+ * conversation" at its top, and a conversation (`children`), with a back button before the title. The title stays the
+ * chat's name.
+ *
+ * Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on
+ * every page with its messages. A page's own panel is mounted by that page, or with `scope="/orders/"` anywhere above
+ * it: it shows on that route and its child routes, and closes (`onClose`) when the app navigates elsewhere.
  */
 export function ChatPanel({
   "data-semi": semi = "ChatPanel",
   title,
-  icon = "sparkles",
-  placement = "workspace",
+  icon,
+  placement = "screen",
   shown = true,
   onClose,
+  scope,
+  minimized: minimizedProp,
+  onMinimizedChange,
+  history: chats,
   onNewChat,
   newChatDisabled = false,
   actions,
@@ -710,10 +863,18 @@ export function ChatPanel({
   title: string;
   icon?: IconName;
   placement?: "workspace" | "screen";
+  /** The route this panel belongs to (e.g. `"/orders/"`): shown there and on its child routes, closed on leaving. */
+  scope?: string;
+  /** Floating window only: minimised, to its title bar (controlled; leave out to let the panel keep it). */
+  minimized?: boolean;
+  onMinimizedChange?: (minimized: boolean) => void;
   /** false while the panel animates out. */
   shown?: boolean;
+  /** Set your "open" to false. Its own ×, Escape and Back call it once the panel is out, or at the next press. */
   onClose: () => void;
-  /** Shows the "new chat" button (pass it only once there is a conversation). */
+  /** The app's chat: `useChatHistory()`. Adds the list of conversations and the back button to it. */
+  history?: ChatHistory;
+  /** A chat without `history` only: shows the "new chat" button (pass it only once there is a conversation). */
   onNewChat?: () => void;
   newChatDisabled?: boolean;
   /** Extra header buttons, before "new chat" and close. */
@@ -728,37 +889,185 @@ export function ChatPanel({
   const t = useSemiLocale();
   const screen = placement === "screen";
   const panelRef = useRef<HTMLElement>(null);
+  const titleId = useId();
   const [mounted, setMounted] = useState(false);
   const [width, resizeHandle] = usePanelWidth(panelRef, defaultWidth, widthKey);
-  const keyboardInset = useKeyboardInset(shown);
-  const { titleId } = useDialog(panelRef, screen && shown && mounted, onClose);
+  const [ownMinimized, setOwnMinimized] = useState(false);
+  const minimized = screen && (minimizedProp ?? ownMinimized);
+  const setMinimized = (v: boolean) => {
+    setOwnMinimized(v);
+    onMinimizedChange?.(v);
+  };
+  const [inside, setInside] = useState(true);
+  const visible = shown && inside;
+  // kept mounted and never shown yet: nothing to slide out, only hidden
+  const [wasShown, setWasShown] = useState(visible);
+  if (visible && !wasShown) setWasShown(true);
+  const wide = useSyncExternalStore(subscribeWide, isWide, () => true);
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  // minimised on a phone: a float button stands for the chat, and the window is only out of sight (draft, scroll, stream)
+  const away = minimized && phone;
+  const bar = minimized && !away;
+  const listOpen = Boolean(chats?.listOpen);
+  // the person changed the level (Safari does not focus a tapped button, so where focus is does not tell)
+  const moved = useRef(false);
+  const level = chats ? `${listOpen} ${chats.view}` : "";
+  const lastLevel = useRef(level);
+  const floatId = useId();
+  const floating = screen && mounted && visible && !away;
+  const barWidth = bar ? MIN_BAR : width;
+  const beside = useDockSlot(floating, barWidth);
+  const clear = useBottomClearance(panelRef, floating);
+  const keyboardInset = useKeyboardInset(visible && !minimized);
+  // a phone: the full-screen chat fits what the keyboard leaves visible, header included
+  useKeyboardScreen(panelRef, { active: visible && !minimized });
+  // opened from inside a modal: over it and usable there; a modal opened later covers the chat like the rest of the page
+  const [raised, setRaised] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
 
-  useEffect(() => setMounted(true), []);
+  // each time it comes on screen (a chat kept mounted too): over the modal it is opened from, and where focus returns.
+  // `onScreen` follows `visible` by a render, so the focus moves in only once the panel is raised (a modal would take
+  // it back from a panel it still covers).
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    setOnScreen(visible);
+    if (!visible) return;
+    setRaised(dialogStack.some((d) => d.modal()));
+    opener.current = document.activeElement as HTMLElement | null;
+  }, [visible]);
+
+  // focus goes to the field when the window opens or comes back (not on touch: that would pop up the keyboard)
+  const wasMinimized = useRef(minimized);
+  useEffect(() => {
+    if (!screen || !mounted || !visible || !onScreen) return;
+    const came = wasMinimized.current;
+    wasMinimized.current = minimized;
+    const root = panelRef.current;
+    if (!root) return;
+    if (minimized) {
+      if (!came && root.contains(document.activeElement)) {
+        if (isPhone()) focusChatFloat(floatId);
+        else root.querySelector<HTMLElement>("[data-chat-expand]")?.focus();
+      }
+      return;
+    }
+    (window.matchMedia("(pointer: fine)").matches ? levelTarget(root, root) : root).focus({ preventScroll: true });
+  }, [screen, mounted, visible, onScreen, minimized]);
+
+  // list ⇄ conversation: what had focus is out of sight, so it goes to the other level
+  useLayoutEffect(() => {
+    if (lastLevel.current === level) return;
+    lastLevel.current = level;
+    const root = panelRef.current;
+    const act = moved.current || root?.contains(document.activeElement);
+    moved.current = false;
+    if (root && act) levelTarget(root, root.querySelector<HTMLElement>("[data-chat-back], [data-chat-new]") ?? root).focus({ preventScroll: true });
+  }, [level]);
+
+  // the floating window slides down before the app hears of the close, so it may unmount the chat at once
+  const [leaving, setLeaving] = useState(false);
+  const closed = useRef(onClose);
+  closed.current = onClose;
+  // closed by a Back the browser already animated (the back swipe slid the page): gone at once, with no slide of ours
+  const [quiet, setQuiet] = useState(false);
+  if (visible && quiet) setQuiet(false);
+  const close = (instant = false) => {
+    if (instant) setQuiet(true);
+    if (!screen || instant) {
+      if (screen && panelRef.current?.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
+      return onClose();
+    }
+    if (panelRef.current?.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
+    setLeaving(true);
+  };
+  // while it covers the screen (below sm, not minimised) it blocks the page: Back closes it
+  const covers = useSyncExternalStore(subscribeCovers, () => window.matchMedia?.(COVERS).matches ?? false, () => false);
+  useHistoryLayer(covers && mounted && visible && !minimized && !leaving, (how) => close(how.instant));
+  useEffect(() => {
+    if (!leaving) return;
+    let live = true;
+    const done = () => {
+      if (!live) return;
+      live = false;
+      closed.current();
+      setLeaving(false);
+    };
+    // until then the app thinks the chat is open, and its "open the chat" would change nothing: a press anywhere first
+    // tells it of the close (the panel takes none itself while leaving)
+    const press = () => flushSync(done);
+    window.addEventListener("click", press, true);
+    void Promise.allSettled((panelRef.current?.getAnimations() ?? []).map((a) => a.finished)).then(done);
+    return () => {
+      live = false;
+      window.removeEventListener("click", press, true);
+    };
+  }, [leaving]);
+  // minimise and expand: the window grows out of its title bar and drops back into it, from the box it had before
+  const box = useRef({ minimized, top: 0, left: 0, width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!screen || !el) return;
+    const before = box.current;
+    const read = () => ({ top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight });
+    if (before.minimized !== minimized && before.height && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const frame = (r: ReturnType<typeof read>) => ({ top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, right: "auto", bottom: "auto" });
+      const [length, ...curve] = getComputedStyle(el).getPropertyValue("--motion-disclosure").trim().split(" ");
+      const ms = parseFloat(length) * (length.endsWith("ms") ? 1 : 1000); // built CSS says .3s
+      el.animate?.([frame(before), frame(read())], { duration: ms || 0, easing: curve.join(" ") || "linear" });
+    }
+    box.current = { minimized, ...read() };
+  });
+  const onScope = (now: boolean) => {
+    setInside(now);
+    if (!now) onClose();
+  };
+
+  // phones: the whole screen, or the bar above the page's bottom bars; from `sm`: a window at the bottom right
+  const place: React.CSSProperties = screen
+    ? ({
+        "--semi-chat-right": `${(wide ? DOCK_GAP : 8) + beside}px`,
+        "--semi-chat-bottom": keyboardInset
+          ? `${keyboardInset}px`
+          : `calc(max(${clear}px, var(--semi-sheet-inset, 0px)) + ${wide ? DOCK_GAP : 8}px)`,
+      } as React.CSSProperties)
+    : keyboardInset
+      ? { bottom: `max(0px, ${keyboardInset}px - var(--semi-shell-inset, 0px))` }
+      : {};
 
   const panel = (
     <aside data-semi={semi}
       ref={panelRef}
-      inert={!shown}
+      inert={!visible || leaving || away}
+      tabIndex={screen ? -1 : undefined}
       role={screen ? "dialog" : "complementary"}
-      aria-modal={screen || undefined}
+      data-minimized={minimized ? "" : undefined}
+      data-semi-chat=""
+      // open: a phone's float buttons stand back (src/floatDock.tsx)
+      data-chat-open={visible && !leaving && !minimized ? "" : undefined}
       aria-labelledby={titleId}
-      // Escape closes the chat here in both placements: over a modal the portal wrapper stops key events (so none
-      // reach the modal), which the focus trap's document listener would not see either. A layer inside that handled
-      // Escape first (preventDefault) keeps the chat open.
+      // Escape with focus inside closes the chat; a layer inside that handled it first (preventDefault) keeps it open
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return;
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        close();
       }}
-      style={{ "--semi-chat-w": `${width}px`, ...(keyboardInset ? { bottom: `max(0px, ${keyboardInset}px - var(--semi-shell-inset, 0px))` } : {}) } as React.CSSProperties}
+      style={{ "--semi-chat-w": `${width}px`, "--semi-chat-bar": `${barWidth}px`, ...place } as React.CSSProperties}
       className={cn(
-        screen ? "fixed z-dialog max-sm:pt-[env(safe-area-inset-top)]" : "absolute z-drawer sm:z-sticky",
-        "top-0 right-0 bottom-0 w-full sm:w-(--semi-chat-w) bg-panel sm:border-l border-line flex flex-col min-h-0 shadow-overlay overflow-hidden",
-        shown ? "slide-panel-in" : "slide-panel-out pointer-events-none",
+        "flex flex-col min-h-0 bg-panel border-line shadow-overlay overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid",
+        !screen && "absolute z-drawer sm:z-sticky top-0 right-0 bottom-0 w-full sm:w-(--semi-chat-w) sm:border-l",
+        screen && cn("fixed", raised ? "z-dialog" : "z-drawer"),
+        screen && !bar && "max-sm:inset-x-0 max-sm:top-0 max-sm:bottom-0 max-sm:pt-[env(safe-area-inset-top)] sm:right-[min(var(--semi-chat-right),calc(100vw-var(--semi-chat-w)-0.5rem))] sm:bottom-(--semi-chat-bottom) sm:w-(--semi-chat-w) sm:h-[min(36rem,calc(100dvh-var(--semi-chat-bottom)-4rem))] sm:border sm:rounded-panel",
+        screen && bar && "right-(--semi-chat-right) bottom-(--semi-chat-bottom) w-(--semi-chat-bar) border rounded-panel",
+        // the window comes up from the bottom edge; the docked panel from its side
+        visible && !leaving ? (screen ? "semi-chat-in" : "slide-panel-in") : cn(wasShown && !quiet && (screen ? "semi-chat-out" : "slide-panel-out"), "pointer-events-none"),
+        // hidden once it is out (not only transparent): off assistive tech, find-in-page and tests; with or without motion
+        !visible && cn("invisible", wasShown && !quiet && "[transition:visibility_0s_linear_300ms]"),
+        away && visible && "semi-chat-out pointer-events-none invisible [transition:visibility_0s_linear_300ms]",
       )}
     >
-      {resizable && (
+      {resizable && !bar && (
         <div
           {...resizeHandle}
           role="separator"
@@ -781,32 +1090,103 @@ export function ChatPanel({
           </div>
         </div>
       )}
-      <div className={cn("relative px-4 pt-3 pb-2.5 flex items-center gap-2.5 border-b border-divider shrink-0", TOUCH_ROW)}>
-        <IconTile name={icon} tone="green" size="sm" />
-        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-semibold text-strong tracking-tight break-words line-clamp-2 semi-marks">
+      {/* the head of Drawer and Modal: title, then round controls */}
+      <div className={cn(MODAL_HEAD, "relative !items-center [&_button]:rounded-full", bar ? "!p-2 !gap-1" : "border-b border-divider", TOUCH_ROW)}>
+        {chats && !bar && !listOpen ? (
+          <button
+            type="button"
+            data-chat-back=""
+            onClick={() => {
+              moved.current = true;
+              chats.showList();
+            }}
+            className={MODAL_CLOSE}
+            title={t.chatHistory}
+            aria-label={t.chatHistory}
+          >
+            <Icon name="back" size="sm" className="icon-unset-4" />
+          </button>
+        ) : (
+          icon && <Icon name={icon} size="md" className="text-muted shrink-0" />
+        )}
+        <h2 id={titleId} className={cn(MODAL_TITLE, "flex-1 min-w-0", bar ? "semi-marks truncate pl-2" : "semi-marks line-clamp-2")}>
           {title}
         </h2>
-        {actions}
-        {onNewChat && <Button iconOnly icon="plus" aria-label={t.chatNewChat} onClick={onNewChat} disabled={newChatDisabled} />}
-        <button type="button" onClick={onClose} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
+        {!bar && actions}
+        {!bar && !chats && onNewChat && (
+          <button type="button" onClick={onNewChat} disabled={newChatDisabled} className={cn(MODAL_CLOSE, "disabled:opacity-40 disabled:pointer-events-none")} title={t.chatNewChat} aria-label={t.chatNewChat}>
+            <Icon name="plus" size="sm" className="icon-unset-4" />
+          </button>
+        )}
+        {/* a phone's minimise would do what × does: not there */}
+        {screen && !phone && (
+          <button type="button" data-chat-expand="" onClick={() => setMinimized(!minimized)} className={MODAL_CLOSE} aria-expanded={!minimized} title={bar ? t.chatExpand : t.chatMinimize} aria-label={bar ? t.chatExpand : t.chatMinimize}>
+            <Icon name={bar ? "chevronUp" : "minus"} size="sm" className="icon-unset-4" />
+          </button>
+        )}
+        <button type="button" onClick={() => close()} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
           <Icon name="close" size="sm" className="icon-unset-4" />
         </button>
       </div>
-      {children}
+      {/* kept while minimised: the draft, the scroll position and a streaming answer live on */}
+      <div className={bar ? "hidden" : "contents"}>
+        {chats ? (
+          <div className="relative flex-1 min-h-0 flex flex-col">
+            {/* stays laid out under the list: its scroll position and a streaming answer are where they were */}
+            <div key={chats.view} inert={listOpen} className={cn("flex-1 min-h-0 flex flex-col", listOpen && "invisible")}>
+              {children}
+            </div>
+            {listOpen && (
+              <ChatHistoryList
+                history={chats}
+                onOpen={(id) => {
+                  moved.current = true;
+                  chats.open(id);
+                }}
+                onStart={() => {
+                  moved.current = true;
+                  chats.start();
+                }}
+              />
+            )}
+          </div>
+        ) : (
+          children
+        )}
+      </div>
     </aside>
   );
 
-  if (!screen) return panel;
-  if (!mounted) return null;
-  // Over a modal: on <body> (a backdrop-filter of the modal would otherwise be the panel's containing block), and no
-  // event goes on to the modal: React still bubbles portal events to it, and its backdrop closes on any click.
-  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-  return createPortal(
-    <div data-semi={semi} data-control-size="regular" role="presentation" onClick={stop} onMouseDown={stop} onPointerDown={stop} onTouchStart={stop} onKeyDown={stop}>
-      <div className={cn("fixed inset-0 z-dialog bg-overlay", !shown && "opacity-0 pointer-events-none transition-opacity")} aria-hidden />
-      {panel}
-    </div>,
-    document.body,
+  const watch = scope !== undefined && (
+    <Suspense fallback={null}>
+      <ScopeWatch scope={scope} onChange={onScope} />
+    </Suspense>
+  );
+  if (!screen)
+    return (
+      <>
+        {watch}
+        {inside && panel}
+      </>
+    );
+  if (!mounted) return watch || null;
+  // On <body> (a backdrop-filter above would otherwise be its containing block). Over a modal no event goes on to it:
+  // React still bubbles portal events there, and its backdrop closes on any click.
+  const stop = raised ? (e: React.SyntheticEvent) => e.stopPropagation() : undefined;
+  return (
+    <>
+      {watch}
+      {inside &&
+        createPortal(
+          <div data-semi={semi} data-control-size="regular" data-semi-floating={raised ? "" : undefined} role="presentation" onClick={stop} onMouseDown={stop} onPointerDown={stop} onTouchStart={stop} onKeyDown={stop}>
+            {panel}
+          </div>,
+          document.body,
+        )}
+      {inside && visible && away && (
+        <ChatFloat id={floatId} label={title} icon={icon ?? "sparkles"} appWide={scope === undefined} onRestore={() => setMinimized(false)} />
+      )}
+    </>
   );
 }
 
@@ -824,6 +1204,16 @@ export interface ChatItem {
   error?: string;
   /** User turn whose answer failed: shown dimmed. */
   failed?: boolean;
+  /** A user turn on its way, or not sent (then `onRetry` sends it again): shown on the message, never a toast. */
+  status?: MessageStatus;
+  /** When the user turn was sent, under it. */
+  time?: string;
+  /**
+   * When it was written (ms since 1970). `useChatHistory` sets it on what `send` adds and on an answer that stops being
+   * `pending`; a product that keeps its own history items stores it too. The list of conversations shows the `at` of the
+   * last message of each (a conversation none of whose messages has one shows the conversation's own `at`).
+   */
+  at?: number;
 }
 
 /** An answer as most chats show it: the error (with retry), the Markdown text with copy, or "thinking" while empty. */
@@ -837,8 +1227,10 @@ export function ChatAnswer({ msg, onRetry, copyable = true }: { msg: ChatItem; o
 }
 
 /**
- * ChatPanel + ChatView + ChatComposer with the messages drawn the standard way. The app owns `messages` and `busy`;
- * the composer text is kept here unless `value` / `onValueChange` are passed (to fill it from a suggestion).
+ * ChatPanel + ChatView + ChatComposer with the messages drawn the standard way. The app's own chat passes `history`
+ * (`useChatHistory`): conversations, their list and the way back come with it. A chat without one (a page's panel)
+ * passes `messages` and `busy`. The composer text is kept unless `value` / `onValueChange` are passed (to fill it from a
+ * suggestion).
  */
 export function AIChat<M extends ChatItem>({
   title,
@@ -846,10 +1238,14 @@ export function AIChat<M extends ChatItem>({
   placement,
   shown,
   onClose,
+  scope,
+  minimized,
+  onMinimizedChange,
   loading = false,
   setup,
-  messages,
-  busy,
+  history: chats,
+  messages: ownMessages,
+  busy: ownBusy,
   onSend,
   onStop,
   onRetry,
@@ -858,6 +1254,8 @@ export function AIChat<M extends ChatItem>({
   empty,
   listEnd,
   toolbar,
+  emptyAction,
+  triggers,
   actions,
   renderUser,
   renderAnswer,
@@ -871,16 +1269,16 @@ export function AIChat<M extends ChatItem>({
   placement?: "workspace" | "screen";
   shown?: boolean;
   onClose: () => void;
+  /** See ChatPanel. */
+  scope?: string;
+  minimized?: boolean;
+  onMinimizedChange?: (minimized: boolean) => void;
   loading?: boolean;
   setup?: React.ReactNode;
-  messages: M[];
-  busy: boolean;
   onSend: (text: string) => void;
   onStop?: () => void;
-  /** Retry for a failed answer (gets that message). */
+  /** Retry for a failed answer or a message that did not go (gets that message). */
   onRetry?: (m: M) => void;
-  /** Clears the conversation; the button shows once there is a message. */
-  onNewChat?: () => void;
   placeholder?: string;
   /** Shown while there is no message (ChatIntro, ChatSuggestions). */
   empty?: React.ReactNode;
@@ -888,6 +1286,10 @@ export function AIChat<M extends ChatItem>({
   listEnd?: React.ReactNode;
   /** Under the field (model picker, attachments). */
   toolbar?: React.ReactNode;
+  /** The composer's action while its field is empty (see ChatComposer). */
+  emptyAction?: ChatComposerAction;
+  /** "/" snippets and "@" mentions of the composer (see ChatComposer). */
+  triggers?: HintTrigger[];
   actions?: React.ReactNode;
   renderUser?: (m: M) => React.ReactNode;
   renderAnswer?: (m: M) => React.ReactNode;
@@ -896,10 +1298,29 @@ export function AIChat<M extends ChatItem>({
   value?: string;
   onValueChange?: (text: string) => void;
   widthKey?: string | null;
-}) {
+} & (
+  | {
+      /** The app's chat: `useChatHistory()`. The messages and `busy` come from it; there is no "new chat" button. */
+      history: ChatHistory<M>;
+      messages?: never;
+      busy?: never;
+      onNewChat?: never;
+    }
+  | {
+      history?: undefined;
+      /** A chat without a history: its messages. */
+      messages: M[];
+      /** A chat without a history: an answer is coming. */
+      busy: boolean;
+      /** Clears the conversation; the button shows once there is a message. */
+      onNewChat?: () => void;
+    }
+)) {
+  const messages = chats ? chats.messages : (ownMessages as M[]);
+  const busy = chats ? chats.busy : Boolean(ownBusy);
   const [own, setOwn] = useState("");
-  const text = value ?? own;
-  const setText = onValueChange ?? setOwn;
+  const text = value ?? (chats ? chats.draft : own);
+  const setText = onValueChange ?? (chats ? chats.setDraft : setOwn);
   const last = [...messages].reverse().find((m) => m.role === "assistant");
   const chatShown = !loading && !setup;
 
@@ -910,7 +1331,11 @@ export function AIChat<M extends ChatItem>({
       placement={placement}
       shown={shown}
       onClose={onClose}
+      scope={scope}
+      minimized={minimized}
+      onMinimizedChange={onMinimizedChange}
       actions={actions}
+      history={chatShown ? chats : undefined}
       onNewChat={chatShown && composer && onNewChat && messages.length > 0 ? onNewChat : undefined}
       newChatDisabled={busy}
       widthKey={widthKey}
@@ -935,6 +1360,8 @@ export function AIChat<M extends ChatItem>({
               onStop={onStop}
               placeholder={placeholder}
               toolbar={toolbar}
+              emptyAction={emptyAction}
+              triggers={triggers}
             />
           )
         }
@@ -943,7 +1370,11 @@ export function AIChat<M extends ChatItem>({
         {messages.map((m, i) => (
           <React.Fragment key={m.id ?? i}>
             {m.role === "user"
-              ? (renderUser?.(m) ?? <UserMessage failed={m.failed}>{m.content}</UserMessage>)
+              ? (renderUser?.(m) ?? (
+                  <UserMessage failed={m.failed} status={m.status} time={m.time} onRetry={onRetry ? () => onRetry(m) : undefined}>
+                    {m.content}
+                  </UserMessage>
+                ))
               : (renderAnswer?.(m) ?? <ChatAnswer msg={m} onRetry={onRetry ? () => onRetry(m) : undefined} />)}
           </React.Fragment>
         ))}

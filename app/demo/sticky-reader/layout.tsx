@@ -16,6 +16,7 @@ import {
   type BarAction,
   type SubNavSection,
 } from "../../../src";
+import { useSearchPlace } from "../searchPlace";
 
 type Mail = { id: string; subject: string; from: string; time: string; paragraphs: string[] };
 const MAILS: Mail[] = Array.from({ length: 30 }, (_, i) => ({
@@ -31,6 +32,7 @@ const MAILS: Mail[] = Array.from({ length: 30 }, (_, i) => ({
 
 export default function StickyReaderDemoLayout({ children }: { children: React.ReactNode }) {
   const detail = useDetailParam("open");
+  const place = useSearchPlace();
   const [folder, setFolder] = useState("inbox");
   const [q, setQ] = useState("");
   const [actionLog, setActionLog] = useState("");
@@ -91,6 +93,7 @@ export default function StickyReaderDemoLayout({ children }: { children: React.R
               value={q}
               onChange={setQ}
               label="Tìm thư"
+              place={place}
               focusKey="/"
               debounce={0}
               actions={<BarActions actions={barActions} />}

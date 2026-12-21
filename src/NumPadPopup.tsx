@@ -7,23 +7,10 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { MODAL_BTN_PRIMARY } from "../styles/buttons";
 import { cn } from "../styles/utils";
+import { useTouchDevice } from "./touch";
 
-/** True on devices with a touch screen (phones, tablets). Re-evaluated on change.
- * Not just `(pointer: coarse)`: an iPad with a Magic Keyboard / trackpad (typically landscape) reports a fine
- * primary pointer, and iPadOS "desktop website" mode looks like a Mac; both still have a touch screen
- * (`any-pointer: coarse`, `maxTouchPoints`). Macs report 0 touch points. */
-export function useCoarsePointer(): boolean {
-  const [coarse, setCoarse] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const queries = ["(pointer: coarse)", "(any-pointer: coarse)"].map((q) => window.matchMedia(q));
-    const update = () => setCoarse(queries.some((mq) => mq.matches) || (navigator.maxTouchPoints || 0) > 1);
-    update();
-    queries.forEach((mq) => mq.addEventListener("change", update));
-    return () => queries.forEach((mq) => mq.removeEventListener("change", update));
-  }, []);
-  return coarse;
-}
+/** @deprecated Use `useTouchDevice` (the one definition of a touch device: the primary pointer is coarse). */
+export const useCoarsePointer = useTouchDevice;
 
 /** Tiny safe arithmetic evaluator: numbers, + - * / ( ) and unary minus. */
 function evaluate(expr: string): number | null {

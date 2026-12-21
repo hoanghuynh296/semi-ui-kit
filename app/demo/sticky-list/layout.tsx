@@ -12,6 +12,8 @@ import {
   FilterSheet,
   Item,
   ItemGroup,
+  Menu,
+  Modal,
   Page,
   SearchPill,
   StickyContextBar,
@@ -24,6 +26,7 @@ import {
   type FilterSpec,
   type ListSelection,
 } from "../../../src";
+import { useSearchPlace } from "../searchPlace";
 
 type Row = { id: string; customer: string; status: "open" | "done"; box: "sales" | "billing"; total: number };
 const ALL_ROWS: Row[] = Array.from({ length: 40 }, (_, i) => ({
@@ -82,6 +85,7 @@ const COLUMNS: DataTableColumn<Row>[] = [
 
 export default function StickyListDemoLayout({ children }: { children: React.ReactNode }) {
   const [actionLog, setActionLog] = useState("");
+  const [askOpen, setAskOpen] = useState(false);
   const f = useFilterParams(withPick(actionLog, setActionLog), {
     sort: {
       defaultSort: { key: "id", dir: "asc" },
@@ -109,6 +113,7 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
   );
 
   // ?bar=one: a lone main action (one round button); ?bar=label: the same with its label kept (showLabel)
+  const place = useSearchPlace();
   const barMode = f.params.get("bar");
   const barActions: BarAction[] = barMode
     ? [{ key: "create", label: "Tạo đơn", icon: "plus", primary: true, showLabel: barMode === "label", onSelect: () => setActionLog("create") }]
@@ -153,6 +158,15 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
         title="Đơn hàng"
         actions={
           <div className="flex items-center gap-2">
+            {/* ?actions=many: a page with a wide group of actions, so the header has to fold them and then the search (E3) */}
+            {f.params.get("actions") === "many" && ["Xuất báo cáo", "In danh sách", "Nhập từ tệp"].map((x) => <Button key={x} variant="surface" size="sm">{x}</Button>)}
+            {/* ?actions=menu: an action that is a Menu and one that opens a Modal; behind the header's ⋯ both must survive the click */}
+            {f.params.get("actions") === "menu" && (
+              <>
+                <Menu label="Báo cáo" items={[{ label: "Xuất báo cáo", onSelect: () => setActionLog("exported") }]} />
+                <Button variant="surface" size="sm" onClick={() => setAskOpen(true)}>Hỏi lại</Button>
+              </>
+            )}
             <Button variant="ghost" size="sm" data-testid="toggle-bar" onClick={() => setMountBar((v) => !v)}>
               {mountBar ? "Ẩn thanh" : "Hiện thanh"}
             </Button>
@@ -168,6 +182,7 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
                 value={q}
                 onChange={(v) => f.setParams({ q: v || null }, "replace")}
                 label="Tìm đơn hàng"
+                place={place}
                 focusKey="/"
                 debounce={0}
                 config={{ onClick: () => setPanel(true), badge: f.activeCount + (f.sort && (f.sort.key !== "id" || f.sort.dir !== "asc") ? 1 : 0), open: panel }}
@@ -186,6 +201,9 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
           ) : null
         }
       >
+        <Modal open={askOpen} onClose={() => setAskOpen(false)} title="Hỏi lại">
+          <p>Chắc chưa?</p>
+        </Modal>
         <output data-testid="action-log" className="sr-only">
           {actionLog}
         </output>

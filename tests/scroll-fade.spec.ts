@@ -2,6 +2,7 @@
 // mask on the scrolled content and not a node beside it. Geometry on the static demo pages (app/demo/scroll-fade,
 // app/demo/sticky-reader); the prerender app has no CSS, so it only checks SSR and hydration.
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { pinReady, stickAt } from "./sticky";
 
 const FADE = "[data-scroll-fade]";
 
@@ -113,12 +114,13 @@ test("right to left: the fade spans the whole width; reduced motion changes noth
   }
 });
 
-// A reader panel beside a list under a StickyContextBar sticks the moment the bar sticks and always ends at the bottom
-// of the view, scrolled or not (it used to run past it, or scroll on after the bar).
+// A reader panel beside a list with a StickyContextBar sticks the moment the bar sticks and always ends at the bottom
+// of the view, scrolled or not (it used to run past it, or scroll on after the bar). Round 114d, F1: the bar is at the top
+// of the list's panel, so nothing is over the reader and it sticks at the top of the view.
 test("a reader panel beside a list sticks with the bar and ends at the bottom of the view", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-reader/?open=m-1");
-  await page.waitForFunction(() => !!document.getElementById("main")?.style.getPropertyValue("--sticky-pin"));
+  await pinReady(page);
   const read = () =>
     page.evaluate(() => {
       const main = document.getElementById("main")!;
@@ -126,7 +128,7 @@ test("a reader panel beside a list sticks with the bar and ends at the bottom of
       const bar = document.querySelector<HTMLElement>("[data-sticky-bar]")!;
       const m = main.getBoundingClientRect();
       const r = pane.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom, view: m.top + main.clientTop + main.clientHeight, barBottom: bar.getBoundingClientRect().bottom, stuck: bar.hasAttribute("data-stuck"), scroll: main.scrollTop, pin: parseFloat(main.style.getPropertyValue("--sticky-pin")), gap: parseFloat(main.style.getPropertyValue("--sticky-gap")) || 0 };
+      return { top: r.top, bottom: r.bottom, viewTop: m.top + main.clientTop, view: m.top + main.clientTop + main.clientHeight, stuck: bar.hasAttribute("data-stuck"), scroll: main.scrollTop };
     });
   const at = async (y: number) => {
     await page.evaluate((v) => { document.getElementById("main")!.scrollTop = v; }, y);
@@ -136,12 +138,12 @@ test("a reader panel beside a list sticks with the bar and ends at the bottom of
   const start = await at(0);
   expect(start.bottom, "at the top").toBeLessThanOrEqual(start.view + 1);
   expect(start.view - start.bottom, "at the top: down to the bottom of the view").toBeLessThanOrEqual(1);
-  const pin = start.pin;
+  const pin = await stickAt(page);
   const stuck = await at(pin + 1);
   expect(stuck.stuck).toBe(true);
   const stuck2 = await at(pin + 250);
   expect(Math.abs(stuck2.top - stuck.top), "stops moving the moment the bar sticks").toBeLessThanOrEqual(1);
-  expect(Math.abs(stuck2.top - stuck2.barBottom - stuck2.gap), "under the bar, at the gap the list keeps").toBeLessThanOrEqual(1);
+  expect(Math.abs(stuck2.top - stuck2.viewTop), "at the top of the view, beside the list's bar").toBeLessThanOrEqual(1);
   expect(Math.abs(stuck2.view - stuck2.bottom), "stuck: down to the bottom of the view").toBeLessThanOrEqual(1);
   const end = await at(1e6);
   expect(Math.abs(end.view - end.bottom), "at the end of the page").toBeLessThanOrEqual(1);
@@ -211,7 +213,7 @@ test("the reader room is the same under reduced motion (the JS fallback --sticky
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-reader/?open=m-1");
-  await page.waitForFunction(() => !!document.getElementById("main")?.style.getPropertyValue("--sticky-pin"));
+  await pinReady(page);
   await page.evaluate(() => { document.getElementById("main")!.scrollTop = 60; });
   await page.waitForTimeout(150);
   const gap = await page.evaluate(() => {
@@ -247,7 +249,7 @@ for (const dir of ["ltr", "rtl"] as const) {
   test(`a fade beside the reader pane covers the list column only (${dir})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 700 });
     await page.goto("/demo/sticky-reader/?open=m-1");
-    await page.waitForFunction(() => !!document.getElementById("main")?.style.getPropertyValue("--sticky-pin"));
+    await pinReady(page);
     await page.evaluate((d) => { document.documentElement.dir = d; document.getElementById("main")!.scrollTop = 5; }, dir);
     await page.setViewportSize({ width: 1430, height: 700 });
     await page.waitForFunction(() => document.getElementById("main")!.hasAttribute("data-scroll-fade"), null, { timeout: 5000 });
@@ -276,6 +278,31 @@ for (const dir of ["ltr", "rtl"] as const) {
 
 // The fade takes the scroller's ::after while there is more below: an app's utility-layer ::after on the same element
 // gives way and comes back at the end. A scroller that needs both puts its own on a wrapper or a child.
+// The shell container under a scrolling Page once kept the card's height (flex 1 1 0, min-height 0) while the page ran
+// past it: the fade, which follows that box in the card, sat at the card's height and scrolled up into the middle.
+for (const [width, height] of [[1280, 600], [390, 844]]) { // 600 tall: the showcase page runs past the card by more than 200px
+  test(`AppShell with a long Page: mid-scroll the fade is at the bottom of the card, not in the page (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/demo/showcase/");
+    const main = page.locator("main#main");
+    await expect(main).toHaveAttribute("data-scroll-fade", "");
+    const box = await main.evaluate((el) => {
+      const c = el.querySelector<HTMLElement>("[data-shell-container]")!;
+      const pad = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+      const top = el.getBoundingClientRect().top + el.clientTop - el.scrollTop;
+      return { scroll: el.scrollHeight, view: el.clientHeight, end: c.getBoundingClientRect().bottom - top + pad };
+    });
+    expect(box.scroll - box.view, "the page is longer than the card").toBeGreaterThan(200);
+    await main.evaluate((el) => { el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) / 2); });
+    await expect.poll(async () => (await pseudo(main)).height).toBeGreaterThan(8);
+    const inset = await main.evaluate((el) => parseFloat(el.style.getPropertyValue("--semi-fade-inset")) || 0);
+    expect(await paintedByFade(page, main, inset + 4), "painted at the bottom edge").toBe(true);
+    const view = await main.evaluate((el) => el.clientHeight);
+    expect(await paintedByFade(page, main, Math.round(view / 2)), "nothing painted in the middle").toBe(false);
+    expect(Math.abs(box.scroll - box.end), "the container holds the whole page").toBeLessThanOrEqual(1);
+  });
+}
+
 test("a scroller's own ::after gives way to the fade and comes back at the end of the scroll", async ({ page }) => {
   await open(page);
   await page.addStyleTag({ content: '@layer utilities { [data-test="flex"]::after { content: "own"; } }' });
@@ -337,7 +364,7 @@ test("without scroll-driven animations --sticky-room follows the scroll: the roo
   await page.goto("/demo/sticky-reader/?open=m-1");
   await page.waitForFunction(() => !!document.getElementById("main")?.style.getPropertyValue("--sticky-room"));
   await page.addStyleTag({ content: "[data-reader-pane] { animation: none !important; }" });
-  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
+  const pin = await stickAt(page);
   const off = () =>
     page.evaluate(() => {
       const main = document.getElementById("main")!;
@@ -384,4 +411,42 @@ test("forced colours: the fade ends in the system colour of the surface under it
     expect(c.surface).toBe(c.canvas);
     expect(c.fade).toBe(c.surface);
   }
+});
+
+// #113u: on a phone the fade covers the side padding; wider it stays in the content box. Nothing widens the scroller.
+for (const [width, full] of [[320, true], [375, true], [1280, false]] as const) {
+  test(`at ${width}px the fade is as wide as the ${full ? "scroller" : "content box"}`, async ({ page }) => {
+    await open(page, width, 800);
+    const flex = page.locator('[data-test="flex"]');
+    await expect(flex).toHaveAttribute("data-scroll-fade", "");
+    const r = await flex.evaluate((e) => {
+      const s = getComputedStyle(e);
+      const a = getComputedStyle(e, "::after");
+      return { w: parseFloat(a.width), ml: parseFloat(a.marginLeft), cw: e.clientWidth, pl: parseFloat(s.paddingLeft), pr: parseFloat(s.paddingRight), sw: e.scrollWidth };
+    });
+    expect(Math.abs(r.w - (full ? r.cw : r.cw - r.pl - r.pr))).toBeLessThanOrEqual(1);
+    expect(r.ml).toBe(full ? -r.pl : 0);
+    expect(r.sw).toBeLessThanOrEqual(r.cw);
+  });
+}
+
+// #113u (the order form's fade came and went): where it ends is measured on every scroll, not once per change of content
+test("a change made near the end, and a footer lifted by its style, leave the fade right above the footer", async ({ page }) => {
+  await open(page);
+  const footer = page.locator('[data-test="footer"]');
+  const inset = () => footer.evaluate((e) => parseFloat(e.style.getPropertyValue("--semi-fade-inset")));
+  const above = () =>
+    footer.evaluate((e) => {
+      const bar = e.lastElementChild!.getBoundingClientRect();
+      return Math.round(e.getBoundingClientRect().top + e.clientTop + e.clientHeight - bar.top);
+    });
+  await footer.evaluate((e) => { e.scrollTop = 100; });
+  await expect.poll(async () => Math.abs((await inset()) - (await above()))).toBeLessThanOrEqual(1);
+  const stuck = await inset();
+  await footer.evaluate((e) => { e.scrollTop = e.scrollHeight - e.clientHeight - 4; e.lastElementChild!.before(document.createElement("i")); });
+  await footer.evaluate((e) => { e.scrollTop = 100; });
+  await expect.poll(inset).toBe(stuck);
+  await footer.evaluate((e) => { (e.lastElementChild as HTMLElement).style.bottom = "60px"; }); // as over a keyboard
+  await expect.poll(inset).toBeGreaterThan(stuck + 40);
+  await expect.poll(async () => Math.abs((await inset()) - (await above()))).toBeLessThanOrEqual(1);
 });

@@ -4,14 +4,14 @@
 import { dialogStack } from "./dialogStack";
 
 // `data-semi-floating` is also an app's own opt-out (docs/DESIGN_SYSTEM.md §14)
-const KEEP = "[data-semi-floating],next-route-announcer";
+const KEEP = "[data-semi-floating],[data-more-sheet],next-route-announcer";
 // not any live region: content the app shows may be one (a chat's log), and it must not stay usable
 const LIVE = '[aria-live="polite"],[aria-live="assertive"],:is([role="status"],[role="alert"]):not([aria-live="off"])';
 const hidden = (el: HTMLElement) =>
   el.offsetWidth === 1 && el.offsetHeight === 1 && /absolute|fixed/.test(getComputedStyle(el).position) && getComputedStyle(el).overflow !== "visible";
 const kept = new Set<Element>(); // ToastHost
 /** `before`: what was on body when the dialog first rendered. Later nodes may be its own widgets: not behind it. */
-const layers: { root: HTMLElement; before: WeakSet<Element> }[] = [];
+const layers: { root: HTMLElement; before: WeakSet<Element>; keep: Element[] }[] = [];
 /** What is marked, and whether the app itself wants it inert: the app's value is what stays afterwards. */
 const marks = new Map<HTMLElement, boolean>();
 let watch: MutationObserver | undefined;
@@ -57,14 +57,14 @@ export function refreshInert(opening?: HTMLElement) {
   const want = new Set<HTMLElement>();
   if (layers.length) {
     // the order the dialogs opened in: the effects run again in tree order (a rotation)
-    const { root, before } = layers.reduce((a, b) => (place(b.root) >= place(a.root) ? b : a));
+    const { root, before, keep } = layers.reduce((a, b) => (place(b.root) >= place(a.root) ? b : a));
     const at = place(root);
     const above = dialogStack.slice(at + 1).map((d) => d.root);
     if (opening) above.push(opening);
     const below = dialogStack.slice(0, Math.max(at, 0)).map((d) => d.root); // one that opened in the same commit
     const later = (el: Element) => el.parentElement === document.body && !before.has(el) && !below.some((r) => el.contains(r));
     const live = [...document.querySelectorAll<HTMLElement>(LIVE)].filter(hidden);
-    collect(document.body, [root.parentElement ?? root, ...above.map(whole), ...kept, ...live, ...document.querySelectorAll(KEEP)], later, want);
+    collect(document.body, [root.parentElement ?? root, ...keep, ...above.map(whole), ...kept, ...live, ...document.querySelectorAll(KEEP)], later, want);
   }
   for (const [el, app] of marks)
     if (!want.has(el)) {
@@ -96,8 +96,9 @@ export function keepUsable(el: Element | null) {
   return () => void kept.delete(el);
 }
 
-export function inertBehind(root: HTMLElement, before: WeakSet<Element>): () => void {
-  const layer = { root, before };
+/** `keep`: what stays usable beside it (a record screen leaves the bottom tab bar). */
+export function inertBehind(root: HTMLElement, before: WeakSet<Element>, keep: Element[] = []): () => void {
+  const layer = { root, before, keep };
   layers.push(layer);
   refreshInert();
   return () => {

@@ -1,18 +1,49 @@
 {
   "title": "Settings page",
   "group": "Blocks",
-  "description": "A 1.0 settings page on Page layout=\"reading\" (centred max 1536px inside 16px card padding, 64px bottom) with PillTabs section navigation and one save action per section. Copy it with `semi add settings-page`.",
-  "components": [],
+  "description": "A 1.0 settings page on Page, left aligned, one column 672px wide (max-w-2xl), one save action per section. Two shapes: `sections` (layout=\"two-column\", a SubNav of sections, each form with its own useUnsavedGuard; for settings with forms that edit stored values) and `page` (layout=\"work\" with PillTabs, for a few light sections). `semi add settings-page` copies `page`; `sections` is the second example of the doc.",
+  "components": [
+    "Page",
+    "SubNav"
+  ],
+  "imports": [
+    "useUnsavedGuard"
+  ],
   "when": [
-    "Account, workspace or device settings."
+    "Account, workspace or device settings.",
+    "Settings with several sections whose forms edit stored values: the section list is a SubNav (a phone's list screen) and each section form guards its own draft (`sections` example)."
+  ],
+  "instead": [
+    {
+      "need": "Settings whose sections are a few short, light groups with no typed forms (switches, links)",
+      "use": "`page` example: PillTabs on Page layout=\"work\""
+    },
+    {
+      "need": "Unsaved values lost when moving between sections",
+      "use": "`useUnsavedGuard(dirty, { onDiscard })` in each section form, saved values above the Page, the typed draft inside the section, reset in `onDiscard` (`sections` example, DESIGN_SYSTEM §9b X1, Y4)"
+    }
   ],
   "a11y": [
-    "Each section is a labelled ItemGroup; fields use Field (label, hint, error wired); the destructive action asks first (confirmDialog)."
+    "Each section is a labelled ItemGroup; fields use Field (label, hint, error wired); the destructive action asks first (confirmDialog).",
+    "With a SubNav, leaving a section whose form is dirty asks (confirm dialog \"Rời đi\" / \"Ở lại\"); a clean section, a section of switches and the danger zone never ask."
+  ],
+  "notes": [
+    "With a SubNav, write no section heading and no width: the Page draws the item's name over its content and the 672px column, and SubNavItem.actions sit on that row. With PillTabs, give each PageSection its title and max-w-2xl.",
+    "Where the values live: the saved values above the `Page` (they outlive a section); the typed draft inside the section component (its own `useState` started from the saved values). `dirty` is the draft compared with the saved values; a save writes the draft into the saved values, so `dirty` turns false at once.",
+    "\"Rời đi\" always drops the draft (Y4): pass `useUnsavedGuard(dirty, { onDiscard: () => setDraft(saved) })`. Semi calls `onDiscard` once when the person confirms, before leaving, on every way out (another item, a phone's way back to its list, a tab, a link, Back). It is needed on a phone, where the section stays mounted (hidden) under the list: without it the typed values are still there on return. Coming back shows the saved values and asks nothing. A section with nothing typed never asks.",
+    "One `useUnsavedGuard` per section form, several in one page: each guards only while its own section is on screen, and one SubNav choice asks one question however many guarded forms the section holds. A section of switches that apply at once, and the danger zone, call no guard (X2).",
+    "Keep the active section in `useState` and set it in `onSelect`: the Page alone writes `?sub=`. Render only the active section (`active === id && …`); a phone keeps it mounted (hidden) under the list, which is why the draft is dropped in `onDiscard`."
   ],
   "examples": [
     {
       "file": "page",
       "title": "Workspace settings",
+      "preview": "frame"
+    },
+    {
+      "file": "sections",
+      "title": "Workspace settings: a SubNav, a guard per section",
+      "description": "Edit the name, pick Tích hợp: it asks \"Rời đi\" / \"Ở lại\". After Lưu, or from a section nothing was typed in, it moves on without asking.",
       "preview": "frame"
     }
   ]

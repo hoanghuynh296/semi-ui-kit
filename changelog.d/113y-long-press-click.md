@@ -1,0 +1,1 @@
+- **Fixed: the click that ends a long press is swallowed only when it comes from the pointer** (list rows, `DataTable`). A keyboard click or a script `.click()` right after a long press now works, and a second finger no longer ends the swallow early; it ends 400 ms after the release, however long the finger was held.

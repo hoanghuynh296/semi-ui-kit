@@ -4,15 +4,13 @@
 //   generateBrand(brand, { tokens, version, params }) → { tokens, css, fonts, report, warnings }
 //
 // What the brand chooses (docs/BRANDS.md): primary (required) and secondary (optional), each a colour with an optional
-// text colour on it; fonts.sans and an optional fonts.display; logo; voice. What is derived: for each fill the text
+// text colour on it; buttons ("neutral", the default, or "brand": the main buttons take the primary); fonts.sans and an optional fonts.display; logo; voice. What is derived: for each fill the text
 // colour on it (white, near-black or black: the first that reaches 4.5:1, unless brand.json names one that does) and a
 // hover that keeps it. Nothing else: surfaces, text, lines, focus and status colours are Semi's own, the same for every
-// brand (tokens/tokens.json), and the brand colour is only for the main buttons and a few attention marks. No
+// brand (tokens/tokens.json), and the brand colour is only for the buttons that opt in and a few attention marks. No
 // dependencies. The one number lives in ./params.mjs.
 import { PARAMS, mergeParams } from "./params.mjs";
 import { contrast, hexToOklch, isHex, oklchToHex } from "./color.mjs";
-// Shipped in the package (package.json files): the same AA decision as the token build (the New tag's text).
-import { newTagText } from "../scripts/token-css.mjs";
 
 export { PARAMS, mergeParams };
 const THEMES = ["dark", "light"];
@@ -43,7 +41,7 @@ export const FONTS = {
  */
 export const REMOVED_FIELDS = {
   neutral: "chọn màu trung tính (xám ngả màu chính / xám trung tính / của style). Từ 1.0 mặt nền và chữ là xám trung tính của Semi, giống nhau cho mọi thương hiệu",
-  primaryStyle: "nút chính màu thương hiệu hay đảo màu (đen / trắng). Từ 1.0 nút chính luôn là màu chính; nút đảo màu là variant của Button",
+  primaryStyle: "nút chính màu thương hiệu hay đảo màu (đen / trắng). Nút chính mặc định là màu trung tính; muốn màu thương hiệu: \"buttons\": \"brand\"",
   styles: "các style được dùng (Flat / Soft / Sharp). Từ 1.0 Semi chỉ có một style",
   accent: "ghim sắc độ nút chính / chữ màu chính theo theme. Từ 1.0 nút chính là đúng màu primary, chữ trên nó tự chọn (hoặc primary.on)",
   palettes: "bảng màu riêng (đã bỏ từ 0.14.0)",
@@ -52,6 +50,8 @@ export const REMOVED_FIELDS = {
   "color.secondaryRole": "vai trò của màu phụ (điểm nhấn / badge / minh hoạ). Từ 1.0 màu phụ chỉ cho nút chính thứ hai",
   "fonts.figure": "font số KPI. Từ 1.0 số dùng font giao diện",
 };
+/** brand.json "buttons": the fill of every main button (C-128). "neutral" (default) or the brand primary. */
+export const BUTTONS = ["neutral", "brand"];
 const at = (o, path) => path.split(".").reduce((v, k) => (v && typeof v === "object" ? v[k] : undefined), o);
 
 /** A brand colour field: "#rrggbb" or { color: "#rrggbb", on?: "#rrggbb" } → { color, on } (strings as given). */
@@ -83,6 +83,7 @@ export function validateBrand(brand) {
       else if (contrast(f.on, f.color) < AA) fail(errors, `${key}.on: chữ ${f.on} trên ${f.color} chỉ đạt ${contrast(f.on, f.color).toFixed(2)}:1 (< 4.5:1); bỏ "on" để tự chọn`);
     }
   }
+  if (brand.buttons !== undefined && !BUTTONS.includes(brand.buttons)) fail(errors, `buttons: "${brand.buttons}" phải là ${BUTTONS.join(" hoặc ")}`);
   for (const [path, what] of Object.entries(REMOVED_FIELDS))
     if (at(brand, path) !== undefined) warnings.push(`${path}: không còn dùng từ Semi 1.0 (trước đây: ${what}); bỏ khỏi brand.json`);
   for (const role of ["sans", "display"]) {
@@ -186,8 +187,12 @@ function validateGuide(brand, errors, warnings) {
 }
 
 /** What the brand colour is for, the same for every brand (docs/BRANDS.md, docs/TOKENS.md). */
-const COLOR_RULE =
-  "Màu chính chỉ cho nút chính của một trang, một hộp thoại hoặc nút chính của thanh điều hướng (bg-primary + text-on-primary, tối đa một nút tô màu mỗi trang / hộp thoại), badge đếm cần chú ý, nhãn “Mới” và gạch chân tab lớn đang chọn. Mọi thứ khác (nút thường, mục đang chọn, link, focus, trạng thái) là màu trung tính hoặc màu trạng thái của Semi.";
+const colorRule = (buttons) =>
+  `${
+    buttons === "brand"
+      ? 'Thương hiệu này chọn nút chính màu thương hiệu ("buttons": "brand"): màu chính cho nút chính (Button variant="primary") của một trang, một hộp thoại hoặc thanh điều hướng, tối đa một nút tô đặc mỗi trang / hộp thoại'
+      : 'Mọi nút chính (Button variant="primary") là màu trung tính; màu chính chỉ cho một hành động đặc trưng của sản phẩm (Button variant="brand")'
+  }, badge đếm cần chú ý và gạch chân tab lớn đang chọn (nhãn “Mới” là xám trung tính). Mọi thứ khác (nút thường, mục đang chọn, link, focus, trạng thái) là màu trung tính hoặc màu trạng thái của Semi.`;
 const SECONDARY_RULE = "nút chính thứ hai (bg-secondary + text-on-secondary), không cho chữ, nền hay trang trí";
 
 /** The guideline with defaults filled in: what BRAND.md, AGENTS.brand.md, the preview and agents read. */
@@ -209,7 +214,7 @@ export function resolveGuide(brand) {
       examples: v.examples ?? {},
       custom: Boolean(brand.voice),
     },
-    color: { rule: COLOR_RULE, secondaryRule: brand.secondary ? SECONDARY_RULE : null },
+    color: { rule: colorRule(brand.buttons), secondaryRule: brand.secondary ? SECONDARY_RULE : null },
     imagery: brand.imagery ?? null,
   };
 }
@@ -271,16 +276,14 @@ export function generateBrand(brand, { tokens, version = "", params } = {}) {
     if (!r.ok && r.soft) warnings.push(`${r.check}: chỉ ${r.ratio.toFixed(2)}:1 (< 3:1). Nút vẫn đọc được nhờ chữ trên nó, nhưng khó thấy hơn trên nền`);
   if (report.some((r) => !r.ok && !r.soft)) warnings.push("Có cặp màu chưa đạt AA: xem bảng contrast");
 
-  // The "Mới" / "New" tag: the primary at 18% behind primary text, or the strong text where the primary is not AA on it.
-  const newTag = tokens?.semantic ? Object.fromEntries(THEMES.map((th) => [th, newTagText(tokens, primary.fill, th)])) : null;
   const fonts = resolveFonts(brand, tokens);
   const out = {
     name: brand.name,
     package: brand.package,
     semi: brand.semi ?? null,
+    buttons: brand.buttons ?? "neutral",
     primary,
     secondary,
-    newTag,
     guide: resolveGuide(brand),
     fonts,
   };
@@ -333,7 +336,7 @@ export function brandCss(t, version) {
   };
   const sec = t.secondary ?? t.primary;
   let css = `/* GENERATED by semi-brand from brand.json — do not edit. ${t.name} (${t.package})${version ? ` · @semi/ui ${version}` : ""}\n   Import after @semi/ui/tokens.css. docs: node_modules/@semi/ui/docs/BRANDS.md */\n`;
-  css += `/* Brand fills: main buttons, attention badges, "New" tags, the active big-tab underline (docs/TOKENS.md)${t.secondary ? "" : "; no secondary: it is the primary"} */\n`;
+  css += `/* Brand fills: opted-in buttons, attention badges, the active big-tab underline (docs/TOKENS.md)${t.secondary ? "" : "; no secondary: it is the primary"} */\n`;
   css += block([":root", "[data-theme]", ".dark", ".light"], [
     ["--semi-primary", t.primary.fill],
     ["--semi-primary-hover", t.primary.hover],
@@ -341,7 +344,10 @@ export function brandCss(t, version) {
     ["--semi-secondary", sec.fill],
     ["--semi-secondary-hover", sec.hover],
     ["--semi-on-secondary", sec.on],
-    ...(t.newTag ? [["--semi-new-tag-text-dark", t.newTag.dark], ["--semi-new-tag-text-light", t.newTag.light]] : []),
+    // "buttons": "brand": every main button takes the primary (data-buttons="brand" in an app without a kit)
+    ...(t.buttons === "brand"
+      ? [["--semi-main-button", "var(--semi-primary)"], ["--semi-main-button-hover", "var(--semi-primary-hover)"], ["--semi-on-main-button", "var(--semi-on-primary)"]]
+      : []),
   ]) + "\n";
   const fontVars = [["--font-sans-family", family("sans")], ["--font-display-family", family("display")]].filter(([, v]) => v);
   css += `/* Fonts${family("display") ? "" : " (no fonts.display: titles use the UI sans)"} */\n` + block([":root"], fontVars);

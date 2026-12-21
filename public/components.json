@@ -84,6 +84,9 @@
       "control-line",
       "control-line-hover",
       "divider",
+      "main-button",
+      "main-button-hover",
+      "on-main-button",
       "primary",
       "primary-hover",
       "on-primary",
@@ -472,7 +475,12 @@
     "equal",
     "globe",
     "thumbsUp",
-    "thumbsDown"
+    "thumbsDown",
+    "reply",
+    "replyAll",
+    "forward",
+    "archive",
+    "spam"
   ],
   "components": [
     {
@@ -638,6 +646,7 @@
         "navSearch",
         "navFooter",
         "pinned",
+        "systemIds",
         "tools",
         "toolsMenu",
         "header",
@@ -648,6 +657,8 @@
         "shortcuts",
         "mobileNav",
         "mobileTabIds",
+        "homeId",
+        "settingsId",
         "storageKey",
         "children",
         "containerClassName"
@@ -666,6 +677,24 @@
         "children"
       ],
       "doc": "docs/components/aspect-ratio.md"
+    },
+    {
+      "name": "Attachment",
+      "kind": "component",
+      "module": "src/Attachment.tsx",
+      "client": true,
+      "summary": "One attachment row, in an `ItemGroup`. Pressing the name (or the row) downloads the file and, for an image or a PDF, opens it in a new tab (a web page cannot open a saved file); the button only downloads.",
+      "props": [
+        "name",
+        "size",
+        "href",
+        "downloadHref",
+        "type",
+        "onOpen",
+        "onDownload",
+        "className"
+      ],
+      "doc": "docs/components/attachment.md"
     },
     {
       "name": "Badge",
@@ -714,7 +743,7 @@
       "kind": "component",
       "module": "src/Button.tsx",
       "client": true,
-      "summary": "The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fill only for the one main action, `danger` for a destructive one.",
+      "summary": "The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, `primary` for the one main action (neutral unless opted into the brand), `danger` for a destructive one.",
       "props": [
         "ref",
         "variant",
@@ -728,7 +757,11 @@
         "type",
         "disabled",
         "className",
-        "children"
+        "children",
+        "href",
+        "target",
+        "rel",
+        "download"
       ],
       "doc": "docs/components/button.md"
     },
@@ -882,9 +915,12 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The user's message, right-aligned. `failed`: its answer failed (shown dimmed, not sent again).",
+      "summary": "The user's message, right-aligned; long unbroken strings wrap. Its state is on it: `status=\"sending\"`, `\"failed\"` with `onRetry`, else `time`. `failed` is another thing: its answer failed (shown dimmed, not sent again).",
       "props": [
         "failed",
+        "status",
+        "time",
+        "onRetry",
         "children"
       ],
       "doc": "docs/components/chat-messages.md"
@@ -971,7 +1007,7 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The scrolling message list (role=\"log\"). Follows new text only while the reader is at the bottom: scrolled up to read, it stays put and offers \"jump to latest\". Streamed tokens are not read out one by one; when `busy` ends the finished answer (`announcement`, else \"answer complete\") is announced once. `empty` (only the intro / suggestions showing) keeps it at the top so the intro is read from its start.",
+      "summary": "The scrolling message list (role=\"log\"). It opens at the newest message; after the user's own send it scrolls to that message wherever they were; anything else is followed only while they are at the bottom: scrolled up to read, it stays put and offers \"jump to latest\". Streamed tokens are not read out one by one; when `busy` ends the finished answer (`announcement`, else \"answer complete\") is announced once. `empty` (only the intro / suggestions showing) keeps it at the top so the intro is read from its start.",
       "props": [
         "busy",
         "announcement",
@@ -986,7 +1022,7 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The question field with send / stop, and an optional `toolbar` under it (model picker, attachments). Controlled: the caller keeps the text (so it can fill it, e.g. from a suggestion). Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app started itself: that would pop up the keyboard on a tablet).",
+      "summary": "One box with the field and, inside it, send / stop: the composer of every chat and reply (a customer's message, a ticket, a comment thread), not only of an AI chat; never a `Textarea` beside a button. Controlled: the caller keeps the text (so it can fill it, e.g. from a suggestion). `emptyAction` takes send's place while the field is empty; `triggers` add \"/\" snippets or \"@\" mentions; `toolbar` is a row under the field (model picker, attachments). A reply box under a thread is `sticky`, the last child of the scrolling view. On a phone with the keyboard up the screen that holds the composer (modal, chat, record, AppShell) fits what stays visible: only the composer rises. Enter sends, Shift+Enter breaks the line, and Enter while an input method is composing (Vietnamese Telex / VNI, CJK) only confirms the word. Focus returns to the field once the answer to a typed question is done (not after one the app started itself: that would pop up the keyboard on a tablet).",
       "props": [
         "value",
         "onChange",
@@ -999,7 +1035,10 @@
         "maxLength",
         "rows",
         "inputRef",
-        "toolbar"
+        "toolbar",
+        "emptyAction",
+        "triggers",
+        "sticky"
       ],
       "doc": "docs/components/chat-messages.md"
     },
@@ -1046,13 +1085,17 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "The side panel an AI conversation opens in. `placement=\"workspace\"`: inside the nearest positioned parent, beside the content (a tool's canvas, the page). `\"screen\"`: over the whole page as a dialog, also above an open Modal. Phones always get the full screen. Resizable from `sm` (remembered per `widthKey`); Escape and × close it. Keep it mounted with `shown={false}` while it slides out, then unmount.",
+      "summary": "The panel an AI conversation is in. `placement=\"screen\"` (default): a floating chat window at the bottom right, over no page content but its own box: no dimmer, no focus trap, the page stays scrollable and clickable; it can be closed, from md also minimised (a phone has × only), and stands clear of bottom bars and toasts. `\"workspace\"`: docked inside the nearest positioned parent, beside the content (a tool's canvas). Phones get the full screen. Minimised: its title bar at the bottom right; a window narrowed below md while minimised is a round float button with its `icon` (named by `title`) instead. With AppShell's `header.floatAction={{ …, opensChat: true }}` that one button stands for the app's chat (no `scope`). Resizable from `sm` (remembered per `widthKey`); Escape (focus inside) and × close it. With `history` (`useChatHistory`, the app's own chat) it has two levels: the list of conversations, with \"new conversation\" at its top, and a conversation (`children`), with a back button before the title. The title stays the chat's name. Whose panel it is: an app-wide assistant is mounted once, in the app's shell or root layout (no `scope`): it stays on every page with its messages. A page's own panel is mounted by that page, or with `scope=\"/orders/\"` anywhere above it: it shows on that route and its child routes, and closes (`onClose`) when the app navigates elsewhere.",
       "props": [
         "title",
         "icon",
         "placement",
         "shown",
         "onClose",
+        "scope",
+        "minimized",
+        "onMinimizedChange",
+        "history",
         "onNewChat",
         "newChatDisabled",
         "actions",
@@ -1081,15 +1124,19 @@
       "kind": "component",
       "module": "src/Chat.tsx",
       "client": true,
-      "summary": "ChatPanel + ChatView + ChatComposer with the messages drawn the standard way. The app owns `messages` and `busy`; the composer text is kept here unless `value` / `onValueChange` are passed (to fill it from a suggestion).",
+      "summary": "ChatPanel + ChatView + ChatComposer with the messages drawn the standard way. The app's own chat passes `history` (`useChatHistory`): conversations, their list and the way back come with it. A chat without one (a page's panel) passes `messages` and `busy`. The composer text is kept unless `value` / `onValueChange` are passed (to fill it from a suggestion).",
       "props": [
         "title",
         "icon",
         "placement",
         "shown",
         "onClose",
+        "scope",
+        "minimized",
+        "onMinimizedChange",
         "loading",
         "setup",
+        "history",
         "messages",
         "busy",
         "onSend",
@@ -1100,6 +1147,8 @@
         "empty",
         "listEnd",
         "toolbar",
+        "emptyAction",
+        "triggers",
         "actions",
         "renderUser",
         "renderAnswer",
@@ -1115,7 +1164,7 @@
       "kind": "component",
       "module": "src/CheckRow.tsx",
       "client": true,
-      "summary": "One choice of a list in a sheet (iOS style): the label, its count and a check mark at the end while chosen. A radio (`mode=\"single\"`, put in a `role=\"radiogroup\"`) or a checkbox (`\"multi\"`, in a `role=\"group\"`). `query` bolds the matching part of the label. At least 44px high.",
+      "summary": "One choice of a list in a sheet (iOS inset grouped style): a row of a rounded group, its separator inset to the text, the label, its count and a check mark at the end while chosen. Put the rows of one group in one `rounded-card bg-panel` box on a `bg-canvas` surface (`Drawer grouped`); give every row of a group an icon or none. A radio (`mode=\"single\"`, put in a `role=\"radiogroup\"`) or a checkbox (`\"multi\"`, in a `role=\"group\"`). `query` bolds the matching part of the label. At least 44px high.",
       "props": [
         "label",
         "checked",
@@ -1316,7 +1365,7 @@
       "kind": "component",
       "module": "src/CountBadge.tsx",
       "client": true,
-      "summary": "\"Mới\" / \"New\" tag: the brand colour at 18% behind brand text (or the strong text where the brand text is not AA on it).",
+      "summary": "\"Mới\" / \"New\" tag: neutral grey (the track fill) with the strong text, in every brand. The one way to mark something new, in an `Item`'s `badge` too.",
       "props": [
         "children",
         "className"
@@ -1373,7 +1422,7 @@
       "kind": "component",
       "module": "src/DataTable.tsx",
       "client": true,
-      "summary": "Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk actions bar), page with Pagination. Shows skeleton rows while `loading` and an EmptyState when nothing is left. When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table with priorities may shift once on first load at a narrow width. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (for DetailOverlay ‹ ›).",
+      "summary": "Sort by a column header (click again to reverse; aria-sort on the header), filter with `search` (every searchable column, case and Vietnamese marks ignored), select rows with a checkbox column (select-all on the page, bulk actions bar), page with Pagination (on a touch device and below md: the next `pageSize` rows as the end is reached, `LoadMore`, and Back to the list shows what was loaded at the same place; `paging` / `loadMore` change that). Shows skeleton rows while `loading` and an EmptyState when nothing is left. When the columns do not fit its own box, columns with a `priority` fold into the first column's second line; what still does not fit scrolls sideways, with a strong line (outline-line) on each edge that has columns past it and the table focusable to scroll by keyboard. The sorted column never folds. Folding is measured after hydration, so a table with priorities may shift once on first load at a narrow width. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (for DetailOverlay ‹ ›).",
       "props": [
         "controlSize",
         "rows",
@@ -1391,6 +1440,8 @@
         "activeRowId",
         "bulkActions",
         "pageSize",
+        "paging",
+        "loadMore",
         "loading",
         "empty",
         "onRowClick",
@@ -1458,6 +1509,7 @@
         "open",
         "onClose",
         "title",
+        "state",
         "subtitle",
         "index",
         "total",
@@ -1465,9 +1517,9 @@
         "onNext",
         "onCopyLink",
         "label",
-        "largeTitle",
         "barTitle",
         "children",
+        "actions",
         "side",
         "related"
       ],
@@ -1529,6 +1581,9 @@
         "closeButton",
         "history",
         "onBodyScroll",
+        "headStart",
+        "headEnd",
+        "grouped",
         "children"
       ],
       "doc": "docs/components/drawer.md"
@@ -1541,7 +1596,8 @@
       "summary": "Links to other sites (docs, shops): always a new tab with rel=\"noopener noreferrer\" (docs/DESIGN_SYSTEM.md §14).",
       "props": [
         "href",
-        "children"
+        "children",
+        "className"
       ],
       "doc": "docs/components/external-link.md"
     },
@@ -1761,7 +1817,7 @@
       "kind": "component",
       "module": "src/FilterChipRow.tsx",
       "client": true,
-      "summary": "The filter chips of a list page on one line. When they overflow, the row scrolls sideways and ‹ › buttons appear (hidden from screen readers and the tab order: every chip is reachable by Tab, which scrolls it into view). \"Xoá lọc\" shows while a filter is on; `leading` (the page's views as SegmentedControl) sits before the chips; `sort`, `selection` (\"Chọn\" → in-place `\"n đã chọn\"` + bulk actions at the same height) and `trailing` (`ViewSwitch`) sit at the right end. In a `StickyContextBar`, from lg, the row needs the same width filtered, idle or selecting, so the bar never changes its number of rows: chips and the sort have a fixed width, \"Xoá lọc\" is an icon button that keeps its place, the bulk action shows its icon alone (without an `icon` it keeps its text) and the selection bar takes the place of sort, \"Chọn\" and `trailing` (where it is wider than them, that room is kept while idle too; so is the room of a 5-digit count). There `className` cannot set the row's width from lg.",
+      "summary": "The filter chips of a list page on one line. When they overflow, the row scrolls sideways and ‹ › buttons appear (hidden from screen readers and the tab order: every chip is reachable by Tab, which scrolls it into view). \"Xoá lọc\" shows while a filter is on; `leading` (the page's views as SegmentedControl) sits before the chips; `sort`, `selection` (while rows are ticked, `\"n đã chọn\"` + bulk actions in place, at the same height) and `trailing` (`ViewSwitch`) sit at the right end. In a `StickyContextBar`, from lg, the row needs the same width filtered, idle or selecting, so the bar never changes its number of rows. Every control hugs its content (a chip and the sort up to a cap); what they could still grow by, and \"Xoá lọc\" (an icon button there), is free space the row holds. The bulk action shows its icon alone (without an `icon` it keeps its text) and the selection bar lies over the end of the row, adding no width. There `className` cannot set the row's width from lg. On phones (below 640px) a list page hides this row (`max-sm:hidden`) behind `SearchPill config`; while rows are ticked its selection bar lies over the search.",
       "props": [
         "controlSize",
         "filters",
@@ -1782,7 +1838,7 @@
       "kind": "component",
       "module": "src/FilterPanel.tsx",
       "client": true,
-      "summary": "The filter controls of a phone list page in one row: an optional type menu (the page's views), \"Bộ lọc\" with the active count (opens FilterPanel), optional `sort` menu, optional `selection` (\"Chọn\" → replaces the row at the same height, `h-11` or the taller row a two-line label makes on touch under a text size, with `\"n đã chọn\"`, •••, one bulk button and `\"Xong\"`), and optional settings. Show below `md` in place of `FilterChipRow` (`md:hidden` / `max-md:hidden`).",
+      "summary": "Phone filter controls in one row, for a page without a `SearchPill` (with one, `SearchPill config` holds them): an optional type menu (the page's views), \"Bộ lọc\" with the active count (opens FilterPanel), optional `sort` menu, optional `selection` (while rows are ticked, `\"n đã chọn\"`, •••, one bulk button and `\"Xong\"` replace the row at the same height, `h-11` or the taller row a two-line label makes on touch under a text size), and optional settings. Show below `md` in place of `FilterChipRow` (`md:hidden` / `max-md:hidden`).",
       "props": [
         "typeLabel",
         "typeItems",
@@ -1822,7 +1878,7 @@
       "kind": "component",
       "module": "src/FilterSheet.tsx",
       "client": true,
-      "summary": "The phone config panel of a list page (opened by the SearchPill's config button): a bottom sheet with one iOS row per filter group and the sort (the current value + a chevron); a row opens that group's OptionSheet on top.",
+      "summary": "The phone config panel of a list page (opened by the SearchPill's config button), iOS style: one bottom sheet with \"Đặt lại\" · the title · \"Xong\" in its head and an inset grouped list (the page's views and the sort in one group, the filters in the next; a switch is a toggle in its row); the number of results is a footnote under the last group.",
       "props": [
         "open",
         "onClose",
@@ -1830,6 +1886,7 @@
         "onChange",
         "onClear",
         "sort",
+        "views",
         "resultCount",
         "title",
         "children"
@@ -1841,20 +1898,33 @@
       "kind": "component",
       "module": "src/FormActions.tsx",
       "client": true,
-      "summary": "Cancel (ghost) then Save / Create (primary), right-aligned, `destructive` on the left. Page forms stick to the bottom of the screen, above the on-screen keyboard and the home indicator; in a Modal pass `placement=\"modal\"` as the footer.",
+      "summary": "Cancel (ghost) then Save / Create (primary), right-aligned, `destructive` on the left. Page forms stick to the bottom of the screen, above the on-screen keyboard and the home indicator; in a Modal pass `placement=\"modal\"` as the footer. On a phone (below md) the same props give the header's form: in a Modal, and on a form screen (`create` with `onCancel`, or a screen with a back button; the page's title is Semi's `PageTitle` / `Page title`, not two-column), Submit sits at the top right level with the title, which stays stuck on one line; Cancel is left out, since ‹ / × does that (give the Modal's `onClose` the same handler; a `cancelLabel` of your own moves to ⋯); `destructive` and `moreActions` are in ⋯ left of Submit; the Modal's footer goes. One FormActions per screen moves; one inside a box of its own that scrolls or clips (a panel) stays where it is.",
       "props": [
         "onCancel",
         "cancelLabel",
         "submitLabel",
         "create",
+        "brand",
         "onSubmit",
         "loading",
         "disabled",
         "destructive",
+        "moreActions",
         "placement",
         "className"
       ],
       "doc": "docs/components/form-actions.md"
+    },
+    {
+      "name": "FullscreenRow",
+      "kind": "component",
+      "module": "src/FullscreenRow.tsx",
+      "client": true,
+      "summary": "A row that takes the page fullscreen and back, for a browser tab (desktop browsers, Safari on iPad). It renders nothing in an installed app (the app is already without a browser bar, see \"Install as an app\") and where the browser has no Fullscreen API.",
+      "props": [
+        "className"
+      ],
+      "doc": "docs/components/app-install.md"
     },
     {
       "name": "GuidedEmptyState",
@@ -1879,7 +1949,7 @@
       "kind": "component",
       "module": "src/HintTextarea.tsx",
       "client": true,
-      "summary": "A text area that says what it can do (#94 L15, #148, docs/DESIGN_SYSTEM.md §9b): a hint row under the text (\"Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu\") and a suggestion list portaled with the Popover engine (flips above when there is no room below, never clipped by a pane or modal).",
+      "summary": "A text area that says what it can do (#94 L15, #148, docs/DESIGN_SYSTEM.md §9b): a hint row under the text (\"Gõ @ để nhắc nhà cung cấp · Gõ / để chèn mẫu\") and a suggestion list (src/hintSuggestions.tsx, shared with ChatComposer).",
       "props": [
         "value",
         "onChange",
@@ -1922,6 +1992,7 @@
         "name",
         "tone",
         "size",
+        "title",
         "className"
       ],
       "doc": "docs/components/icon.md"
@@ -1971,6 +2042,7 @@
         "icon",
         "media",
         "title",
+        "badge",
         "description",
         "meta",
         "actions",
@@ -1984,6 +2056,7 @@
         "aria-label",
         "aria-disabled",
         "disabledReason",
+        "truncate",
         "className"
       ],
       "doc": "docs/components/item.md"
@@ -1993,7 +2066,7 @@
       "kind": "component",
       "module": "src/Item.tsx",
       "client": true,
-      "summary": "Rows in a card with dividers; `label` names the list for screen readers (and shows above it when visible).",
+      "summary": "Rows in a card with dividers; `label` names the list for screen readers (and shows above or inside it when visible).",
       "props": [
         "label",
         "showLabel",
@@ -2053,9 +2126,10 @@
       "kind": "component",
       "module": "src/ListReader.tsx",
       "client": true,
-      "summary": "Sticky one-row header of a reader pane (general pattern for mail, tickets, chat; owner decision 2026-11-23): - Left: Back button while the reader replaces the list (wired automatically from `ListReaderLayout`'s `onClose`; below `lg` with your own `onBack`) + wrapping `title` (at least 70% of the row; clamped to 3 lines, the full text in the native tooltip when it is a string) and optional muted `meta` line underneath. - Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top-aligned (`items-start`), both buttons at identical `md` (`h-control`) height. In a narrow pane, where they do not fit beside a 70% title, they move to their own row under the title, on the right (#188). - Stays sticky (`sticky top-0 z-sticky bg-app`) while the reader body scrolls underneath.",
+      "summary": "Sticky header of a detail panel (general pattern for mail, tickets, chat; C-180): one row of fixed height that never resizes while the body scrolls. - Left: Back button while the reader replaces the list (wired automatically from `ListReaderLayout`'s `onClose`; below `lg` with your own `onBack`). - Right: `[•••]` `Menu` (all secondary / overflow actions) then one main `action`, top right, both buttons at identical `md` (`h-control`) height. - At rest the whole `title` is between them, on their row, however long (no line limit), with `meta` under it and the `state` mark beside it; its further lines go down into the body. - Once the body scrolls, the row turns solid and shows the title and `meta`, one line each, cut with … (a crossfade; none under reduced motion). The row stays stuck (`sticky top-0 z-sticky bg-app`). A thread that opens at its newest message starts this way. - In a narrow panel (the title would get less than 240px beside a labelled `action`) the object form of `action` draws its `icon` alone, its `label` still its name and tooltip; without an `icon` it moves into `•••`. A custom element keeps its own size. - It renders two siblings, the row and the title under it, so put it straight into the element that scrolls, with no `gap` or `space-y-*` in that element. - On a phone (below md) the row holds Back, `•••` and the main action; `title` (large) and `meta` are under it, and move into it once they have scrolled away. For a conversation with a customer pass their name as `title`: it is the large title at the top of the thread.",
       "props": [
         "title",
+        "state",
         "meta",
         "action",
         "moreActions",
@@ -2072,7 +2146,7 @@
       "kind": "component",
       "module": "src/ListReader.tsx",
       "client": true,
-      "summary": "List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`. When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail, a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s Back button), so the reader never drops below 360px (#188). Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and, side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll. The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven animation from where it sits to the bottom of the view).",
+      "summary": "List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of a fixed screen (`AppShell page=\"fixed\"` and `<Page fixed>` together, a pair; a layout shared by routes that scroll differently passes `page` per route) with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back closes); `recordTitle` tells the shell a record is open (the phone's record screen); it is not a breadcrumb: the trail never names a record opened in a reader (`useRecordCrumb` is for a record that is a route of its own). When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail, a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s Back button), so the reader never drops below 360px (#188). As a direct child of a `Page` body it then also takes the page's header (title, actions, search, filters) off the screen, until Back. On a phone the record is then a screen of its own: edge to edge down to the tab bar, without the card. Pick nothing for the person: `open` comes from the URL (`useDetailParam`), never a preselected first item, which would open a phone straight on the reader; side by side the reader shows `empty`. From 768px a `StickyContextBar` of the page (its `SearchPill`, filters and sort) is drawn at the top of the list panel, since the reader beside it would make a search in the header ambiguous; the page writes nothing for it. A list hidden by an open record takes it along. On a phone (below 664px) a fixed page with this layout scrolls as one, under `AppShell`: the title scrolls away, a `StickyContextBar` in `toolbar` sticks at the top and the rows run down to the tab bar. Nothing to write for it. Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and, side by side, the reader sticks (under a bar over the layout; at the top when the bar is in the list panel) and scrolls on its own, so the bar sticks natively. On a fixed page (here: the card stays and the list pane scrolls) the bar is stuck while the list is scrolled, at every width from 664px; nothing to write. The panel sticks the moment the bar sticks and always ends at the bottom of the view, before and after (its room is a scroll-driven animation from where it sits to the bottom of the view).",
       "props": [
         "list",
         "reader",
@@ -2089,6 +2163,25 @@
         "gridClassName"
       ],
       "doc": "docs/components/list-reader.md"
+    },
+    {
+      "name": "LoadMore",
+      "kind": "component",
+      "module": "src/LoadMore.tsx",
+      "client": true,
+      "summary": "Put it right after the rows of a list loaded in chunks, in the same container (its count sticks to the bottom of the view while rows are left). Never render every row and hide some: hand it only what is loaded. `Pagination` (with `usePagedList`'s `pager`) and `DataTable pageSize` already draw it on phones; use it yourself for a list with no page numbers (a cursor).",
+      "props": [
+        "shown",
+        "total",
+        "hasMore",
+        "onMore",
+        "loading",
+        "error",
+        "onRetry",
+        "button",
+        "anchorRef"
+      ],
+      "doc": "docs/components/pagination.md"
     },
     {
       "name": "Markdown",
@@ -2139,6 +2232,35 @@
       "doc": "docs/components/mega-menu.md"
     },
     {
+      "name": "MessageThread",
+      "kind": "component",
+      "module": "src/MessageThread.tsx",
+      "client": true,
+      "summary": "A chat between people: short messages back and forth (role=\"log\"), in the scroller around it. Not for email or other long reading. It opens at the newest message, never past its start (a long one is read from its beginning); after the user's own send it scrolls to that message wherever they were; someone else's is followed only while they are at the end, else \"jump to latest\" shows above the composer. In a `ListReaderLayout` another thread opens at its end by itself; elsewhere give it `key={conversationId}`.",
+      "props": [
+        "label",
+        "className",
+        "children"
+      ],
+      "doc": "docs/components/message-thread.md"
+    },
+    {
+      "name": "ThreadMessage",
+      "kind": "component",
+      "module": "src/MessageThread.tsx",
+      "client": true,
+      "summary": "One message of a person in a `MessageThread`: `own` (the user's) on the right, the other side on the left. Its state is on it: `status=\"sending\"`, `\"failed\"` with `onRetry`, else `time`. Text they typed wraps, long unbroken strings too.",
+      "props": [
+        "own",
+        "author",
+        "time",
+        "status",
+        "onRetry",
+        "children"
+      ],
+      "doc": "docs/components/message-thread.md"
+    },
+    {
       "name": "MinimalHeader",
       "kind": "component",
       "module": "src/MinimalHeader.tsx",
@@ -2157,14 +2279,15 @@
       "kind": "component",
       "module": "src/MobileTabBar.tsx",
       "client": true,
-      "summary": "Phones (< md): native-style bottom tab bar with up to 6 primary navigation items.",
+      "summary": "The phone's bottom tab bar. A tap on the active tab goes back to that tab's first screen from a screen over it (a deeper route with a `href`, a record in a `DetailOverlay`, a two-column Page's item screen, \"Giao diện\" among them), and on the first screen scrolls the page to the top; `onSelect` still runs.",
       "props": [
         "tabs",
         "active",
         "onSelect",
         "moreOpen",
         "onToggleMore",
-        "moreLabel"
+        "moreLabel",
+        "moreDot"
       ],
       "doc": "docs/components/app-shell.md"
     },
@@ -2186,6 +2309,7 @@
         "role",
         "closeButton",
         "busy",
+        "history",
         "children"
       ],
       "doc": "docs/components/modal.md"
@@ -2195,7 +2319,7 @@
       "kind": "component",
       "module": "src/MultiCombobox.tsx",
       "client": true,
-      "summary": "Searchable multi-select with removable chips and a portaled search + checkbox popover. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition. With `single` it is a strict searchable single pick (values only from the list, never free text).",
+      "summary": "Searchable multi-select with removable chips and a portaled search + checkbox popover. Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition. With `single` it is a strict searchable single pick (values only from the list, never free text). With `freeEntry` any typed value is taken (mail recipients, tags), the list only suggests.",
       "props": [
         "value",
         "onChange",
@@ -2206,6 +2330,8 @@
         "placeholder",
         "clearable",
         "emptyOption",
+        "freeEntry",
+        "validate",
         "searchPlaceholder",
         "empty",
         "disabled",
@@ -2269,7 +2395,7 @@
       "kind": "component",
       "module": "src/OptionCards.tsx",
       "client": true,
-      "summary": "Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus; the group is one tab stop.",
+      "summary": "Selectable option cards with radio-group semantics: icon, name, optional description, 8px grid gap, neutral selected fill (`bg-item-selected`, `border-outline-line`, `text-strong`, no brand tint). Arrow keys move selection and focus; the group is one tab stop. Below md the chosen card also carries a check.",
       "props": [
         "value",
         "onChange",
@@ -2288,7 +2414,7 @@
       "kind": "component",
       "module": "src/OptionSheet.tsx",
       "client": true,
-      "summary": "A bottom sheet to choose among options (iOS style): check rows, a search field and \"Gợi ý\" only above a few options, footer [Bỏ chọn] [Xong].",
+      "summary": "A bottom sheet to choose among options (iOS style): the head has \"Bỏ chọn\" at the leading side, the title centred and \"Xong\" at the trailing side; the options are check rows in inset rounded groups, a search field and \"Gợi ý\" only above a few options.",
       "props": [
         "open",
         "onClose",
@@ -2325,7 +2451,9 @@
         "align",
         "trigger",
         "sheet",
-        "header"
+        "header",
+        "inRow",
+        "placement"
       ],
       "doc": "docs/components/menu.md"
     },
@@ -2362,7 +2490,7 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "The 240px sub-navigation card of a `two-column` page (`Page layout=\"two-column\" subNav={<SubNav … />}`): padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16, `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active `bg-item-selected text-strong`).",
+      "summary": "The 240px sub-navigation card of a `two-column` page (`Page layout=\"two-column\" subNav={<SubNav … />}`): a `bg-card` card, padding 16 / 8, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16, `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active `bg-item-selected text-strong`). From `md`, inside a `Page layout=\"two-column\"`, the card collapses to a rail like the main nav (round 114b): icons only (an item without an icon shows the initials of its label, like the main nav), the label as a tooltip on the right, `meta` as a quiet count or dot, the group labels and `header` hidden. The card has no collapse icon (round 114c, E1): a tap or click on any empty area of it toggles it, Alt / ⌥ + `[` too, and one visually hidden button (`aria-expanded`, `aria-controls`) is there for the keyboard and screen readers. The choice is remembered per page and set before paint. Below `md` the card is the phone's list screen and is never a rail.",
       "props": [
         "sections",
         "activeId",
@@ -2371,7 +2499,7 @@
         "header",
         "className"
       ],
-      "doc": "docs/components/page.md"
+      "doc": "docs/components/settings-page.md"
     },
     {
       "name": "PageSection",
@@ -2408,15 +2536,17 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): - `layout=\"work\"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`), 16 / 16 with two or more panels in a row as the body's direct child (`data-panels`). - `layout=\"reading\"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding. - `layout=\"two-column\"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24, 16 with panels in a row); stacks below `md`. Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
+      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): Every layout sits in the shell container, the one a page without `Page` gets: centred, at most 1440px, sides 16px on phones, 24px from `sm`, 64px from 1920px, top 16 / 24px. The content is left aligned, so the title is at the same place on every page. A page never narrows itself; only a form column or a section inside it may (`max-w-2xl`). - `layout=\"work\"` (default): lists, tables, workspaces, settings, catalogues. With two or more panels in a row as the body's direct child (`data-panels`) the bottom padding is 16px, the gap between the panels. - `layout=\"reading\"`, article pages only: the same container; `titleVariant=\"reading\"` gives the display title. - `layout=\"two-column\"`: the same container and the same header (title, actions, tabs, intro, toolbar) above both columns, so the title is where every page's is; under them a 240px (`md:w-60`) sub-nav card, 16px, the content. Below `md` a `SubNav` is the page's main screen: the list of its items; a tap opens the item's screen (one title row, ‹ + the item's name with the page's actions, over the content), in the URL (`?sub=`, or an `href` item's route). From `md`, beside a `ListReaderLayout` that needs the room, it is a trigger beside the title, in the route header, that opens its items as a dropdown list. A custom `subNav` stacks above the content instead. From `md` a content of one panel opens with its own title row (the active item's name, its `actions` at the right, then the search of a list its content writes) and is one column 672px wide, left aligned (`SubNavItem.wide`, `split`); the page header keeps only the page's `title` and `actions`. On a narrow screen, while a `ListReaderLayout` that is a direct child of the body shows its open record in place of the list, everything above the body (title and actions, sub-nav trigger, intro, toolbar) is hidden: the record has the screen, edge to edge on a phone. Owns the vertical rhythm from the card top (16 / 24px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
       "props": [
         "layout",
         "fixed",
-        "collapseHeader",
+        "no",
         "enter",
         "subNav",
         "hideSubNav",
+        "split",
         "title",
+        "state",
         "titleVariant",
         "largeTitle",
         "barTitle",
@@ -2428,7 +2558,7 @@
         "footer",
         "className"
       ],
-      "doc": "docs/components/page.md"
+      "doc": "docs/components/settings-page.md"
     },
     {
       "name": "PageActionsProvider",
@@ -2468,10 +2598,11 @@
       "kind": "component",
       "module": "src/PageEnter.tsx",
       "client": true,
-      "summary": "Runs `motion-enter` + `motion-stagger` (first ~10 rows / cards) once per route without adding a layout box (`display: contents`). Wrap `{children}` inside `AppShell` (or pass `enter` on `<Page>`) so the shell stays still and only page content rises in on route changes. Filter, search, sort and `?tab=` changes never replay it, and rows arriving after `windowMs` do not animate. Under `prefers-reduced-motion: reduce`, entrance is opacity only.",
+      "summary": "The page change animation, off until the person turns it on (\"Hiệu ứng chuyển trang\" in the shell's account menu and its phone \"Giao diện\" screen, added by the shell once a `Page` or `WorkspaceLayout` is on screen: a product writes nothing). When on, a switch of a tab (tab bar, Workspace tabs), a nav item or a SubNav item fades the page content in as one group (450ms, 6px rise) after the title words, which rise only when the title's text changed. Not the first open of the app, Back / Forward, other links, a filter, search, sort or `?tab=` change. `Page` and `WorkspaceLayout` already wrap themselves; put one in the layout around `{children}` only to make it on by default (`<PageEnter defaultOn>`: the person's own choice still wins) or to turn it off for the whole app (`<PageEnter disabled>`, once: no setting is shown either). A `PageEnter` inside another does nothing. `prefers-reduced-motion: reduce` always turns it off.",
       "props": [
         "routeKey",
         "disabled",
+        "defaultOn",
         "windowMs",
         "children"
       ],
@@ -2482,13 +2613,15 @@
       "kind": "component",
       "module": "src/PageTitle.tsx",
       "client": true,
-      "summary": "The page's heading (`h1`). By default (`variant=\"work\"`) it is 18 / 400 in the UI sans on the same row as `actions` (wrapping only when the row runs out of room). A long title of plain text takes up to two lines; a longer one is clamped, with a toggle beside it that shows it in full. Pass `variant=\"reading\"` on a one-column reading page for the 44 / 500 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.",
+      "summary": "The page's heading (`h1`). By default (`variant=\"work\"`) it is 18 / 400 in the UI sans on the same row as `actions` (wrapping only when the row runs out of room). Under `AppShell` on a phone nothing stands above it: the home screen's header actions share its row, before `actions`, and go under the title when they do not fit; the header banner, a `PageActions` slot and a `MinimalHeader` written above it move under it. On a phone's screen with a back button (deeper than a nav item) ‹ and `actions` are on top and the title is large under them; once it has scrolled away the header holds ‹, one line of the title and the actions. A long title of plain text takes up to two lines; a longer one is clamped, with a toggle beside it that shows it in full. Pass `variant=\"reading\"` on a one-column reading page for the 44 / 500 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.",
       "props": [
         "title",
+        "state",
         "actions",
         "variant",
         "largeTitle",
         "barTitle",
+        "inHeader",
         "className"
       ],
       "doc": "docs/components/page-title.md"
@@ -2498,13 +2631,15 @@
       "kind": "component",
       "module": "src/Pagination.tsx",
       "client": true,
-      "summary": "Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a stale `?page=` link): then it stays, with no current page, and Previous goes to the last page.",
+      "summary": "Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a stale `?page=` link): then it stays, with no current page, and Previous goes to the last page. A touch device (the primary pointer is coarse, any width) and a phone width (below md) have no numbered pager: spread `usePagedList`'s `pager` and the same element loads the next chunk as the end is reached (or when \"Tải thêm\" is pressed).",
       "props": [
         "page",
         "pages",
         "onChange",
         "disabled",
-        "className"
+        "className",
+        "more",
+        "chunked"
       ],
       "doc": "docs/components/pagination.md"
     },
@@ -2630,14 +2765,7 @@
       "module": "src/RouteHeader.tsx",
       "client": true,
       "summary": "The account avatar menu of the route header: a one-letter avatar (32px) whose Menu has a header (name, role or email), then the theme (Light / Dark / System), the app's items and sign-out.",
-      "props": [
-        "name",
-        "detail",
-        "avatarSrc",
-        "items",
-        "onSignOut",
-        "theme"
-      ],
+      "props": [],
       "doc": "docs/components/app-shell.md"
     },
     {
@@ -2645,7 +2773,7 @@
       "kind": "component",
       "module": "src/RouteHeader.tsx",
       "client": true,
-      "summary": "The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left (the trail), centre (empty by default) and right (actions + account), so emptying one, e.g. closing a banner, never moves another: the right group stays at the row's right edge. Crumbs enter with `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.",
+      "summary": "The route header: h60 from `lg` (56 below), padding 0 16px (the content's inset, also on phones, #188), the column's full width; below `sm` the trail shows only the current page. Three slot containers, always rendered (#192): left (the trail and the page's title), centre (empty by default) and right (the page's actions; in a frame of your own also `actions` + `account`), so emptying one, e.g. closing a banner, never moves another: the right group stays at the row's right edge. Crumbs enter with `motion-crumb-in` and leave with `motion-crumb-out` (opacity only under reduced motion); the row itself never moves.",
       "props": [
         "crumbs",
         "left",
@@ -2734,7 +2862,7 @@
       "kind": "component",
       "module": "src/SearchPill.tsx",
       "client": true,
-      "summary": "The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it. Pin behaviour (#150): - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page, its reader sticks beside it): the browser sticks it natively and an upward mouse-wheel or trackpad scroll over the page is applied by the bar and stops at the pin (a hard fling never unpins it; after 120ms without wheel events the next scroll up releases it). A reader beside a list scrolls on its own and never changes the sticky state. Keyboard, `scrollTo` and touch use native sticky only (the bar may unpin there; unverified on a device). - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch; works on short lists too; chips/sort/view buttons do not pin). - Stays stuck across new results (filter, sort, search): the results start right under the bar. - Wide screens (1024px and up): the filter slot sits beside the search while all of it shows (#380, #429), else under it. - Exposes `data-stuck` and `data-searching` on the bar and `--sticky-pin` / `--sticky-view` on the scroller, clearing them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).",
+      "summary": "The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it. The page writes it once (a `Page` `toolbar`); **where it is drawn follows what the page holds** (from 768px): - **One list, table or grid and no other content panel:** the bar stays over it with the filter and sort rows, and its `SearchPill` is an icon at the right end of AppShell's route header. In a sub view of a two-column page with one content panel, that icon is on the panel's title row instead, beside the sub view's actions. - **A list that shares the page with another panel** (`ListReaderLayout`, or your own pane marked `data-list-panel`): the whole bar is drawn at the top of that list's panel, the panel's width, search first. It sticks there. A scroll down takes the search away and a scroll up brings it back (a transform; never at the top, while focused, holding a query, or when the list is too short); a hidden panel takes the bar with it. Decided by structure, not by the width: an empty reader counts, a navigation panel (`SubNav`) or a detail over the list (`DetailOverlay`, a drawer) does not. - Several lists on one page (a dashboard): no page bar; each card has its own `SearchPill`. - Below 768px the bar is over the list as before, the search its first row. Sticky behaviour (#150, round 114b B2): native, nothing else. - `position: sticky` in the scroller it is drawn in: the browser sticks and scrolls it on every input. Semi never writes the scroll position, never snaps the page (no pin on focus, no hold after new results, no page-height floor) and has no wheel listener. A reader beside a list scrolls on its own and never changes the sticky state. - `data-stuck` on the bar while it is held at the top (the shadow, the compact `BarActions`), read from its position. - On a `Page fixed` (the card stays, a pane scrolls: a mail or ticket screen) the bar is stuck while that pane (the list of a `ListReaderLayout`) is scrolled, at every width from 664px; nothing to write. - Filter, sort and search changes touch nothing: the page keeps its scroll position (the browser's), and a result list shorter than the view just ends sooner. - From 1024px, a bar over the page without a header search: the filter slot sits beside the search while all of it shows (#380, #429), else under it. - Exposes `data-stuck` (and `data-stuck-pane` on a fixed page), `data-searching` (the search field has focus), `data-list-search` (drawn in a list panel) and `data-search-hidden` on the bar, `data-sticky-host` on the scroller and `--semi-sticky-head` (the bar's height, where a `DataTable` header sticks) on it, clearing them on unmount.",
       "props": [
         "children",
         "label",
@@ -2748,7 +2876,7 @@
       "kind": "component",
       "module": "src/SearchPill.tsx",
       "client": true,
-      "summary": "The wide pill search of a list page: one per page, it feeds the list (or DataTable). Typing calls `onChange` after `debounce` ms; the clear button and Escape clear at once. A history push of useFilterParams / useDetailParam / openDetail during the debounce sends the pending text first, so the query stays on the entry it was typed on. `focusKey` (\"/\") focuses it from anywhere on the page (not while typing in another field).",
+      "summary": "The search of a list: one per list, it feeds the list (or DataTable). **It sits with what it searches** (from 768px; the page does nothing): - **In a `StickyContextBar` of a page with one list and no other content panel**, under AppShell: an icon button at the route header's right end, the page's actions to its left. A click, a tap or `/` opens the field, 320px, growing leftwards over what is beside it with a short motion and no relayout (none under reduced motion). Leaving it empty closes it; holding a query it stays open (160px at rest, the header then folds the actions into ⋯ first; with still no room for the title it is the icon, marked as on). Escape clears, then closes and gives the icon focus. `actions` (BarActions) is not drawn there (the header has the page's actions). - **In the same bar written by a sub view** (the content of a `Page layout=\"two-column\"` with a `SubNav` and one content panel): the same icon on the panel's title row, beside the sub view's actions, not in the route header (C-188). The page's own search (its `toolbar`) stays in the header. Keep the query in the sub view (its state, or a URL key of its own), so another sub view never shows it. - **In a `StickyContextBar` of a list beside another panel:** at the top of the list's panel, its full width (see `StickyContextBar`). `actions` is not drawn under AppShell. - **Anywhere else** (a card of a dashboard, your own toolbar), below 768px, in a frame without AppShell's header, or with `place=\"bar\"`: where it is rendered. Its `label` names what it searches (\"Tìm đơn hàng\"): it is the field's and the icon's name and tooltip, and what tells it from an app-wide search in the nav. Typing calls `onChange` after `debounce` ms; the clear button and Escape clear at once. A history push of useFilterParams / useDetailParam / openDetail during the debounce sends the pending text first, so the query stays on the entry it was typed on. `focusKey` focuses it from anywhere on the page (not while typing in another field); in the header, on a panel's title row and in a list panel it is `/` unless you pass another (`\"\"`: none).",
       "props": [
         "value",
         "onChange",
@@ -2760,6 +2888,7 @@
         "trailing",
         "config",
         "actions",
+        "place",
         "className"
       ],
       "doc": "docs/components/search-pill.md"
@@ -3436,6 +3565,7 @@
         "result",
         "panelLabel",
         "resultLabel",
+        "enter",
         "className"
       ],
       "doc": "docs/components/workspace-layout.md"
@@ -3579,7 +3709,7 @@
       "kind": "hook",
       "module": "src/DetailOverlay.tsx",
       "client": true,
-      "summary": "The open item of a DetailOverlay in the URL, on the same URL state as useFilterParams (Next App Router safe: `null` history state, deferred listeners, no `useSearchParams`; it follows Back / Forward). Keep the other list state (filters, query, sort) in the URL too, so a shared link opens the same item over the same results. Opening is a history entry, ‹ › replace it, and close goes back when the entry is one this page opened (also after Back then Forward), else removes the param (a deep link), so the list never gets a duplicate entry."
+      "summary": "The open item of a DetailOverlay in the URL, on the same URL state as useFilterParams (Next App Router safe: no Next history state of our own, deferred listeners, no `useSearchParams`; it follows Back / Forward). Keep the other list state (filters, query, sort) in the URL too, so a shared link opens the same item over the same results. Opening is a history entry, ‹ › replace it, and `close()` goes back when this list pushed the entry (also after a reload or Back then Forward), else removes the param (a deep link), so the list never gets a duplicate entry. `close()` keeps the `?sub=` item of a two-column page (the browser's Back returns to the entry as it was); a URL write right after it lands on the list's entry."
     },
     {
       "name": "useField",
@@ -3593,7 +3723,7 @@
       "kind": "hook",
       "module": "src/FilterChipRow.tsx",
       "client": true,
-      "summary": "Local selection-mode state for list pages (table, card grid or phone `Item` rows): wire `active`, `selected`, `onEnter` and `onExit` to `FilterChipRow` / `PhoneFilterBar` `selection`, and `toggle` / `isChecked` to rows or cards."
+      "summary": "The selection of a list page (table, card grid or phone `Item` rows). Checkboxes show by default and the bulk actions follow the ticks (on phones a long press on a row starts, see `Item`); `{ checkboxes: false }` hides them until a \"Chọn\" button (`ListSelection.enterButton`). Wire `active`, `selected`, `onEnter` and `onExit` to `FilterChipRow` / `PhoneFilterBar` `selection`, and `toggle` / `isChecked` to rows or cards."
     },
     {
       "name": "useFilterParams",
@@ -3607,14 +3737,28 @@
       "kind": "hook",
       "module": "src/NumPadPopup.tsx",
       "client": true,
-      "summary": "True on devices with a touch screen (phones, tablets). Re-evaluated on change. Not just `(pointer: coarse)`: an iPad with a Magic Keyboard / trackpad (typically landscape) reports a fine primary pointer, and iPadOS \"desktop website\" mode looks like a Mac; both still have a touch screen (`any-pointer: coarse`, `maxTouchPoints`). Macs report 0 touch points."
+      "summary": ""
+    },
+    {
+      "name": "useSubScreen",
+      "kind": "hook",
+      "module": "src/Page.tsx",
+      "client": true,
+      "summary": "Which of a two-column page's two phone screens shows: `\"list\"` (the SubNav's items; the page's content is mounted but hidden) or `\"item\"` (one item's content). `null` on a wide screen (both show), outside such a page, and before mount. Read it inside the `Page`, e.g. to hold a hotkey or a \"mark as read\" back while the content is not on screen."
     },
     {
       "name": "useRecordCrumb",
       "kind": "hook",
       "module": "src/RouteHeader.tsx",
       "client": true,
-      "summary": "A detail page names its record (\"DH-1042\") for the route header's trail while it is on screen; the crumb goes away when the page unmounts or the label becomes empty. Call it in the page, inside AppShell."
+      "summary": "A detail page names its record (\"DH-1042\") for the route header's trail while it is on screen; the crumb goes away when the page unmounts or the label becomes empty. Call it in the page, inside AppShell. For a record that is a route of its own (`/orders/DH-1042`), not one opened in a reader or an overlay (`?open=`): those are never a crumb (E8)."
+    },
+    {
+      "name": "useRecordOpen",
+      "kind": "hook",
+      "module": "src/RouteHeader.tsx",
+      "client": true,
+      "summary": "A record is open in a reader or an overlay (internal: `ListReader`): the shell knows a record is on screen, the trail does not get it."
     },
     {
       "name": "useTheme",
@@ -3642,7 +3786,7 @@
       "kind": "hook",
       "module": "src/ThemeProvider.tsx",
       "client": true,
-      "summary": "The theme as an AppShell `tools` item (for an app without an account; otherwise the route header's account menu holds the theme): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the phone drawer. Keeps \"system\", unlike a `toggleTheme` item. ```tsx const theme = useThemeUtility(); ```"
+      "summary": "The theme as an AppShell `tools` item, only for an app with neither an avatar menu nor a settings page (the route header's account menu holds the theme; with no avatar menu, a `ThemeSwitcher` in the settings page): an icon that opens a Menu of Light / Dark / System with the current one checked; a level of the phone drawer. Keeps \"system\", unlike a `toggleTheme` item. ```tsx const theme = useThemeUtility(); ```"
     },
     {
       "name": "useScrollLock",
@@ -3670,7 +3814,14 @@
       "kind": "hook",
       "module": "src/a11y.ts",
       "client": true,
-      "summary": "Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby. `modal: false` (it may change while open) leaves the page usable: no trap and no lock, Escape only from inside, and closing gives focus back only when it was inside."
+      "summary": "Everything a modal-like surface needs: focus trap, scroll lock, Escape, Back, and an id for aria-labelledby. `modal: false` (it may change while open) leaves the page usable: no trap and no lock, Escape only from inside, and closing gives focus back only when it was inside. While it blocks the page it owns one history entry: the back swipe / Back button calls `onClose` instead of leaving the page; if the dialog stays open (no `onClose`, busy, it asks first) it keeps the entry. Closing by hand pops it, a link or `router.push` made while closing still lands, and a dialog whose open state is in the URL (`useDetailParam`) gets no second entry. `history`: `false` adds none (the caller handles Back itself); `true` adds one even while not modal."
+    },
+    {
+      "name": "useChatHistory",
+      "kind": "hook",
+      "module": "src/chatHistory.ts",
+      "client": true,
+      "summary": "The conversations of an app-wide chat: `const history = useChatHistory(`assistant:${user.id}`, store)`, then `<AIChat history={history} onSend={…} />`. The chat gets a list of the old conversations and a way back to it. `name` says which chat of whom: put the signed-in user in it, so another account never sees these. `store` is where they stay after a reload: `\"local\"` (this browser) or the app's own `{ load, save }`."
     },
     {
       "name": "useAnchoredPosition",
@@ -3694,11 +3845,39 @@
       "summary": "Strings for the current locale (vi unless a SemiLocaleProvider says otherwise)."
     },
     {
+      "name": "useChunked",
+      "kind": "hook",
+      "module": "src/paging.ts",
+      "client": true,
+      "summary": "Whether the list loads in chunks now. False on the server and during hydration (the numbered pager is the server's HTML)."
+    },
+    {
       "name": "useScrollEdges",
       "kind": "hook",
       "module": "src/scrollEdges.tsx",
       "client": true,
       "summary": "Which edges of a vertically scrolling element have more content past them, for the scroll edge effect (`SCROLL_EDGE`): `top` once it is scrolled down, `bottom` until its end, both false when the content fits. `focusable` tells when to make the element keyboard focusable (`tabIndex={0}`); `scrolls` is the bare fact. Growth of any kind is seen (a child resizing, nodes added, text changed, `display: contents` wrappers). The element may mount after the hook (a dialog that opens) or be replaced (`key`): it is picked up on the next render and measured again."
+    },
+    {
+      "name": "useTouchDevice",
+      "kind": "hook",
+      "module": "src/touch.ts",
+      "client": true,
+      "summary": "Whether the primary pointer is coarse: a finger (a phone, a tablet). Re-evaluated when it changes. False on the server and during hydration, so the server's HTML is the fine-pointer one and a touch device switches right after hydrating. One definition for every product: never write your own `matchMedia(\"(pointer: coarse)\")`, `ontouchstart` or `navigator.maxTouchPoints` test for \"is this a touch screen\"."
+    },
+    {
+      "name": "useFullscreen",
+      "kind": "hook",
+      "module": "src/useFullscreen.ts",
+      "client": true,
+      "summary": "Fullscreen for a page that runs in a browser: `null` on the server, in an installed app (standalone / fullscreen display mode, iOS `navigator.standalone`) and where the browser has no Fullscreen API (iPhone Safari); else whether it is on and a `set`. `set(true)` must run inside a press or key handler: browsers refuse it otherwise."
+    },
+    {
+      "name": "usePagedList",
+      "kind": "hook",
+      "module": "src/usePagedList.ts",
+      "client": true,
+      "summary": "The rows of a long list and the props of its pager: a numbered pager with a fine pointer; on a touch device (any width) and below md the next chunk loads when the end is reached (loading row, retry, total, end mark; `paging`, `loadMore` change that), and Back from a record shows the same chunks at the same scroll position. Draw `rows` and put `<Pagination {...pager} />` after them; never slice the rows yourself. ```tsx const list = usePagedList({ pageSize: 20, resetKey: [q, status], load: (page) => fetchOrders({ q, status, page }) }); ```"
     },
     {
       "name": "useTabParam",
@@ -3712,7 +3891,7 @@
       "kind": "hook",
       "module": "src/useUnsavedGuard.ts",
       "client": true,
-      "summary": "`dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`, `leave`, `stay`)."
+      "summary": "Warns before unsaved values are lost, where they are typed (rule X1): leaving the section that holds them asks, the same on a phone and a desktop: another `SubNav` item, a phone's way back to its list, a link, browser Back, reload. Each section guards its own values: while another item or the list shows, the guard is asleep. Use it only where losing the values costs real work (X2): a form that edits or creates a stored record, or text the person wrote. Search, filters, view options and a one-field quick input (invite by email) are not guarded: they are discarded silently, so leave the hook off them. `dirty` is true while the form holds changes that are not saved (compare with the loaded values; false right after a successful save, before navigating on). Prompt texts come from the locale table (`unsavedTitle`, `unsavedChanges`, `leave`, `stay`). \"Rời đi\" resets nothing by itself: pass `onDiscard` and reset the typed draft there, so leaving always drops it, on every device and every way out (a phone keeps the section mounted, hidden, under its list). Without `onDiscard` the app's state is kept and the guard asks again when the person is back on that item."
     }
   ],
   "functions": [
@@ -3773,11 +3952,25 @@
       "summary": "Open an item of the DetailOverlay on this route from anywhere (a CommandPalette item, a notification): a new history entry with `?<key>=<id>`, read at once by useDetailParam. Use it instead of `router.push(\"?open=…\")` to the same route: without the Navigation API (Firefox, Safari < 26) the hook cannot hear Next's own same-route navigation unless the list re-renders. For another route, navigate there with the param in the URL (the hook reads it on mount)."
     },
     {
+      "name": "isSelecting",
+      "kind": "function",
+      "module": "src/FilterChipRow.tsx",
+      "client": true,
+      "summary": "The bulk actions replace the filter controls: while something is ticked (or, with `enterButton`, after \"Chọn\")."
+    },
+    {
       "name": "pageWindow",
       "kind": "function",
       "module": "src/Pagination.tsx",
       "client": true,
       "summary": "Page numbers to show around `page` (1-based); `null` = an ellipsis."
+    },
+    {
+      "name": "trailOf",
+      "kind": "function",
+      "module": "src/RouteHeader.tsx",
+      "client": true,
+      "summary": "The levels the route header draws (E8): a crumb that reads the same as the next one is one level (a group named like its only item), and a sub-level the page already shows elsewhere (`shown`: its SubNav's active item, the active tab) is left out. The first crumb and a last crumb that is the page's own title stay. A record opened in a reader or an overlay is not a crumb at all (`ListReader` does not name it); a real route's record (`useRecordCrumb`) is one."
     },
     {
       "name": "startTask",
@@ -3827,6 +4020,41 @@
       "module": "src/a11y.ts",
       "client": true,
       "summary": "Tracks whether the latest focus came from a pointer (mouse / touch) vs the keyboard, so text-entry fields — where browsers always match `:focus-visible` even on mouse click — show the 2px focus outline only on keyboard focus. Safe to call multiple times; attaches once per document in the browser, never during SSR."
+    },
+    {
+      "name": "appManifest",
+      "kind": "function",
+      "module": "src/appInstall.ts",
+      "client": false,
+      "summary": "The web app manifest of a product, for Next's `app/manifest.ts`. `scope` is the app root, so every route stays inside the app: a link that leaves the scope opens iOS's browser bar. Name, colours and icons come from the product's brand kit. export default function manifest(): MetadataRoute.Manifest { return appManifest({ name: \"3D Noobs Manager\", brand, root: `${process.env.NEXT_PUBLIC_BASE_PATH ?? \"\"}/` }); }"
+    },
+    {
+      "name": "appMetadata",
+      "kind": "function",
+      "module": "src/appInstall.ts",
+      "client": false,
+      "summary": "The Apple meta tags and the application name, for the root layout's `metadata`: `export const metadata: Metadata = { title, ...appMetadata({ name }) }`. Next's `appleWebApp.capable` writes `mobile-web-app-capable`; `apple-mobile-web-app-capable` is added through `other`, because iOS Safari older than 16.4 reads only that one."
+    },
+    {
+      "name": "appViewport",
+      "kind": "function",
+      "module": "src/appInstall.ts",
+      "client": false,
+      "summary": "The viewport of a product, for the root layout's `export const viewport`: device width, `viewport-fit=cover` (the page may reach the screen's edges; `AppShell` pads the notch, the status bar and the home indicator itself, from `env(safe-area-inset-*)`) and no zoom lock."
+    },
+    {
+      "name": "closedByBrowser",
+      "kind": "function",
+      "module": "src/browserBack.ts",
+      "client": true,
+      "summary": "True while an overlay is closing because of a Back the browser has already animated (`PopStateEvent.hasUAVisualTransition`; where the browser cannot tell, a touch screen): an overlay that animates its exit (a sheet, the chat) shows none then, or the person sees the page slide away and the overlay leave a second time. A desktop mouse's Back button keeps it."
+    },
+    {
+      "name": "scriptedStep",
+      "kind": "function",
+      "module": "src/browserBack.ts",
+      "client": true,
+      "summary": "A traversal now is a script's own (`history.back()`, `go()`, a router's back), not the person's."
     },
     {
       "name": "normalizeHex",
@@ -3997,11 +4225,53 @@
       "summary": "The [start, end) range of the first match of `query` in `text` (marks and case ignored), or null."
     },
     {
+      "name": "isTouchDevice",
+      "kind": "function",
+      "module": "src/touch.ts",
+      "client": true,
+      "summary": "Now, outside React. False on the server and where `matchMedia` is missing (a test DOM)."
+    },
+    {
       "name": "currentSearch",
       "kind": "function",
       "module": "src/urlState.ts",
       "client": true,
       "summary": ""
+    },
+    {
+      "name": "hasStep",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The current entry was pushed for this mark (whatever sits on it now)."
+    },
+    {
+      "name": "isStep",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The current entry is the one the kit pushed for this mark, with nothing of ours over it: not a sheet's entry or one pushed above it (historyLayer copies the state), not a dirty form's guard entry."
+    },
+    {
+      "name": "isPopping",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": ""
+    },
+    {
+      "name": "popEntry",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "Go back `-delta` entries once, then run `then` there. While one is on its way, `then` joins it and nothing else goes back."
+    },
+    {
+      "name": "entryId",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "Which history entry this is: the same after a replace, another after a push, Back or Forward."
     },
     {
       "name": "resultsSearch",
@@ -4058,6 +4328,13 @@
       "module": "src/urlState.ts",
       "client": true,
       "summary": "Replace one or more filters in the current URL without pushing a history entry (for code outside `useFilterParams`, e.g. legacy link rewrites or programmatic resets). Notifies every `useFilterParams` hook on the page."
+    },
+    {
+      "name": "isInstalledApp",
+      "kind": "function",
+      "module": "src/useFullscreen.ts",
+      "client": true,
+      "summary": "Installed as an app (home screen, desktop install): there is no browser bar to hide, and fullscreen is the app's own `display`."
     },
     {
       "name": "headerPrimary",
@@ -4146,6 +4423,13 @@
       "summary": "Solid dot in a tone (material / category chips and tags)."
     },
     {
+      "name": "KeepTabBarContext",
+      "kind": "constant",
+      "module": "src/DetailOverlay.tsx",
+      "client": true,
+      "summary": "A record on a phone covers AppShell's tab bar. A screen that is not a record sets this: it stops above the bar, which stays usable (nothing of the kit does today: \"Giao diện\" is an item screen of Settings, shellPhone.tsx)."
+    },
+    {
       "name": "localIntroStore",
       "kind": "constant",
       "module": "src/FeatureIntro.tsx",
@@ -4195,11 +4479,11 @@
       "summary": "Height of the bar above the safe area; AppShell pads its main scroll area by this much."
     },
     {
-      "name": "SHEET_SEARCH_ABOVE",
+      "name": "TooltipSideContext",
       "kind": "constant",
-      "module": "src/OptionSheet.tsx",
+      "module": "src/Overlay.tsx",
       "client": true,
-      "summary": "More options than this get the search field and \"Gợi ý\"."
+      "summary": "Where a Tooltip with no `side` of its own shows: AppShell's nav strip sets `right` in the rail, so a product's own tools there match."
     },
     {
       "name": "RecordCrumbContext",
@@ -4335,11 +4619,74 @@
       "summary": "Every logo id by kind, for pickers and lists. Names, colours and spellings: `@semi/ui/logos.json`."
     },
     {
+      "name": "TOUCH",
+      "kind": "constant",
+      "module": "src/touch.ts",
+      "client": true,
+      "summary": "The media query behind `useTouchDevice` and the `touch:` variant."
+    },
+    {
       "name": "viewParams",
       "kind": "constant",
       "module": "src/urlState.ts",
       "client": true,
       "summary": "Params that say what is on top of the results (the open record, a tab), not which results there are. useDetailParam and useTabParam add their own names."
+    },
+    {
+      "name": "recordParams",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The view params that name an open record (useDetailParam's keys): a record belongs to the list it was opened from."
+    },
+    {
+      "name": "SUB_PARAM",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "A two-column Page's item (`?sub=`)."
+    },
+    {
+      "name": "APPEARANCE_SUB",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "`?sub=` of a phone's \"Giao diện\" screen: an item of Settings that the shell adds to the page's own (shellPhone.tsx)."
+    },
+    {
+      "name": "LIST_STEP",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "An item's screen pushed over a phone's list (Page): Back only shows the list, which keeps the content mounted."
+    },
+    {
+      "name": "RECORD_STEP",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "A record pushed over its list (openDetail): closing it goes back."
+    },
+    {
+      "name": "APPEARANCE_STEP",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The \"Giao diện\" screen pushed over Settings."
+    },
+    {
+      "name": "UNDER_GUARD",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The entry a dirty form's guard entry sits on, when it is a list step (useUnsavedGuard)."
+    },
+    {
+      "name": "LIST_MEMORY",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "Not a step: what a chunked list remembers of its entry (listMemory.ts). A replace keeps it too."
     },
     {
       "name": "URL_EVENT",
@@ -4353,7 +4700,7 @@
       "kind": "constant",
       "module": "src/urlState.ts",
       "client": true,
-      "summary": "Fired after a write with `pushState` (before `URL_EVENT`): an overlay that owns a history entry counts the entries above it."
+      "summary": "Fired after a write with `pushState` (before `URL_EVENT`): an overlay that owns a history entry counts the entries above it. With a `detail` (the step's mark) the entry is a navigation, not a filter."
     },
     {
       "name": "HEADER_ICON_BTN",
@@ -4472,7 +4819,14 @@
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the brand primary fill."
+      "summary": "The one main button of a page, a dialog (its commit: Gửi, Lưu) or the nav: the neutral inverse fill; the brand primary where the product opts in (bg-main-button)."
+    },
+    {
+      "name": "BTN_BRAND",
+      "kind": "constant",
+      "module": "styles/buttons.ts",
+      "client": false,
+      "summary": "The product's one signature action: the brand primary fill, whatever the main buttons are."
     },
     {
       "name": "BTN_SECONDARY",
@@ -4556,7 +4910,14 @@
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "Commit action of a dialog (Lưu, In lại, Gửi lệnh): the brand primary."
+      "summary": "Commit action of a dialog (Lưu, In lại, Gửi lệnh): as BTN_PRIMARY."
+    },
+    {
+      "name": "MODAL_BTN_BRAND",
+      "kind": "constant",
+      "module": "styles/buttons.ts",
+      "client": false,
+      "summary": "The signature action at dialog size: the brand primary."
     },
     {
       "name": "MODAL_BTN_SECONDARY",
@@ -4606,6 +4967,13 @@
       "module": "styles/surfaces.ts",
       "client": false,
       "summary": "Content card (C-030): the card surface (bg-card: dark one step above the panel, light recessed one step below the app), separated by tone, no visible border in Flat and Soft (the style's card border, radius and resting shadow; Sharp keeps its 2px line). Add padding at the call site: p-card (sm:p-panel for a roomy one), never tighter (semi-lint card-padding)."
+    },
+    {
+      "name": "CARD_ROW",
+      "kind": "constant",
+      "module": "styles/surfaces.ts",
+      "client": false,
+      "summary": "The padding of a card that holds rows (a switch, a radio group, a checkbox list, rows of a list): 16px at the sides, 8px above and below the rows, so the text of the first and last row is never closer than that to the card's edge, whatever height the row's touch target gives it. Put it on the card that has the rows directly (`${CARD} ${CARD_ROW}`), never `px-4` alone (A8; the card-row sweep in tests/card-rows.spec.ts fails a row that is closer)."
     },
     {
       "name": "CARD_BORDERED",
@@ -4661,7 +5029,7 @@
       "kind": "constant",
       "module": "styles/surfaces.ts",
       "client": false,
-      "summary": "Sub-page toolbar row (filters left, actions right) that sticks to the top of the scrolling content panel. Bleeds to the panel's side padding so cards scroll under an opaque strip; the negative y margin keeps the layout gap unchanged. On phones it sits below the safe area, which `before:` paints over."
+      "summary": "Sub-page toolbar row (filters left, actions right) that sticks to the top of the scrolling content panel. Bleeds to the panel's side padding so cards scroll under an opaque strip; the negative y margin keeps the layout gap unchanged. On phones it sits below the safe area, which `before:` paints over. On a `Page fixed` (nothing scrolls under it, from 664px) it is `relative` (styles/base-global.css): its offset does not depend on its scroller."
     },
     {
       "name": "STICKY_TABS",
@@ -4881,6 +5249,13 @@
       "summary": "A page form's column (D13): never wider than `max-w-2xl`, fields stacked `gap-stack`, labels above the controls."
     },
     {
+      "name": "PANEL_COLUMN",
+      "kind": "constant",
+      "module": "styles/surfaces.ts",
+      "client": false,
+      "summary": "The column of a sub nav page's one content panel (C-186): from `md` as wide as a page form (672px), left aligned, the same for every item; Semi's \"Giao diện\" screen and its card take it too."
+    },
+    {
       "name": "FORM_ACTIONS",
       "kind": "constant",
       "module": "styles/surfaces.ts",
@@ -4892,7 +5267,7 @@
       "kind": "constant",
       "module": "styles/surfaces.ts",
       "client": false,
-      "summary": "`FormActions` on a page: sticks to the bottom of the scrolling page, over the page background (`bg-app`; the panel colour inside the AppShell card), with a line above. The component adds the safe-area padding and lifts it above the on-screen keyboard (`bottom`)."
+      "summary": "`FormActions` on a page: sticks to the bottom of the scrolling page, over the page background (`bg-app`; the panel colour inside the AppShell card), with a line above. From `sm` the line is as wide as the form it closes (a `max-w-2xl` column included); on a phone it reaches the edges. The component adds the safe-area padding and lifts it above the on-screen keyboard (`bottom`)."
     },
     {
       "name": "FIELD_LABEL",
@@ -4927,7 +5302,7 @@
       "kind": "constant",
       "module": "styles/surfaces.ts",
       "client": false,
-      "summary": "The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones."
+      "summary": "The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones. From md the padding is at least the safe area (an installed app with `viewport-fit=cover`: the status bar, the home indicator, a landscape notch; 0 in a browser tab); below md the phone's own pieces pad the top (header, column) and the bottom (tab bar)."
     },
     {
       "name": "SHELL_NAV",
@@ -4972,6 +5347,20 @@
       "summary": "The centred page container inside the card (AppShell without `flush`): at most 1440px, 16 / 24px padding."
     },
     {
+      "name": "ROW_PANEL",
+      "kind": "constant",
+      "module": "styles/surfaces.ts",
+      "client": false,
+      "summary": "A list row that holds a ⋯ `Menu` (rule Y2, DESIGN_SYSTEM §14b \"A row with a menu\"): the row is the one panel, not a button beside a button. Its hover, focus and open-menu fill covers the ⋯ too; the selected row adds `bg-item-selected`. Put the row's main control (a button, `flex-1 min-w-0`, no fill of its own) and `<Menu inRow … />` inside it. `Item` is already such a row."
+    },
+    {
+      "name": "ROW_MENU_TRIGGER",
+      "kind": "constant",
+      "module": "styles/surfaces.ts",
+      "client": false,
+      "summary": "The ⋯ of a row (`Menu inRow`): no fill of its own, shown on the row's hover, focus or open menu on a pointer device, always on touch, 44px hit on a phone. Needs `group/row` on the row (`ROW_PANEL`, `Item`)."
+    },
+    {
       "name": "FOCUS_RING",
       "kind": "constant",
       "module": "styles/utils.ts",
@@ -4983,7 +5372,21 @@
       "kind": "constant",
       "module": "styles/utils.ts",
       "client": false,
-      "summary": "Press feedback of a button or a control (#218): it shrinks to 98% while pressed, in the hover timing (transition-hover carries `scale`). Only where motion is welcome (`motion-safe:`), so reduced motion keeps it still. Buttons, icon buttons, chips, toggles, checkboxes and switches only: never a row, a card or a list item (a large surface that shrinks looks broken); those press with their hover fill (`active:bg-item-hover`, see PRESSABLE)."
+      "summary": "Press feedback (#218; three sizes since round 114c, E4): the pressed element itself (never its text span, so a label cannot shift) shrinks by about 2px whatever its width, in the hover timing (`transition-hover` carries `scale`). Only where motion is welcome (`motion-safe:`), so reduced motion keeps it still. CSS cannot divide by the width, so there are three steps, chosen by what is pressed: `PRESS_ICON` (0.95, `--motion-press-icon`) an icon-only control under about 48px: icon buttons, checkboxes, switches, dots; `PRESS` (0.98, `--motion-press`) a button, chip, toggle, tab or inline item; `PRESS_ROW` (0.99, `--motion-press-row`) a wide row you press, 160px and up (a nav item: `data-nav-item` does it for you). Never a literal `scale-[0.98]` (lint `hand-press`). Buttons, icon buttons, chips, toggles, checkboxes and switches only: never a list item, a card or a table row (a large surface that shrinks looks broken); those press with their hover fill (`active:bg-item-hover`, see PRESSABLE)."
+    },
+    {
+      "name": "PRESS_ICON",
+      "kind": "constant",
+      "module": "styles/utils.ts",
+      "client": false,
+      "summary": "`PRESS` for an icon-only control under about 48px (0.95 = the same shrink in px as the 0.98 of a button)."
+    },
+    {
+      "name": "PRESS_ROW",
+      "kind": "constant",
+      "module": "styles/utils.ts",
+      "client": false,
+      "summary": "`PRESS` for a wide row of 160px and up that is pressed as a control (0.99). A nav item already has it (`data-nav-item`)."
     },
     {
       "name": "HIT_AREA",

@@ -44,6 +44,8 @@ test("useUnsavedGuard: a link click to another page of the app is intercepted", 
 
 test("useUnsavedGuard: clicks that do not leave the page are not intercepted", () => {
   assert.equal(leavesPage(click(), link("https://app.example.com/printers/new?step=1#notes"), HOME), false, "same page, a hash");
+  assert.equal(leavesPage(click(), link("https://app.example.com/printers/new?step=1&sub=team"), HOME), false, "another item, but no guarded section: nothing to lose");
+  assert.equal(leavesPage(click(), link("/printers?sub=team"), HOME), true, "an item of another page");
   assert.equal(leavesPage(click(), link("https://other.example.com/"), HOME), false, "another site (beforeunload covers it)");
   assert.equal(leavesPage(click(), link("/printers", { target: "_blank" }), HOME), false, "new tab");
   assert.equal(leavesPage(click(), link("/export.csv", { download: true }), HOME), false, "download");
@@ -54,6 +56,17 @@ test("useUnsavedGuard: clicks that do not leave the page are not intercepted", (
   assert.equal(leavesPage(click({ defaultPrevented: true }), link("/printers"), HOME), false, "the page handled it");
   assert.equal(leavesPage(click(), link("mailto:a@b.vn"), HOME), false);
   assert.equal(leavesPage(click(), link("tel:+84900000000"), HOME), false);
+});
+
+test("useUnsavedGuard: a link to another item of the same page leaves the guarded section (X1), the same item does not", () => {
+  const on = "https://app.example.com/settings?sub=info";
+  assert.equal(leavesPage(click(), link("/settings?sub=delivery"), on, "info"), true, "another item");
+  assert.equal(leavesPage(click(), link("/settings?sub=info"), on, "info"), false, "the same item");
+  assert.equal(leavesPage(click(), link("/settings"), on, "info", "all"), true, "no ?sub=: the default item, another one");
+  assert.equal(leavesPage(click(), link("/settings"), on, "info", ""), true, "no ?sub=: a phone's list");
+  assert.equal(leavesPage(click(), link("/settings"), on, "all", "all"), false, "no ?sub=: lands on the item that is guarded");
+  assert.equal(leavesPage(click(), link("#notes"), on, "info"), false, "a hash keeps the item");
+  assert.equal(leavesPage(click(), link("/settings?sub=delivery"), on), false, "a page-level guard has no section");
 });
 
 test("FormActions: the keyboard inset lifts the sticky bar by what the keyboard covers, ignores a zoomed page", () => {
@@ -77,6 +90,13 @@ test("form-no-guard: a page form without useUnsavedGuard warns; a guarded form, 
   assert.deepEqual(warn(`<Popover><form><Field label="Tên"><Input /></Field></form></Popover>`), []);
   assert.deepEqual(warn(`// <FormActions> goes last\nconst a = 1;`), []);
   assert.deepEqual(warn(`<form><button>x</button></form>`), [], "no fields, nothing to lose");
+  // X2: losing it costs nothing, so it never asks: a one-field quick input (invite by email) and a search box
+  assert.deepEqual(warn(`<form onSubmit={invite}><Field label="Email" kind="email"><Input /></Field><Button type="submit">Mời</Button></form>`), [], "a one-field quick input");
+  assert.deepEqual(warn(`<form role="search"><Input aria-label="Tìm" /></form>`), [], "a search form");
+  assert.deepEqual(warn(`<form><Field label="Tên"><Input /></Field><Field label="Mô tả"><Textarea /></Field></form>`), ["form-no-guard"], "text the person wrote");
+  assert.deepEqual(warn(`<form><Field label="Tên"><Input /></Field><Field label="Mã"><Input /></Field></form>`), ["form-no-guard"], "a record's fields");
+  assert.deepEqual(warn(`<form><Field label="Tên"><Input /></Field><FormActions /></form>`), ["form-no-guard"], "a record's form ends in FormActions");
+  assert.deepEqual(warn(`<form><Field label="Ghi chú"><Textarea /></Field></form>`), ["form-no-guard"], "one field of written text");
 });
 
 test("action-order: the primary before Huỷ warns; Huỷ first does not", () => {

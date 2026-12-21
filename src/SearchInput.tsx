@@ -115,7 +115,7 @@ export function SearchInput({
         onClick={handleOpen}
         aria-label={label || placeholder}
         title={label || placeholder}
-        className="semi-icon-btn w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control bg-field border border-field-line hover:bg-item-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:active:scale-[0.98] shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+        className="semi-icon-btn w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control bg-field border border-field-line hover:bg-item-hover active:bg-item-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:active:scale-(--motion-press-icon) shrink-0 disabled:opacity-40 disabled:pointer-events-none"
       >
         <Icon name="search" size="lg" className="icon-unset-3.5" />
       </button>
@@ -147,7 +147,7 @@ export function SearchInput({
         onClick={handleClearOrClose}
         aria-label={value || active ? t.clearSearch : t.closeSearch}
         title={value || active ? t.clearSearch : t.closeSearch}
-        className="w-6 h-6 semi-touch:size-(--semi-touch-target) semi-touch:right-0 rounded-chip flex items-center justify-center text-muted hover:text-strong absolute right-1 top-1/2 -translate-y-1/2 transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 disabled:pointer-events-none"
+        className="w-6 h-6 semi-touch:size-(--semi-touch-target) semi-touch:right-0 rounded-chip flex motion-safe:active:scale-(--motion-press-icon) items-center justify-center text-muted hover:text-strong absolute right-1 top-1/2 -translate-y-1/2 transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 disabled:pointer-events-none"
       >
         <Icon name="close" size="sm" className="icon-unset-3" />
       </button>

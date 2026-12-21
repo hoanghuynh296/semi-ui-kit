@@ -253,6 +253,9 @@
   /* Easing (ease-out-soft for entering, ease-in-soft for leaving); the motion-* tokens are plain variables below */
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+  --push-parallax: 30%; /* How far the screen under a push moves to the left, of its own width, at the end of the push (0 at the start); linear with the new screen's progress */
+  --push-dim: 0.11; /* The black the screen under a push is dimmed by at the end of the push (brightness 1 - dim), linear with the progress */
+  --push-shadow: -4px 0 24px rgb(0 0 0 / 0.035); /* The soft shadow the leading edge of the pushed screen throws on the one under it */
 
   /* Global layers (utilities z-sticky … z-tooltip); local stacking inside a component keeps z-10 / z-20 */
   --z-sticky: 30;
@@ -294,14 +297,26 @@
   --motion-crumb-in: 220ms cubic-bezier(0.22, 1, 0.36, 1); /* Breadcrumb entering: opacity + translateX(var(--motion-crumb-distance) → 0) (animate-crumb-in) */
   --motion-crumb-out: 160ms cubic-bezier(0.4, 0, 1, 1); /* Breadcrumb leaving */
   --motion-enter: 400ms cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Page content entering once per route: opacity + translateY(var(--motion-enter-distance) → 0) (animate-enter) */
-  --motion-stagger: 35ms; /* Delay between staggered items (first ~10 only, once per route) */
+  --motion-page: 450ms cubic-bezier(0.16, 1, 0.3, 1); /* Page change: the page content as one group (opacity + translateY(var(--motion-page-distance) → 0), expo out), and the rows that arrive after a skeleton */
+  --motion-page-delay: 80ms; /* The page content starts this long after the title words */
+  --motion-title: 500ms cubic-bezier(0.16, 1, 0.3, 1); /* Page title words rising out of their masks (word-up), only when the title's text changed */
+  --motion-title-stagger: 35ms; /* Delay between the words of a page title */
+  --motion-title-travel: 60%; /* How far below its line a title word starts (no rotation) */
+  --motion-stagger: 30ms; /* Delay between rows that arrive after a skeleton (at most 8; the delay stops growing at 150ms) */
   --motion-pulse: 2.5s ease-in-out; /* Skeleton pulse, opacity 1 → 0.6 → 1 (animate-pulse) */
   --motion-tooltip: 200ms cubic-bezier(0.16, 1, 0.3, 1); /* Tooltip / popover entering: opacity + scale(var(--motion-tooltip-scale) → 1) (animate-tooltip-in) */
   --motion-disclosure: 300ms ease-out; /* Disclosure opening (closing: motion-disclosure-close) */
   --motion-disclosure-close: 300ms ease-in; /* Disclosure closing */
   --motion-slide: 300ms ease-out; /* Sliding active pill of a segmented control / pill tabs */
+  --motion-select: 160ms cubic-bezier(0.2, 0.8, 0.2, 1); /* A nav tab, SubNav item or tab bar item pressed or newly chosen by something other than the person (a shortcut, Back): the item settles from its press scale to 1 once (base-global.css [data-nav-item], src/navSelect.ts); never replayed for the item just pressed; always on, no layout shift */
+  --motion-press-icon: 0.95; /* Press scale of an icon-only control (under about 48px wide: icon buttons, checkboxes, switches, dots); about a 1.5px shrink (PRESS_ICON, 1 under reduced motion) */
+  --motion-press: 0.98; /* Press scale of a button, chip, toggle, tab or inline item (PRESS, 1 under reduced motion) */
+  --motion-press-row: 0.99; /* Press scale of a wide row you press (160px and up: a nav item, a SubNav item; PRESS_ROW, 1 under reduced motion). The same shrink in px as the others: the factor follows the width */
+  --motion-push: 320ms cubic-bezier(0.02, 0.7, 0.28, 1); /* A pushed screen on a phone coming in (iOS push, measured on iOS Settings, 113z): the new screen slides in from the right edge; the one under it moves --push-parallax left and dims by --push-dim in step */
+  --motion-pop: 380ms cubic-bezier(0.27, 0.91, 0.35, 1); /* A pushed screen on a phone leaving (iOS pop, measured): it slides out to the right while the screen under it comes back and loses its dim */
   --motion-crumb-distance: -6px; /* Breadcrumb entrance offset (0 under reduced motion) */
   --motion-enter-distance: 4px; /* Content entrance offset (0 under reduced motion) */
+  --motion-page-distance: 6px; /* Page change rise of the page content and of rows (0 under reduced motion) */
   --motion-tooltip-scale: 0.96; /* Tooltip entrance scale (1 under reduced motion) */
 }
 
@@ -309,7 +324,11 @@
   :root {
     --motion-crumb-distance: 0px;
     --motion-enter-distance: 0px;
+    --motion-page-distance: 0px;
     --motion-tooltip-scale: 1;
+    --motion-press-icon: 1;
+    --motion-press: 1;
+    --motion-press-row: 1;
   }
 }
 
@@ -364,16 +383,19 @@
   --color-control-line: var(--semi-control-line); /* Boundary of an input you type in or tick (text field, select field, checkbox, radio): ≥ 3:1 on every surface (WCAG 1.4.11). Cards and tables keep line */
   --color-control-line-hover: var(--semi-control-line-hover); /* Hover of control-line */
   --color-divider: var(--semi-divider); /* Đường phân cách nhẹ giữa các hàng */
-  --color-primary: var(--semi-primary); /* Brand primary fill: the main button of a page / modal / nav, attention count badges, "New" tags, the active big-tab underline. Nothing else. A brand kit sets it */
+  --color-main-button: var(--semi-main-button); /* Fill of a main button (Button variant="primary"): neutral, the inverse fill. data-buttons="brand" on <html> (or "buttons": "brand" in brand.json) makes it the brand primary */
+  --color-main-button-hover: var(--semi-main-button-hover); /* Hover of the main button fill */
+  --color-on-main-button: var(--semi-on-main-button); /* Text / icon on bg-main-button */
+  --color-primary: var(--semi-primary); /* Brand primary fill: attention count badges and dots, the active big-tab underline, and buttons the product opts in (variant="brand", or every main button via bg-main-button). Nothing else. A brand kit sets it */
   --color-primary-hover: var(--semi-primary-hover); /* Hover of the primary fill */
   --color-on-primary: var(--semi-on-primary); /* Text / icon on bg-primary (≥ 4.5:1, picked by the brand generator) */
   --color-secondary: var(--semi-secondary); /* Brand secondary fill (optional; the primary when the brand has none): the secondary main button only */
   --color-secondary-hover: var(--semi-secondary-hover); /* Hover of the secondary fill */
   --color-on-secondary: var(--semi-on-secondary); /* Text / icon on bg-secondary */
-  --color-new-tag: var(--semi-new-tag); /* "Mới" / "New" tag fill: the brand primary at 18% (bg-new-tag, NEW_TAG / NewTag) */
-  --color-new-tag-text-dark: var(--semi-new-tag-text-dark); /* Text of the New tag in the dark theme, picked by the token build (Semi's default) or the brand generator (a kit): the brand when it reaches 4.5:1 on the tag over canvas, app, panel and card, else the strong text. Use text-on-new-tag */
-  --color-new-tag-text-light: var(--semi-new-tag-text-light); /* Text of the New tag in the light theme (same rule as new-tag-text-dark). Use text-on-new-tag */
-  --color-on-new-tag: var(--semi-on-new-tag); /* Text on bg-new-tag: the brand where it is AA on that tint, else the strong text (the token build checks it) */
+  --color-new-tag: var(--semi-new-tag); /* "Mới" / "New" tag fill: neutral grey, the track fill, in every brand (bg-new-tag, NEW_TAG / NewTag) */
+  --color-new-tag-text-dark: var(--semi-new-tag-text-dark); /* Deprecated, unused: the New tag's text is the strong text (text-on-new-tag). Kept so older brand kits that set it change nothing */
+  --color-new-tag-text-light: var(--semi-new-tag-text-light); /* Deprecated, unused (see new-tag-text-dark) */
+  --color-on-new-tag: var(--semi-on-new-tag); /* Text on bg-new-tag: the strong text (AA on the grey tag over every surface, the token build checks it) */
   --color-focus: var(--semi-focus); /* Keyboard focus ring (ring-focus) and focused-control border: the strong text colour, ≥ 3:1 on every surface. Neutral, never the brand */
   --color-danger-fg: var(--semi-danger-fg); /* Destructive / error text on surfaces and on its tint (≥ 4.5:1 over every surface) */
   --color-success-fg: var(--semi-success-fg); /* Success / online text on surfaces */
@@ -500,16 +522,19 @@
   --semi-control-line: color-mix(in oklab, var(--semi-text-muted) 65%, transparent);
   --semi-control-line-hover: var(--semi-text-muted);
   --semi-divider: rgba(255, 255, 255, 0.05);
+  --semi-main-button: var(--semi-inverted);
+  --semi-main-button-hover: var(--semi-inverted-hover);
+  --semi-on-main-button: var(--semi-on-inverted);
   --semi-primary: #00ae42;
   --semi-primary-hover: #2fc155;
   --semi-on-primary: #0c0d0e;
   --semi-secondary: var(--semi-primary);
   --semi-secondary-hover: var(--semi-primary-hover);
   --semi-on-secondary: var(--semi-on-primary);
-  --semi-new-tag: color-mix(in oklab, var(--semi-primary) 18%, transparent);
+  --semi-new-tag: var(--semi-track);
   --semi-new-tag-text-dark: #f5f5f5;
   --semi-new-tag-text-light: #111111;
-  --semi-on-new-tag: var(--semi-new-tag-text-dark);
+  --semi-on-new-tag: var(--semi-text-strong);
   --semi-focus: var(--semi-text-strong);
   --semi-danger-fg: var(--color-rose-300);
   --semi-success-fg: var(--color-emerald-400);
@@ -635,16 +660,19 @@
   --semi-control-line: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
   --semi-control-line-hover: var(--semi-text-muted);
   --semi-divider: rgba(0, 0, 0, 0.05);
+  --semi-main-button: var(--semi-inverted);
+  --semi-main-button-hover: var(--semi-inverted-hover);
+  --semi-on-main-button: var(--semi-on-inverted);
   --semi-primary: #00ae42;
   --semi-primary-hover: #2fc155;
   --semi-on-primary: #0c0d0e;
   --semi-secondary: var(--semi-primary);
   --semi-secondary-hover: var(--semi-primary-hover);
   --semi-on-secondary: var(--semi-on-primary);
-  --semi-new-tag: color-mix(in oklab, var(--semi-primary) 18%, transparent);
+  --semi-new-tag: var(--semi-track);
   --semi-new-tag-text-dark: #f5f5f5;
   --semi-new-tag-text-light: #111111;
-  --semi-on-new-tag: var(--semi-new-tag-text-light);
+  --semi-on-new-tag: var(--semi-text-strong);
   --semi-focus: var(--semi-text-strong);
   --semi-danger-fg: var(--color-rose-700);
   --semi-success-fg: var(--color-emerald-700);
@@ -770,16 +798,19 @@
     --semi-control-line: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
     --semi-control-line-hover: var(--semi-text-muted);
     --semi-divider: rgba(0, 0, 0, 0.05);
+    --semi-main-button: var(--semi-inverted);
+    --semi-main-button-hover: var(--semi-inverted-hover);
+    --semi-on-main-button: var(--semi-on-inverted);
     --semi-primary: #00ae42;
     --semi-primary-hover: #2fc155;
     --semi-on-primary: #0c0d0e;
     --semi-secondary: var(--semi-primary);
     --semi-secondary-hover: var(--semi-primary-hover);
     --semi-on-secondary: var(--semi-on-primary);
-    --semi-new-tag: color-mix(in oklab, var(--semi-primary) 18%, transparent);
+    --semi-new-tag: var(--semi-track);
     --semi-new-tag-text-dark: #f5f5f5;
     --semi-new-tag-text-light: #111111;
-    --semi-on-new-tag: var(--semi-new-tag-text-light);
+    --semi-on-new-tag: var(--semi-text-strong);
     --semi-focus: var(--semi-text-strong);
     --semi-danger-fg: var(--color-rose-700);
     --semi-success-fg: var(--color-emerald-700);
@@ -980,6 +1011,14 @@
   }
 }
 
+/* data-buttons="brand" on <html> (or a wrapper): every main button takes the brand primary fill. A brand kit does it with brand.json "buttons": "brand" */
+[data-buttons="brand"],
+[data-buttons="brand"] :is([data-theme], .dark, .light) {
+  --semi-main-button: var(--semi-primary);
+  --semi-main-button-hover: var(--semi-primary-hover);
+  --semi-on-main-button: var(--semi-on-primary);
+}
+
 /* --color-* runtime variables for app CSS (var(--color-panel)), re-resolved in every theme scope */
 :root,
 [data-theme],
@@ -1025,6 +1064,9 @@
   --color-control-line: var(--semi-control-line);
   --color-control-line-hover: var(--semi-control-line-hover);
   --color-divider: var(--semi-divider);
+  --color-main-button: var(--semi-main-button);
+  --color-main-button-hover: var(--semi-main-button-hover);
+  --color-on-main-button: var(--semi-on-main-button);
   --color-primary: var(--semi-primary);
   --color-primary-hover: var(--semi-primary-hover);
   --color-on-primary: var(--semi-on-primary);
