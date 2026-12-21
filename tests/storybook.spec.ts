@@ -246,6 +246,18 @@ test("Modal traps focus, closes on Escape and returns focus to the opener", asyn
   await expect(opener).toBeFocused();
 });
 
+test("a Popover inside a Modal closes on a press elsewhere in the dialog body", async ({ page }) => {
+  await open(page, "/components/modal/", "dark");
+  await example(page, "modal/layers").getByRole("button", { name: "Chọn vật liệu" }).click();
+  const dialog = page.getByRole("dialog", { name: "Vật liệu in" });
+  await dialog.getByRole("button", { name: "Nhiệt độ gợi ý" }).click();
+  const pop = page.getByRole("dialog", { name: "Nhiệt độ gợi ý" });
+  await expect(pop).toBeVisible();
+  await dialog.getByRole("heading").first().click();
+  await expect(pop).toBeHidden();
+  await expect(dialog).toBeVisible();
+});
+
 test("Escape closes the layer inside a Modal first; Tab in a portaled Popover does not jump back into the Modal", async ({ page }) => {
   await open(page, "/components/modal/", "dark");
   await example(page, "modal/layers").getByRole("button", { name: "Chọn vật liệu" }).click();

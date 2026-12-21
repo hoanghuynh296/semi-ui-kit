@@ -70,7 +70,11 @@ export function Popover({
   // A layer opened from inside the panel (a Menu, a Select list, a Modal, a Drawer) is portaled to `body`, so it is outside the
   // panel's DOM, and when the panel holds the page's actions (behind a narrow header's ⋯) they are not its React children
   // either. A press or focus in such a layer is not "outside": closing here unmounted the action before its click.
-  const inLayer = (el: Node | null) => el instanceof Element && el.closest('[data-semi-floating], [aria-modal="true"]') !== null;
+  // A layer that holds the trigger itself (the Popover sits inside a Modal) is the Popover's own surroundings: a press elsewhere in it is outside.
+  const inLayer = (el: Node | null) => {
+    const layer = el instanceof Element ? el.closest('[data-semi-floating], [aria-modal="true"]') : null;
+    return !!layer && !layer.contains(triggerRef.current);
+  };
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
