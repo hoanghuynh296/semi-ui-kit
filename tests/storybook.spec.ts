@@ -149,7 +149,10 @@ function phoneOverflow(page: Page) {
         if (b.right > cb.right + 1 || b.left < cb.left - 1) out.push(`sticky-bar "${(el.textContent || "").trim().slice(0, 30)}"`);
         continue;
       }
-      if (!clipped && (b.right > right || b.left < left)) out.push(`${el.tagName.toLowerCase()} "${(el.textContent || "").trim().slice(0, 30)}"`);
+      // A scroller drawn as `px-0.5 -mx-0.5` (a chip row: room for the focus ring) lines its content up with the gutter: its content edge counts
+      const own = getComputedStyle(el);
+      const pad = own.overflowX !== "visible" ? [parseFloat(own.paddingLeft), parseFloat(own.paddingRight)] : [0, 0];
+      if (!clipped && (b.right - pad[1] > right || b.left + pad[0] < left)) out.push(`${el.tagName.toLowerCase()} "${(el.textContent || "").trim().slice(0, 30)}"`);
     }
     return out.slice(0, 5);
   });
