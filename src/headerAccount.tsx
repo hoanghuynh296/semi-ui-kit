@@ -8,6 +8,7 @@ import React, { createContext, useCallback, useEffect, useLayoutEffect, useRef, 
 import { LetterAvatar } from "./Feedback";
 import { Menu, Tooltip } from "./Overlay";
 import { useAccountMenu } from "./accountMenu";
+import { useSemiLocale } from "./locale";
 import type { ShellAccount } from "./RouteHeader";
 import { cn, FOCUS_RING } from "../styles/utils";
 
@@ -56,6 +57,7 @@ const PROBE_TEXT = "before:content-[attr(data-text)]";
 
 export function HeaderAccount({ account, bar, narrow }: { account: ShellAccount; bar: React.RefObject<HTMLElement | null>; /** The page's actions are behind the ⋯: the row has no room for text. */ narrow: boolean }) {
   const menu = useAccountMenu(account);
+  const t = useSemiLocale();
   const { name, detail, avatarSrc } = account;
   const ref = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<Form>("avatar");
@@ -116,7 +118,8 @@ export function HeaderAccount({ account, bar, narrow }: { account: ShellAccount;
           <Tooltip content={form === "avatar" ? name : null}>
             <button
               type="button"
-              aria-label={menu.label}
+              // the text forms are named by their visible text (WCAG 2.5.3); the avatar alone by the label
+              aria-label={form === "avatar" ? menu.label : undefined}
               className={cn(
                 "semi-icon-btn h-control rounded-full flex items-center shrink-0 cursor-pointer hover:bg-item-hover motion-safe:active:scale-(--motion-press) transition-hover",
                 form === "avatar" ? "w-control justify-center" : TEXT_FORM,
@@ -125,8 +128,10 @@ export function HeaderAccount({ account, bar, narrow }: { account: ShellAccount;
             >
               {avatar}
               {form !== "avatar" && (
-                <span aria-hidden>
+                <span>
+                  <span className="sr-only">{t.account}: </span>
                   <span data-account-name="" className={NAME}>{name}</span>
+                  {form === "full" && " "}
                   {form === "full" && <span data-account-detail="" className={DETAIL}>{detail}</span>}
                 </span>
               )}
