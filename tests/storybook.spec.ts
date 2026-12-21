@@ -1748,8 +1748,9 @@ test("List page block: title row with its action on one row, views and filters i
     const page = await browser.newPage({ viewport: { width, height: 932 }, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     await open(page, "/components/list-page/", phone ? "light" : "dark");
     const ex = example(page, "list-page/page");
-    const title = ex.getByRole("heading", { level: 1, name: "Đơn hàng" });
-    const create = ex.getByRole("button", { name: "Tạo đơn" });
+    // from md under AppShell the title and the action are drawn in the route header, outside the example (C-172, C-183); a phone keeps them in the card
+    const title = page.getByRole("heading", { level: 1, name: "Đơn hàng" }).filter({ visible: true });
+    const create = page.getByRole("button", { name: "Tạo đơn" }).filter({ visible: true });
     await expect(create).toBeVisible();
     const [t, c] = [await title.boundingBox(), await create.boundingBox()];
     expect(Math.abs(c!.y + c!.height / 2 - (t!.y + t!.height / 2))).toBeLessThan(Math.max(t!.height, c!.height) / 2);
@@ -1766,32 +1767,45 @@ test("List page block: title row with its action on one row, views and filters i
       await expect(page).not.toHaveURL(/f\.branch/);
       await expect(page).toHaveURL(/[?&]view=done(&|$)/);
     } else {
-      // from the keyboard (a mouse click would leave the pointer over the bottom sheet that opens under it)
-      const type = ex.getByRole("button", { name: "Đang xử lý" });
-      await type.focus();
+      // the phone's one pill carries a single "Bộ lọc và sắp xếp" button: the views, the sort and every filter are rows of one sheet,
+      // each choice a pushed page of radios (a choice goes back to the sheet). From the keyboard (a mouse click would leave the
+      // pointer over the bottom sheet that opens under it)
+      await ex.getByRole("button", { name: /^Bộ lọc và sắp xếp/ }).focus();
       await page.keyboard.press("Enter");
-      const views = page.getByRole("menu", { name: "Đang xử lý" });
-      await expect(views.getByRole("menuitemradio", { name: "Đang xử lý" })).toBeFocused();
-      await expect(views.getByRole("menuitemradio", { name: "Đang xử lý" })).toHaveAttribute("aria-checked", "true");
+      const panel = page.getByRole("dialog");
+      await expect(panel).toHaveAccessibleName("Bộ lọc");
+      const row = (name: RegExp) => panel.getByRole("button", { name });
+      const open = async (name: RegExp, heading: string) => {
+        await row(name).focus();
+        await page.keyboard.press("Enter");
+        // the dialog is named by the page that is pushed
+        await expect(page.getByRole("dialog", { name: heading }).getByRole("heading", { name: heading })).toBeVisible();
+      };
+      // the views: opens on the current one, ↓ moves, Enter picks and goes back
+      await open(/^Trạng thái đơn/, "Trạng thái đơn");
+      await expect(panel.getByRole("radio", { name: "Đang xử lý" })).toBeFocused();
+      await expect(panel.getByRole("radio", { name: "Đang xử lý" })).toHaveAttribute("aria-checked", "true");
       await page.keyboard.press("ArrowDown");
-      await expect(views.getByRole("menuitemradio", { name: "Đã xong" })).toBeFocused();
+      await expect(panel.getByRole("radio", { name: "Đã xong" })).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/[?&]view=done(&|$)/);
-      await ex.getByRole("button", { name: /^Bộ lọc/ }).click();
-      const panel = page.getByRole("dialog", { name: "Bộ lọc" });
-      await panel.getByRole("button", { name: /^Chi nhánh/ }).click();
+      await expect(row(/^Trạng thái đơn\s*Đã xong/)).toBeVisible();
+      // a filter: Space picks, the row says it, "Tất cả" clears it from the URL
+      await open(/^Chi nhánh/, "Chi nhánh");
       const radio = panel.getByRole("radio", { name: "Hồ Chí Minh" });
       await radio.focus();
       await page.keyboard.press("Space");
       await expect(page).toHaveURL(/[?&]f\.branch=hcm(&|$)/);
-      await expect(panel.getByRole("button", { name: /^Chi nhánh\s*Hồ Chí Minh/ })).toBeVisible();
+      await expect(row(/^Chi nhánh\s*Hồ Chí Minh/)).toBeVisible();
+      await open(/^Chi nhánh/, "Chi nhánh");
+      await expect(panel.getByRole("radio", { name: "Hồ Chí Minh" })).toBeFocused();
       await page.keyboard.press("ArrowDown");
-      await expect(panel.getByRole("radio", { name: "Hà Nội" })).toBeChecked();
+      await expect(panel.getByRole("radio", { name: "Hà Nội" })).toBeFocused();
+      await page.keyboard.press("Space");
       await expect(page).toHaveURL(/[?&]f\.branch=hn(&|$)/);
-      await page.keyboard.press("ArrowUp");
-      await expect(panel.getByRole("radio", { name: "Hồ Chí Minh" })).toBeChecked();
-      await page.keyboard.press("ArrowUp");
-      await expect(panel.getByRole("radio", { name: "Tất cả" })).toBeChecked();
+      await open(/^Chi nhánh/, "Chi nhánh");
+      await panel.getByRole("radio", { name: "Tất cả" }).focus();
+      await page.keyboard.press("Space");
       await expect(page).not.toHaveURL(/f\.branch/);
       expect(await lowContrast(page)).toEqual([]);
       await page.keyboard.press("Escape");
