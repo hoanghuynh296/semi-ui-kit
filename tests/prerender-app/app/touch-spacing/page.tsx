@@ -42,7 +42,7 @@ export default function TouchSpacing() {
           <SubNav activeId="x" sections={[{ label: "Group", actions: [{ icon: "plus", label: "New", onClick: nop }, { icon: "search", label: "Find", onClick: nop }, { icon: "more", label: "Menu", onClick: nop }], items: [{ id: "x", label: "X" }] }]} />
         </div>
       </Row>
-      <Row id="chat"><div className="h-64 flex"><ChatPanel title="Chat" widthKey={null} onClose={nop} onNewChat={nop}>{null}</ChatPanel></div></Row>
+      <Row id="chat"><div className="h-64 flex"><ChatPanel placement="workspace" title="Chat" widthKey={null} onClose={nop} onNewChat={nop}>{null}</ChatPanel></div></Row>
       <Button onClick={() => setOpen(true)}>Open detail</Button>
       <DetailOverlay open={open} onClose={() => setOpen(false)} title={"Detail of a long order ".repeat(8)} onCopyLink={nop} index={1} total={3} onPrev={nop} onNext={nop}>x</DetailOverlay>
     </AppShell>
