@@ -25,13 +25,31 @@ function load(token: string): Saved | undefined {
   }
 }
 
-function save(token: string, saved: Saved) {
-  memory.set(token, saved);
-  try {
-    window.sessionStorage.setItem(STORE + token, JSON.stringify(saved));
-  } catch {
-    /* no storage: memory still holds it until a reload */
+/** Not yet in sessionStorage: a scroll event comes every frame, a write each is too much (JSON + a synchronous store). */
+const unsaved = new Set<string>();
+let frame = 0;
+
+/** Writes what changed since the last write: once per frame while scrolling, at once on a click and on pagehide. */
+function persist() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  for (const token of unsaved) {
+    try {
+      const saved = memory.get(token);
+      if (saved) window.sessionStorage.setItem(STORE + token, JSON.stringify(saved));
+    } catch {
+      /* no storage: memory still holds it until a reload */
+    }
   }
+  unsaved.clear();
+}
+
+/** The position is in memory now; the store follows within a frame (or `now`). */
+function save(token: string, saved: Saved, now = false) {
+  memory.set(token, saved);
+  unsaved.add(token);
+  if (now) persist();
+  else if (!frame) frame = requestAnimationFrame(persist);
 }
 
 /** What scrolls the list: the first ancestor that does (AppShell's card), else the window. */
@@ -105,11 +123,12 @@ export function useListMemory(id: string, key: string, on: boolean, onRestore?: 
   useLayoutEffect(() => {
     if (!on) return;
     const path = window.location.pathname;
-    const keep = () => {
+    const keep = (e?: Event) => {
       const el = anchor.current;
       // not while the list is hidden (a record in its place) or its page is left, nor before it is put back
       if (pending.current || !el?.getClientRects().length || window.location.pathname !== path) return;
-      save(token(), { key, chunks, top: scrollerOf(el).scrollTop });
+      // a scroll only updates memory (the store follows within a frame); a click, pagehide and the first call write at once
+      save(token(), { key, chunks, top: scrollerOf(el).scrollTop }, e?.type !== "scroll");
     };
     keep();
     document.addEventListener("scroll", keep, { capture: true, passive: true });
@@ -118,6 +137,7 @@ export function useListMemory(id: string, key: string, on: boolean, onRestore?: 
     // and before a reload, whose last scroll event may not have come
     window.addEventListener("pagehide", keep);
     return () => {
+      persist();
       window.removeEventListener("pagehide", keep);
       document.removeEventListener("scroll", keep, { capture: true });
       document.removeEventListener("click", keep, true);

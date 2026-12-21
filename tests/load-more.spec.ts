@@ -243,6 +243,38 @@ test("iPad portrait (820x1180, touch): Back from a record shows the same chunks 
   await expect.poll(() => scrollTop(page)).toBe(at);
 });
 
+test("phone: a burst of scroll events writes sessionStorage once per frame, not once per event, and the place is still kept", async ({ browser }) => {
+  const page = await open(browser);
+  await expect(rows(page)).toHaveCount(20);
+  await page.evaluate(() => {
+    const w = window as unknown as { writes: number };
+    w.writes = 0;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (k.startsWith("semi-list:")) w.writes++;
+      return set.call(this, k, v);
+    };
+  });
+  // 40 scroll events in one task: one frame
+  const events = await card(page).evaluate(async (el) => {
+    let n = 0;
+    el.addEventListener("scroll", () => n++);
+    for (let i = 1; i <= 40; i++) {
+      el.scrollTop = i * 10;
+      el.dispatchEvent(new Event("scroll"));
+    }
+    return n;
+  });
+  expect(events).toBeGreaterThanOrEqual(40);
+  await page.waitForTimeout(300);
+  const writes = await page.evaluate(() => (window as unknown as { writes: number }).writes);
+  expect(writes).toBeGreaterThan(0);
+  expect(writes).toBeLessThan(8);
+  // the last position is the one stored
+  const stored = await page.evaluate(() => Object.entries(sessionStorage).filter(([k]) => k.startsWith("semi-list:")).map(([, v]) => JSON.parse(v).top));
+  expect(stored).toContain(await scrollTop(page));
+});
+
 const mark = (page: Page, label: string) => page.getByRole("img", { name: label }).filter({ visible: true });
 /** The mark sits just after the title's box, on its first line, and shows no word. */
 const beside = async (page: Page, heading: string, label: string) => {
