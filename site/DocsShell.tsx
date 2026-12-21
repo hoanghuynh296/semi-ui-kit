@@ -122,7 +122,7 @@ const COMPACT: ShellSlotState = { collapsed: true, rail: true };
 /**
  * The docs frame shared by the Semi docs and every brand preview: AppShell with the caller's own sections first
  * (home, foundations, brand…) and then one section per component group. The active item follows the URL; the route
- * header shows the group and the page, and `actions` (theme, version) on its right. Global search opens a
+ * header shows the group and the page, and `right` (theme, version) on its right. Global search opens a
  * `CommandDialog` from the pinned bottom trigger in the nav bar (or ⌘K / Ctrl+K).
  */
 export function DocsShell({
@@ -130,6 +130,7 @@ export function DocsShell({
   logoIcon = "sparkles",
   sections = [],
   actions,
+  right,
   tools,
   account,
   footer,
@@ -141,8 +142,10 @@ export function DocsShell({
   logoIcon?: IconName;
   /** Sections shown above the component groups (e.g. Introduction, Foundations). */
   sections?: ShellNavSection[];
-  /** The route header's right side (theme switch, version): AppShell `header.actions`. */
+  /** App-wide icon buttons (32×32): AppShell `header.actions`; from md they sit in the strip at the bottom of the nav, which has no room for wider things. */
   actions?: ShellSlot;
+  /** The route header's right side (theme switch, version): AppShell `header.right`. It stays in the header from md and replaces `actions` and `account`. */
+  right?: ShellSlot;
   /** The nav's bottom row: AppShell `tools`. */
   tools?: AppShellProps["tools"];
   /**
@@ -243,6 +246,7 @@ export function DocsShell({
         navFooter={<NavCommandTrigger onOpen={() => setSearchOpen(true)} hotkeyEnabled={!onCommandDoc} />}
         header={{
           actions: actions ?? legacyActions,
+          right,
           crumbs:
             rail && activeDoc
               ? [

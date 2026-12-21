@@ -1,0 +1,1 @@
+- **Fixed (docs site): the version, the inspector switch and the theme menu are in the route header again** (`DocsShell` `right`; they had been passed as `actions`, which AppShell draws in the nav strip where a wide node ran past the nav's edge and over the content). `DocsShell` takes an optional `right` (AppShell `header.right`); `actions` stays for icon buttons.

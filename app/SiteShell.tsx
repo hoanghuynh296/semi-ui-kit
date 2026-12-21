@@ -46,7 +46,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         sections={START}
         mainAction={{ label: "GitHub Repository", icon: "external", href: "https://github.com/hoanghuynh296/semi-ui-kit", external: true }}
         // the route header's right side: the version, then the theme (Light / Dark / System, keeps "system")
-        actions={
+        right={
           <>
             <span className="hidden sm:inline-flex items-center gap-2 mr-2 text-chrome text-muted tabular-nums">
               @semi/ui v{pkg.version}
