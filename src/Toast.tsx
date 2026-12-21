@@ -58,9 +58,9 @@ interface ToastItem extends ToastOptions {
 const TOAST_EXIT_MS = 220;
 /** Below sm the toast is a banner (the same 40rem as `semi-touch:`), and so it is on a touch device at any width. */
 const NARROW = "(width < 40rem)";
-const banner = () => typeof window !== "undefined" && (window.matchMedia(NARROW).matches || isTouchDevice());
+const banner = () => typeof window !== "undefined" && (!!window.matchMedia?.(NARROW)?.matches || isTouchDevice());
 /** A banner that animates out: not under reduced motion (otherwise it is removed at once, as on desktop). */
-const animatedExit = () => banner() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const animatedExit = () => banner() && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
 /** A navigation within this long of an undo toast being shown is that action's own (delete, then `router.push(list)`). */
 export const TOAST_NAV_GRACE = 2000;
