@@ -85,9 +85,11 @@ test("a narrow window with a mouse, a wide screen: the row holds, and from md no
   await press(page, "Giao hàng và thanh toán");
   expect(await oneRow(page)).toMatchObject({ centred: true, sameLine: true, whole: true, inside: true, target: true });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(h1(page)).toHaveText("Thư");
+  // wide layouts: the page title is in the route header, large (C-162), not in the page column
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Thư");
   await expect(col(page).locator("[data-page-subnav-back]")).toBeHidden();
-  expect((await action(page).boundingBox())!.width).toBeGreaterThan(100);
+  // the page's actions sit on the right of that row, before the app-wide tools (C-162)
+  expect((await page.getByRole("button", { name: "Tin nhắn mới" }).filter({ visible: true }).boundingBox())!.width).toBeGreaterThan(100);
   await page.close();
 });
 
