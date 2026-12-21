@@ -7,20 +7,23 @@ import docs from "../examples/list.generated.json" with { type: "json" };
 // (The showcase, app/demo/showcase, is a test product that judges Semi and is not edited: its own bare buttons are not swept.)
 const PAGES = ["/", "/components/", "/foundations/", "/icons/", "/demo/app-shell/", ...docs.map((d) => `/components/${d.id}/`)];
 
-test("every pressable on the docs site reacts while pressed", async ({ page }) => {
-  test.setTimeout(240_000);
-  const found: Record<string, string[]> = {};
-  for (const path of PAGES) {
-    await page.goto(path);
-    await page.waitForLoadState("networkidle");
-    const hits = await page.evaluate(pressAudit, { classes: Number(process.env.PRESS_CLASSES || 6) });
-    for (const h of hits) (found[`${h.semi || "-"} ${h.tag}${h.role ? `[${h.role}]` : ""} ${h.cls}`] ??= []).push(`${path} "${h.name}"`);
-  }
-  if (process.env.PRESS_OUT) (await import("node:fs")).writeFileSync(process.env.PRESS_OUT, JSON.stringify(found, null, 1));
-  const lines = Object.entries(found).map(([k, v]) => `${k}  (${v.length}) e.g. ${v[0]}`);
-  console.log(lines.join("\n"));
-  expect(lines, "pressables with no :active reaction").toEqual([]);
-});
+// In chunks of 20 pages, so each is a test of its own: one test of all 120 pages took 85s alone and passed 240s on a loaded runner
+const CHUNK = 20;
+for (let i = 0; i < PAGES.length; i += CHUNK)
+  test(`every pressable on the docs site reacts while pressed (pages ${i + 1}-${Math.min(i + CHUNK, PAGES.length)})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const found: Record<string, string[]> = {};
+    for (const path of PAGES.slice(i, i + CHUNK)) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      const hits = await page.evaluate(pressAudit, { classes: Number(process.env.PRESS_CLASSES || 6) });
+      for (const h of hits) (found[`${h.semi || "-"} ${h.tag}${h.role ? `[${h.role}]` : ""} ${h.cls}`] ??= []).push(`${path} "${h.name}"`);
+    }
+    if (process.env.PRESS_OUT) (await import("node:fs")).writeFileSync(`${process.env.PRESS_OUT}.${i}`, JSON.stringify(found, null, 1));
+    const lines = Object.entries(found).map(([k, v]) => `${k}  (${v.length}) e.g. ${v[0]}`);
+    console.log(lines.join("\n"));
+    expect(lines, "pressables with no :active reaction").toEqual([]);
+  });
 
 // One reaction per tap (round 114c, E4): a nav item pressed goes to its press scale ON THE ITEM (0.99 a wide row; never its
 // text span, so a label cannot shift); when the route commits the pressed item does NOT replay; an item chosen without a
