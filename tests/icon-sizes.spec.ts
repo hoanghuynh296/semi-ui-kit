@@ -403,6 +403,8 @@ test("icons · an icon-only button of a bar takes icon-lg, one in the content ic
       let found = 0;
       for (const [doc, selector, unset, role] of ALONE) {
         await page.goto(`/components/${doc}${doc.includes("?") ? "" : "/"}`); // the bar holds the actions only with the search in it (?search=bar, 114c)
+        // the page is hydrated and shows its icon-only button before anything is measured (CI saw one page not yet there)
+        await expect.poll(() => page.locator(selector).evaluateAll((all) => all.filter((e) => e.checkVisibility() && !e.nextSibling && !e.previousSibling).length), `${v[0]} ${doc} shows one`).toBeGreaterThan(0);
         for (const id of SIZES) {
           await textSize(page, id);
           const widths = await page.locator(selector).evaluateAll((all) => all.filter((e) => e.checkVisibility() && !e.nextSibling && !e.previousSibling).map((e) => Math.round(parseFloat(getComputedStyle(e).width) * 10) / 10));

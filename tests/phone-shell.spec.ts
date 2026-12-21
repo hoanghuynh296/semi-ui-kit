@@ -9,7 +9,7 @@ const phone = (browser: Browser) => browser.newPage({ viewport: { width: 390, he
 const ready = async (page: Page, url: string) => {
   await page.goto(url);
   // hydrated, and the streamed segment swapped in (until then a second copy of the shell sits in a hidden box)
-  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1);
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 && document.querySelectorAll("div[hidden][id^=\"S:\"]").length === 0);
 };
 const header = (page: Page) => page.locator("header[data-semi=RouteHeader]");
 const assistant = (page: Page) => page.getByRole("button", { name: /^Trợ lý/ });
