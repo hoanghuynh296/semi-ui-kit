@@ -1145,7 +1145,8 @@ test("a text size, a touch phone and a mouse: the rows keep their gaps (#250)", 
       );
     return out;
   };
-  const drawn = (row: (typeof SPACING)[number]) => ({ "page title": 8, "section pager": 8, toolbar: 8, "guide steps": 8, "item actions": 8, "reader actions": 8, "app header": 8, "app row": 8, "app row, ICON_BTN": 4, "app row, xs": 4, "chat panel": 10 })[row.name]!;
+  // chat panel: its head is the Drawer's (gap-3 = 12, owner feedback 429, 443fa539), it was 10 in 1.12
+  const drawn = (row: (typeof SPACING)[number]) => ({ "page title": 8, "section pager": 8, toolbar: 8, "guide steps": 8, "item actions": 8, "reader actions": 8, "app header": 8, "app row": 8, "app row, ICON_BTN": 4, "app row, xs": 4, "chat panel": 12 })[row.name]!;
   const want = Object.fromEntries(SPACING.slice(2, -1).map((r) => [r.name, Array(r.name === "toolbar" ? 2 : 1).fill(drawn(r))]));
   for (const [width, height, touch, size] of [[390, 844, true, "legacy"], [390, 844, true, ""], [639, 900, true, "legacy"], [820, 1180, true, "dense"], [1180, 820, true, "standard"], [820, 1180, false, "legacy"], [1440, 900, false, ""], [1440, 900, false, "legacy"]] as const) {
     const page = await spacingPage(browser, width, height, { "data-text-size": size }, touch);
