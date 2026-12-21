@@ -3,13 +3,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone`;
 const phone = (browser: Browser) => browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const ready = async (page: Page, url: string) => {
   await page.goto(url);
   // hydrated, and the streamed segment swapped in (until then a second copy of the shell sits in a hidden box)
-  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 && document.querySelectorAll("div[hidden][id^=\"S:\"]").length === 0);
+  await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1);
+  await waitStreamSwapped(page);
 };
 const header = (page: Page) => page.locator("header[data-semi=RouteHeader]");
 const assistant = (page: Page) => page.getByRole("button", { name: /^Trợ lý/ });
