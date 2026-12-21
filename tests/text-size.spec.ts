@@ -698,7 +698,7 @@ const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|
 /** The only files whose v1.4.0 strings may be read as h-control / w-control (#357); any other file with a moved string fails the test below instead of being rewritten silently. */
 const MOVED_TO_CONTROL = ["src/AppShell.tsx", "src/Chat.tsx", "src/FilterChipRow.tsx", "src/NumPadPopup.tsx", "src/SearchPill.tsx"];
 /** How many v1.4.0 strings the fallback rewrites (AppShell's are rewritten up front, above). */
-const MOVED_TO_CONTROL_COUNT = 6; // the two strings that are gone (KpiCard, AppShell main action) count too
+const MOVED_TO_CONTROL_COUNT = 7; // the three strings that are gone (KpiCard, AppShell main action) count too
 const COMPONENT_CLASSES = Object.fromEntries(
   Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map((c) => (f === "src/AppShell.tsx" ? controlLook(focusLook(c)) : focusLook(c)))]),
 );
@@ -740,6 +740,7 @@ const SINCE_112: [string, string, string][] = [
   ["src/pageTitleText.ts", "font-sans text-figure font-normal text-strong truncate", "font-sans text-page-title font-medium text-strong break-words"],
   ["src/KpiCard.tsx", "truncate", ""], // gone: the sub line wraps
   ["src/AppShell.tsx", "w-full", ""], // gone: the nav's main action is a 32px tile with a plain label, not a full-width button (C-175)
+  ["src/AppShell.tsx", "@max-[120px]/nav:px-0 @max-[120px]/nav:h-control", ""], // gone with it
 ];
 const key = (cls: string[]) => [...cls].sort().join(" ");
 for (const entry of ["base", "scoped"] as const)
