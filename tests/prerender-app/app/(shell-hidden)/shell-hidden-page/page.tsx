@@ -9,11 +9,15 @@ export default function HiddenPageProbe() {
   // a hidden Activity renders nothing on first mount: show the Page, then hide it as a navigation away does
   const [mode, setMode] = useState<"visible" | "hidden">("visible");
   useEffect(() => setMode("hidden"), []);
+  // the button shows and hides it again (the live mark follows: src/liveMark.ts)
   return (
     <>
       <Activity mode={mode}>
         <Page title="Hidden page">Hidden</Page>
       </Activity>
+      <button type="button" data-testid="toggle-activity" onClick={() => setMode((m) => (m === "hidden" ? "visible" : "hidden"))}>
+        Toggle
+      </button>
       <div data-testid="plain-view">Plain view</div>
     </>
   );

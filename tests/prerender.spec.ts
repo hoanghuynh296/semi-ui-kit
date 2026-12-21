@@ -1,6 +1,6 @@
 // The server-rendered regression app (tests/prerender-app, npm run build:prerender-test first) with Next's App Router:
 // useFilterParams must keep Next in step (useSearchParams, router.refresh) and follow Next's own navigations (#100).
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
 const BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
@@ -618,6 +618,20 @@ test("a searchable single chip renders on the server and picks under Next's rout
   await expect(on).toBeFocused();
 });
 
+// `data-page-live` (src/liveMark.ts) is on a Page and a PageEnter only while they are shown: a hidden Activity runs the layout
+// clean-up and loses it, showing the route puts it back, hiding it again removes it. Starts hidden (the probe pages hide themselves).
+async function expectLiveMarkFollowsActivity(page: Page, ...selectors: string[]) {
+  const marked = (sel: string) => page.locator(sel).evaluate((el) => el.hasAttribute("data-page-live"));
+  const toggle = page.getByTestId("toggle-activity");
+  for (const sel of selectors) expect(await marked(sel), `${sel} hidden`).toBe(false);
+  await toggle.click();
+  await expect(page.locator(selectors[0])).toBeVisible();
+  for (const sel of selectors) expect(await marked(sel), `${sel} shown`).toBe(true);
+  await toggle.click();
+  await expect(page.locator(selectors[0])).toBeHidden();
+  for (const sel of selectors) expect(await marked(sel), `${sel} hidden again`).toBe(false);
+}
+
 test("a hidden Page (Activity) beside a visible plain view keeps the shell padding (#343)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const pad = async (url: string) => {
@@ -634,6 +648,7 @@ test("a hidden Page (Activity) beside a visible plain view keeps the shell paddi
   expect(await pad(`${BASE}/shell-hidden-page`)).toBe(without);
   await expect(page.locator("[data-page-layout]")).toBeHidden(); // the Page is mounted and hidden, not absent
   await expect(page.locator("[data-page-layout]")).toHaveCount(1);
+  await expectLiveMarkFollowsActivity(page, "[data-page-layout]");
 });
 
 test("a hidden Page inside PageEnter keeps the shell padding; a visible Page, two-column and fixed Page still own the shell (#343)", async ({ page }) => {
@@ -654,6 +669,7 @@ test("a hidden Page inside PageEnter keeps the shell padding; a visible Page, tw
   await expect(page.locator("[data-page-layout]")).toBeHidden();
   await expect(page.locator("[data-page-layout]")).toHaveCount(1);
   expect(await box()).toEqual(plain);
+  await expectLiveMarkFollowsActivity(page, "[data-page-layout]", "[data-motion-enter]");
   // a visible Page: the shell container is zeroed, as before
   await open("shell-visible-page");
   expect(await box()).toEqual({ pad: "0px 0px 0px 0px", max: "none" });

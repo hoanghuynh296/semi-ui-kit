@@ -8,6 +8,7 @@ import { PageEnter } from "../../../../../src/PageEnter";
 export default function HiddenEnter() {
   const [mode, setMode] = useState<"visible" | "hidden">("visible");
   useEffect(() => setMode("hidden"), []);
+  // the button shows and hides it again (the live mark follows: src/liveMark.ts)
   return (
     <>
       <Activity mode={mode}>
@@ -15,6 +16,9 @@ export default function HiddenEnter() {
           <Page title="Hidden page">Hidden</Page>
         </PageEnter>
       </Activity>
+      <button type="button" data-testid="toggle-activity" onClick={() => setMode((m) => (m === "hidden" ? "visible" : "hidden"))}>
+        Toggle
+      </button>
       <div data-testid="plain-view">Plain view</div>
     </>
   );
