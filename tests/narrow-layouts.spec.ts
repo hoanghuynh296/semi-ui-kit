@@ -19,15 +19,18 @@ async function newPage(browser: Browser, size: (typeof SIZES)[number]) {
   return ctx.newPage();
 }
 
-/** Visible crumbs of the route header, and the trail's left edge from the header's left edge. */
+/** Crumbs of the route header (all, and the visible ones) and the trail's left edge from the header's left edge; `null` when the header has no trail. */
 async function trail(page: import("@playwright/test").Page) {
   return page.evaluate(() => {
-    const nav = document.querySelector<HTMLElement>('header nav[aria-label="Đường dẫn"]')!;
+    const nav = document.querySelector<HTMLElement>('header nav[aria-label="Đường dẫn"]');
+    if (!nav) return null;
     const header = nav.closest("header")!;
-    const items = [...nav.querySelectorAll<HTMLElement>("ol > li")].filter((li) => li.getBoundingClientRect().width > 0);
+    const all = [...nav.querySelectorAll<HTMLElement>("ol > li")];
+    const items = all.filter((li) => li.getBoundingClientRect().width > 0);
     const first = items[0].getBoundingClientRect();
     return {
       count: items.length,
+      total: all.length,
       current: items.length === 1 && items[0].querySelector('[aria-current="page"]') !== null,
       inset: Math.round(first.left - header.getBoundingClientRect().left),
     };
@@ -60,12 +63,14 @@ for (const path of ["/demo/list-reader/?open=m-1", "/demo/sticky-reader/?open=m-
       if (await list.isVisible()) expect(paneBox.width).toBeGreaterThanOrEqual(360);
       else await expect(pane.getByRole("button", { name: "Về danh sách" })).toBeVisible();
 
-      // below sm the breadcrumb is the current page only
+      // below sm the breadcrumb is the current page only; from sm no crumb is hidden. How many there are is the page's: only the nav's
+      // levels the page does not show itself, and a record opened with ?open= adds none (C-177), so a page of the first level has one or no trail
       const crumbs = await trail(page);
       if (size.width < 640) {
-        expect(crumbs.count).toBe(1);
-        expect(crumbs.current).toBe(true);
-      } else expect(crumbs.count).toBeGreaterThan(1);
+        expect(crumbs).not.toBeNull();
+        expect(crumbs!.count).toBe(1);
+        expect(crumbs!.current).toBe(true);
+      } else if (crumbs) expect(crumbs.count).toBe(crumbs.total);
       await page.context().close();
     });
   }
@@ -83,7 +88,7 @@ for (const size of SIZES) {
       return;
     }
     await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toBeVisible();
-    const crumbs = await trail(page);
+    const crumbs = (await trail(page))!;
     expect(crumbs.count).toBe(1);
     // the same horizontal inset as the content (16px), phones included
     expect(crumbs.inset).toBe(16);
