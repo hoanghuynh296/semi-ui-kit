@@ -200,22 +200,24 @@ test("a narrow header with the parent line and the trigger: actions in ⋯, the 
 // E4 on the nav's own controls (the sweep of AppShell): the main action row presses to 0.99 in the expanded nav, its tile alone to the icon
 // press in the rail; the logo and the strip's buttons are icon-only in the rail
 test("the main action and the rail's controls press by their size", async ({ page }) => {
-  const pressed = async (name: string | RegExp, role: "link" | "button") => {
+  // Held until the press has settled: the scale is a transition, and a loaded runner starts it late (reading it at once says 1)
+  const pressed = async (name: string | RegExp, role: "link" | "button", want: string) => {
     const el = page.locator("[data-semi-nav-panel]").getByRole(role, { name }).first();
     const b = (await el.boundingBox())!;
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(260);
-    const scale = await el.evaluate((e) => getComputedStyle(e).scale);
-    await page.mouse.up();
-    await page.mouse.move(0, 0);
-    return scale;
+    try {
+      await expect.poll(() => el.evaluate((e) => getComputedStyle(e).scale), { timeout: 5000 }).toBe(want);
+    } finally {
+      await page.mouse.up();
+      await page.mouse.move(0, 0);
+    }
   };
   await open(page, "combo", 1280, 800);
-  expect(await pressed("Create", "link")).toBe("0.99");
+  await pressed("Create", "link", "0.99");
   await open(page, "combo", 820, 1180);
-  expect(await pressed("Create", "link")).toBe("0.95");
-  expect(await pressed("Settings", "link")).toBe("0.95");
+  await pressed("Create", "link", "0.95");
+  await pressed("Settings", "link", "0.95");
 });
 
 // The md nav layer by keyboard: focus goes in on open and back to the expand button on close, the page behind is inert, and an
