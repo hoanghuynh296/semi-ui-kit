@@ -13,8 +13,10 @@ const SIZES = [
 const bar = (page: Page) => page.locator("[data-sticky-bar]");
 const listTop = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>("[data-reader-list]")!.scrollTop);
 async function overList(page: Page) {
-  await expect(page.locator("[data-reader-list]")).toBeVisible(); // a slow load has no box yet (CI)
-  const box = (await page.locator("[data-reader-list]").boundingBox())!;
+  // a slow load has no box yet (CI), and the page may mount its list again on hydration between the two calls: wait for a box
+  const list = page.locator("[data-reader-list]");
+  await expect.poll(async () => (await list.boundingBox())?.height ?? 0).toBeGreaterThan(0);
+  const box = (await list.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + Math.min(200, box.height / 2));
 }
 
