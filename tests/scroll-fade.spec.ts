@@ -280,7 +280,7 @@ for (const dir of ["ltr", "rtl"] as const) {
 // gives way and comes back at the end. A scroller that needs both puts its own on a wrapper or a child.
 // The shell container under a scrolling Page once kept the card's height (flex 1 1 0, min-height 0) while the page ran
 // past it: the fade, which follows that box in the card, sat at the card's height and scrolled up into the middle.
-for (const [width, height] of [[1280, 720], [390, 844]]) {
+for (const [width, height] of [[1280, 600], [390, 844]]) { // 600 tall: the showcase page runs past the card by more than 200px
   test(`AppShell with a long Page: mid-scroll the fade is at the bottom of the card, not in the page (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/demo/showcase/");
