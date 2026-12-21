@@ -144,13 +144,15 @@ test("SearchPill debounce: a filter chip pushed while typing keeps the query on 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/filters/a`);
   const bar = page.getByRole("search", { name: "Search orders" }).filter({ visible: true });
-  const search = bar.getByRole("searchbox", { name: "Search orders" });
+  // one list and nothing else to search: the field sits behind the header's search icon (C-179)
+  const search = page.getByRole("searchbox", { name: "Search orders" }).filter({ visible: true });
   const paid = bar.getByRole("button", { name: "Paid" });
   // a hydrated chip row first
   await paid.click();
   await expect(page).toHaveURL(/\?f\.paid=1$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/filters\/a$/);
+  await page.getByRole("banner").getByRole("button", { name: "Search orders" }).click();
   await search.fill("tiêu");
   await expect(page).not.toHaveURL(/q=/);
   await paid.click();
@@ -532,13 +534,11 @@ test("List selection & List + reader under Next's App Router: keyboard selection
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/layouts/work`);
   const desktopBar = page.locator('[data-filter-row]').first();
-  const chon = desktopBar.getByRole("button", { name: "Chọn", exact: true });
-  await chon.focus();
-  await page.keyboard.press("Enter");
+  // a fine pointer shows the checks by default, no "Chọn" button (C-087, C-171)
+  await expect(desktopBar.getByRole("button", { name: "Chọn", exact: true })).toHaveCount(0);
   const doneBtn = desktopBar.getByRole("button", { name: "Xong", exact: true });
-  await expect(doneBtn).toBeFocused();
 
-  // Check first row via keyboard -> count updates -> primary bulk action fires -> Xong returns focus to Chọn
+  // Check first row via keyboard -> count updates -> primary bulk action fires -> Xong clears the selection
   const firstCb = page.locator("tbody tr").first().getByRole("checkbox");
   await firstCb.focus();
   await page.keyboard.press("Space");
@@ -546,11 +546,11 @@ test("List selection & List + reader under Next's App Router: keyboard selection
   await desktopBar.getByRole("button", { name: "Xuất CSV" }).click();
   await expect(page.getByTestId("bulk-log")).toHaveText("exported:SO-1001");
   await doneBtn.click();
-  await expect(chon).toBeFocused();
+  await expect(firstCb).not.toBeChecked();
+  await expect(desktopBar.getByRole("status")).not.toHaveText("1 đã chọn");
 
   // Card grid: checkbox checks without opening ?open=; card button opens ?open= without toggling check
   await page.getByRole("button", { name: "Lưới" }).click();
-  await chon.click();
   await page.locator('[data-testid="desktop-list"]').getByRole("checkbox", { name: "Chọn SO-1001" }).click();
   await expect(desktopBar.getByRole("status")).toHaveText("1 đã chọn");
   await expect(page).not.toHaveURL(/open=/);
@@ -558,14 +558,16 @@ test("List selection & List + reader under Next's App Router: keyboard selection
   await expect(page).toHaveURL(/open=SO-1002/);
   await expect(desktopBar.getByRole("status")).toHaveText("1 đã chọn");
 
-  // List + reader: empty state -> click item writes ?open=m-1 & updates RouteHeader crumb -> Back closes
+  // List + reader: empty state -> click item writes ?open=m-1 (no crumb added) -> Back closes
   await page.goto(`${BASE}/layouts/reader`);
   const listPane = page.locator("[data-reader-list]");
   const readerPane = page.locator("[data-reader-pane]");
   await expect(readerPane).toContainText("Chọn một mục để xem.");
   await listPane.getByRole("button", { name: /Báo giá hạt tiêu đen/ }).click();
   await expect(page).toHaveURL(/\/layouts\/reader\?open=m-1$/);
-  await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toContainText("Báo giá hạt tiêu đen");
+  // a record opened with ?open= never adds a crumb (C-177): the title is the reader's
+  await expect(readerPane.locator("[data-reader-header]")).toContainText("Báo giá hạt tiêu đen");
+  await expect(page.getByRole("navigation", { name: "Đường dẫn" })).not.toContainText("Báo giá hạt tiêu đen");
   await readerPane.locator("[data-reader-header]").getByRole("button", { name: "Trả lời" }).click();
   await expect(page.getByTestId("reader-action-log")).toHaveText("reply:m-1");
   await page.goBack();
@@ -689,7 +691,7 @@ test("the showcase under Next's App Router (#371): every screen is prerendered; 
   expect(errors).toEqual([]);
 });
 
-test("a page title is at the same place with and without Page: the one shell container, at 390, 1440 and 2560", async ({ page }) => {
+test("a page's content starts where a plain view's does: the one shell container, at 390, 1440 and 2560; the title is in the header on wide screens (C-162)", async ({ page }) => {
   const at = async (path: string, selector: string) => {
     await page.goto(`${BASE}/${path}`);
     await page.waitForLoadState("networkidle");
@@ -699,10 +701,19 @@ test("a page title is at the same place with and without Page: the one shell con
   for (const width of [390, 1440, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     const plain = await at("shell-plain-view", "[data-testid=plain-view]");
-    const title = await at("shell-visible-page", "#main h1");
-    expect(title.x, `x at ${width}`).toBeCloseTo(plain.x, 0);
-    // the title's line takes the control height: it starts (control - line) / 2 under the container's top
-    expect(title.y - plain.y, `y at ${width}`).toBeGreaterThanOrEqual(0);
-    expect(title.y - plain.y, `y at ${width}`).toBeLessThanOrEqual(8);
+    const body = await at("shell-visible-page", "text=Visible >> nth=-1");
+    const title = await at("shell-visible-page", "h1");
+    // the page's own content and a plain view share the container's left edge: Page does not zero its padding
+    expect(body.x, `x at ${width}`).toBeCloseTo(plain.x, 0);
+    if (width < 768) {
+      // phone: the title is the first line of the content, at the container's left edge, a control line under its top
+      expect(title.x, `title x at ${width}`).toBeCloseTo(plain.x, 0);
+      expect(title.y - plain.y, `title y at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(title.y - plain.y, `title y at ${width}`).toBeLessThanOrEqual(8);
+    } else {
+      // wide: the title is in the route header, above the container
+      const container = await at("shell-visible-page", "[data-shell-container]");
+      expect(title.y + title.height, `title above the container at ${width}`).toBeLessThanOrEqual(container.y + 1);
+    }
   }
 });
