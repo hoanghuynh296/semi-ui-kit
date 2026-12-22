@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone`;
 const open = async (browser: Browser, url: string, width = 375, height = 667, theme: "light" | "dark" = "light", motion: "on" | "off" = "off") => {
@@ -12,7 +13,8 @@ const open = async (browser: Browser, url: string, width = 375, height = 667, th
   await context.addInitScript(([t, m]) => { window.localStorage.setItem("semi-theme", t); window.localStorage.setItem("semi-page-motion", m); }, [theme, motion]);
   const page = await context.newPage();
   await page.goto(`${APP}/${url}`);
-  await page.waitForFunction((phone) => (window as unknown as { next?: unknown }).next !== undefined && (phone ? document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 : true) && document.querySelectorAll("[data-semi=AppShell]").length === 1 && document.querySelectorAll("div[hidden][id^=\"S:\"]").length === 0, width < 768);
+  await page.waitForFunction((phone) => (window as unknown as { next?: unknown }).next !== undefined && (phone ? document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 : true) && document.querySelectorAll("[data-semi=AppShell]").length === 1, width < 768);
+  await waitStreamSwapped(page);
   return page;
 };
 const tabBar = (page: Page) => page.locator("nav[data-semi=MobileTabBar]");

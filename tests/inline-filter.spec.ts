@@ -260,6 +260,34 @@ for (const [width, beside] of [[1100, true], [700, false]] as const) {
   });
 }
 
+// the same with `enterButton` (a list that hides its checkboxes) and a sort: Chọn takes room. The width where the row flips depends
+// on the font metrics (CI differs from a Mac), so it is measured here by bisection, and the cases sit 100px on each side of it.
+test("inline with Chọn and a sort: stacked 100px below the width where it fits beside, one row 100px above, Chọn inside the bar", async ({ page }) => {
+  await open(page, 1280);
+  const host = page.getByTestId("enter");
+  const stacked = async (w: number) => {
+    await host.evaluate((e, w) => (e.style.width = `${w}px`), w);
+    const search = (await host.locator("[data-field-frame]").boundingBox())!;
+    const filters = (await row(page, "enter").boundingBox())!;
+    return filters.y > search.y + search.height - 1;
+  };
+  let [lo, hi] = [400, 1200]; // stacked at lo, beside at hi
+  expect(await stacked(lo), "stacked at 400px").toBe(true);
+  expect(await stacked(hi), "beside at 1200px").toBe(false);
+  while (hi - lo > 4) {
+    const mid = Math.round((lo + hi) / 2);
+    if (await stacked(mid)) lo = mid;
+    else hi = mid;
+  }
+  for (const [width, isStacked] of [[hi - 100, true], [hi + 100, false]] as const) {
+    expect(await stacked(width), `${width}px (the row flips at ${hi}px)`).toBe(isStacked);
+    const chon = (await row(page, "enter").getByRole("button", { name: "Chọn", exact: true }).boundingBox())!;
+    const bar = (await host.boundingBox())!;
+    expect(chon.x + chon.width, `${width}px`).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
+    expect(chon.x, `${width}px`).toBeGreaterThanOrEqual(bar.x - 0.5);
+  }
+});
+
 test("a shared link scrolls the chosen chip into the row on a phone", async ({ page }) => {
   await open(page, 320, "?one.one=v8");
   const chip = row(page, "one").getByRole("button", { name: "Kho 8", exact: true });

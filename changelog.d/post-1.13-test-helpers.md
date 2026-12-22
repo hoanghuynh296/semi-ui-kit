@@ -1,0 +1,1 @@
+- Internal: tests only. The streamed-copy wait, the `PRESS_OUT` file of the press sweep and the `data-page-live` mark of a hidden Page are covered by the docs-site specs; no change for apps.

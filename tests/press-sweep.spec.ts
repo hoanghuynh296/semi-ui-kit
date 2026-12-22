@@ -21,7 +21,9 @@ for (let i = 0; i < PAGES.length; i += CHUNK)
       const hits = await page.evaluate(pressAudit, { classes: Number(process.env.PRESS_CLASSES || 6) });
       for (const h of hits) (found[`${h.semi || "-"} ${h.tag}${h.role ? `[${h.role}]` : ""} ${h.cls}`] ??= []).push(`${path} "${h.name}"`);
     }
-    if (process.env.PRESS_OUT) (await import("node:fs")).writeFileSync(`${process.env.PRESS_OUT}.${i}`, JSON.stringify(found, null, 1));
+    // PRESS_OUT: one file for every chunk, a line of JSON per chunk ({ pages, found }). Chunks run in parallel workers, and an append of one
+    // line is safe where read-merge-write is not. Delete the file before a run: it is appended to.
+    if (process.env.PRESS_OUT) (await import("node:fs")).appendFileSync(process.env.PRESS_OUT, JSON.stringify({ pages: `${i + 1}-${Math.min(i + CHUNK, PAGES.length)}`, found }) + "\n");
     const lines = Object.entries(found).map(([k, v]) => `${k}  (${v.length}) e.g. ${v[0]}`);
     console.log(lines.join("\n"));
     expect(lines, "pressables with no :active reaction").toEqual([]);
