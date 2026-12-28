@@ -98,7 +98,7 @@ Khi sạch, `semi-check.md` được xoá. Muốn audit tự chạy trong CI c�
 ```text
 /semi-sync
 ```
-Chỉ để lên bản mới: cập nhật brand kit (nếu có) và `@semi/ui` lên tag mới, in CHANGELOG các bản đã bỏ qua, chạy migration của các bản đó, rồi `tsc`. Luật mới (nếu có) sẽ hiện ở lần `/semi-check` kế tiếp.
+Chỉ để lên bản mới: cập nhật brand kit (nếu có) và `@semi/ui` lên tag mới, chạy migration của các bản đã bỏ qua, rồi `tsc`. Việc phải sửa tay nằm trong `semi-upgrade.md` ở app, kèm chỗ tìm thấy; agent trả lời từng dòng, so ảnh trước và sau, rồi `npx semi upgrade --finish` mới xong (`semi-lint --ci` báo lỗi khi file còn đó). Không có plugin: `npx semi upgrade`.
 
 ### Thương hiệu riêng (brand kit)
 ```text

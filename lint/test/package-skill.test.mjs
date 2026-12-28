@@ -10,25 +10,30 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const packed = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: ROOT, encoding: "utf8" }))[0].files.map((f) => f.path);
-const skills = packed.filter((f) => f.endsWith("/SKILL.md"));
-const APP_FILES = new Set(["AGENTS.md"]); // the consumer app's own files
+const skills = packed.filter((f) => /^plugin\/skills\/[^/]+\/(?:SKILL\.md|references\/[^/]+\.md)$/.test(f));
+const APP_FILES = new Set([
+  "AGENTS.md", // the consumer app's own files
+  "semi-upgrade.md",
+  "<path-to-this-skill>/../semi-check/scripts/vendor/shots.mjs", // the plugin's copy, named for apps whose package has no `semi shots`
+]);
 
 /** Package files a skill points to: scripts and docs by any path, and anything under node_modules/@semi/ui. */
 function references(skill) {
-  const text = readFileSync(join(ROOT, skill), "utf8");
+  const text = readFileSync(join(ROOT, skill), "utf8").replace(/\]\([\w./-]+\.md\)/g, (link) => ` ${link.slice(2, -1)} `);
   const found = text.match(/(?:<path-to-this-skill>\/|node_modules\/@semi\/ui\/)[\w./-]*[\w/]|[\w./-]*\w\.(?:mjs|cjs|js|sh|md)\b/g) ?? [];
   return [...new Set(found)].filter((ref) => !APP_FILES.has(ref));
 }
 
 function shipped(skill, ref) {
-  const dir = posix.dirname(skill);
+  const dir = posix.dirname(skill).replace(/\/references$/, "");
   const own = ref.replace("<path-to-this-skill>", dir).replace("node_modules/@semi/ui/", "");
-  const paths = [own, posix.join(dir, own), posix.join("docs", own)].map((p) => posix.normalize(p));
+  const paths = [own, posix.join(dir, own), posix.join(dir, "references", own), posix.join("docs", own)].map((p) => posix.normalize(p));
   return paths.some((p) => packed.some((f) => f === p || f.startsWith(p.replace(/\/?$/, "/"))));
 }
 
 test("the packaged skill points only to files the package ships", () => {
-  assert.ok(skills.includes("plugin/skills/semi-ui/SKILL.md"));
+  for (const f of ["semi-ui/SKILL.md", "semi-ui/references/lists.md", "semi-sync/SKILL.md"]) assert.ok(skills.includes(`plugin/skills/${f}`), f);
+  assert.ok(packed.includes("plugin/rules/AGENTS.md"), "the rules block of this version");
   const missing = skills.flatMap((skill) => references(skill).filter((ref) => !shipped(skill, ref)).map((ref) => `${skill}: ${ref}`));
   assert.deepEqual(missing, []);
 });

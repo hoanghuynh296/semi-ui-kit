@@ -15,6 +15,7 @@ const COPIES = [
   ["lint/codemod.mjs", `${VENDOR}/codemod.mjs`],
   ["lint/density.mjs", `${VENDOR}/density.mjs`],
   ["lint/a11y.mjs", `${VENDOR}/a11y.mjs`],
+  ["lint/shots.mjs", `${VENDOR}/shots.mjs`],
   ["tokens/tokens.json", `${VENDOR}/tokens.json`],
   // Antigravity loads every file in plugin/rules; semi-ui.md must stay identical to AGENTS.md.
   ["plugin/rules/AGENTS.md", "plugin/rules/semi-ui.md"],

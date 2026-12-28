@@ -1594,6 +1594,7 @@ function main(argv) {
 
   const base = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, "utf8")) : {};
   const grownConfig = args.ci ? configGrowth(cwd, cfg, base) : [];
+  if (args.ci && existsSync(join(cwd, "semi-upgrade.md"))) grownConfig.push("semi-upgrade.md: the @semi/ui upgrade is not finished: answer its lines, then npx semi upgrade --finish");
   const msgs = Object.fromEntries(RATCHET.map(([id, , m]) => [id, m]));
   const grown = [];
   for (const [id, perFile] of Object.entries(counts)) {

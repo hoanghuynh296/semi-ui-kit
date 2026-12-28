@@ -11,6 +11,8 @@
 //   semi logos add <id…>              copy those logo files into this app's public/logos
 //   semi density <url…>               the density budgets (§4c) measured on rendered pages
 //   semi a11y <url…>                  accessibility (§18) checked on rendered pages, in both themes
+//   semi shots <url…> --out <dir>     pictures of rendered pages; --compare <before> <after> puts two sets side by side
+//   semi upgrade [--finish]           /semi-sync without the plugin: newest @semi/ui, its rules, migrations and hand list
 //   semi mcp                          the same tools as an MCP server on stdio
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -46,6 +48,9 @@ const HELP = `semi ${core.version()} — Semi Design System docs for agents
   semi logos add <id…>         copy logo files into public/logos (--used: the ids in the code; --banks | --brands | --tech | --all; --dir)
   semi density <url…>          density budgets on rendered pages (--width, --theme, --scope; --snippet for a browser tool)
   semi a11y <url…>             contrast, field edges, names, focus, targets on rendered pages, both themes (+ axe-core if installed)
+  semi shots <url…> --out <dir>   pictures at 1440, 820, 375 (--width, --theme, --state for a login)
+  semi shots --compare <before> <after>   the same pages side by side, what changed marked
+  semi upgrade [--finish]      newest @semi/ui with its rules, migrations and list of hand work; --finish checks the list
   semi mcp                     run as an MCP server (stdio)
 
 Add --json for structured output.`;
@@ -138,6 +143,15 @@ switch (cmd) {
     process.exitCode = await runA11y(argv.slice(1));
     break;
   }
+  case "shots": {
+    const { runShots } = await import("../lint/shots.mjs");
+    process.exitCode = await runShots(argv.slice(1));
+    break;
+  }
+  case "upgrade":
+    // The same script /semi-sync runs; it reads its own flags (--cwd, --accept-major, --finish) from the command line.
+    await import("../plugin/skills/semi-sync/scripts/update.mjs");
+    break;
   case "mcp":
     await import("./mcp.mjs");
     break;

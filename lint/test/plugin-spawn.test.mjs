@@ -165,9 +165,9 @@ test("commandFor on win32: npm / pnpm from the PATH folder holding <bin>.cmd, th
   }
 });
 
-// --- update.mjs end to end: CHANGELOG of 1.x printed, a lint baseline that was not written is not reported as written --
+// --- update.mjs end to end: the notes of 1.x become semi-upgrade.md, a lint baseline that was not written is not reported as written --
 
-test("update.mjs: prints the 1.x CHANGELOG sections and reports a semi-lint that could not run (exit 1)", { skip: win }, () => {
+test("update.mjs: writes semi-upgrade.md from the 1.x CHANGELOG, never prints it, and reports a semi-lint that could not run (exit 1)", { skip: win }, () => {
   const root = tmp();
   try {
     write(join(root, "package-lock.json"), "{}\n");
@@ -187,8 +187,9 @@ test("update.mjs: prints the 1.x CHANGELOG sections and reports a semi-lint that
     delete env.SEMI_UI_SOURCE;
     const r = spawnSync(process.execPath, [UPDATE, "--cwd", root], { encoding: "utf8", env });
     assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.stdout, /--- CHANGELOG 0\.36\.1 → 1\.2\.0 ---/);
-    for (const s of ["## 1.2.0 - 2026-11-26", "## [1.1.0]", "## 1.0.0 — 2026-11-25"]) assert.ok(r.stdout.includes(s), s);
+    assert.match(readFileSync(join(root, "semi-upgrade.md"), "utf8"), /# Upgrade @semi\/ui 0\.36\.1 to 1\.2\.0/);
+    assert.match(r.stdout.trim().split("\n").slice(-4).join("\n"), /semi-upgrade\.md/, "what is left to do is the end of the output");
+    for (const s of ["## 1.2.0 - 2026-11-26", "## [1.1.0]", "## 1.0.0 — 2026-11-25"]) assert.ok(!r.stdout.includes(s), s);
     assert.match(r.stderr, /could not run semi-lint: .*EACCES/);
     assert.match(r.stdout, /semi-lint-baseline\.json KHÔNG được ghi/);
     assert.doesNotMatch(r.stdout, /lỗi cũ được ghi vào semi-lint-baseline\.json/);

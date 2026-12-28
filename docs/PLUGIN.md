@@ -20,6 +20,12 @@ not released never reach apps that still use the last release of `@semi/ui`.
   `plugin/skills/semi-new-app/scripts/setup.mjs`). A user with an older plugin is told to run
   `/plugin marketplace update semi` and is never moved to a release whose rules they do not have; an app
   already on a newer `@semi/ui` is never downgraded.
+- **Except the upgrade itself** (1.14.0+): `/semi-sync` may install a release newer than the plugin, because that release then
+  does the rest with its own `plugin/skills/semi-sync` (`HANDOVER_SINCE`, `resolveTargetSpec({ handover: true })`). The same
+  script runs without the plugin as `npx semi upgrade`.
+- **The rules an agent reads** are the app's: the block in `AGENTS.md` is written from `node_modules/@semi/ui/plugin/rules/AGENTS.md`,
+  and it sends agents to `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md` first. A plugin older than the app's `@semi/ui`
+  leaves a newer block alone.
 - **The docs the MCP server answers with** come from the app's installed `@semi/ui` (`plugin/mcp/launch.mjs`), so
   they already match the app.
 
@@ -27,7 +33,8 @@ not released never reach apps that still use the last release of `@semi/ui`.
 
 `npm run bump -- X.Y.Z` writes the version to every manifest in this repo; `npm run check` (`check:version`) fails
 when they disagree. Merge the release commit and push the tag `vX.Y.Z` right away, then move the `ui-kit` pin
-(`version` and `ref`) in `semi-plugins` to it. Installs of the plugin fail if the pin names a tag that does not exist.
+(`version` and `ref`) in `semi-plugins` to it: the release is not done before that, and every installed plugin stays on the
+old rules until its user updates it. Installs of the plugin fail if the pin names a tag that does not exist.
 
 ## Testing the plugin from `main` or a branch (maintainers)
 
