@@ -39,8 +39,9 @@ Two managed blocks, re-read by every agent call, so both stay small:
 | Brand | `semi-brand` | the kit's `AGENTS.brand.md` (`semi-brand build`) | 2,500 characters |
 
 The Semi block holds the rules that apply to any UI edit and that `semi-lint` cannot check; the rules for choosing and
-building (shell, layouts, buttons, tabs, forms, page recipes) are the `semi-ui` skill, also shipped in the package at
-`node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`, with the scripts it runs (`look.mjs` and its imports; a test
+building (layout, buttons, tabs, and one file per kind of screen in `references/`) are the `semi-ui` skill. Agents read the
+package's copy, `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`, because it matches the app's version; the package also
+has the rules block itself (`plugin/rules/AGENTS.md`), `/semi-sync`, and the scripts the skill runs (`look.mjs` and its imports; a test
 fails when the skill points to a file the package does not ship). A rule has one home between the two.
 
 **Where they live.** `/semi-sync` and `/semi-check` refresh a block where it already is. A new block goes to the web
@@ -48,6 +49,21 @@ app's own `AGENTS.md` when the app folder has one, else to the repo root's. So i
 serves backend agents, keep both blocks in the web app's `AGENTS.md` (e.g. `apps/web/AGENTS.md`): move them there once,
 markers included, and they stay. The sync puts `@AGENTS.md` in a `CLAUDE.md` beside them; Claude Code reads it when it
 works on files in that folder.
+
+## Pictures: `semi shots`
+
+`semi shots <name>=<url>… --out <dir>` takes one picture per page, width (1440, 820, 375) and theme (`--theme light,dark`);
+`--state <storage.json>` for pages behind a login, `--full` for the whole page. `semi shots --compare <before> <after>` writes one
+sheet per pair (before, after, what changed marked) and prints how much changed. Two uses: the build next to the approved draft
+(`docs/ui-approved/<screen>/` in the app, pictures and the done list, committed when the owner approves), and an app before and
+after an upgrade. It reports and never fails: the data differs, so someone looks.
+
+## Upgrades: `semi upgrade`
+
+The script of `/semi-sync` without the plugin: installs the newest `@semi/ui` (and brand kit), and the installed release goes on
+with its own rules, migrations and searches. It leaves `semi-upgrade.md` in the app: each thing the skipped releases ask of an app
+by hand, with the places found. `semi upgrade --finish` checks that every line is answered, prints the answers for the pull request
+and deletes the file; `semi-lint --ci` fails while it exists. For maintainers: `migrations/README.md`.
 
 ## Blocks
 

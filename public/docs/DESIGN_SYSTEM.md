@@ -21,6 +21,15 @@ and what their way would cost; they decide; then do it, without arguing again. O
 the agent's taste. Record it where the next agent looks: a line in the app's `AGENTS.md`, plus
 `// semi-lint-allow <rule>: <reason>` where lint fails (it works for every rule), so nobody "fixes" it back.
 
+**Who decides, when two sources disagree:** the user's words and what they approved (a draft, a picture in
+`docs/ui-approved/<screen>/`), then the brand, then Semi. A Semi default, also a new one an upgrade brings, never changes a
+screen the user approved: the app sets that part back with the component's own prop and names the conflict.
+
+**A screen is done when it was compared.** The agent lists what was approved before coding, builds the whole screen from that
+list (an old layout is replaced, not patched), and puts pictures of the build beside the approved ones at 1440, 820 and 375
+(`semi shots`, `docs/AGENT_TOOLS.md`). The approved pictures are kept when the draft is deleted, so there is always something
+to compare with.
+
 A **restrained product UI, dark and light**: a neutral grey frame, panels and cards that separate by tone (no borders,
 no shadows), meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around the content, quiet headings, ordinary actions in neutral
 buttons and the brand colour on very few things. Few words; icons where they help scanning.
@@ -2120,6 +2129,15 @@ and never override the variables (`brand-override`).
   or another product's domain.
 - Vary the rhythm: plain sections, dividers and white space next to cards, not every block a card with the same
   padding.
+- A field, column, number or button is there because someone acts on it here. The backend sending a value is not a reason
+  to show it, and one it can store is not a reason to ask for it.
+- Adding to an existing screen says what the new part replaces or joins (name over its meta in one cell), never one more
+  column, card or filter at the end.
+- At 1280 a short value (a code, a date, an amount, a status, a name of normal length) stays on one line. When it does not,
+  there are too many columns.
+- The first record or field and the main button show without scrolling at 1440 × 900 and 375 × 667, in a create dialog too.
+- A status has one colour and one word in the whole app: lists, details, charts and legends.
+- A featured number that is 0 or empty gives its place to what to do next.
 - Stay inside the density budgets (§4c): frames, text sizes, colours, filled buttons, row and box padding. The density
   audit measures them; the rest of this list is a person's judgement.
 
@@ -2201,7 +2219,8 @@ catches and what it must not:
 `--accept-new` records them only after a Semi upgrade (`/semi-sync` runs it) or with the user's OK. `semi-lint --ci`
 (a step of any workflow in the app's `.github/workflows`; `/semi-new-app` and `/semi-check` write `semi.yml` when none
 has it) also fails when the baseline, a
-`skip` or a disabled rule grew against the base branch. The edit hook lints `.css` too and flags any edit of
+`skip` or a disabled rule grew against the base branch, and while `semi-upgrade.md` is there (an upgrade whose hand work is not
+answered, `migrations/README.md`). The edit hook lints `.css` too and flags any edit of
 `semi-lint.json` or the baseline.
 
 - **Physical / literal colors (`no-literal-palette`):** Never use neutral / white / black colour classes on any prefix or variant (`bg-white`, `text-slate-900`, `border-b-gray-200`, `divide-zinc-100`, `ring-slate-300`, `from-white`, `dark:bg-slate-800`). Always use Semantic Tokens (`bg-panel`, `bg-field`, `text-strong`, `text-body`, `text-muted`, `border-line`, `divide-divider`).

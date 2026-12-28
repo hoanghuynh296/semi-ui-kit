@@ -8,6 +8,13 @@ checkable) in the `semi-ui-kit` repo, tagged with a new release. The repo's chan
 **Every rule is a default:** if the app's user asks otherwise, say the Semi way, why and the cost, then do what they
 decide, and record it (the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>`).
 
+**Who decides:** the user's words and what they approved > the brand > Semi (§0). A default, also a new one from an upgrade,
+never changes an approved screen. **Order of work:** the approved picture (`docs/ui-approved/<screen>/`) → a list of its parts →
+build the whole screen → `semi shots --compare` at 1440, 820, 375 → lint, density, a11y. **Layout (§19):** one main block · a
+field, column or button only where someone acts on it · adding means merging or replacing · short values never wrap at 1280 ·
+the main button shows without scrolling · one colour and word per status everywhere · 0 is not a headline.
+**A new `@semi/ui`:** `/semi-sync` or `npx semi upgrade`, over when `semi-upgrade.md` is answered (`npx semi upgrade --finish`).
+
 Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|light"`), one look for every brand, flat
 (no gradients, no glow, no card borders or shadows), neutral grey frame (`bg-canvas`) around the nav panel and the
 content column, 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings 400 / 500, minimal text. **Main buttons and brand:** the one main

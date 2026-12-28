@@ -194,6 +194,13 @@ checkable) in the `semi-ui-kit` repo, tagged with a new release. The repo's chan
 **Every rule is a default:** if the app's user asks otherwise, say the Semi way, why and the cost, then do what they
 decide, and record it (the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>`).
 
+**Who decides:** the user's words and what they approved > the brand > Semi (§0). A default, also a new one from an upgrade,
+never changes an approved screen. **Order of work:** the approved picture (`docs/ui-approved/<screen>/`) → a list of its parts →
+build the whole screen → `semi shots --compare` at 1440, 820, 375 → lint, density, a11y. **Layout (§19):** one main block · a
+field, column or button only where someone acts on it · adding means merging or replacing · short values never wrap at 1280 ·
+the main button shows without scrolling · one colour and word per status everywhere · 0 is not a headline.
+**A new `@semi/ui`:** `/semi-sync` or `npx semi upgrade`, over when `semi-upgrade.md` is answered (`npx semi upgrade --finish`).
+
 Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|light"`), one look for every brand, flat
 (no gradients, no glow, no card borders or shadows), neutral grey frame (`bg-canvas`) around the nav panel and the
 content column, 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings 400 / 500, minimal text. **Main buttons and brand:** the one main
@@ -473,6 +480,15 @@ Every rule, token and component below is shipped in 1.0.0; never build a local s
 and what their way would cost; they decide; then do it, without arguing again. Only their explicit request counts, never
 the agent's taste. Record it where the next agent looks: a line in the app's `AGENTS.md`, plus
 `// semi-lint-allow <rule>: <reason>` where lint fails (it works for every rule), so nobody "fixes" it back.
+
+**Who decides, when two sources disagree:** the user's words and what they approved (a draft, a picture in
+`docs/ui-approved/<screen>/`), then the brand, then Semi. A Semi default, also a new one an upgrade brings, never changes a
+screen the user approved: the app sets that part back with the component's own prop and names the conflict.
+
+**A screen is done when it was compared.** The agent lists what was approved before coding, builds the whole screen from that
+list (an old layout is replaced, not patched), and puts pictures of the build beside the approved ones at 1440, 820 and 375
+(`semi shots`, `docs/AGENT_TOOLS.md`). The approved pictures are kept when the draft is deleted, so there is always something
+to compare with.
 
 A **restrained product UI, dark and light**: a neutral grey frame, panels and cards that separate by tone (no borders,
 no shadows), meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around the content, quiet headings, ordinary actions in neutral
@@ -2573,6 +2589,15 @@ and never override the variables (`brand-override`).
   or another product's domain.
 - Vary the rhythm: plain sections, dividers and white space next to cards, not every block a card with the same
   padding.
+- A field, column, number or button is there because someone acts on it here. The backend sending a value is not a reason
+  to show it, and one it can store is not a reason to ask for it.
+- Adding to an existing screen says what the new part replaces or joins (name over its meta in one cell), never one more
+  column, card or filter at the end.
+- At 1280 a short value (a code, a date, an amount, a status, a name of normal length) stays on one line. When it does not,
+  there are too many columns.
+- The first record or field and the main button show without scrolling at 1440 × 900 and 375 × 667, in a create dialog too.
+- A status has one colour and one word in the whole app: lists, details, charts and legends.
+- A featured number that is 0 or empty gives its place to what to do next.
 - Stay inside the density budgets (§4c): frames, text sizes, colours, filled buttons, row and box padding. The density
   audit measures them; the rest of this list is a person's judgement.
 
@@ -2654,7 +2679,8 @@ catches and what it must not:
 `--accept-new` records them only after a Semi upgrade (`/semi-sync` runs it) or with the user's OK. `semi-lint --ci`
 (a step of any workflow in the app's `.github/workflows`; `/semi-new-app` and `/semi-check` write `semi.yml` when none
 has it) also fails when the baseline, a
-`skip` or a disabled rule grew against the base branch. The edit hook lints `.css` too and flags any edit of
+`skip` or a disabled rule grew against the base branch, and while `semi-upgrade.md` is there (an upgrade whose hand work is not
+answered, `migrations/README.md`). The edit hook lints `.css` too and flags any edit of
 `semi-lint.json` or the baseline.
 
 - **Physical / literal colors (`no-literal-palette`):** Never use neutral / white / black colour classes on any prefix or variant (`bg-white`, `text-slate-900`, `border-b-gray-200`, `divide-zinc-100`, `ring-slate-300`, `from-white`, `dark:bg-slate-800`). Always use Semantic Tokens (`bg-panel`, `bg-field`, `text-strong`, `text-body`, `text-muted`, `border-line`, `divide-divider`).
@@ -2828,8 +2854,9 @@ Two managed blocks, re-read by every agent call, so both stay small:
 | Brand | `semi-brand` | the kit's `AGENTS.brand.md` (`semi-brand build`) | 2,500 characters |
 
 The Semi block holds the rules that apply to any UI edit and that `semi-lint` cannot check; the rules for choosing and
-building (shell, layouts, buttons, tabs, forms, page recipes) are the `semi-ui` skill, also shipped in the package at
-`node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`, with the scripts it runs (`look.mjs` and its imports; a test
+building (layout, buttons, tabs, and one file per kind of screen in `references/`) are the `semi-ui` skill. Agents read the
+package's copy, `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`, because it matches the app's version; the package also
+has the rules block itself (`plugin/rules/AGENTS.md`), `/semi-sync`, and the scripts the skill runs (`look.mjs` and its imports; a test
 fails when the skill points to a file the package does not ship). A rule has one home between the two.
 
 **Where they live.** `/semi-sync` and `/semi-check` refresh a block where it already is. A new block goes to the web
@@ -2837,6 +2864,21 @@ app's own `AGENTS.md` when the app folder has one, else to the repo root's. So i
 serves backend agents, keep both blocks in the web app's `AGENTS.md` (e.g. `apps/web/AGENTS.md`): move them there once,
 markers included, and they stay. The sync puts `@AGENTS.md` in a `CLAUDE.md` beside them; Claude Code reads it when it
 works on files in that folder.
+
+## Pictures: `semi shots`
+
+`semi shots <name>=<url>… --out <dir>` takes one picture per page, width (1440, 820, 375) and theme (`--theme light,dark`);
+`--state <storage.json>` for pages behind a login, `--full` for the whole page. `semi shots --compare <before> <after>` writes one
+sheet per pair (before, after, what changed marked) and prints how much changed. Two uses: the build next to the approved draft
+(`docs/ui-approved/<screen>/` in the app, pictures and the done list, committed when the owner approves), and an app before and
+after an upgrade. It reports and never fails: the data differs, so someone looks.
+
+## Upgrades: `semi upgrade`
+
+The script of `/semi-sync` without the plugin: installs the newest `@semi/ui` (and brand kit), and the installed release goes on
+with its own rules, migrations and searches. It leaves `semi-upgrade.md` in the app: each thing the skipped releases ask of an app
+by hand, with the places found. `semi upgrade --finish` checks that every line is answered, prints the answers for the pull request
+and deletes the file; `semi-lint --ci` fails while it exists. For maintainers: `migrations/README.md`.
 
 ## Blocks
 
@@ -4569,54 +4611,52 @@ Under `prefers-reduced-motion: reduce` every entrance is opacity only (no transl
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`). `semi-lint` checks some; the rest:
+Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`).
 
-**Every Semi rule is a default.** Asked otherwise: say the Semi way, why, theirs' cost; the user decides; do it, no arguing again. Only an explicit request counts, never your taste. Record it: a line in the app's `AGENTS.md`, `// semi-lint-allow <rule>: <reason>` where lint fails.
+## Every UI task, in this order
+1. **Read `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`** and the one reference it names for your screen. It is this app's version; a `semi-ui` skill from a plugin may be another: this file wins. (Missing: load the `semi-ui` skill.)
+2. **Find what was approved:** `docs/ui-approved/<screen>/`, the issue, its draft. Before coding, list every visible part (place, order, size, words, states). That list is "done". New screen or layout, nothing approved: draft first.
+3. **Build the whole screen from the list.** Replace an old layout, do not patch it; what the approved one lacks goes.
+4. **Compare pictures** at 1440, 820, 375: `npx semi shots <screen>=<url> --out <dir>`, then `--compare`. Open them, fix each difference, report any you keep. No picture seen = not done: say so.
+5. **Check:** `npx semi-lint`, `npx tsc --noEmit`, both themes, `npx semi density <url>` and `npx semi a11y <url>` clean (no Playwright: `--snippet` in a browser). CI runs `semi-lint --ci` and `tsc` (`.github/workflows/semi.yml`).
 
-**Before any UI work load the `semi-ui` skill** (no plugin: `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`). Ask Semi per need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block` for pages), or `npx semi search|docs|example`.
+**Who decides:** the user's words and what they approved, then the brand, then Semi. A Semi default never changes an approved screen: keep it, name the conflict. Asked for something un-Semi: say the Semi way and the cost once, then do it; record it here or as `// semi-lint-allow <rule>: <reason>`. Your own taste never counts.
+
+**A new `@semi/ui`:** only by `/semi-sync` or `npx semi upgrade`, finished when `semi-upgrade.md` is answered and gone.
 
 ## Compose
-- Import from `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a known mark (company, channel, bank, payment) is `<Logo>`, not text.
-- AI chats are `AIChat`, chat replies `ChatComposer` (not mail); agent work uses `Reasoning`, `ToolCall`, `TaskList`, `Terminal`, `Sources`. An outward-facing, paid or irreversible agent action needs `ActionConfirmation`.
-
-## Principles
-- As little text as possible: an icon, image or chart where it can (accessibly named).
-- A list or table shows only what finds, compares and acts on a row; sensitive or unneeded data stays in the detail (show presence, not value).
-- Nothing blends into what it sits on, repeats what is visible, or offers an unneeded control.
-- Controls hug content; held room is the parent's, never a wider control.
-- One scroll; one sticky layer at most. Group by space and alignment before boxes; truncate last.
+- Ask Semi per need: MCP `semi_search` → `semi_docs` → `semi_example` (`semi_block`: pages), or `npx semi search|docs|example`.
+- Only `@semi/ui` and `@semi/ui/styles`: no local wrappers or look-alikes, other UI / icon kits, raw controls, inline `<svg>`; a known mark (company, channel, bank) is `<Logo>`.
+- AI chats are `AIChat`, chat replies `ChatComposer` (not mail). An outward-facing, paid or irreversible agent action needs `ActionConfirmation`.
 
 ## Screens
-- Phones: nothing above a main page's title.
-- Nav marks are a `dot`; `count` only if the user asks.
-- An everywhere action (assistant): `AppShell header.floatAction`, not your own FAB.
-- Each has states: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
-- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money: judge) asks first (`confirmDelete`). Toast only unseen or dangerous results (sent mail: undo), never a chat message or modal. Losing record edits or typed text asks (`useUnsavedGuard`); search, filters, quick inputs never. Field errors sit under the field.
+- One main block, not four KPI cards; proof (a real number, a product shot), not icon feature cards. A list shows only what finds, compares and acts on a row; the rest, and anything sensitive, stays in the detail.
+- As little text as possible. Nothing repeats what is visible, blends into what it sits on, or offers an unneeded control.
+- Adding a field or column: say what it merges with or replaces. Short values never wrap at 1280.
+- Controls hug content. One scroll; one sticky layer at most. Group by space before boxes; truncate last. Phones: nothing above a main page's title.
+- States: loading (skeleton), empty (with the action that fills it), no result, error (+ retry, loaded data kept), no permission, too much data.
 - One way to start a job; one filled button per view; at most one secondary beside it, the rest in a ⋯ `Menu`, danger last.
-- In a dialog, never React's `autoFocus` (closing loses focus); `data-autofocus` opens the phone keyboard, only where typing is the point.
-- No generic AI screen: one main block (not four KPI cards), proof (a real number, quote, product shot) over icon feature cards.
+- A destructive action has `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, sensitive, money) asks first (`confirmDelete`). Toast only unseen or dangerous results. Losing record edits or typed text asks (`useUnsavedGuard`); search, filters, quick inputs never. Field errors sit under the field.
 
 ## Colour
 - **Buttons are neutral**, main ones too (`variant="primary"`, `mainAction`). Brand only if the owner asks: all main ones (kit `"buttons": "brand"`, else `<html data-buttons="brand">`) or one signature action (`variant="brand"`). `bg-primary` also on attention dots, badges. Selection, links, checks, tabs (not the big `TextTabs` underline), focus: neutral.
-- Tokens only: card in content `bg-card`; `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open / active, `bg-item-checked` = checked rows; status `bg-*-bg border-*-border text-*-fg`; status is a filled icon + short text with no fill, category `tone` only on tags, tiles, dots; gradients only as Semi's edge fade; a checkbox or radio of your own is edged `border-control-line`. Text / background pairs reach 4.5:1 in both themes.
+- Tokens only: `bg-card`; `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open, `bg-item-checked` = checked rows; status colours are `text-*-fg`, `bg-*-bg`, `border-*-border`, and a status is a filled icon + short text with no fill; category `tone` only on tags, tiles, dots; gradients only as Semi's edge fade; your own checkbox is edged `border-control-line`. 4.5:1 in both themes.
 
 ## Type, space, shape
-- Content (rows, labels, fields, buttons, menus, sentences) is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta (time, count, hint) `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold; titles `font-title`, big numbers `font-figure`. One `h1` per page. Numbers `tabular-nums`. Sentence case.
-- `p-card` inside cards, popovers and panel sections, `gap-stack` within, `gap-group` between cards, `gap-section` between sections; `gap-1`, `gap-2`, `px-2`, `py-1` only inside one control or row.
-- `rounded-chip|control|card|panel`, `h-control` / `h-field` (28/34/40 by tier; 44 touch), never a pixel height; layers by the `z-*` names, never `z-10`…`z-50`.
-- Icons by role (`<Icon size>`, `TOKENS.md`), never `w-*` / `h-*`: outline; all have `filled`, you pick what marks a state.
-- Your own `truncate` / `line-clamp-*` adds `pt-[0.12em] -mt-[0.12em]` (stacked capitals Ẫ, Ổ).
-- Controls have hover, press and focus: add none.
-- Density, type scale and text size are product settings: never hand-tune paddings or text sizes.
+- Content is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold; titles `font-title`, big numbers `font-figure`. One `h1`. Numbers `tabular-nums`. Sentence case.
+- `p-card` in cards and popovers, `gap-stack` within, `gap-group` between cards, `gap-section` between sections; `gap-1`, `gap-2`, `px-2`, `py-1` only inside one control or row.
+- `rounded-chip|control|card|panel`, `h-control` / `h-field`, never a pixel height; the `z-*` names, never `z-10`…`z-50`.
+- Icons by role (`<Icon size>`), never `w-*` / `h-*`: outline; `filled` marks a state.
+- Your own `truncate` / `line-clamp-*` adds `pt-[0.12em] -mt-[0.12em]` (Ẫ, Ổ).
+- Add no hover, press or focus to controls; never hand-tune density or text size (product settings).
 
 ## Words, access
-- When `semi-lint.json` has `"brand"`: ask `semi_brand` (`npx semi brand voice|color|logo`) before writing UI text or placing colour. No "Lorem" data.
-- A field is named by `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; on a phone (below 640px) every target is 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:` variants. Escape closes, Enter submits, Back works.
+- `"brand"` in `semi-lint.json`: ask `semi_brand` (`npx semi brand voice|color|logo`) before UI text or colour. No "Lorem".
+- `Field` names a field (a placeholder is no label); icon-only controls have `aria-label`, images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; phone targets (below 640px) are 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:`. Escape closes, Enter submits, Back works.
 
-## Process
-- **Never silence lint on your own:** fix the code, no `skip`, disabled rule or bigger baseline. Illustration / data colours: a per-file `skip` with a reason and the user's OK. False warning: `semi-lint-allow`.
-- A gap in `@semi/ui`: `/semi-sync`, then `/semi-propose`; meanwhile a compliant workaround marked `// TODO(semi#<issue>)`. App-only patterns go in `docs/UI_EXTENSIONS.md`.
-- **Before finishing:** `npx semi-lint`, `npx tsc --noEmit`, the page in both themes and phone width; if the app runs, `npx semi density <url>` and `npx semi a11y <url>` clean (no Playwright: their `--snippet` in a browser). CI runs `semi-lint --ci` and `tsc` (`.github/workflows/semi.yml`).
+## Lint and gaps
+- **Never silence lint on your own:** no `skip`, disabled rule or bigger baseline. Illustration / data colours: a per-file `skip` with a reason and the user's OK. False warning: `semi-lint-allow`.
+- A gap in `@semi/ui`: `/semi-propose`; meanwhile a compliant workaround marked `// TODO(semi#<issue>)`. App-only patterns: `docs/UI_EXTENSIONS.md`.
 <!-- semi-design-system:end -->
 
 

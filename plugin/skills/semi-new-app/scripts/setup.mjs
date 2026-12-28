@@ -219,13 +219,18 @@ export function sourceVersion(spec) {
   }
 }
 
+/** The first release whose package brings its own upgrade script (plugin/skills/semi-sync): from it on a plugin of any age may
+ * install a newer @semi/ui, because the installed release does the rest with its own rules, migrations and hand list. */
+export const HANDOVER_SINCE = "1.14.0";
+
 /**
  * The @semi/ui spec to install: the latest release tag, or the latest one inside `range` (a brand kit's "semi") when
  * given, never newer than the plugin's own version (its rules and skills are written for that release; a newer tag
- * waits until the plugin is updated: `pluginBehind`). SEMI_UI_SOURCE overrides it (local checkouts, tests): its
+ * waits until the plugin is updated: `pluginBehind`), unless the caller hands over to the release it installs
+ * (`handover`, /semi-sync) and that release can take over (HANDOVER_SINCE). SEMI_UI_SOURCE overrides it (local checkouts, tests): its
  * version is the source's own (`sourceVersion`), null when it cannot be read; `override` marks it.
  */
-export function resolveTargetSpec({ range } = {}) {
+export function resolveTargetSpec({ range, handover = false } = {}) {
   if (process.env.SEMI_UI_SOURCE) {
     return { spec: process.env.SEMI_UI_SOURCE, version: sourceVersion(process.env.SEMI_UI_SOURCE), override: true };
   }
@@ -239,7 +244,7 @@ export function resolveTargetSpec({ range } = {}) {
     process.exit(2);
   }
   const own = pluginVersion();
-  const known = own ? tags.filter((t) => cmpSemver(t, own) <= 0) : tags;
+  const known = own ? tags.filter((t) => cmpSemver(t, own) <= 0 || (handover && cmpSemver(t, HANDOVER_SINCE) >= 0)) : tags;
   const pool = known.length ? known : tags;
   const fitting = range ? pool.filter((t) => satisfies(t, range)) : pool;
   const latest = fitting[fitting.length - 1] || pool[pool.length - 1] || "v0.1.0";
@@ -832,7 +837,15 @@ export function wireBrand(appDir, rootDir, pkg) {
  * are each named with theirs.
  */
 export function wireAgentsMd(rootDir, version, apps = [rootDir]) {
-  const rulesTemplatePath = join(PLUGIN_ROOT, "rules", "AGENTS.md");
+  const agentsPath = join(rootDir, "AGENTS.md");
+  // The rules of the @semi/ui the app has (1.14+ ships them), not of this plugin: the two are often different versions.
+  const packaged = apps.map((dir) => join(dir, "node_modules", "@semi", "ui", "plugin", "rules", "AGENTS.md")).find((p) => existsSync(p));
+  const own = pluginVersion();
+  if (!packaged && own && /^\d+\.\d+\.\d+$/.test(version ?? "") && cmpSemver(own, version) < 0 && existsSync(agentsPath) && readFileSync(agentsPath, "utf8").includes("<!-- semi-design-system:start -->")) {
+    console.log(`${agentsPath}: giữ nguyên khối luật Semi, vì plugin này (${own}) cũ hơn @semi/ui ${version} của app.`);
+    return agentsPath;
+  }
+  const rulesTemplatePath = packaged ?? join(PLUGIN_ROOT, "rules", "AGENTS.md");
   const baseBlock = existsSync(rulesTemplatePath)
     ? readFileSync(rulesTemplatePath, "utf8")
     : `<!-- semi-design-system:start -->\n# Semi Design System (\`@semi/ui\` v${version})\n<!-- semi-design-system:end -->\n`;
@@ -844,7 +857,6 @@ export function wireAgentsMd(rootDir, version, apps = [rootDir]) {
     .replace(/\(`@semi\/ui`[^)]*\)/, `(\`@semi/ui\` v${version}, repo \`https://github.com/hoanghuynh296/semi-ui-kit\`)`)
     .replaceAll("`.github/workflows/semi.yml`", () => gate);
 
-  const agentsPath = join(rootDir, "AGENTS.md");
   if (!existsSync(agentsPath)) writeFileSync(agentsPath, stampedBlock);
   else {
     let content = readFileSync(agentsPath, "utf8");
