@@ -10,7 +10,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 **What apps must do.** Nothing in code. Update the `ui-kit` plugin and start a new agent session, then run `/semi-sync`; from this release on `npx semi upgrade` does the same without the plugin. An app that comes from an older release gets the hand items of every release in between in `semi-upgrade.md`: commit that file with the upgrade, answer every line, then `npx semi upgrade --finish`.
 
-**Verified.** `npm run check` (exit 0, 567 tests) on this release. The browser specs of the merged PRs in CI: the PR's build and a build with the docs site's own path, 8 shards each. Upgrades with real npm on throwaway apps: 1.12.0 to this release (with `tsc`, `next build`, `semi-lint --ci` and `--finish`), then to a made-up next release with `npx semi upgrade`; killed right after the install and run again; two apps on one shared install, from the root, app by app, and killed in between.
+**Verified.** `npm run check` (exit 0, 570 tests) on this release. The browser specs of the merged PRs in CI: the PR's build and a build with the docs site's own path, 8 shards each. Upgrades with real npm on throwaway apps: 1.12.0 to this release (with `tsc`, `next build`, `semi-lint --ci` and `--finish`), then to a made-up next release with `npx semi upgrade`; killed right after the install and run again; two apps on one shared install, from the root, app by app, and killed in between.
 
 **UNVERIFIED:** a whole upgrade on Windows (CI only tests there how the scripts start npm and the app's tools) and with a real pnpm; whether agents build closer to an approved draft with the new rules (not measured yet).
 
