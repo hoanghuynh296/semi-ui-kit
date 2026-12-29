@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone/data`;
 const PHONES = [[375, 667], [320, 568]] as const;
@@ -12,6 +13,7 @@ const open = async (browser: Browser, url: string, width = 375, height = 667) =>
   const page = await context.newPage();
   await page.goto(`${APP}/${url}`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("[data-semi=AppShell]").length === 1);
+  await waitStreamSwapped(page);
   return page;
 };
 const box = async (l: Locator) => (await l.boundingBox())!;

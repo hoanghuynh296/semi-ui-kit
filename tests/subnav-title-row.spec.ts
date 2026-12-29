@@ -3,6 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone/data`;
 const open = async (browser: Browser, url: string, width = 390, touch = true) => {
@@ -11,6 +12,7 @@ const open = async (browser: Browser, url: string, width = 390, touch = true) =>
   const page = await context.newPage();
   await page.goto(`${APP}/${url}`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 && document.querySelector("[data-page-column][data-sub-screen]"));
+  await waitStreamSwapped(page);
   return page;
 };
 const col = (page: Page) => page.locator("[data-page-column]").filter({ visible: true });

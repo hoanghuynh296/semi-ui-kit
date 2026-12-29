@@ -62,6 +62,17 @@ test("single: trigger, ARIA, pick replaces and closes, Space types, Escape keeps
   await page.keyboard.press("Escape");
 });
 
+test("single: a new position while the list is open leaves the focus where it is", async ({ page }) => {
+  await open(page);
+  const trigger = example(page, "multi-combobox/single").locator("button[aria-haspopup='dialog']");
+  await openPicker(page, trigger);
+  await trigger.focus();
+  const before = await page.getByRole("dialog").boundingBox();
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect.poll(async () => (await page.getByRole("dialog").boundingBox())?.x).not.toBe(before!.x);
+  await expect(trigger).toBeFocused();
+});
+
 test("single: clearable clears with onChange([]), placeholder returns; strict (no free text)", async ({ page }) => {
   await open(page);
   const box = example(page, "multi-combobox/single");

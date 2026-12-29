@@ -2,6 +2,7 @@
 // pushes, what replaces, what Back does, on wide and phone. tests/prerender-app (phone) /history.
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone/data`;
 const phone = (browser: Browser) => browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -10,6 +11,7 @@ const open = async (page: Page, query = "") => {
   await page.goto(`${APP}/report`);
   await page.goto(`${APP}/history${query}`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("nav[data-semi=MobileTabBar]").length === 1 && document.querySelector("[data-page-column][data-sub-screen]"));
+  await waitStreamSwapped(page);
 };
 const col = (page: Page) => page.locator("[data-page-column]").filter({ visible: true });
 const item = (page: Page, name: string) => col(page).locator("[data-page-subnav]").getByRole("button", { name });

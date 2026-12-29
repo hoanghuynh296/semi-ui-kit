@@ -1,0 +1,1 @@
+- **Fixed: `MultiCombobox` could lose the focus after a quick pick.** Its list took the focus again each time it was placed anew (a scroll, a resize, a phone keyboard), so an Enter right after typing could leave the focus on nothing instead of on the button. The focus now moves in once per opening, as in `Popover`. Nothing to do.
