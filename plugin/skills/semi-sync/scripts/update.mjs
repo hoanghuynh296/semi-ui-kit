@@ -175,12 +175,13 @@ function installLatest(appDir, name, kit, from, have) {
   if (!installed) {
     exitCode = 1;
     // A list that was there and complete is still the one to answer: nothing changed under it.
-    if (before && isComplete(before) && installedSemiVersion(appDir) === have) restoreWorklist(appDir, before);
+    const restored = Boolean(before && isComplete(before) && installedSemiVersion(appDir) === have);
+    if (restored) restoreWorklist(appDir, before);
     const appPkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
     const manual = addPackageCommand(appDir, `@semi/ui@${spec}`, { dev: Boolean(appPkg.devDependencies?.["@semi/ui"]) }).cmd;
     console.log(
       `${name}: cài @semi/ui lỗi nên package.json giữ nguyên. Tự chạy trong ${appDir}: ${manual}\n` +
-        `Rồi chạy lại /semi-sync: ${from ? `nó làm tiếp migration và việc sửa tay từ ${from} (${WORKLIST} giữ chỗ này; bỏ hẳn lần nâng cấp thì xoá file đó)` : "nó làm tiếp phần còn lại"}.`,
+        `Rồi chạy lại /semi-sync: ${restored ? `nó làm tiếp từ ${from}. ${WORKLIST} là việc còn lại của lần nâng cấp trước: vẫn phải làm nốt, đừng xoá` : from ? `nó làm tiếp migration và việc sửa tay từ ${from} (${WORKLIST} giữ chỗ này; bỏ hẳn lần nâng cấp thì xoá file đó)` : "nó làm tiếp phần còn lại"}.`,
     );
   }
   return { installed, to, fresh: installed && !kept };
@@ -323,7 +324,8 @@ for (const appDir of apps) {
   // shrinks from here as it is fixed); any other growth of the baseline is refused by semi-lint and by semi-lint --ci.
   // tsc (an API the app uses changed and no migration covers it) comes last: it can take minutes, and a run killed there has a
   // complete list.
-  const lintLeft = upgraded || state?.step === "lint";
+  // to=?: a run stopped after its last migration, before it could write that lint is next.
+  const lintLeft = upgraded || state?.step === "lint" || state?.to === "?";
   let lintRan = !lintLeft;
   let w = null;
   if (lintLeft) {

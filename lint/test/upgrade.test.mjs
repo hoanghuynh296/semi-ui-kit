@@ -219,12 +219,29 @@ test("an upgrade that stops after the install is not lost: --finish refuses, the
 
 test("what a migration flagged is kept when a later one stops the run", { skip: win }, inTmp((root) => {
   const a = upgradable(root);
+  // Runs again after the stop, on code it already changed: it finds less then.
+  write(join(root, "next/migrations/99.0.0-a-twice.mjs"), 'export const version = "99.0.0";\nexport const id = "twice";\nexport const description = "flags";\nexport default function migrate({ files, read, flag }) {\n  const f = files.find((p) => p.endsWith("page.tsx"));\n  if (read(f).includes("OLD")) flag(f, "only the first time, line 2");\n  flag(f, "every time, line 1");\n}\n');
   write(join(root, "next/migrations/99.0.0-z-stop.mjs"), 'export const version = "99.0.0";\nexport const id = "stop";\nexport const description = "stops";\nexport default function migrate() {\n  if (process.env.STOP) process.exit(7);\n}\n');
   assert.equal(a.stopped().status, 1);
   assert.match(a.page(), /NEW/);
   assert.match(readFileSync(a.list, "utf8"), /to=\? migrated=90\.0\.0 -->[\s\S]*`99\.0\.0\/mark`[\s\S]*app\/page\.tsx:2 `flagged at line 2`/, "in the file before the next one starts");
+  const again = a.semi();
+  assert.equal(again.status, 0);
+  const list = readFileSync(a.list, "utf8");
+  assert.match(list, /migrated=99\.0\.0 -->[\s\S]*`99\.0\.0\/mark`[\s\S]*app\/page\.tsx:2/, "the second run finds no OLD, the line is still there");
+  assert.deepEqual(parseWorklist(list).answers.get("99.0.0/twice").places, ["  - app/page.tsx:2 `only the first time, line 2`", "  - app/page.tsx:1 `every time, line 1`"]);
+  assert.match(again.stdout, /: 2 mục tìm thấy trong app/);
+}));
+
+test("a run that stops after the last migration, before the list: the next one still does the lint", { skip: win }, inTmp((root) => {
+  const a = upgradable(root);
+  write(join(root, "next/migrations/checks/99.0.0.mjs"), 'if (process.env.STOP) throw new Error("stopped");\nexport const checks = { 1: null };\n');
+  assert.equal(a.stopped().status, 1);
+  assert.match(readFileSync(a.list, "utf8"), /to=\? migrated=99\.0\.0 -->/);
+  assert.equal(a.semi("--finish").status, 1);
   assert.equal(a.semi().status, 0);
-  assert.match(readFileSync(a.list, "utf8"), /migrated=99\.0\.0 -->[\s\S]*`99\.0\.0\/mark`[\s\S]*app\/page\.tsx:2/, "the second run finds no OLD, the line is still there");
+  assert.ok(existsSync(join(root, "semi-lint-baseline.json")));
+  assert.match(readFileSync(a.list, "utf8"), /to=99\.0\.0 migrated=99\.0\.0 -->/);
 }));
 
 /** Answer every line of a list. */
@@ -238,7 +255,8 @@ test("an answered list outlives a failed install of the next release; --finish r
   rmSync(join(root, "next"), { recursive: true });
   release(join(root, "next"), "100.0.0");
   write(join(root, "fail"), "");
-  assert.equal(a.semi().status, 1);
+  const failed = a.semi();
+  assert.deepEqual([failed.status, /vẫn phải làm nốt, đừng xoá/.test(failed.stdout), /bỏ hẳn lần nâng cấp thì xoá/.test(failed.stdout)], [1, true, false], failed.stdout);
   assert.equal(readFileSync(a.list, "utf8"), answered);
 
   // 100 comes in without the upgrade (another app of the workspace, a hand install).
@@ -265,6 +283,11 @@ test("lint that did not run keeps the upgrade open; the next run does it", { ski
   assert.match(readFileSync(a.list, "utf8"), /step=lint -->/);
   assert.equal(a.semi("--finish").status, 1);
   writeFileSync(npm, real);
+  // a failed install in between does not make it forget
+  write(join(root, "fail"), "");
+  assert.equal(a.semi().status, 1);
+  assert.equal(a.semi("--finish").status, 1);
+  rmSync(join(root, "fail"));
   assert.equal(a.semi().status, 0);
   assert.doesNotMatch(readFileSync(a.list, "utf8"), /step=/);
   assert.ok(existsSync(join(root, "semi-lint-baseline.json")));
@@ -378,11 +401,11 @@ test("the list: long answers stay whole; a deleted or badly marked line is named
 
     // Other ways to write an answer: bold, or under the question without the word.
     const plain = readFileSync(path, "utf8");
-    for (const own of ["  **Answer:** opened nine pages, all fine", "  answer: opened nine pages, all fine", "  opened nine pages, all fine\n  Answer: "]) {
+    for (const own of ["  **Answer:** opened nine pages, all fine", "  answer: opened nine pages, all fine", "  opened nine pages, all fine\n  Answer: ", "  - app/page.tsx: now `PRESS`\n  - use `PRESS`\n  Answer: "]) {
       writeFileSync(path, plain.replace(/(`eye`.*\n)  Answer: [\s\S]*?(?=\n- \[.\] |\n## |\n$)/, (_, q) => `${q}${own}`));
       assert.deepEqual(await openPoints(args), [], own);
       await writeWorklist(args);
-      assert.equal(parseWorklist(readFileSync(path, "utf8")).answers.get("eye").answer, "opened nine pages, all fine", own);
+      assert.equal(parseWorklist(readFileSync(path, "utf8")).answers.get("eye").answer, own.includes("PRESS") ? "- app/page.tsx: now `PRESS`\n- use `PRESS`" : "opened nine pages, all fine", own);
     }
     writeFileSync(path, plain);
 
