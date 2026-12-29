@@ -246,8 +246,9 @@ export function resolveTargetSpec({ range, handover = false, have = null, accept
   }
   const own = pluginVersion();
   const major = (v) => Number(String(v).replace(/^v/, "").split(".")[0]);
-  const cap = acceptMajor || !own ? Infinity : Math.max(major(own), major(have ?? 0), major(HANDOVER_SINCE));
-  const known = own ? tags.filter((t) => cmpSemver(t, own) <= 0 || (handover && cmpSemver(t, HANDOVER_SINCE) >= 0 && major(t) <= cap)) : tags;
+  // own is null in an app's installed copy (`npx semi upgrade`: the package ships no plugin manifest): the cap counts there too.
+  const cap = !handover || acceptMajor ? Infinity : Math.max(major(own ?? 0), major(have ?? 0), major(HANDOVER_SINCE));
+  const known = tags.filter((t) => major(t) <= cap && (!own || cmpSemver(t, own) <= 0 || (handover && cmpSemver(t, HANDOVER_SINCE) >= 0)));
   const pool = known.length ? known : tags;
   const fitting = range ? pool.filter((t) => satisfies(t, range)) : pool;
   const latest = fitting[fitting.length - 1] || pool[pool.length - 1] || "v0.1.0";
@@ -258,7 +259,7 @@ export function resolveTargetSpec({ range, handover = false, have = null, accept
     newest: newest?.replace(/^v/, ""),
     limited: Boolean(range && latest !== pool[pool.length - 1]),
     pluginBehind: Boolean(own && known.length && known.length < tags.length),
-    nextMajor: handover && newest && major(newest) > cap ? newest.replace(/^v/, "") : null,
+    nextMajor: newest && major(newest) > cap && (!range || satisfies(newest, range)) ? newest.replace(/^v/, "") : null,
   };
 }
 

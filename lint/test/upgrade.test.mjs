@@ -146,7 +146,8 @@ test("an older plugin installs the new release and hands over: that release's ru
 function release(dir, version, { migrate = "", rules = `RULES OF ${version}` } = {}) {
   for (const f of ["plugin", "migrations", "lint", "cli"]) cpSync(join(ROOT, f), join(dir, f), { recursive: true, filter: (p) => !p.startsWith(join(ROOT, "lint/test")) });
   write(join(dir, "package.json"), json({ name: "@semi/ui", version, type: "module", bin: { "semi-lint": "lint/semi-lint.mjs" } }));
-  for (const p of ["plugin/plugin.json", "plugin/.claude-plugin/plugin.json"]) write(join(dir, p), json({ name: "ui-kit", version }));
+  // As packed (package.json "files"): no plugin manifest, so this copy does not know a plugin version.
+  for (const p of ["plugin/plugin.json", "plugin/.claude-plugin"]) rmSync(join(dir, p), { recursive: true, force: true });
   write(join(dir, "plugin/rules/AGENTS.md"), `<!-- semi-design-system:start -->\n# Semi (\`@semi/ui\` vX)\n${rules}\n<!-- semi-design-system:end -->\n`);
   write(join(dir, "CHANGELOG.md"), `# Changelog\n\n## ${version} - 2030-01-01\n\n**What apps must do.** By hand:\n1. **Hand item of ${version}.**\n\n**Verified.** yes\n`);
   write(
@@ -272,6 +273,27 @@ test("an answered list outlives a failed install of the next release; --finish r
   assert.match(list, /- \[ \] `100\.0\.0#1`/);
 }));
 
+test("npx semi upgrade stays in its major: a new one waits for --accept-major", { skip: win }, inTmp((root) => {
+  const a = upgradable(root);
+  rmSync(a.installed, { recursive: true });
+  release(a.installed, "1.20.0");
+  write(join(root, "package.json"), readFileSync(join(root, "package.json"), "utf8").replace("v90.0.0", "v1.20.0"));
+  write(join(root, "fakebin/npm"), `#!/bin/sh\necho "$@" >> "${root}/npm.log"\nexit 1\n`);
+  const env = { ...process.env, PATH: `${join(root, "fakebin")}:${process.env.PATH}`, SEMI_UI_TAGS: "v1.20.0,v1.21.0,v2.0.0" };
+  delete env.SEMI_UI_SOURCE;
+  delete env.SEMI_PLUGIN_VERSION;
+  const asked = (...args) => {
+    rmSync(join(root, "npm.log"), { force: true });
+    const r = spawnSync(process.execPath, [join(a.installed, "cli/semi.mjs"), "upgrade", ...args], { cwd: root, encoding: "utf8", env });
+    return [readFileSync(join(root, "npm.log"), "utf8").match(/#(v[\d.]+)/)[1], /major mới @semi\/ui 2\.0\.0/.test(r.stdout)];
+  };
+  assert.deepEqual(asked(), ["v1.21.0", true]);
+  assert.deepEqual(asked("--accept-major"), ["v2.0.0", false]);
+  // a teammate moved package.json to 2.0.0, node_modules is still the old one: no way back to 1.x
+  write(join(root, "package.json"), readFileSync(join(root, "package.json"), "utf8").replace("v1.20.0", "v2.0.0"));
+  assert.deepEqual(asked(), ["v2.0.0", false]);
+}));
+
 test("a migration that stops halfway has changed nothing: the next run flags and changes everything", { skip: win }, inTmp((root) => {
   const a = upgradable(root, { migrate: 'for (const f of files) write(f, "// touched\\n" + read(f)); if (process.env.STOP) process.exit(7);' });
   assert.equal(a.stopped().status, 1);
@@ -286,7 +308,7 @@ test("lint counts that cannot be read still leave a line for what the lint found
   const lint = join(root, "next/lint/semi-lint.mjs");
   writeFileSync(lint, readFileSync(lint, "utf8").replace(/^(#!.*\n)/, '$1if (process.argv.includes("--json")) {\n  console.log("not json");\n  process.exit(0);\n}\n'));
   assert.equal(a.semi().status, 0);
-  assert.match(readFileSync(a.list, "utf8"), /- \[ \] `99\.0\.0\/lint`.*\n  - semi-lint-baseline\.json `git diff shows what is new`/);
+  assert.match(readFileSync(a.list, "utf8"), /- \[ \] `99\.0\.0\/lint`.*Its counts could not be read.*\n  - semi-lint-baseline\.json `git diff shows what is new`/);
 }));
 
 test("outside a git repository a rules block in a folder above is left alone", { skip: win }, inTmp((root) => {
@@ -533,6 +555,7 @@ test(`resolveTargetSpec handover: any plugin may install a release from ${HANDOV
     const held = resolveTargetSpec({ handover: true, have: "1.9.1" });
     assert.deepEqual([held.version, held.nextMajor], ["1.15.0", "2.0.0"], "a new major waits for --accept-major");
     assert.deepEqual([resolveTargetSpec({ handover: true, have: "1.9.1", acceptMajor: true }).version, resolveTargetSpec({ handover: true, have: "2.0.0" }).version], ["2.0.0", "2.0.0"]);
+    assert.equal(resolveTargetSpec({ handover: true, range: "<2.0.0" }).nextMajor, null, "a brand kit that does not take it: --accept-major would change nothing");
     process.env.SEMI_UI_TAGS = "v1.9.1,v1.13.0";
     const r = resolveTargetSpec({ handover: true });
     assert.deepEqual([r.version, r.pluginBehind], ["1.9.1", true], "1.13.0 cannot take over");

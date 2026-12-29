@@ -145,7 +145,8 @@ const rulesRoot = (appDir) => (holdsRules(appDir) || holdsRules(cwd) || !inRepo 
  * shares it and another app was upgraded first). Returns { installed, to, fresh } (fresh: the package was written anew).
  */
 function installLatest(appDir, name, kit, from, have) {
-  const target = resolveTargetSpec({ range: kit?.semi, handover: true, have, acceptMajor });
+  const asked = askedSemiVersion(appDir); // newer than what is installed when package.json came in without an install
+  const target = resolveTargetSpec({ range: kit?.semi, handover: true, have: asked && have && cmpSemver(asked, have) > 0 ? asked : have, acceptMajor });
   if (target.nextMajor) console.log(`${name}: có bản major mới @semi/ui ${target.nextMajor} (có thay đổi phá vỡ). Hỏi người dùng; đồng ý thì chạy lại với --accept-major. Lần này chỉ lấy tới ${target.version}.`);
   // Never move @semi/ui backwards: a brand range, a plugin or a SEMI_UI_SOURCE override older than the installed
   // version keeps the installed one. An override whose version cannot be read (no access, short sha) is installed as asked.
@@ -358,7 +359,7 @@ for (const appDir of apps) {
       version: to,
       text:
         "**What this release's lint finds in older code.** " +
-        (before ? "The counts that grew; the baseline now hides some of them." : "The counts before the upgrade are not known: `git diff semi-lint-baseline.json` shows what is new.") +
+        (!after ? "Its counts could not be read." : before ? "The counts that grew; the baseline now hides some of them." : "The counts before the upgrade are not known: `git diff semi-lint-baseline.json` shows what is new.") +
         " Run `npx semi-lint`, look up the rules in `semi-lint-baseline.json`, and fix them, or say which stay and why.",
       hits: grew.map(([rule, n]) => ({ file: rule, line: 0, text: `${before ? `${before[rule] ?? 0} before, ` : ""}${n} now (npx semi-lint)` })),
     };
