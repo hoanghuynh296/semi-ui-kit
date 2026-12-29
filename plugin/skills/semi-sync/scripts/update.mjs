@@ -276,7 +276,7 @@ for (const appDir of apps) {
 
   // Crossing 1.6.0: an app that sets no text size changes from the 1.4.0 sizes to dense. Say so, and give the one
   // command that keeps the old sizes (data-text-size="legacy" on <html> + "textSize": "legacy" in semi-lint.json).
-  const textSizeNote = textSizeDefaultNote(appDir, from, look.layout);
+  const textSizeNote = textSizeDefaultNote(appDir, begin, look.layout);
   if (textSizeNote) console.log(`${name}: ${textSizeNote}`);
 
   // Re-wire the brand (brand.css import, rules block) and say which fonts the layout still needs (the brand kit's, or
