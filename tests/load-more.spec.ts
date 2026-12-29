@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/load-more`;
 
@@ -12,6 +13,7 @@ const open = async (browser: Browser, path = "", width = 375, height = 667, touc
   const page = await context.newPage();
   await page.goto(`${APP}${path}`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("[data-semi=AppShell]").length === 1);
+  await waitStreamSwapped(page);
   return page;
 };
 const visible = (page: Page, selector: string) => page.locator(selector).filter({ visible: true });

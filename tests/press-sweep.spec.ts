@@ -3,6 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { pressAudit } from "../lint/press-audit.mjs";
 import docs from "../examples/list.generated.json" with { type: "json" };
+import { gotoQuiet } from "./quiet";
 
 // (The showcase, app/demo/showcase, is a test product that judges Semi and is not edited: its own bare buttons are not swept.)
 const PAGES = ["/", "/components/", "/foundations/", "/icons/", "/demo/app-shell/", ...docs.map((d) => `/components/${d.id}/`)];
@@ -15,9 +16,7 @@ for (let i = 0; i < PAGES.length; i += CHUNK)
     test.setTimeout(120_000);
     const found: Record<string, string[]> = {};
     for (const path of PAGES.slice(i, i + CHUNK)) {
-      await page.goto(path);
-      // a page that never goes idle names itself, not the whole chunk's timeout
-      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => { throw new Error(`${path} did not go network-idle in 30s`); });
+      await gotoQuiet(page, path); // a page that never goes quiet names itself, not the whole chunk's timeout
       const hits = await page.evaluate(pressAudit, { classes: Number(process.env.PRESS_CLASSES || 6) });
       for (const h of hits) (found[`${h.semi || "-"} ${h.tag}${h.role ? `[${h.role}]` : ""} ${h.cls}`] ??= []).push(`${path} "${h.name}"`);
     }

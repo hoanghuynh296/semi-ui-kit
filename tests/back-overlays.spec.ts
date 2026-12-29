@@ -3,6 +3,7 @@
 // /phone/data/back. Playwright's goBack is the browser's Back; iPhone's swipe itself is not tested here.
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/phone/data`;
 const REPORT = /\/report\/?$/;
@@ -23,6 +24,7 @@ async function open(browser: Browser, item = "Lớp phủ") {
   await page.goto(`${APP}/report`);
   await page.goto(`${APP}/back`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
+  await waitStreamSwapped(page);
   await col(page).locator("[data-page-subnav]").getByRole("button", { name: item }).click();
   await expect(page).toHaveURL(urlOf(item));
   return page;
@@ -283,6 +285,7 @@ async function openWide(browser: Browser, item: string) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.goto(`${APP}/back`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
+  await waitStreamSwapped(page);
   await col(page).locator("[data-page-subnav]").getByRole("link", { name: item }).or(col(page).locator("[data-page-subnav]").getByRole("button", { name: item })).first().click();
   await expect(page).toHaveURL(urlOf(item));
   return page;
@@ -351,6 +354,7 @@ const marks = (page: Page) => page.evaluate(() => Object.keys(history.state ?? {
 async function reload(page: Page) {
   await page.reload();
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
+  await waitStreamSwapped(page);
   await settle(page);
 }
 async function landed(page: Page, url: RegExp = OVER) {
@@ -447,6 +451,7 @@ test("a tab restored on the overlay's entry (a new document there): no dead Back
   await page.goto(`${APP}/report?full=1`);
   await page.goBack();
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]"));
+  await waitStreamSwapped(page);
   await settle(page);
   await expect(page).toHaveURL(OVER);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -459,6 +464,7 @@ const shellPage = async (browser: Browser, first: string, second: string) => {
   await page.goto(`http://127.0.0.1:${PRERENDER_PORT}${first}`);
   await page.goto(`http://127.0.0.1:${PRERENDER_PORT}${second}`);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined);
+  await waitStreamSwapped(page);
   return page;
 };
 

@@ -5,6 +5,7 @@
 import { expect, test } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { gotoQuiet } from "./quiet";
 
 /** The hit box of a control: its own box, or its absolutely positioned ::before when that is larger (sized from the
  *  pseudo-element's computed size around the control's centre). It is then proven with elementFromPoint 2px inside each
@@ -328,9 +329,8 @@ for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
 {
   const open = async (browser: Browser, width: number, height: number, path: string, size: string) => {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
-    await page.goto(path);
+    await gotoQuiet(page, path); // one of these pages has an iframe
     await hydrated(page);
-    await page.waitForLoadState("networkidle");
     await page.evaluate((s) => s && document.documentElement.setAttribute("data-text-size", s), size);
     await page.waitForTimeout(200);
     return page;

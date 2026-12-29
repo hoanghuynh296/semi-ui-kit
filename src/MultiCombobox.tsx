@@ -174,8 +174,16 @@ export function MultiCombobox({
     if (restoreFocus) triggerRef.current?.focus();
   };
 
+  // focus moves in once per opening: a new position (a scroll, a resize) must not pull it back from the button that a pick
+  // or Escape just focused (as in Popover, #332)
+  const focusedIn = useRef(false);
   useEffect(() => {
-    if (!open || !pos) return;
+    if (!open) {
+      focusedIn.current = false;
+      return;
+    }
+    if (!pos || focusedIn.current) return;
+    focusedIn.current = true;
     searchRef.current?.focus({ preventScroll: true });
   }, [open, pos]);
 

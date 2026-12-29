@@ -227,10 +227,11 @@ export const HANDOVER_SINCE = "1.14.0";
  * The @semi/ui spec to install: the latest release tag, or the latest one inside `range` (a brand kit's "semi") when
  * given, never newer than the plugin's own version (its rules and skills are written for that release; a newer tag
  * waits until the plugin is updated: `pluginBehind`), unless the caller hands over to the release it installs
- * (`handover`, /semi-sync) and that release can take over (HANDOVER_SINCE). SEMI_UI_SOURCE overrides it (local checkouts, tests): its
+ * (`handover`, /semi-sync) and that release can take over (HANDOVER_SINCE). A handover never crosses into a major above both the plugin's
+ * and the app's (`have`) without `acceptMajor`: `nextMajor` names it. SEMI_UI_SOURCE overrides it (local checkouts, tests): its
  * version is the source's own (`sourceVersion`), null when it cannot be read; `override` marks it.
  */
-export function resolveTargetSpec({ range, handover = false } = {}) {
+export function resolveTargetSpec({ range, handover = false, have = null, acceptMajor = false } = {}) {
   if (process.env.SEMI_UI_SOURCE) {
     return { spec: process.env.SEMI_UI_SOURCE, version: sourceVersion(process.env.SEMI_UI_SOURCE), override: true };
   }
@@ -244,7 +245,10 @@ export function resolveTargetSpec({ range, handover = false } = {}) {
     process.exit(2);
   }
   const own = pluginVersion();
-  const known = own ? tags.filter((t) => cmpSemver(t, own) <= 0 || (handover && cmpSemver(t, HANDOVER_SINCE) >= 0)) : tags;
+  const major = (v) => Number(String(v).replace(/^v/, "").split(".")[0]);
+  // own is null in an app's installed copy (`npx semi upgrade`: the package ships no plugin manifest): the cap counts there too.
+  const cap = !handover || acceptMajor ? Infinity : Math.max(major(own ?? 0), major(have ?? 0), major(HANDOVER_SINCE));
+  const known = tags.filter((t) => major(t) <= cap && (!own || cmpSemver(t, own) <= 0 || (handover && cmpSemver(t, HANDOVER_SINCE) >= 0)));
   const pool = known.length ? known : tags;
   const fitting = range ? pool.filter((t) => satisfies(t, range)) : pool;
   const latest = fitting[fitting.length - 1] || pool[pool.length - 1] || "v0.1.0";
@@ -255,6 +259,7 @@ export function resolveTargetSpec({ range, handover = false } = {}) {
     newest: newest?.replace(/^v/, ""),
     limited: Boolean(range && latest !== pool[pool.length - 1]),
     pluginBehind: Boolean(own && known.length && known.length < tags.length),
+    nextMajor: newest && major(newest) > cap && (!range || satisfies(newest, range)) ? newest.replace(/^v/, "") : null,
   };
 }
 
@@ -774,6 +779,8 @@ export function installPackage(appDir, spec) {
 
 const SEMI_MARK = "<!-- semi-design-system:start -->";
 const BRAND_MARK = "<!-- semi-brand:start -->";
+/** Whether a folder's AGENTS.md has a managed block. */
+export const holdsRules = (dir) => holds(dir, SEMI_MARK);
 const holds = (dir, mark) => existsSync(join(dir, "AGENTS.md")) && readFileSync(join(dir, "AGENTS.md"), "utf8").includes(mark);
 
 /**
@@ -838,12 +845,25 @@ export function wireBrand(appDir, rootDir, pkg) {
  */
 export function wireAgentsMd(rootDir, version, apps = [rootDir]) {
   const agentsPath = join(rootDir, "AGENTS.md");
-  // The rules of the @semi/ui the app has (1.14+ ships them), not of this plugin: the two are often different versions.
-  const packaged = apps.map((dir) => join(dir, "node_modules", "@semi", "ui", "plugin", "rules", "AGENTS.md")).find((p) => existsSync(p));
+  // The rules of the @semi/ui the apps have (1.14+ ships them), not of this plugin: the two are often different versions. Apps on
+  // different versions under one AGENTS.md: the newest one's, stamped with its own version.
+  const packages = apps
+    .map((dir) => semiPackageDir(dir))
+    .filter((dir) => dir && existsSync(join(dir, "plugin", "rules", "AGENTS.md")))
+    .map((dir) => ({ rules: join(dir, "plugin", "rules", "AGENTS.md"), version: JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).version }))
+    .sort((a, b) => cmpSemver(b.version, a.version));
+  const packaged = packages[0]?.rules;
+  if (packaged) version = packages[0].version;
   const own = pluginVersion();
-  if (!packaged && own && /^\d+\.\d+\.\d+$/.test(version ?? "") && cmpSemver(own, version) < 0 && existsSync(agentsPath) && readFileSync(agentsPath, "utf8").includes("<!-- semi-design-system:start -->")) {
-    console.log(`${agentsPath}: giữ nguyên khối luật Semi, vì plugin này (${own}) cũ hơn @semi/ui ${version} của app.`);
-    return agentsPath;
+  if (!packaged && own && /^\d+\.\d+\.\d+$/.test(version ?? "") && holds(rootDir, SEMI_MARK)) {
+    // This plugin's block would describe another version: an older plugin's lacks what is new, and from 1.14 on it asks for
+    // commands an older @semi/ui does not have. A block that asks for them already is such a plugin's: refresh it.
+    const asks = readFileSync(agentsPath, "utf8").includes("npx semi upgrade");
+    const why = cmpSemver(own, version) < 0 ? "cũ hơn" : !asks && cmpSemver(own, HANDOVER_SINCE) >= 0 && cmpSemver(version, HANDOVER_SINCE) < 0 ? "mới hơn" : null;
+    if (why) {
+      console.log(`${agentsPath}: giữ nguyên khối luật Semi, vì plugin này (${own}) ${why} @semi/ui ${version} của app.`);
+      return agentsPath;
+    }
   }
   const rulesTemplatePath = packaged ?? join(PLUGIN_ROOT, "rules", "AGENTS.md");
   const baseBlock = existsSync(rulesTemplatePath)
@@ -887,14 +907,34 @@ export function wireClaudeMd(rootDir) {
 }
 
 
-/** Version of @semi/ui installed in appDir (node_modules), else the tag in package.json, else null. */
+/** The first folder from `dir` up to its git root (the disk's root outside a repo) for which `test(folder)` is truthy, or null. */
+export function findUp(dir, test) {
+  for (let d = resolve(dir); ; d = dirname(d)) {
+    if (test(d)) return d;
+    if (existsSync(join(d, ".git")) || d === dirname(d)) return null;
+  }
+}
+
+/** The folder of the @semi/ui an app uses: in its own node_modules, or where a workspace hoisted it; null when it is not installed. */
+export function semiPackageDir(appDir) {
+  const at = (d) => join(d, "node_modules", "@semi", "ui");
+  const found = findUp(appDir, (d) => existsSync(join(at(d), "package.json")));
+  return found && at(found);
+}
+
+/** The release tag an app's package.json asks @semi/ui for, or null (another kind of spec). */
+export function askedSemiVersion(appDir) {
+  const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
+  const s = pkg.dependencies?.["@semi/ui"] || pkg.devDependencies?.["@semi/ui"] || "";
+  return s.match(/#v?(\d+\.\d+\.\d+)/)?.[1] || null;
+}
+
+/** Version of the @semi/ui installed for appDir (semiPackageDir), else the tag in package.json, else null. */
 export function installedSemiVersion(appDir) {
   try {
-    return JSON.parse(readFileSync(join(appDir, "node_modules", "@semi", "ui", "package.json"), "utf8")).version;
+    return JSON.parse(readFileSync(join(semiPackageDir(appDir), "package.json"), "utf8")).version;
   } catch {
-    const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
-    const s = pkg.dependencies?.["@semi/ui"] || pkg.devDependencies?.["@semi/ui"] || "";
-    return s.match(/#v?(\d+\.\d+\.\d+)/)?.[1] || null;
+    return askedSemiVersion(appDir);
   }
 }
 
@@ -932,14 +972,17 @@ export function installSemiUi(appDir, spec) {
   return true;
 }
 
-/** Run a CLI installed in the app (node_modules/.bin), never a same-named package fetched by npx. */
-export function runLocal(appDir, bin, args) {
-  const p = join(appDir, "node_modules", ".bin", process.platform === "win32" ? `${bin}.cmd` : bin);
-  if (!existsSync(p)) {
+/** The folder whose node_modules/.bin holds `bin` for an app: its own, or the workspace's above it; null when none does. */
+export const binHome = (appDir, bin) => findUp(appDir, (d) => existsSync(join(d, "node_modules", ".bin", process.platform === "win32" ? `${bin}.cmd` : bin)));
+
+/** Run a CLI installed for the app (binHome), never a same-named package fetched by npx. */
+export function runLocal(appDir, bin, args, options = {}) {
+  const home = binHome(appDir, bin);
+  if (!home) {
     console.log(`(${bin} is not installed in ${appDir}: skipped)`);
     return { status: 0, skipped: true };
   }
-  return runTool(bin, args, { cwd: appDir, local: true });
+  return runTool(bin, args, { cwd: appDir, local: home, ...options });
 }
 
 /** The JS file a package in `nodeModules` declares for `bin` (its package.json "bin"), or null. */
@@ -1002,12 +1045,13 @@ export function commandFor(bin, args, { appDir = null, platform = process.platfo
 }
 
 /**
- * spawnSync without a shell that works on Windows too (commandFor). A run that did not start or was killed (status null
+ * spawnSync without a shell that works on Windows too (commandFor); `local`: true for a bin of `cwd`'s node_modules, or the
+ * folder whose node_modules has it. A run that did not start or was killed (status null
  * or an error, e.g. EINVAL / ENOENT / EACCES) prints "could not run <bin>: <error>" and comes back with a non-zero status
  * and `failed: true`, so a caller checking `status !== 0` never takes it for success.
  */
 export function runTool(bin, args, { cwd, local = false, stdio = "inherit", ...rest } = {}) {
-  const c = commandFor(bin, args, { appDir: local ? cwd : null });
+  const c = commandFor(bin, args, { appDir: local === true ? cwd : local || null });
   if (c.via === "cmd") console.log(`(${bin}: no JS entry found in its package, running ${bin}.cmd through cmd.exe)`);
   const res = spawnSync(c.file, c.args, { cwd, stdio, windowsVerbatimArguments: Boolean(c.verbatim), ...rest });
   if (res.status === null || res.error) {

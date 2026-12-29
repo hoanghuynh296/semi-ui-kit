@@ -2,6 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}/float`;
 const PHONES = [
@@ -12,6 +13,7 @@ const phone = async (browser: Browser, viewport = PHONES[0]) => (await browser.n
 const ready = async (page: Page, url: string) => {
   await page.goto(url);
   await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelectorAll("[data-app-shell]").length === 1);
+  await waitStreamSwapped(page);
 };
 const floats = (page: Page) => page.locator("[data-float-button]:visible");
 const assistant = (page: Page) => page.locator("[data-float-button][aria-label='Trợ lý']");

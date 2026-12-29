@@ -7,6 +7,7 @@ import tokens from "../tokens/tokens.json" with { type: "json" };
 import docs from "../examples/list.generated.json" with { type: "json" };
 import { a11yHits, lowContrast } from "./contrast";
 import { densityAudit } from "../lint/density.mjs";
+import { gotoQuiet } from "./quiet";
 
 const DOC_PAGES = docs.map((d) => `/components/${d.id}/`);
 const PAGES = ["/", "/components/", "/foundations/", "/foundations/text-size/", "/icons/", "/logos/", "/demo/app-shell/", ...["", "orders/", "orders/new/", "mail/", "email/", "settings/"].map((r) => `/demo/showcase/${r}`), ...DOC_PAGES];
@@ -3088,8 +3089,7 @@ test("search fields are capsules (#357): SearchPill and the RouteHeaderBanner fi
   await expect(pill).toBeVisible();
   const radius = await pill.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
   expect(radius).toBeGreaterThanOrEqual(9999);
-  await page.goto("/components/route-header-banner/");
-  await page.waitForLoadState("networkidle");
+  await gotoQuiet(page, "/components/route-header-banner/"); // it has an iframe
   const banner = page.locator('[data-route-banner="header"]').first();
   await expect(banner).toBeVisible();
   expect(await banner.evaluate((el) => el.getBoundingClientRect().height)).toBe(34);

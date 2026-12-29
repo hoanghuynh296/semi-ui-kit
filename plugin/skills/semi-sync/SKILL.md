@@ -28,7 +28,9 @@ how an app without `@semi/ui` adopts it).
    steps are that version's, whatever the plugin's version. It refreshes the Semi block in `AGENTS.md`, runs the migrations
    in version order (`node_modules/@semi/ui/migrations/<version>-<id>.mjs`), runs `tsc`, and writes **`semi-upgrade.md`**.
    Read the last lines it prints (`CÒN PHẢI LÀM`).
-3. **Read the diff** of the migrations, and fix what `tsc` still reports.
+   Stopped halfway (a failed install, a time limit)? Fix the cause and run it again: it goes on where it stopped.
+3. **Read the diff** of the migrations, and fix what `tsc` still reports. Commit `semi-upgrade.md` with them: CI holds the pull
+   request until the list is answered, but only when it can see the file.
 4. **Do `semi-upgrade.md`, line by line.** Each line is one thing a skipped release asks of an app, with the places found in
    this app. Open each place, change it or decide it stays, then mark the line `[x]` (done) or `[-]` (does not apply, or kept)
    and write after `Answer:` what you did or why not. Never answer from memory or for a place you did not open.
@@ -39,7 +41,7 @@ how an app without `@semi/ui` adopts it).
    approved picture must still look like it: when a new default moved, hid or restyled a part, set that part back with the
    component's own prop and name it in the report. On other pages a change the release describes is fine; anything else is a
    bug of the upgrade. This is the `eye` line of the list.
-6. **Finish:** `npx semi upgrade --finish`. It searches again, refuses while a line is open, then prints the answers for the
+6. **Finish:** `npx semi upgrade --finish` in the app. It searches again, refuses while a line is open, then prints the answers for the
    pull request and deletes the file. `semi-lint --ci` fails until then. Never delete the file by hand.
 7. **Report** in a few lines: `old version → new version`, what the migrations changed, what you changed by hand, what looks
    different now (with the sheets), and what is left with its issue.
@@ -50,6 +52,7 @@ how an app without `@semi/ui` adopts it).
   changed) is skipped with a message: ask the user, and if they agree run again with `--accept-major`. The kit's `"semi"`
   range caps the `@semi/ui` version; when it holds the app back, the script says so: run `/semi-brand update` in the brand
   repo, release, then `/semi-sync` again.
+- **A new major of `@semi/ui`** is skipped the same way: ask the user, then `--accept-major`.
 - **The script says the plugin is behind, or keeps an old version:** do not work around it by cloning the kit or running a
   tag's script by hand. Use `npx semi upgrade`, or tell the user the plugin needs an update and stop.
 - **The rules block** goes where it already is; a new one goes to the web app's own `AGENTS.md` when it has one, else the

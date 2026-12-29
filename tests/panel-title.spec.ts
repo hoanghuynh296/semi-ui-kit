@@ -3,6 +3,7 @@
 // A split content (list + reader, panels side by side, `split`) has neither. tests/prerender-app /panel-title/[start].
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
+import { waitStreamSwapped } from "./streamed";
 
 const APP = `http://127.0.0.1:${PRERENDER_PORT}`;
 const SIZES = [
@@ -17,6 +18,7 @@ const open = async (browser: Browser, url: string, size: { width: number; height
   const page = await context.newPage();
   await page.goto(`${APP}${url}`);
   if (js) await page.waitForFunction(() => (window as unknown as { next?: unknown }).next !== undefined && document.querySelector("[data-page-column][data-sub-screen]") && document.querySelector("[data-header-title]"));
+  if (js) await waitStreamSwapped(page);
   return page;
 };
 const pick = (page: Page, name: string) => page.locator("[data-page-subnav]").getByRole("button", { name, exact: true }).click();

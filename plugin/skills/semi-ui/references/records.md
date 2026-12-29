@@ -16,7 +16,7 @@ Full rules: `DESIGN_SYSTEM.md` §4 "A phone's headers", §4a, §9.
 - **Desktop:** `MinimalHeader` (no `left` under `AppShell`: the route header has the breadcrumb; one action) or the overlay
   above · facts as label / value rows in a `Card` · one main action (`SplitButton` when it has variants) + ⋯ `Menu` · related
   lists below.
-- **Phone:** one column · in the overlay, `actions` is a bar pinned at the bottom; on a detail page, the header's one action
+- **Phone:** one column · in the overlay, `actions` sits at the header's top right (a tablet: a bar pinned at the bottom); on a detail page, the header's one action
   + ⋯ · `Menu` opens as a bottom sheet.
 
 ## Recipe: List + reader (mail, tickets, chat; `npx semi example list-reader`)

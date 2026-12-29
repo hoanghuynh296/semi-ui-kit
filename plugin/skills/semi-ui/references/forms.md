@@ -8,7 +8,8 @@ Full rules: `DESIGN_SYSTEM.md` §9b (forms), §14c (feedback).
   tags) / `OptionCards` / `DatePicker` … in `FORM_PAGE` (`max-w-2xl`) · `text-overline` section labels for groups · a
   picker's option takes its mark as `icon` (channel, bank); leave `CustomSelect`'s `sheet` alone · `FormActions` (Huỷ, then
   Lưu / Tạo) · `useUnsavedGuard`, `useFormValidation`.
-- **Phone:** one column · fields 16px · `FormActions` sticky above the keyboard.
+- **Phone:** one column · fields 16px · `FormActions` moves by itself: Lưu / Tạo at the header's top right, the rest in ⋯, no footer
+  and no Huỷ (‹ / × does that).
 
 ## Rules
 
