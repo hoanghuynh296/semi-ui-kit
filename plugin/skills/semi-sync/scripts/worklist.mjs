@@ -161,7 +161,10 @@ export async function collectItems({ appDir, dir, changelog, from, to, flags = [
 
 const HEAD = /<!-- semi-upgrade from=(\S+) to=(\S+)(?: migrated=(\S+))?(?: step=(\S+))? -->/;
 const IDS = /<!-- semi-upgrade-lines (.*?) -->/;
-const ITEM = /^\s{0,3}- \[([^\]]*)\]\s+`([^`]+)`/;
+// Only the list's own ids: a checklist inside an answer is part of the answer.
+const ITEM = /^\s{0,3}- \[([^\]]*)\]\s+`(eye|\d+\.\d+\.\d+[^`\s]*[#/][^`\s]+)`/;
+/** Git on Windows may check the file out with CRLF. */
+export const lf = (text) => text.replace(/\r\n?/g, "\n");
 const ANSWER = /^\s*(?:[-*]\s+)?\**Answer\**\s*:\**/i;
 /** What the script itself wrote right under an item: its places (a file, or a lint rule with its count). */
 const PLACE = /^  - (?:\S*[./]\S* `[^`]*`|\S+ `[^`]*\(npx semi-lint\)`|and \d+ more: search the app for the same text)$/;
@@ -175,6 +178,7 @@ const headLine = ({ from, to, migrated, step }) => `<!-- semi-upgrade from=${fro
  * someone wrote under the item. places: the script's own lines under it. raw: all the item's lines.
  */
 export function parseWorklist(text) {
+  text = lf(text);
   const head = text.match(HEAD);
   const answers = new Map();
   let a = null;
@@ -237,7 +241,7 @@ export function startWorklist(appDir, from) {
 export function noteProgress(appDir, { from, migrated, flags }) {
   const path = join(appDir, WORKLIST);
   if (!readState(appDir)) startWorklist(appDir, from);
-  let text = readFileSync(path, "utf8");
+  let text = lf(readFileSync(path, "utf8"));
   const { answers } = parseWorklist(text);
   text = text.replace(HEAD, () => headLine({ from: readState(appDir).from, to: "?", migrated }));
   for (const f of flags) {

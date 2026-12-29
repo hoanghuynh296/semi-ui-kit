@@ -43,27 +43,32 @@ export async function loadMigrations(dir) {
 export const pending = (list, from, to) => list.filter((m) => cmpVersion(m.version, from) > 0 && cmpVersion(m.version, to) <= 0);
 
 /** Run the pending migrations on one app. Each gets { appDir, files, read, write, flag }; returns what changed and what
- * it flagged for a hand fix (flag(file, message): a change it cannot make exactly). after(result, last): called after each
- * one, last: no other migration of its version is left. */
-export async function runMigrations({ appDir, dir, from, to, after = () => {} }) {
+ * it flagged for a hand fix (flag(file, message): a change it cannot make exactly). Its writes are held until it is done:
+ * before(result) is called first (what it flagged can be noted while the code is still the old one), then the files are written,
+ * then after(result, last); last: no other migration of its version is left. */
+export async function runMigrations({ appDir, dir, from, to, before = () => {}, after = () => {} }) {
   const results = [];
   const todo = pending(await loadMigrations(dir), from, to);
   for (const [i, m] of todo.entries()) {
     const changed = new Set();
     const flags = [];
     const files = scanTargets(appDir).files;
+    const held = new Map();
+    const read = (p) => held.get(p) ?? readFileSync(p, "utf8");
     await m.run({
       appDir,
       files,
-      read: (p) => readFileSync(p, "utf8"),
+      read,
       write: (p, text) => {
-        if (readFileSync(p, "utf8") === text) return;
-        writeFileSync(p, text);
+        if (read(p) === text) return;
+        held.set(p, text);
         changed.add(relative(appDir, p));
       },
       flag: (p, message) => flags.push({ file: relative(appDir, p), message }),
     });
     results.push({ id: m.id, version: m.version, description: m.description, changed: [...changed].sort(), flags });
+    before(results.at(-1));
+    for (const [p, text] of held) writeFileSync(p, text);
     after(results.at(-1), todo[i + 1]?.version !== m.version);
   }
   return results;

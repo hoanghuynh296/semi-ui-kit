@@ -227,10 +227,11 @@ export const HANDOVER_SINCE = "1.14.0";
  * The @semi/ui spec to install: the latest release tag, or the latest one inside `range` (a brand kit's "semi") when
  * given, never newer than the plugin's own version (its rules and skills are written for that release; a newer tag
  * waits until the plugin is updated: `pluginBehind`), unless the caller hands over to the release it installs
- * (`handover`, /semi-sync) and that release can take over (HANDOVER_SINCE). SEMI_UI_SOURCE overrides it (local checkouts, tests): its
+ * (`handover`, /semi-sync) and that release can take over (HANDOVER_SINCE). A handover never crosses into a major above both the plugin's
+ * and the app's (`have`) without `acceptMajor`: `nextMajor` names it. SEMI_UI_SOURCE overrides it (local checkouts, tests): its
  * version is the source's own (`sourceVersion`), null when it cannot be read; `override` marks it.
  */
-export function resolveTargetSpec({ range, handover = false } = {}) {
+export function resolveTargetSpec({ range, handover = false, have = null, acceptMajor = false } = {}) {
   if (process.env.SEMI_UI_SOURCE) {
     return { spec: process.env.SEMI_UI_SOURCE, version: sourceVersion(process.env.SEMI_UI_SOURCE), override: true };
   }
@@ -244,7 +245,9 @@ export function resolveTargetSpec({ range, handover = false } = {}) {
     process.exit(2);
   }
   const own = pluginVersion();
-  const known = own ? tags.filter((t) => cmpSemver(t, own) <= 0 || (handover && cmpSemver(t, HANDOVER_SINCE) >= 0)) : tags;
+  const major = (v) => Number(String(v).replace(/^v/, "").split(".")[0]);
+  const cap = acceptMajor || !own ? Infinity : Math.max(major(own), major(have ?? 0), major(HANDOVER_SINCE));
+  const known = own ? tags.filter((t) => cmpSemver(t, own) <= 0 || (handover && cmpSemver(t, HANDOVER_SINCE) >= 0 && major(t) <= cap)) : tags;
   const pool = known.length ? known : tags;
   const fitting = range ? pool.filter((t) => satisfies(t, range)) : pool;
   const latest = fitting[fitting.length - 1] || pool[pool.length - 1] || "v0.1.0";
@@ -255,6 +258,7 @@ export function resolveTargetSpec({ range, handover = false } = {}) {
     newest: newest?.replace(/^v/, ""),
     limited: Boolean(range && latest !== pool[pool.length - 1]),
     pluginBehind: Boolean(own && known.length && known.length < tags.length),
+    nextMajor: handover && newest && major(newest) > cap ? newest.replace(/^v/, "") : null,
   };
 }
 

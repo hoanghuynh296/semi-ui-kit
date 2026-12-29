@@ -52,6 +52,7 @@ how an app without `@semi/ui` adopts it).
   changed) is skipped with a message: ask the user, and if they agree run again with `--accept-major`. The kit's `"semi"`
   range caps the `@semi/ui` version; when it holds the app back, the script says so: run `/semi-brand update` in the brand
   repo, release, then `/semi-sync` again.
+- **A new major of `@semi/ui`** is skipped the same way: ask the user, then `--accept-major`.
 - **The script says the plugin is behind, or keeps an old version:** do not work around it by cloning the kit or running a
   tag's script by hand. Use `npx semi upgrade`, or tell the user the plugin needs an update and stop.
 - **The rules block** goes where it already is; a new one goes to the web app's own `AGENTS.md` when it has one, else the

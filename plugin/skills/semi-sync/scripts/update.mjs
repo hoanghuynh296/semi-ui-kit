@@ -73,7 +73,7 @@ semi upgrade --finish [--cwd <dir>]         kiểm tra từng dòng của ${WORK
 function lintCounts(appDir) {
   const home = binHome(appDir, "semi-lint");
   if (!home) return null;
-  const r = runTool("semi-lint", ["--json"], { cwd: appDir, local: home, stdio: "pipe", encoding: "utf8" });
+  const r = runTool("semi-lint", ["--json"], { cwd: appDir, local: home, stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
   try {
     const out = {};
     const found = JSON.parse(r.stdout);
@@ -137,14 +137,16 @@ const finishCommand = (appDir) =>
   ownScript(appDir) ? `${relative(cwd, appDir) ? `cd ${relative(cwd, appDir)} && ` : ""}npx semi upgrade --finish` : `node "${SELF}" --cwd "${cwd}" --finish`;
 
 /** The folder whose AGENTS.md speaks for the app: `cwd`, or the one above it that already holds the Semi block (run inside a monorepo's app). */
-const rulesRoot = (appDir) => (holdsRules(appDir) || holdsRules(cwd) ? cwd : (findUp(cwd, holdsRules) ?? cwd));
+const inRepo = Boolean(findUp(cwd, (d) => existsSync(join(d, ".git")))); // outside one, a folder above is not this project's
+const rulesRoot = (appDir) => (holdsRules(appDir) || holdsRules(cwd) || !inRepo ? cwd : (findUp(cwd, holdsRules) ?? cwd));
 
 /**
  * Install the latest @semi/ui this app may have. from: the version its code is on, have: the one installed (newer when a workspace
  * shares it and another app was upgraded first). Returns { installed, to, fresh } (fresh: the package was written anew).
  */
 function installLatest(appDir, name, kit, from, have) {
-  const target = resolveTargetSpec({ range: kit?.semi, handover: true });
+  const target = resolveTargetSpec({ range: kit?.semi, handover: true, have, acceptMajor });
+  if (target.nextMajor) console.log(`${name}: có bản major mới @semi/ui ${target.nextMajor} (có thay đổi phá vỡ). Hỏi người dùng; đồng ý thì chạy lại với --accept-major. Lần này chỉ lấy tới ${target.version}.`);
   // Never move @semi/ui backwards: a brand range, a plugin or a SEMI_UI_SOURCE override older than the installed
   // version keeps the installed one. An override whose version cannot be read (no access, short sha) is installed as asked.
   const downgrade = Boolean(have && target.version && cmpSemver(target.version, have) < 0);
@@ -161,7 +163,7 @@ function installLatest(appDir, name, kit, from, have) {
   else if (downgrade)
     console.log(`${name}: brand ${kit.name} khai báo @semi/ui ${kit.semi}, thấp hơn bản đang cài ${have}: KHÔNG hạ cấp, giữ ${have} (mới nhất là ${target.newest}). Sửa: chạy /semi-brand update trong repo brand (ghi dải ">=X.Y.0 <1.0.0"), phát hành, rồi /semi-sync lại.`);
   else if (target.limited) console.log(`${name}: brand ${kit.name} chỉ hỗ trợ @semi/ui ${kit.semi}: giữ ${target.version} (mới nhất là ${target.newest}). Chạy /semi-brand update trong repo brand, phát hành, rồi /semi-sync lại.`);
-  else if (target.pluginBehind) console.log(pluginBehindNotice({ name, id: pluginId, newest: target.newest, version: target.version }));
+  else if (target.pluginBehind && !target.nextMajor) console.log(pluginBehindNotice({ name, id: pluginId, newest: target.newest, version: target.version }));
 
   console.log(`\n=== ${name}: @semi/ui ${from || "?"} → ${downgrade ? have : spec} ===`);
   // On a downgrade guard the installed copy is kept as it is (reinstalled only when it is missing from node_modules).
@@ -289,12 +291,15 @@ for (const appDir of apps) {
       dir: join(pkgDir, "migrations"),
       from: migrated,
       to,
+      before: (m) => {
+        if (!m.flags.length) return;
+        flags.push({ id: `${m.version}/${m.id}`, version: m.version, description: m.description, hits: m.flags.map((f) => ({ file: f.file, line: Number(f.message.match(/\bline (\d+)/)?.[1]) || 0, text: f.message })) });
+        // Before its files are written: what it flagged is known only from the old code, and a run that stops must not lose it.
+        if (listed) noteProgress(appDir, { from: begin, migrated: sofar, flags });
+      },
       after: (m, last) => {
         console.log(`${name}: migration ${m.version} ${m.id} (${m.description}): ${m.changed.length ? m.changed.join(", ") : "không có gì để đổi"}`);
-        if (m.flags.length)
-          flags.push({ id: `${m.version}/${m.id}`, version: m.version, description: m.description, hits: m.flags.map((f) => ({ file: f.file, line: Number(f.message.match(/\bline (\d+)/)?.[1]) || 0, text: f.message })) });
         if (last) sofar = m.version;
-        // After each one, not at the end: what it flagged is known only now, and a run that stops must not lose it.
         if (listed) noteProgress(appDir, { from: begin, migrated: sofar, flags });
       },
     });
@@ -357,7 +362,9 @@ for (const appDir of apps) {
         " Run `npx semi-lint`, look up the rules in `semi-lint-baseline.json`, and fix them, or say which stay and why.",
       hits: grew.map(([rule, n]) => ({ file: rule, line: 0, text: `${before ? `${before[rule] ?? 0} before, ` : ""}${n} now (npx semi-lint)` })),
     };
-    w = await list(lintRan ? null : "lint", grew.length ? [lint] : []);
+    // It wrote the baseline, but its counts could not be read: say where to look instead of nothing.
+    if (lintLeft && lintRan && !after) lint.hits = [{ file: "semi-lint-baseline.json", line: 0, text: "git diff shows what is new" }];
+    w = await list(lintRan ? null : "lint", lint.hits.length ? [lint] : []);
   }
   if (runLocal(appDir, "tsc", ["--noEmit"]).status !== 0) {
     exitCode = 1;

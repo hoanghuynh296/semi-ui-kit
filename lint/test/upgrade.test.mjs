@@ -272,6 +272,32 @@ test("an answered list outlives a failed install of the next release; --finish r
   assert.match(list, /- \[ \] `100\.0\.0#1`/);
 }));
 
+test("a migration that stops halfway has changed nothing: the next run flags and changes everything", { skip: win }, inTmp((root) => {
+  const a = upgradable(root, { migrate: 'for (const f of files) write(f, "// touched\\n" + read(f)); if (process.env.STOP) process.exit(7);' });
+  assert.equal(a.stopped().status, 1);
+  assert.doesNotMatch(a.page(), /touched/);
+  assert.equal(a.semi().status, 0);
+  assert.match(a.page(), /^\/\/ touched\n(?!\/\/ touched)[\s\S]*NEW/);
+  assert.match(readFileSync(a.list, "utf8"), /app\/page\.tsx:2 `flagged at line 2`/);
+}));
+
+test("lint counts that cannot be read still leave a line for what the lint found", { skip: win }, inTmp((root) => {
+  const a = upgradable(root);
+  const lint = join(root, "next/lint/semi-lint.mjs");
+  writeFileSync(lint, readFileSync(lint, "utf8").replace(/^(#!.*\n)/, '$1if (process.argv.includes("--json")) {\n  console.log("not json");\n  process.exit(0);\n}\n'));
+  assert.equal(a.semi().status, 0);
+  assert.match(readFileSync(a.list, "utf8"), /- \[ \] `99\.0\.0\/lint`.*\n  - semi-lint-baseline\.json `git diff shows what is new`/);
+}));
+
+test("outside a git repository a rules block in a folder above is left alone", { skip: win }, inTmp((root) => {
+  const a = upgradable(join(root, "app"));
+  const block = "<!-- semi-design-system:start -->\nof another project\n<!-- semi-design-system:end -->\n";
+  write(join(root, "AGENTS.md"), block);
+  assert.equal(a.semi().status, 0);
+  assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), block);
+  assert.match(readFileSync(join(root, "app/AGENTS.md"), "utf8"), /RULES OF 99\.0\.0/);
+}));
+
 test("lint that did not run keeps the upgrade open; the next run does it", { skip: win }, inTmp((root) => {
   const a = upgradable(root);
   const npm = join(root, "fakebin/npm");
@@ -409,6 +435,25 @@ test("the list: long answers stay whole; a deleted or badly marked line is named
     }
     writeFileSync(path, plain);
 
+    // Checked out by git on Windows: the places are no answers, and what was answered stays.
+    const open = (text) => text.replace(/^  Answer: [\s\S]*?(?=\n- \[.\] |\n## |\n(?![\s\S]))/gm, "  Answer: ").replaceAll("\n", "\r\n");
+    writeFileSync(path, open(plain));
+    const unanswered = await openPoints(args);
+    assert.equal(unanswered.length, parseWorklist(plain).answers.size, unanswered.join("\n"));
+    assert.ok(unanswered.every((o) => /does not say what was done/.test(o)), unanswered.join("\n"));
+    await writeWorklist(args);
+    assert.ok([...parseWorklist(readFileSync(path, "utf8")).answers.values()].every((v) => v.answer === ""));
+    writeFileSync(path, plain.replaceAll("\n", "\r\n"));
+    await writeWorklist(args);
+    assert.equal(readFileSync(path, "utf8"), plain);
+
+    // A checklist inside an answer is part of it.
+    const steps = "in three steps:\n  - [x] `Page` moved\n- [ ] `Item` left as it was";
+    writeFileSync(path, plain.replace(/(`eye`.*\n)  Answer: [\s\S]*?(?=\n- \[.\] `\d|\n## |\n$)/, (_, q) => `${q}  Answer: ${steps}`));
+    assert.deepEqual(await openPoints(args), []);
+    assert.equal(parseWorklist(readFileSync(path, "utf8")).answers.get("eye").answer, steps);
+    writeFileSync(path, plain);
+
     const gone = (id) => readFileSync(path, "utf8").replace(new RegExp(`^- \\[[^\\]]*\\] \`${id}\`[\\s\\S]*?(?=^- \\[[^\\]]*\\] \`|^## )`, "m"), "");
     for (const id of ["1.13.0/collapse-header", "1.13.0#10", "eye"]) {
       writeFileSync(path, gone(id));
@@ -484,6 +529,10 @@ test(`resolveTargetSpec handover: any plugin may install a release from ${HANDOV
   try {
     assert.equal(resolveTargetSpec({ handover: true }).version, "1.15.0");
     assert.equal(resolveTargetSpec().version, "1.9.1", "the other skills stay on the plugin's version");
+    process.env.SEMI_UI_TAGS += ",v2.0.0";
+    const held = resolveTargetSpec({ handover: true, have: "1.9.1" });
+    assert.deepEqual([held.version, held.nextMajor], ["1.15.0", "2.0.0"], "a new major waits for --accept-major");
+    assert.deepEqual([resolveTargetSpec({ handover: true, have: "1.9.1", acceptMajor: true }).version, resolveTargetSpec({ handover: true, have: "2.0.0" }).version], ["2.0.0", "2.0.0"]);
     process.env.SEMI_UI_TAGS = "v1.9.1,v1.13.0";
     const r = resolveTargetSpec({ handover: true });
     assert.deepEqual([r.version, r.pluginBehind], ["1.9.1", true], "1.13.0 cannot take over");
