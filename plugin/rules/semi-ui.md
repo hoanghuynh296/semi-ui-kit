@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 

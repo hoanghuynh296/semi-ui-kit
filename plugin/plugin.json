@@ -11,9 +11,6 @@
   "suggestedPrompts": [
     "Run /semi-brand in a brand repo to create or change a brand (logo, colours, fonts, voice, styles) and its brand book",
     "Run /semi-new-app in an empty folder to create a new product of a brand",
-    "Run /semi-check in an existing app to check it against its brand and Semi, then fix it",
-    "Run /semi-sync in an app when its brand kit or Semi has a new release",
-    "Run /semi-propose to analyze project gaps and submit a feature request to Semi Design System",
-    "Run /semi-triage to evaluate and generalize incoming ecosystem issues"
+    "Run /semi-check in an existing app to check it against its brand and Semi, then fix it"
   ]
 }

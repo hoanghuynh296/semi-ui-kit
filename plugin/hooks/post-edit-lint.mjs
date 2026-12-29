@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PostToolUse hook for Edit / Write / MultiEdit: runs semi-lint on the edited .ts/.tsx/.css file if the project uses
+// PostToolUse hook for Edit / Write / MultiEdit (Antigravity: replace_file_content, write_to_file, ...): runs semi-lint on the edited .ts/.tsx/.css file if the project uses
 // Semi, and flags an edit of semi-lint.json or the baseline (silencing a rule needs the user's OK).
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -16,7 +16,7 @@ if (!payload.trim()) process.exit(0);
 let file = "";
 try {
   const data = JSON.parse(payload);
-  file = data?.tool_input?.file_path || data?.tool_input?.Path || data?.file_path || "";
+  file = data?.tool_input?.file_path || data?.tool_input?.TargetFile || data?.tool_input?.Path || data?.file_path || "";
 } catch {
   process.exit(0);
 }
