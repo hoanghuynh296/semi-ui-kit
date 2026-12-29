@@ -43,10 +43,12 @@ export async function loadMigrations(dir) {
 export const pending = (list, from, to) => list.filter((m) => cmpVersion(m.version, from) > 0 && cmpVersion(m.version, to) <= 0);
 
 /** Run the pending migrations on one app. Each gets { appDir, files, read, write, flag }; returns what changed and what
- * it flagged for a hand fix (flag(file, message): a change it cannot make exactly). */
-export async function runMigrations({ appDir, dir, from, to }) {
+ * it flagged for a hand fix (flag(file, message): a change it cannot make exactly). after(result, last): called after each
+ * one, last: no other migration of its version is left. */
+export async function runMigrations({ appDir, dir, from, to, after = () => {} }) {
   const results = [];
-  for (const m of pending(await loadMigrations(dir), from, to)) {
+  const todo = pending(await loadMigrations(dir), from, to);
+  for (const [i, m] of todo.entries()) {
     const changed = new Set();
     const flags = [];
     const files = scanTargets(appDir).files;
@@ -62,6 +64,7 @@ export async function runMigrations({ appDir, dir, from, to }) {
       flag: (p, message) => flags.push({ file: relative(appDir, p), message }),
     });
     results.push({ id: m.id, version: m.version, description: m.description, changed: [...changed].sort(), flags });
+    after(results.at(-1), todo[i + 1]?.version !== m.version);
   }
   return results;
 }

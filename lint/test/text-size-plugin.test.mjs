@@ -91,8 +91,8 @@ test("/semi-sync: crossing 1.6.0 with nothing set prints the change and the one 
 
 test("/semi-sync wiring: update.mjs passes the version installed before the upgrade and readLookState's layout", () => {
   const update = readFileSync(new URL("../../plugin/skills/semi-sync/scripts/update.mjs", import.meta.url), "utf8");
-  const from = update.search(/const start = [^\n]*from: installedSemiVersion\(dir\)/);
-  const install = update.indexOf("installLatest(appDir, name, kit, from);");
+  const from = update.indexOf("const [have, asked] = [installedSemiVersion(dir), askedSemiVersion(dir)];");
+  const install = update.indexOf("const step = installLatest(appDir, name, kit, from,");
   // begin: where the upgrade started, also when an earlier run stopped after its install
   const call = update.indexOf("textSizeDefaultNote(appDir, begin, look.layout)");
   assert.ok(from > 0 && install > from && call > install, "from is read before the install, the note after it");

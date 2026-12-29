@@ -6,7 +6,7 @@ const withText = ({ files, read }, re) => files.filter((f) => re.test(read(f)));
 
 export const checks = {
   1: { zero: true, find: ({ files, find }) => find(files, /\bcollapseHeader\b/) },
-  2: { zero: true, find: ({ files, find }) => find(files, /addEventListener\(\s*["']popstate["']|\bhistory\.(?:pushState|replaceState|back)\(|[?&]modal=1/) },
+  2: { zero: true, find: ({ files, find }) => find(files, /addEventListener\(\s*["']popstate["']|\bonpopstate\s*=|\bhistory\.(?:pushState|replaceState|back)\(|[?&]modal=1/) },
   3: { find: ({ files, tests, find }) => [...find(files, /\buseUnsavedGuard\(/), ...find(tests, /__semiUnsavedGuard/)] },
   4: { find: ({ files, tests, find }) => [...find(files, "DataTable", (p) => has("selected", "onSelectedChange", "bulkActions")(p) && !p.has("selectable")), ...find(files, "Pagination"), ...find(tests, /\b(?:Pagination|Phân trang|Trang \d+)/)] },
   5: { find: ({ files, find }) => find(files, /\bbg-primary(?![\w-])|variant="brand"/) },

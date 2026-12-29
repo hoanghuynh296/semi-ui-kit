@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HANDOVER_SINCE, resolveTargetSpec, wireAgentsMd } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 import { changelogVersion, cmpVersion } from "../../plugin/skills/semi-sync/scripts/migrate.mjs";
-import { closeWorklist, collectItems, noteItems, openPoints, openTags, parseWorklist, propsOf, renderWorklist, writeWorklist } from "../../plugin/skills/semi-sync/scripts/worklist.mjs";
+import { answersForPr, collectItems, noteItems, openPoints, openTags, parseWorklist, propsOf, renderWorklist, writeWorklist } from "../../plugin/skills/semi-sync/scripts/worklist.mjs";
 import { namedPage, pageName, pairs } from "../shots.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -102,8 +102,7 @@ test("an older plugin installs the new release and hands over: that release's ru
     writeFileSync(rules, readFileSync(rules, "utf8").replace("<!-- semi-design-system:end -->", "RULES OF THE RELEASE\n<!-- semi-design-system:end -->"));
     const installed = join(root, "node_modules/@semi/ui");
     write(join(installed, "package.json"), json({ name: "@semi/ui", version: "1.12.0" }));
-    write(join(root, "fakebin/npm"), `#!/bin/sh\nrm -rf "${installed}"\ncp -R "${pkg}" "${installed}"\n`);
-    chmodSync(join(root, "fakebin/npm"), 0o755);
+    fakeNpm(root, installed, pkg);
     const plugin = join(root, "plugin");
     cpSync(join(ROOT, "plugin"), plugin, { recursive: true });
     const env = { ...process.env, PATH: `${join(root, "fakebin")}:${process.env.PATH}`, SEMI_UI_SOURCE: `file:${pkg}`, SEMI_PLUGIN_VERSION: "1.9.1" };
@@ -152,22 +151,35 @@ function release(dir, version, { migrate = "", rules = `RULES OF ${version}` } =
   write(join(dir, "CHANGELOG.md"), `# Changelog\n\n## ${version} - 2030-01-01\n\n**What apps must do.** By hand:\n1. **Hand item of ${version}.**\n\n**Verified.** yes\n`);
   write(
     join(dir, `migrations/${version}-mark.mjs`),
-    `export const version = "${version}";\nexport const id = "mark";\nexport const description = "marks a page";\nexport default function migrate({ files, read, write, flag }) {\n  ${migrate}\n  for (const f of files) if (f.endsWith("page.tsx")) { write(f, read(f).replace("OLD", "NEW")); flag(f, "flagged at line 2"); }\n}\n`,
+    `export const version = "${version}";\nexport const id = "mark";\nexport const description = "marks a page";\nexport default function migrate({ files, read, write, flag }) {\n  ${migrate}\n  for (const f of files) if (f.endsWith("page.tsx")) { if (read(f).includes("OLD")) flag(f, "flagged at line 2"); write(f, read(f).replace("OLD", "NEW")); }\n}\n`,
   );
 }
+
+/** An `npm install` that puts `pkg` in place and links its bins; while `fail` exists in `root` it fails. */
+function fakeNpm(root, installed, pkg = join(root, "next")) {
+  const bin = join(installed, "../../.bin");
+  write(join(root, "fakebin/npm"), `#!/bin/sh\n[ -e "${root}/fail" ] && exit 1\nrm -rf "${installed}"\ncp -R "${pkg}" "${installed}"\nmkdir -p "${bin}"\nln -sf ../@semi/ui/lint/semi-lint.mjs "${bin}/semi-lint"\nchmod +x "${installed}/lint/semi-lint.mjs"\n`);
+  chmodSync(join(root, "fakebin/npm"), 0o755);
+}
+/** `npx semi upgrade …` with the installed copy, in `cwd`; `more`: environment. */
+const semiOf = (root, installed, more = {}, cwd = root) => (...args) =>
+  spawnSync(process.execPath, [join(installed, "cli/semi.mjs"), "upgrade", ...args], {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${join(root, "fakebin")}:${process.env.PATH}`, SEMI_UI_SOURCE: `file:${join(root, "next")}`, ...more },
+  });
 
 /** An app on 90.0.0 whose `npm install` puts `next` (99.0.0) in place; while `fail` exists it fails. */
 function upgradable(root, options) {
   app(root);
+  write(join(root, "package.json"), readFileSync(join(root, "package.json"), "utf8").replace("v1.12.0", "v90.0.0"));
   write(join(root, "app/page.tsx"), `export default function P() {\n  return "OLD";\n}\n`);
   const installed = join(root, "node_modules/@semi/ui");
   release(installed, "90.0.0");
   release(join(root, "next"), "99.0.0", options);
-  write(join(root, "fakebin/npm"), `#!/bin/sh\n[ -e "${root}/fail" ] && exit 1\nrm -rf "${installed}"\ncp -R "${root}/next" "${installed}"\n`);
-  chmodSync(join(root, "fakebin/npm"), 0o755);
-  const env = { ...process.env, PATH: `${join(root, "fakebin")}:${process.env.PATH}`, SEMI_UI_SOURCE: `file:${join(root, "next")}` };
-  const semi = (...args) => spawnSync(process.execPath, [join(installed, "cli/semi.mjs"), "upgrade", ...args], { cwd: root, encoding: "utf8", env });
-  return { installed, semi, list: join(root, "semi-upgrade.md"), page: () => readFileSync(join(root, "app/page.tsx"), "utf8") };
+  fakeNpm(root, installed);
+  const semi = semiOf(root, installed);
+  return { installed, semi, stopped: semiOf(root, installed, { STOP: "1" }), list: join(root, "semi-upgrade.md"), page: () => readFileSync(join(root, "app/page.tsx"), "utf8") };
 }
 const inTmp = (fn) => () => {
   const root = tmp();
@@ -192,12 +204,7 @@ test("npx semi upgrade: the new release takes over although npm put it at the ol
 
 test("an upgrade that stops after the install is not lost: --finish refuses, the next run does the rest", { skip: win }, inTmp((root) => {
   const a = upgradable(root, { migrate: 'if (process.env.STOP) process.exit(7);' });
-  process.env.STOP = "1";
-  try {
-    assert.equal(upgradeWith(a, root).status, 1);
-  } finally {
-    delete process.env.STOP;
-  }
+  assert.equal(a.stopped().status, 1);
   assert.equal(JSON.parse(readFileSync(join(a.installed, "package.json"), "utf8")).version, "99.0.0", "installed, then stopped");
   const finish = a.semi("--finish");
   assert.deepEqual([finish.status, /stopped before its list was complete/.test(finish.stdout)], [1, true], finish.stdout);
@@ -206,10 +213,62 @@ test("an upgrade that stops after the install is not lost: --finish refuses, the
   assert.match(a.page(), /NEW/, "the migration ran");
   const list = readFileSync(a.list, "utf8");
   assert.match(list, /from=90\.0\.0 to=99\.0\.0 migrated=99\.0\.0 -->/);
+  assert.doesNotMatch(list, /\b0 now/, "rules without a hit are not listed");
   assert.match(list, /99\.0\.0#1/);
 }));
-const upgradeWith = (a, root) =>
-  spawnSync(process.execPath, [join(a.installed, "cli/semi.mjs"), "upgrade"], { cwd: root, encoding: "utf8", env: { ...process.env, PATH: `${join(root, "fakebin")}:${process.env.PATH}`, SEMI_UI_SOURCE: `file:${join(root, "next")}` } });
+
+test("what a migration flagged is kept when a later one stops the run", { skip: win }, inTmp((root) => {
+  const a = upgradable(root);
+  write(join(root, "next/migrations/99.0.0-z-stop.mjs"), 'export const version = "99.0.0";\nexport const id = "stop";\nexport const description = "stops";\nexport default function migrate() {\n  if (process.env.STOP) process.exit(7);\n}\n');
+  assert.equal(a.stopped().status, 1);
+  assert.match(a.page(), /NEW/);
+  assert.match(readFileSync(a.list, "utf8"), /to=\? migrated=90\.0\.0 -->[\s\S]*`99\.0\.0\/mark`[\s\S]*app\/page\.tsx:2 `flagged at line 2`/, "in the file before the next one starts");
+  assert.equal(a.semi().status, 0);
+  assert.match(readFileSync(a.list, "utf8"), /migrated=99\.0\.0 -->[\s\S]*`99\.0\.0\/mark`[\s\S]*app\/page\.tsx:2/, "the second run finds no OLD, the line is still there");
+}));
+
+/** Answer every line of a list. */
+const answerAll = (path) => writeFileSync(path, readFileSync(path, "utf8").replace(/^- \[ \]/gm, "- [x]").replace(/^  Answer: $/gm, "  Answer: looked, all fine"));
+
+test("an answered list outlives a failed install of the next release; --finish refuses when the app has another version than the list", { skip: win }, inTmp((root) => {
+  const a = upgradable(root);
+  assert.equal(a.semi().status, 0);
+  answerAll(a.list);
+  const answered = readFileSync(a.list, "utf8");
+  rmSync(join(root, "next"), { recursive: true });
+  release(join(root, "next"), "100.0.0");
+  write(join(root, "fail"), "");
+  assert.equal(a.semi().status, 1);
+  assert.equal(readFileSync(a.list, "utf8"), answered);
+
+  // 100 comes in without the upgrade (another app of the workspace, a hand install).
+  rmSync(a.installed, { recursive: true });
+  cpSync(join(root, "next"), a.installed, { recursive: true });
+  const early = a.semi("--finish");
+  assert.deepEqual([early.status, /the list is for 99\.0\.0, the app has 100\.0\.0\. Run the upgrade again/.test(early.stdout)], [1, true], early.stdout);
+  rmSync(join(root, "fail"));
+  assert.equal(a.semi().status, 0);
+  const list = readFileSync(a.list, "utf8");
+  assert.match(list, /from=90\.0\.0 to=100\.0\.0 migrated=100\.0\.0 -->/);
+  assert.deepEqual([...parseWorklist(list).answers].filter(([, v]) => v.mark === "x").map(([id]) => id), ["99.0.0/mark", "99.0.0#1", "eye"].filter((id) => list.includes(`- [x] \`${id}\``)), "the answers stay");
+  assert.match(list, /- \[ \] `100\.0\.0#1`/);
+}));
+
+test("lint that did not run keeps the upgrade open; the next run does it", { skip: win }, inTmp((root) => {
+  const a = upgradable(root);
+  const npm = join(root, "fakebin/npm");
+  const real = readFileSync(npm, "utf8");
+  writeFileSync(npm, real.replace(/^(?:ln|mkdir) .*\n/gm, "")); // an install cut short before the bins
+  chmodSync(npm, 0o755);
+  const r = a.semi();
+  assert.deepEqual([r.status, /semi-lint chưa chạy/.test(r.stdout)], [1, true], r.stdout);
+  assert.match(readFileSync(a.list, "utf8"), /step=lint -->/);
+  assert.equal(a.semi("--finish").status, 1);
+  writeFileSync(npm, real);
+  assert.equal(a.semi().status, 0);
+  assert.doesNotMatch(readFileSync(a.list, "utf8"), /step=/);
+  assert.ok(existsSync(join(root, "semi-lint-baseline.json")));
+}));
 
 test("a failed install keeps the rules block and its place: installed by hand, the next run does the migrations and the list", { skip: win }, inTmp((root) => {
   const a = upgradable(root);
@@ -238,34 +297,56 @@ test("nothing newer to install leaves no list behind", { skip: win }, inTmp((roo
   assert.ok(!existsSync(a.list));
 }));
 
-test("a workspace that hoists @semi/ui: the installed release takes over, the root's rules block is the one refreshed", { skip: win }, inTmp((root) => {
-  const web = join(root, "apps/web");
-  const shop = join(root, "apps/shop");
-  app(web);
-  app(shop);
+/** apps/shop and apps/web on one hoisted @semi/ui 90.0.0; 99.0.0 is next. */
+function workspace(root, options) {
+  const installed = join(root, "node_modules/@semi/ui");
   mkdirSync(join(root, ".git"));
   write(join(root, "package.json"), json({ name: "root", private: true, workspaces: ["apps/*"] }));
   write(join(root, "AGENTS.md"), "<!-- semi-design-system:start -->\nold\n<!-- semi-design-system:end -->\n");
-  const installed = join(root, "node_modules/@semi/ui");
+  const apps = ["shop", "web"].map((name) => join(root, "apps", name));
+  for (const dir of apps) {
+    app(dir);
+    write(join(dir, "package.json"), json({ name: dir.split("/").at(-1), dependencies: { next: "16.0.0", react: "19.0.0", "@semi/ui": "github:o/r#v90.0.0" } }));
+    write(join(dir, "app/page.tsx"), `export default function P() {\n  return "OLD";\n}\n`);
+  }
   release(installed, "90.0.0");
-  release(join(root, "next"), "99.0.0");
-  write(join(root, "fakebin/npm"), `#!/bin/sh\nrm -rf "${installed}"\ncp -R "${root}/next" "${installed}"\n`);
-  chmodSync(join(root, "fakebin/npm"), 0o755);
-  const env = { ...process.env, PATH: `${join(root, "fakebin")}:${process.env.PATH}`, SEMI_UI_SOURCE: `file:${join(root, "next")}` };
-  const r = spawnSync(process.execPath, [join(installed, "cli/semi.mjs"), "upgrade"], { cwd: web, encoding: "utf8", env });
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(readFileSync(join(web, "semi-upgrade.md"), "utf8"), /99\.0\.0#1/);
-  assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /RULES OF 99\.0\.0/);
-  assert.ok(!existsSync(join(web, "AGENTS.md")), "no second block in the app");
+  release(join(root, "next"), "99.0.0", options);
+  fakeNpm(root, installed);
+  const upgraded = (dir) => {
+    assert.match(readFileSync(join(dir, "app/page.tsx"), "utf8"), /NEW/, dir);
+    assert.match(readFileSync(join(dir, "semi-upgrade.md"), "utf8"), /from=90\.0\.0 to=99\.0\.0 migrated=99\.0\.0 -->[\s\S]*99\.0\.0#1/, dir);
+    assert.ok(existsSync(join(dir, "semi-lint-baseline.json")), `${dir}: the workspace's semi-lint ran`);
+  };
+  return { installed, apps, upgraded };
+}
 
-  // From the root, both apps: the first install already changes the package of the second.
-  rmSync(join(web, "semi-upgrade.md"));
-  rmSync(installed, { recursive: true });
-  release(installed, "90.0.0");
-  const both = spawnSync(process.execPath, [join(installed, "cli/semi.mjs"), "upgrade"], { cwd: root, encoding: "utf8", env });
-  assert.equal(both.status, 0, both.stdout + both.stderr);
-  for (const dir of [web, shop]) assert.match(readFileSync(join(dir, "semi-upgrade.md"), "utf8"), /90\.0\.0 to 99\.0\.0[\s\S]*99\.0\.0#1/);
-  assert.match(both.stdout, /cd apps\/shop && npx semi upgrade --finish/);
+test("a workspace that hoists @semi/ui, from its root: every app is upgraded, one rules block is refreshed", { skip: win }, inTmp((root) => {
+  const { installed, apps, upgraded } = workspace(root);
+  const r = semiOf(root, installed)();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  apps.forEach(upgraded);
+  assert.match(r.stdout, /cd apps\/shop && npx semi upgrade --finish/);
+  assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /RULES OF 99\.0\.0/);
+  for (const dir of apps) assert.ok(!existsSync(join(dir, "AGENTS.md")), "no second block in the app");
+}));
+
+test("a hoisted workspace, app by app: the first app's install does not hide the second one's upgrade", { skip: win }, inTmp((root) => {
+  const { installed, apps, upgraded } = workspace(root);
+  for (const dir of apps) {
+    const r = semiOf(root, installed, {}, dir)();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    upgraded(dir);
+  }
+}));
+
+test("a hoisted workspace, stopped while the first app migrates: the next run upgrades both", { skip: win }, inTmp((root) => {
+  // the whole process group, as a time limit does: the first half must not go on to the second app
+  const { installed, apps, upgraded } = workspace(root, { migrate: "if (process.env.STOP) { process.kill(process.ppid, 'SIGKILL'); process.exit(7); }" });
+  assert.notEqual(semiOf(root, installed, { STOP: "1" })().status, 0);
+  assert.ok(!existsSync(join(apps[1], "semi-upgrade.md")));
+  const r = semiOf(root, installed)();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  apps.forEach(upgraded);
 }));
 
 test("one AGENTS.md for apps on two versions: the newest one's rules under its own version", inTmp((root) => {
@@ -295,6 +376,16 @@ test("the list: long answers stay whole; a deleted or badly marked line is named
     assert.equal(parseWorklist(readFileSync(path, "utf8")).answers.get("eye").answer, long, "a refresh keeps every line");
     assert.deepEqual(await openPoints(args), []);
 
+    // Other ways to write an answer: bold, or under the question without the word.
+    const plain = readFileSync(path, "utf8");
+    for (const own of ["  **Answer:** opened nine pages, all fine", "  answer: opened nine pages, all fine", "  opened nine pages, all fine\n  Answer: "]) {
+      writeFileSync(path, plain.replace(/(`eye`.*\n)  Answer: [\s\S]*?(?=\n- \[.\] |\n## |\n$)/, (_, q) => `${q}${own}`));
+      assert.deepEqual(await openPoints(args), [], own);
+      await writeWorklist(args);
+      assert.equal(parseWorklist(readFileSync(path, "utf8")).answers.get("eye").answer, "opened nine pages, all fine", own);
+    }
+    writeFileSync(path, plain);
+
     const gone = (id) => readFileSync(path, "utf8").replace(new RegExp(`^- \\[[^\\]]*\\] \`${id}\`[\\s\\S]*?(?=^- \\[[^\\]]*\\] \`|^## )`, "m"), "");
     for (const id of ["1.13.0/collapse-header", "1.13.0#10", "eye"]) {
       writeFileSync(path, gone(id));
@@ -307,8 +398,7 @@ test("the list: long answers stay whole; a deleted or badly marked line is named
     writeFileSync(path, readFileSync(path, "utf8").replace(/^- \[x\] `eye`/m, "- [done] `eye`"));
     assert.match((await openPoints(args)).join(), /^eye: "\[done\]" is no mark/);
     writeFileSync(path, readFileSync(path, "utf8").replace("- [done] `eye`", "- [x] `eye`"));
-    assert.match(closeWorklist(root), /- 1\.13\.0#10: done\. looked again, fine/);
-    assert.ok(!existsSync(path));
+    assert.match(answersForPr(root), /- 1\.13\.0#10: done\. looked again, fine/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -322,13 +412,17 @@ test("the searches: type arguments, a Textarea beside a send button, a form's Mo
     mkdirSync(join(root, ".git"));
     write(join(web, "app/page.tsx"), `export default function P() {\n  return <><DataTable<Order, "a"> rows={rows} selected={s} /><Textarea /><button>Gửi</button><Modal onClose={x}><FormActions /></Modal></>;\n}\n`);
     write(join(root, "e2e/chat.spec.ts"), `await page.getByRole("button", { name: "Thu nhỏ" }).click();\n`);
+    write(join(web, "tests/pages/chat.ts"), `export const close = (page) => page.getByRole("button", { name: "Thu nhỏ" }).click();\n`);
+    write(join(web, "app/menu.tsx"), `window.onpopstate = close;\nexport const items = [{ label: "Xoá", danger: true }];\n`);
     symlinkSync(join(root, "nowhere"), join(root, "e2e/gone.spec.ts"));
     const items = await collectItems({ appDir: web, dir: join(ROOT, "migrations"), changelog: CHANGELOG, from: "1.11.0", to: "1.13.0" });
     const at = (id) => items.find((i) => i.id === id).hits?.map((h) => h.file) ?? null;
     assert.deepEqual(at("1.12.0#3"), ["app/page.tsx"]);
     assert.deepEqual(at("1.13.0#4"), ["app/page.tsx"]);
     assert.deepEqual(at("1.13.0#7"), ["app/page.tsx"]);
-    assert.deepEqual(at("1.13.0#9"), ["app/page.tsx", "../e2e/chat.spec.ts"]);
+    assert.deepEqual(at("1.13.0#9"), ["app/page.tsx", "tests/pages/chat.ts", "../e2e/chat.spec.ts"]);
+    assert.deepEqual(at("1.12.0#1"), ["app/menu.tsx"]);
+    assert.deepEqual(at("1.13.0#2"), ["app/menu.tsx"]);
     assert.equal(at("1.13.0#12"), null, "only a look can tell");
     assert.deepEqual([...propsOf(openTags("<Map<string, () => void> a={1} b />", "Map")[0].text)], ["a", "b"]);
   } finally {
@@ -348,6 +442,10 @@ test("a plugin older than the app's @semi/ui leaves a newer rules block alone", 
     process.env.SEMI_PLUGIN_VERSION = "1.14.0";
     wireAgentsMd(root, "1.13.0");
     assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), block, "nor may a newer one ask for commands 1.13 does not have");
+    writeFileSync(join(root, "AGENTS.md"), block.replace("<!-- semi-design-system:end -->", "OLD: `npx semi upgrade`\n<!-- semi-design-system:end -->"));
+    wireAgentsMd(root, "1.13.0");
+    assert.doesNotMatch(readFileSync(join(root, "AGENTS.md"), "utf8"), /OLD:/, "a block that a 1.14 plugin wrote is refreshed");
+    writeFileSync(join(root, "AGENTS.md"), block);
     process.env.SEMI_PLUGIN_VERSION = "1.13.0";
     wireAgentsMd(root, "1.13.0");
     assert.doesNotMatch(readFileSync(join(root, "AGENTS.md"), "utf8"), /newer rules/);

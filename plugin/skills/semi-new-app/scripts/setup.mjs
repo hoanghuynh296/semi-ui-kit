@@ -852,8 +852,9 @@ export function wireAgentsMd(rootDir, version, apps = [rootDir]) {
   const own = pluginVersion();
   if (!packaged && own && /^\d+\.\d+\.\d+$/.test(version ?? "") && holds(rootDir, SEMI_MARK)) {
     // This plugin's block would describe another version: an older plugin's lacks what is new, and from 1.14 on it asks for
-    // commands an older @semi/ui does not have.
-    const why = cmpSemver(own, version) < 0 ? "cũ hơn" : cmpSemver(own, HANDOVER_SINCE) >= 0 && cmpSemver(version, HANDOVER_SINCE) < 0 ? "mới hơn" : null;
+    // commands an older @semi/ui does not have. A block that asks for them already is such a plugin's: refresh it.
+    const asks = readFileSync(agentsPath, "utf8").includes("npx semi upgrade");
+    const why = cmpSemver(own, version) < 0 ? "cũ hơn" : !asks && cmpSemver(own, HANDOVER_SINCE) >= 0 && cmpSemver(version, HANDOVER_SINCE) < 0 ? "mới hơn" : null;
     if (why) {
       console.log(`${agentsPath}: giữ nguyên khối luật Semi, vì plugin này (${own}) ${why} @semi/ui ${version} của app.`);
       return agentsPath;
@@ -916,14 +917,19 @@ export function semiPackageDir(appDir) {
   return found && at(found);
 }
 
+/** The release tag an app's package.json asks @semi/ui for, or null (another kind of spec). */
+export function askedSemiVersion(appDir) {
+  const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
+  const s = pkg.dependencies?.["@semi/ui"] || pkg.devDependencies?.["@semi/ui"] || "";
+  return s.match(/#v?(\d+\.\d+\.\d+)/)?.[1] || null;
+}
+
 /** Version of the @semi/ui installed for appDir (semiPackageDir), else the tag in package.json, else null. */
 export function installedSemiVersion(appDir) {
   try {
     return JSON.parse(readFileSync(join(semiPackageDir(appDir), "package.json"), "utf8")).version;
   } catch {
-    const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
-    const s = pkg.dependencies?.["@semi/ui"] || pkg.devDependencies?.["@semi/ui"] || "";
-    return s.match(/#v?(\d+\.\d+\.\d+)/)?.[1] || null;
+    return askedSemiVersion(appDir);
   }
 }
 
@@ -961,14 +967,17 @@ export function installSemiUi(appDir, spec) {
   return true;
 }
 
-/** Run a CLI installed in the app (node_modules/.bin), never a same-named package fetched by npx. */
-export function runLocal(appDir, bin, args) {
-  const p = join(appDir, "node_modules", ".bin", process.platform === "win32" ? `${bin}.cmd` : bin);
-  if (!existsSync(p)) {
+/** The folder whose node_modules/.bin holds `bin` for an app: its own, or the workspace's above it; null when none does. */
+export const binHome = (appDir, bin) => findUp(appDir, (d) => existsSync(join(d, "node_modules", ".bin", process.platform === "win32" ? `${bin}.cmd` : bin)));
+
+/** Run a CLI installed for the app (binHome), never a same-named package fetched by npx. */
+export function runLocal(appDir, bin, args, options = {}) {
+  const home = binHome(appDir, bin);
+  if (!home) {
     console.log(`(${bin} is not installed in ${appDir}: skipped)`);
     return { status: 0, skipped: true };
   }
-  return runTool(bin, args, { cwd: appDir, local: true });
+  return runTool(bin, args, { cwd: appDir, local: home, ...options });
 }
 
 /** The JS file a package in `nodeModules` declares for `bin` (its package.json "bin"), or null. */
@@ -1031,12 +1040,13 @@ export function commandFor(bin, args, { appDir = null, platform = process.platfo
 }
 
 /**
- * spawnSync without a shell that works on Windows too (commandFor). A run that did not start or was killed (status null
+ * spawnSync without a shell that works on Windows too (commandFor); `local`: true for a bin of `cwd`'s node_modules, or the
+ * folder whose node_modules has it. A run that did not start or was killed (status null
  * or an error, e.g. EINVAL / ENOENT / EACCES) prints "could not run <bin>: <error>" and comes back with a non-zero status
  * and `failed: true`, so a caller checking `status !== 0` never takes it for success.
  */
 export function runTool(bin, args, { cwd, local = false, stdio = "inherit", ...rest } = {}) {
-  const c = commandFor(bin, args, { appDir: local ? cwd : null });
+  const c = commandFor(bin, args, { appDir: local === true ? cwd : local || null });
   if (c.via === "cmd") console.log(`(${bin}: no JS entry found in its package, running ${bin}.cmd through cmd.exe)`);
   const res = spawnSync(c.file, c.args, { cwd, stdio, windowsVerbatimArguments: Boolean(c.verbatim), ...rest });
   if (res.status === null || res.error) {

@@ -8,7 +8,7 @@
 // What an agent must act on is printed last and short: runs are often read through `tail`.
 // A run may stop anywhere (a failed install, a killed shell): semi-upgrade.md says from before the install where the upgrade
 // started and how far its migrations are, and the next run goes on from there.
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,8 @@ import { discoverFrontendApps } from "../../semi-check/scripts/audit.mjs";
 import {
   addPackageCommand,
   appFonts,
+  askedSemiVersion,
+  binHome,
   cmpSemver,
   GITHUB_SPEC_BASE,
   gitTags,
@@ -43,7 +45,7 @@ import {
   wireBrand,
 } from "../../semi-new-app/scripts/setup.mjs";
 import { cmpVersion, runMigrations } from "./migrate.mjs";
-import { WORKLIST, closeWorklist, openPoints, readState, restoreWorklist, startWorklist, writeWorklist } from "./worklist.mjs";
+import { WORKLIST, answersForPr, isComplete, noteProgress, openPoints, readState, restoreWorklist, startWorklist, writeWorklist } from "./worklist.mjs";
 import { pluginBehindNotice, renameStep, runningPluginId } from "./plugin-id.mjs";
 
 // Read before the install: npm puts the new release at this very path, and a package manager may delete this file.
@@ -69,8 +71,9 @@ semi upgrade --finish [--cwd <dir>]         kiểm tra từng dòng của ${WORK
 
 /** What semi-lint finds in an app by rule (warnings, and the hits a baseline hides), read with the @semi/ui it has now; null: unknown. */
 function lintCounts(appDir) {
-  if (!existsSync(join(appDir, "node_modules", ".bin", "semi-lint")) && process.platform !== "win32") return null;
-  const r = runTool("semi-lint", ["--json"], { cwd: appDir, local: true, stdio: "pipe", encoding: "utf8" });
+  const home = binHome(appDir, "semi-lint");
+  if (!home) return null;
+  const r = runTool("semi-lint", ["--json"], { cwd: appDir, local: home, stdio: "pipe", encoding: "utf8" });
   try {
     const out = {};
     const found = JSON.parse(r.stdout);
@@ -95,6 +98,9 @@ if (!apps.length) {
 let exitCode = 0;
 const left = []; // the last lines of the run: what is still to do
 
+/** Print and wait until it is out: a process that exits at once can lose the end of what it wrote to a pipe. */
+const print = (text) => new Promise((done, failed) => process.stdout.write(`${text}\n`, (e) => (e ? failed(e) : done())));
+
 if (finish) {
   const lists = apps.filter((dir) => existsSync(join(dir, WORKLIST)));
   if (!lists.length) console.log(`Không có ${WORKLIST} nào: không còn bản nâng cấp nào dở dang.`);
@@ -105,13 +111,17 @@ if (finish) {
       console.log(`${relative(cwd, appDir) || "."}: @semi/ui chưa được cài. Cài các gói của app trước, rồi chạy lại.`);
       continue;
     }
-    const open = await openPoints({ appDir, dir: join(pkg, "migrations"), changelog: readFileSync(join(pkg, "CHANGELOG.md"), "utf8") });
+    const open = await openPoints({ appDir, dir: join(pkg, "migrations"), changelog: readFileSync(join(pkg, "CHANGELOG.md"), "utf8"), installed: installedSemiVersion(appDir) });
     const name = relative(cwd, appDir) || ".";
     if (open.length) {
       exitCode = 1;
       console.log(`${name}: chưa xong, còn ${open.length} dòng trong ${WORKLIST}:\n${open.map((o) => `  - ${o}`).join("\n")}`);
-    } else console.log(`${closeWorklist(appDir)}\n\n${name}: xong, đã xoá ${WORKLIST}. Dán phần trên vào pull request.`);
+    } else {
+      await print(`${answersForPr(appDir)}\n\n${name}: xong, xoá ${WORKLIST}. Dán phần trên vào pull request.`);
+      rmSync(join(appDir, WORKLIST));
+    }
   }
+  await print("");
   process.exit(exitCode);
 }
 
@@ -129,37 +139,43 @@ const finishCommand = (appDir) =>
 /** The folder whose AGENTS.md speaks for the app: `cwd`, or the one above it that already holds the Semi block (run inside a monorepo's app). */
 const rulesRoot = (appDir) => (holdsRules(appDir) || holdsRules(cwd) ? cwd : (findUp(cwd, holdsRules) ?? cwd));
 
-/** Install the latest @semi/ui this app may have. Returns { installed, to, fresh } (fresh: the package was written anew). */
-function installLatest(appDir, name, kit, from) {
+/**
+ * Install the latest @semi/ui this app may have. from: the version its code is on, have: the one installed (newer when a workspace
+ * shares it and another app was upgraded first). Returns { installed, to, fresh } (fresh: the package was written anew).
+ */
+function installLatest(appDir, name, kit, from, have) {
   const target = resolveTargetSpec({ range: kit?.semi, handover: true });
   // Never move @semi/ui backwards: a brand range, a plugin or a SEMI_UI_SOURCE override older than the installed
   // version keeps the installed one. An override whose version cannot be read (no access, short sha) is installed as asked.
-  const downgrade = Boolean(from && target.version && cmpSemver(target.version, from) < 0);
-  const spec = downgrade ? `${GITHUB_SPEC_BASE}#v${from}` : target.spec;
+  const downgrade = Boolean(have && target.version && cmpSemver(target.version, have) < 0);
+  const spec = downgrade ? `${GITHUB_SPEC_BASE}#v${have}` : target.spec;
   if (target.override && !target.version) console.log(`${name}: không đọc được phiên bản của SEMI_UI_SOURCE=${target.spec}: cài như yêu cầu.`);
   if (downgrade && target.override)
-    console.log(`${name}: SEMI_UI_SOURCE=${target.spec} là @semi/ui ${target.version}, cũ hơn bản đang cài ${from}: KHÔNG hạ cấp, giữ ${from}.`);
-  else if (downgrade && !(kit && !satisfies(from, kit.semi)))
+    console.log(`${name}: SEMI_UI_SOURCE=${target.spec} là @semi/ui ${target.version}, cũ hơn bản đang cài ${have}: KHÔNG hạ cấp, giữ ${have}.`);
+  else if (downgrade && !(kit && !satisfies(have, kit.semi)))
     console.log(
       !target.pluginBehind
-        ? `${name}: @semi/ui ${from} không cũ hơn bản phát hành mới nhất (${target.newest}): giữ ${from}.`
-        : `${name}: @semi/ui ${from} mới hơn bản plugin ${pluginId} này hỗ trợ (${target.version}): KHÔNG hạ cấp, giữ ${from}. Cập nhật plugin: /plugin marketplace update semi, /plugin update ui-kit@semi, khởi động lại phiên, rồi /semi-sync lại.`,
+        ? `${name}: @semi/ui ${have} không cũ hơn bản phát hành mới nhất (${target.newest}): giữ ${have}.`
+        : `${name}: @semi/ui ${have} mới hơn bản plugin ${pluginId} này hỗ trợ (${target.version}): KHÔNG hạ cấp, giữ ${have}. Cập nhật plugin: /plugin marketplace update semi, /plugin update ui-kit@semi, khởi động lại phiên, rồi /semi-sync lại.`,
     );
   else if (downgrade)
-    console.log(`${name}: brand ${kit.name} khai báo @semi/ui ${kit.semi}, thấp hơn bản đang cài ${from}: KHÔNG hạ cấp, giữ ${from} (mới nhất là ${target.newest}). Sửa: chạy /semi-brand update trong repo brand (ghi dải ">=X.Y.0 <1.0.0"), phát hành, rồi /semi-sync lại.`);
+    console.log(`${name}: brand ${kit.name} khai báo @semi/ui ${kit.semi}, thấp hơn bản đang cài ${have}: KHÔNG hạ cấp, giữ ${have} (mới nhất là ${target.newest}). Sửa: chạy /semi-brand update trong repo brand (ghi dải ">=X.Y.0 <1.0.0"), phát hành, rồi /semi-sync lại.`);
   else if (target.limited) console.log(`${name}: brand ${kit.name} chỉ hỗ trợ @semi/ui ${kit.semi}: giữ ${target.version} (mới nhất là ${target.newest}). Chạy /semi-brand update trong repo brand, phát hành, rồi /semi-sync lại.`);
   else if (target.pluginBehind) console.log(pluginBehindNotice({ name, id: pluginId, newest: target.newest, version: target.version }));
 
-  console.log(`\n=== ${name}: @semi/ui ${from || "?"} → ${downgrade ? from : spec} ===`);
+  console.log(`\n=== ${name}: @semi/ui ${from || "?"} → ${downgrade ? have : spec} ===`);
   // On a downgrade guard the installed copy is kept as it is (reinstalled only when it is missing from node_modules).
-  const kept = downgrade && Boolean(semiPackageDir(appDir));
-  const upward = Boolean(from && !downgrade && (!target.version || cmpSemver(target.version, from) > 0));
+  const kept = downgrade && from === have && Boolean(semiPackageDir(appDir));
+  const next = downgrade ? have : target.version;
+  const upward = Boolean(from && (!next || cmpSemver(next, from) > 0));
   const before = upward ? startWorklist(appDir, from) : null;
   const installed = kept || installSemiUi(appDir, spec);
   const to = installed ? installedSemiVersion(appDir) : target.version;
   if (installed && upward && to && cmpVersion(to, from) <= 0) restoreWorklist(appDir, before);
   if (!installed) {
     exitCode = 1;
+    // A list that was there and complete is still the one to answer: nothing changed under it.
+    if (before && isComplete(before) && installedSemiVersion(appDir) === have) restoreWorklist(appDir, before);
     const appPkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
     const manual = addPackageCommand(appDir, `@semi/ui@${spec}`, { dev: Boolean(appPkg.devDependencies?.["@semi/ui"]) }).cmd;
     console.log(
@@ -175,8 +191,16 @@ const pluginId = runningPluginId(PLUGIN_ROOT);
 const moveStep = renameStep(pluginId);
 if (moveStep && !resume) console.log(moveStep);
 
-// Before the first install: apps of a workspace may share one hoisted @semi/ui, which that install changes for all of them.
-const start = new Map(resume ? [] : apps.map((dir) => [dir, { from: installedSemiVersion(dir), lint: lintCounts(dir) }]));
+// Before the first install: apps of a workspace may share one hoisted @semi/ui, which that install changes for all of them. An
+// earlier run may have changed it too (for another app, or stopped there): the tag in the app's own package.json is then older
+// than what is installed, and says which version its code is on.
+const start = new Map(
+  (resume ? [] : apps).map((dir) => {
+    const [have, asked] = [installedSemiVersion(dir), askedSemiVersion(dir)];
+    const from = have && asked && cmpVersion(asked, have) < 0 ? asked : have;
+    return [dir, { from, have, lint: from === have ? lintCounts(dir) : null }];
+  }),
+);
 
 for (const appDir of apps) {
   const name = relative(cwd, appDir) || ".";
@@ -209,7 +233,7 @@ for (const appDir of apps) {
   let to = resume ? installedSemiVersion(appDir) : from;
   let installed = true;
   if (!resume) {
-    const step = installLatest(appDir, name, kit, from);
+    const step = installLatest(appDir, name, kit, from, start.get(appDir).have);
     ({ installed, to } = step);
     // The installed release goes on with its own copy of this script, so its rules and its steps are the ones used. Also when
     // the two stand at the same path: after `npx semi upgrade` what runs is still the old release, already loaded.
@@ -254,18 +278,26 @@ for (const appDir of apps) {
   const listed = existsSync(changelogPath); // a release without a CHANGELOG in its package (tests) has no hand list
   const list = (step, more = []) => writeWorklist({ appDir, dir: join(pkgDir, "migrations"), changelog: readFileSync(changelogPath, "utf8"), from: begin, to, flags: [...flags, ...more], step });
   const flags = [];
-  if (!from) console.log(`${name}: không biết phiên bản cũ, bỏ qua migration (xem CHANGELOG).`);
+  if (!migrated) console.log(`${name}: không biết phiên bản cũ, bỏ qua migration (xem CHANGELOG).`);
   else if (!upgraded) console.log(`${name}: ${state ? `làm tiếp bản nâng cấp từ ${begin}` : "đã ở bản mới nhất"} (${to}).`);
   else {
     if (state && cmpVersion(to, from) <= 0) console.log(`${name}: làm tiếp bản nâng cấp từ ${begin} (${to}).`);
-    const done = await runMigrations({ appDir, dir: join(pkgDir, "migrations"), from: migrated, to });
+    let sofar = migrated;
+    const done = await runMigrations({
+      appDir,
+      dir: join(pkgDir, "migrations"),
+      from: migrated,
+      to,
+      after: (m, last) => {
+        console.log(`${name}: migration ${m.version} ${m.id} (${m.description}): ${m.changed.length ? m.changed.join(", ") : "không có gì để đổi"}`);
+        if (m.flags.length)
+          flags.push({ id: `${m.version}/${m.id}`, version: m.version, description: m.description, hits: m.flags.map((f) => ({ file: f.file, line: Number(f.message.match(/\bline (\d+)/)?.[1]) || 0, text: f.message })) });
+        if (last) sofar = m.version;
+        // After each one, not at the end: what it flagged is known only now, and a run that stops must not lose it.
+        if (listed) noteProgress(appDir, { from: begin, migrated: sofar, flags });
+      },
+    });
     if (!done.length) console.log(`${name}: các bản ${migrated} → ${to} không có migration.`);
-    for (const m of done) {
-      console.log(`${name}: migration ${m.version} ${m.id} (${m.description}): ${m.changed.length ? m.changed.join(", ") : "không có gì để đổi"}`);
-      if (m.flags?.length)
-        flags.push({ id: `${m.version}/${m.id}`, version: m.version, description: m.description, hits: m.flags.map((f) => ({ file: f.file, line: Number(f.message.match(/\bline (\d+)/)?.[1]) || 0, text: f.message })) });
-    }
-    // At once, not at the end: what the migrations flagged is known only now.
     if (listed) await list("lint");
     else restoreWorklist(appDir, null);
   }
@@ -292,6 +324,7 @@ for (const appDir of apps) {
   // tsc (an API the app uses changed and no migration covers it) comes last: it can take minutes, and a run killed there has a
   // complete list.
   const lintLeft = upgraded || state?.step === "lint";
+  let lintRan = !lintLeft;
   let w = null;
   if (lintLeft) {
     const b = runLocal(appDir, "semi-lint", ["--update-baseline", "--accept-new"]);
@@ -299,7 +332,12 @@ for (const appDir of apps) {
       // runTool printed "could not run semi-lint: <error>": nothing was written.
       exitCode = 1;
       console.log(`${name}: semi-lint-baseline.json KHÔNG được ghi (semi-lint không chạy được). Tự chạy trong ${appDir}: npx semi-lint --update-baseline --accept-new`);
+    } else if (b.skipped && listed) {
+      // A real @semi/ui always brings it: an install that was cut short.
+      exitCode = 1;
+      left.push(`${name}: semi-lint chưa chạy (không có trong node_modules/.bin). Cài lại các gói rồi chạy lại nâng cấp: nó làm nốt bước này.`);
     } else if (!b.skipped) {
+      lintRan = true;
       console.log(`${name}: luật lint mới của ${to}: lỗi cũ được ghi vào semi-lint-baseline.json (sửa dần, baseline chỉ giảm)`);
       if (b.status !== 0) console.log(`${name}: semi-lint còn báo lỗi ngoài baseline (ở trên): sửa bằng /semi-check.`);
     }
@@ -307,7 +345,7 @@ for (const appDir of apps) {
   if (listed && (lintLeft || state)) {
     const after = lintLeft ? lintCounts(appDir) : null;
     const before = upgraded && from && cmpVersion(to, from) > 0 ? lintBefore : null; // counted with this release already: not "before"
-    const grew = Object.entries(after ?? {}).filter(([rule, n]) => !before || n > (before[rule] ?? 0));
+    const grew = Object.entries(after ?? {}).filter(([rule, n]) => n > (before?.[rule] ?? 0));
     const lint = {
       id: `${to}/lint`,
       version: to,
@@ -317,7 +355,7 @@ for (const appDir of apps) {
         " Run `npx semi-lint`, look up the rules in `semi-lint-baseline.json`, and fix them, or say which stay and why.",
       hits: grew.map(([rule, n]) => ({ file: rule, line: 0, text: `${before ? `${before[rule] ?? 0} before, ` : ""}${n} now (npx semi-lint)` })),
     };
-    w = await list(null, grew.length ? [lint] : []);
+    w = await list(lintRan ? null : "lint", grew.length ? [lint] : []);
   }
   if (runLocal(appDir, "tsc", ["--noEmit"]).status !== 0) {
     exitCode = 1;
@@ -331,5 +369,5 @@ for (const appDir of apps) {
     );
 }
 
-if (left.length) console.log(`\n=== CÒN PHẢI LÀM ===\n${left.join("\n")}`);
+await print(left.length ? `\n=== CÒN PHẢI LÀM ===\n${left.join("\n")}` : "");
 process.exit(exitCode);

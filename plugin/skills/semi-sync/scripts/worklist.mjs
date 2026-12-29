@@ -8,7 +8,8 @@
 // the next one (which may be another release's copy of this file: keep the format):
 //   <!-- semi-upgrade from=1.12.0 to=1.14.0 migrated=1.14.0 step=lint -->
 //   from: the version the hand work starts at. to: "?" until the list is written. migrated: the version up to which the
-//   migrations have run. step=lint: the list is there, the release's lint has not run yet.
+//   migrations have run (what they flagged stands in the file already). step=lint: the list is there, the release's lint has
+//   not run yet.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -32,24 +33,28 @@ export function noteItems(section) {
   return /^(?:Nothing|Run `\/semi-sync`[^.]*\.\s*$)/.test(text) ? [] : [{ n: 0, text: text.replace(/\s*\n\s*/g, " ") }];
 }
 
-/** Test files of the app (not in `scan`): *.spec / *.test under the app and, in a monorepo, in the e2e and tests folders beside and above it. */
+const TEST_DIRS = ["e2e", "tests", "test", "__tests__", "playwright", "cypress"];
+/**
+ * Test files of the app (not in `scan`): *.spec / *.test and every code file of a test folder (page objects, helpers), under the
+ * app and, in a monorepo, in the test folders beside and above it.
+ */
 function testFiles(appDir) {
   const out = new Set();
-  const walk = (dir, depth) => {
+  const walk = (dir, depth, all = false) => {
     if (depth > 6 || !existsSync(dir)) return;
     for (const name of readdirSync(dir)) {
       if (name.startsWith(".") || ["node_modules", "dist", "build", "out", "public"].includes(name)) continue;
       const p = join(dir, name);
       const stat = statSync(p, { throwIfNoEntry: false }); // undefined: a link to nothing
-      if (stat?.isDirectory()) walk(p, depth + 1);
-      else if (stat && /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(name)) out.add(p);
+      if (stat?.isDirectory()) walk(p, depth + 1, all || TEST_DIRS.includes(name));
+      else if (stat && (all ? /\.[cm]?[jt]sx?$/ : /\.(?:spec|test)\.[cm]?[jt]sx?$/).test(name)) out.add(p);
     }
   };
   walk(appDir, 0);
   const top = findUp(appDir, (d) => existsSync(join(d, ".git")));
   for (let d = appDir; top && d !== top; ) {
     d = dirname(d);
-    for (const name of ["e2e", "tests", "test"]) walk(join(d, name), 0);
+    for (const name of TEST_DIRS) walk(join(d, name), 0, true);
   }
   return [...out];
 }
@@ -127,6 +132,8 @@ async function loadChecks(dir, version) {
   return existsSync(p) ? (await import(pathToFileURL(p).href)).checks : {};
 }
 
+const flagItem = (f) => ({ id: f.id, version: f.version, text: f.text ?? `${f.description}: what the migration could not change by itself.`, hits: f.hits, zero: false });
+
 /**
  * The hand items between `from` and `to`: [{ id, version, text, hits, zero }]. hits: null = no detector (read it and
  * look), [] = looked for and not in this app. zero: a hit left after the work needs a reason. A check with `look` covers only
@@ -135,7 +142,7 @@ async function loadChecks(dir, version) {
 export async function collectItems({ appDir, dir, changelog, from, to, flags = [] }) {
   const files = scanTargets(appDir).files;
   const ctx = { appDir, files, tests: testFiles(appDir), read: (p) => readFileSync(p, "utf8"), find: finder(appDir) };
-  const out = flags.map((f) => ({ id: f.id, version: f.version, text: f.text ?? `${f.description}: what the migration could not change by itself.`, hits: f.hits, zero: false }));
+  const out = flags.map(flagItem);
   const sections = changelog
     .split(/^(?=## )/m)
     .map((s) => ({ s, v: changelogVersion(s) }))
@@ -155,13 +162,17 @@ export async function collectItems({ appDir, dir, changelog, from, to, flags = [
 const HEAD = /<!-- semi-upgrade from=(\S+) to=(\S+)(?: migrated=(\S+))?(?: step=(\S+))? -->/;
 const IDS = /<!-- semi-upgrade-lines (.*?) -->/;
 const ITEM = /^\s{0,3}- \[([^\]]*)\]\s+`([^`]+)`/;
+const ANSWER = /^\s*(?:[-*]\s+)?\**Answer\**\s*:\**/i;
+/** What the script itself wrote under an item: its places. */
+const PLACE = /^  - (?:\S.* `.*`|and \d+ more: .*)$/;
 const SECTION = /^## (?:Found in this app|Only a look can tell|Looked for, not in this app)/;
 const headLine = ({ from, to, migrated, step }) => `<!-- semi-upgrade from=${from} to=${to} migrated=${migrated}${step ? ` step=${step}` : ""} -->`;
 
 /**
  * A worklist read back: the state in its first comment (from, to, migrated, step; null when it is gone), the ids it was written
  * with, and answers: Map(id → { mark, given, answer, raw }). mark: "x", "-", " " (open), or null when what stands in the brackets
- * (`given`) is none of them. answer: all that stands after "Answer:" up to the next item, blank lines too. raw: the item's lines.
+ * (`given`) is none of them. answer: all that stands after "Answer:" up to the next item, blank lines too, and any other line
+ * someone wrote under the item. raw: the item's lines.
  */
 export function parseWorklist(text) {
   const head = text.match(HEAD);
@@ -171,16 +182,18 @@ export function parseWorklist(text) {
     const m = line.match(ITEM);
     if (m) {
       const given = m[1].trim().toLowerCase();
-      answers.set(m[2], (a = { mark: given === "" ? " " : ["x", "-"].includes(given) ? given : null, given: m[1], answer: null, raw: [line] }));
+      answers.set(m[2], (a = { mark: given === "" ? " " : ["x", "-"].includes(given) ? given : null, given: m[1], answer: null, loose: [], raw: [line] }));
     } else if (SECTION.test(line)) a = null;
     else if (a) {
       a.raw.push(line);
       if (a.answer) a.answer.push(line);
-      else if (/^\s*Answer:/.test(line)) a.answer = [line.replace(/^\s*Answer:/, "")];
+      else if (ANSWER.test(line)) a.answer = [line.replace(ANSWER, "")];
+      else if (line.trim() && !PLACE.test(line)) a.loose.push(line.trim());
     }
   }
   for (const it of answers.values()) {
-    it.answer = (it.answer ?? []).join("\n").trim();
+    it.answer = [...it.loose, (it.answer ?? []).join("\n").trim()].filter(Boolean).join("\n");
+    delete it.loose;
     it.raw = it.raw.join("\n").trimEnd();
   }
   return { from: head?.[1] ?? null, to: head?.[2] ?? null, migrated: head ? (head[3] ?? head[2]) : null, step: head?.[4] ?? null, ids: text.match(IDS)?.[1].split(" ") ?? [], answers };
@@ -194,6 +207,12 @@ export function readState(appDir) {
   return from ? { from, to, migrated, step } : null;
 }
 
+/** Whether a list's text is that of an upgrade that only waits for its answers. */
+export const isComplete = (text) => {
+  const { from, to, step } = parseWorklist(text);
+  return Boolean(from) && to !== "?" && !step;
+};
+
 /** Before the install: note where the upgrade starts, so that a run that stops anywhere is not lost. Returns the file as it was (null: none). */
 export function startWorklist(appDir, from) {
   const path = join(appDir, WORKLIST);
@@ -206,11 +225,22 @@ export function startWorklist(appDir, from) {
     writeFileSync(
       path,
       `# Upgrade @semi/ui ${from}: not finished\n${line}\n\n` +
-        "The upgrade stopped before it could list the hand work. Run it again (`npx semi upgrade`, or /semi-sync): it goes on from here. Only when\n" +
+        "The upgrade stopped before it could list the hand work. Run it again (/semi-sync, or `npm install` and then `npx semi upgrade`): it goes on from here. Only when\n" +
         "the upgrade is given up and package.json is back on the old version, delete this file.\n" +
         (before === null ? "" : `\n${before}`),
     );
   return before;
+}
+
+/** While the migrations run: `migrated` is done, and what they flagged stands in the file (known only now: they changed the code). */
+export function noteProgress(appDir, { from, migrated, flags }) {
+  const path = join(appDir, WORKLIST);
+  if (!readState(appDir)) startWorklist(appDir, from);
+  let text = readFileSync(path, "utf8");
+  const { answers } = parseWorklist(text);
+  text = text.replace(HEAD, () => headLine({ from: readState(appDir).from, to: "?", migrated }));
+  for (const f of flags) if (f.hits.length && !answers.has(f.id)) text = `${text.trimEnd()}\n\n${itemLines(flagItem(f))}\n`;
+  writeFileSync(path, text);
 }
 
 /** Nothing newer was installed: the file is again what startWorklist found. */
@@ -226,18 +256,20 @@ const EYE = {
     "Open every sheet. A page with an approved picture (`docs/ui-approved/`) must still look like it: a new Semi default that moves, hides or restyles something in it is set back with the component's own prop, or shown to the owner. Answer: the folder of the sheets, and each difference kept with who approved it.",
 };
 
+/** An item as it stands in the file: the question, its places, the answer. */
+function itemLines(it, a) {
+  const hits = it.hits ?? [];
+  return [
+    `- [${a?.mark ?? " "}] \`${it.id}\` ${it.text}`,
+    ...hits.slice(0, MAX_HITS).map((h) => `  - ${h.file}${h.line ? `:${h.line}` : ""} \`${h.text.replace(/\s+/g, " ").replaceAll("`", "'")}\``),
+    ...(hits.length > MAX_HITS ? [`  - and ${hits.length - MAX_HITS} more: search the app for the same text`] : []),
+    `  Answer: ${a?.answer ?? ""}`,
+  ].join("\n");
+}
+
 /** The file. Order: what was found in this app, what only a look can tell, then what is not in the app. */
 export function renderWorklist({ from, to, items, answers = new Map(), ids = [], step = null }) {
-  const row = (it) => {
-    const a = answers.get(it.id);
-    const hits = it.hits ?? [];
-    return [
-      `- [${a?.mark ?? " "}] \`${it.id}\` ${it.text}`,
-      ...hits.slice(0, MAX_HITS).map((h) => `  - ${h.file}${h.line ? `:${h.line}` : ""} \`${h.text.replaceAll("`", "'")}\``),
-      ...(hits.length > MAX_HITS ? [`  - and ${hits.length - MAX_HITS} more: search the app for the same text`] : []),
-      `  Answer: ${a?.answer ?? ""}`,
-    ].join("\n");
-  };
+  const row = (it) => itemLines(it, answers.get(it.id));
   const found = items.filter((i) => i.hits?.length);
   // What only the first run knew (a migration's flags, the lint counts), and an answered item that is gone from the code.
   const known = new Set(["eye", ...items.map((i) => i.id)]);
@@ -284,11 +316,12 @@ export async function writeWorklist({ appDir, dir, changelog, from, to, flags, s
   return { path, from: start, found: items.filter((i) => i.hits?.length).length, look: items.filter((i) => i.hits === null).length + 1 };
 }
 
-/** What still stands in the way of finishing: one sentence per line of the worklist. */
-export async function openPoints({ appDir, dir, changelog }) {
+/** What still stands in the way of finishing: one sentence per line of the worklist. installed: the @semi/ui the app has now. */
+export async function openPoints({ appDir, dir, changelog, installed = null }) {
   const { from, to, step, ids, answers } = parseWorklist(readFileSync(join(appDir, WORKLIST), "utf8"));
   if (!from) return [`${WORKLIST} has lost its first lines (the <!-- semi-upgrade … --> comments): put them back from git, then finish.`];
   if (to === "?" || step) return [`the upgrade from ${from} stopped before its list was complete. Run it again: it goes on where it stopped.`];
+  if (installed && installed !== to) return [`the list is for ${to}, the app has ${installed}. ${cmpVersion(installed, to) > 0 ? "Run the upgrade again: it does the rest and keeps the answers." : `Install ${to} again, or, when the upgrade is given up, delete ${WORKLIST}.`}`];
   const items = new Map((await collectItems({ appDir, dir, changelog, from, to })).map((i) => [i.id, i]));
   const out = [];
   // An item that was "not in this app" and is now.
@@ -305,10 +338,8 @@ export async function openPoints({ appDir, dir, changelog }) {
   return out;
 }
 
-/** The answers as a list for the pull request, then the file is gone. */
-export function closeWorklist(appDir) {
-  const path = join(appDir, WORKLIST);
-  const { from, to, answers } = parseWorklist(readFileSync(path, "utf8"));
-  rmSync(path);
+/** The answers as a list for the pull request. The caller deletes the file once they are printed. */
+export function answersForPr(appDir) {
+  const { from, to, answers } = parseWorklist(readFileSync(join(appDir, WORKLIST), "utf8"));
   return [`## @semi/ui ${from} to ${to}`, "", ...[...answers].map(([id, a]) => `- ${id}: ${a.mark === "x" ? "done" : "not changed"}. ${a.answer.replace(/\n(?=.)/g, "\n  ")}`)].join("\n");
 }
