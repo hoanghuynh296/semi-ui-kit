@@ -4,13 +4,13 @@
 Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296/semi-ui-kit`).
 
 ## Every UI task, in this order
-1. **Read `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`** and the one reference it names for your screen. It is this app's version; a `semi-ui` skill from a plugin may be another: this file wins. (Missing: load the `semi-ui` skill.)
+1. **Read `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`** and the one reference it names for your screen. It is this app's version; a `semi-ui` skill from a plugin may be another: this file wins. (Missing: load `semi-ui`.)
 2. **Find what was approved:** `docs/ui-approved/<screen>/`, the issue, its draft. Before coding, list every visible part (place, order, size, words, states). That list is "done". New screen or layout, nothing approved: draft first.
-3. **Build the whole screen from the list.** Replace an old layout, do not patch it; what the approved one lacks goes.
-4. **Compare pictures** at 1440, 820, 375: `npx semi shots <screen>=<url> --out <dir>`, then `--compare`. Open them, fix each difference, report any you keep. No picture seen = not done: say so.
+3. **Build the whole screen from the list.** Replace an old layout, do not patch it; what the approved one lacks goes. What a picture cannot show (a menu, a dialog, an error) stays.
+4. **Compare pictures** at 1440, 820, 375: `npx semi shots <screen>=<url> --out <dir>`, then `--compare`. Open them, fix each difference, report any you keep. No picture = not done: say so.
 5. **Check:** `npx semi-lint`, `npx tsc --noEmit`, both themes, `npx semi density <url>` and `npx semi a11y <url>` clean (no Playwright: `--snippet` in a browser). CI runs `semi-lint --ci` and `tsc` (`.github/workflows/semi.yml`).
 
-**Who decides:** the user's words and what they approved, then the brand, then Semi. A Semi default never changes an approved screen: keep it, name the conflict. Asked for something un-Semi: say the Semi way and the cost once, then do it; record it here or as `// semi-lint-allow <rule>: <reason>`. Your own taste never counts.
+**Who decides:** the user's words and what they approved, then the brand, then Semi. A Semi default never changes an approved screen: keep it, name the conflict. Asked for something un-Semi: say the Semi way and its cost once, do it, record it in this file outside this block, or as `// semi-lint-allow <rule>: <reason>`. Your own taste never counts.
 
 **A new `@semi/ui`:** only by `/semi-sync` or `npx semi upgrade`, finished when `semi-upgrade.md` is answered and gone.
 
@@ -20,7 +20,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - AI chats are `AIChat`, chat replies `ChatComposer` (not mail). An outward-facing, paid or irreversible agent action needs `ActionConfirmation`.
 
 ## Screens
-- One main block, not four KPI cards; proof (a real number, a product shot), not icon feature cards. A list shows only what finds, compares and acts on a row; the rest, and anything sensitive, stays in the detail.
+- One main block, not four KPI cards; proof (a real number, a product shot), not icon feature cards. A list shows only what finds, compares and acts on a row; the rest, and anything sensitive (show presence, not value), stays in the detail.
 - As little text as possible. Nothing repeats what is visible, blends into what it sits on, or offers an unneeded control.
 - Adding a field or column: say what it merges with or replaces. Short values never wrap at 1280.
 - Controls hug content. One scroll; one sticky layer at most. Group by space before boxes; truncate last. Phones: nothing above a main page's title.
@@ -33,7 +33,7 @@ Web UI follows the **Semi Design System** (`@semi/ui`, `github.com/hoanghuynh296
 - Tokens only: `bg-card`; `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open, `bg-item-checked` = checked rows; status colours are `text-*-fg`, `bg-*-bg`, `border-*-border`, and a status is a filled icon + short text with no fill; category `tone` only on tags, tiles, dots; gradients only as Semi's edge fade; your own checkbox is edged `border-control-line`. 4.5:1 in both themes.
 
 ## Type, space, shape
-- Content is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold; titles `font-title`, big numbers `font-figure`. One `h1`. Numbers `tabular-nums`. Sentence case.
+- Content (rows, labels, fields, buttons, menus) is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold; titles `font-title`, big numbers `font-figure`. One `h1`. Numbers `tabular-nums`. Sentence case.
 - `p-card` in cards and popovers, `gap-stack` within, `gap-group` between cards, `gap-section` between sections; `gap-1`, `gap-2`, `px-2`, `py-1` only inside one control or row.
 - `rounded-chip|control|card|panel`, `h-control` / `h-field`, never a pixel height; the `z-*` names, never `z-10`…`z-50`.
 - Icons by role (`<Icon size>`), never `w-*` / `h-*`: outline; `filled` marks a state.

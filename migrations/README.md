@@ -29,6 +29,7 @@ export const checks = {
   2: { find: ({ files, find }) => find(files, "DataTable", (props) => !props.has("selectable")) }, // a component's tags
   3: { find: () => [] }, // asks nothing of an app (a brand repo's step): not listed
   4: null, // only a look can tell: always listed
+  5: { look: true, find: ({ files, find }) => find(files, /\bmax-w-/) }, // look: covers a part of the item; nothing found = still listed, to look at
 };
 ```
 

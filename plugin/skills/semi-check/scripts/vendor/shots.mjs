@@ -11,7 +11,7 @@ Takes one picture per page, width and theme: <dir>/<page>-<theme>-<width>.png. <
 (orders=http://localhost:3000/draft/orders), so a draft and its real page pair up. --state: a Playwright storageState file, for
 pages behind a login. --compare puts the pictures of the same name of two folders (or two picture files) side by side with
 what changed marked, writes one sheet per pair, and prints how much of each changed. It does not say what is right: open the
-sheets and look. Uses the app's Playwright; PW_CHROMIUM=<path> picks the browser.`;
+sheets and look. Exit 1: a page did not load, answered with an error or went to another address (a login), or nothing paired up. Uses the app's Playwright; PW_CHROMIUM=<path> picks the browser.`;
 
 /** A file name for a page: its path and query ("/orders?tab=new" → "orders-tab-new"). */
 export function pageName(url) {
@@ -28,7 +28,9 @@ export function namedPage(arg) {
 
 /** The pictures of two folders by name: [{ name, before, after }] (null where one side has none); two files are one pair. */
 export function pairs(before, after) {
-  if (statSync(before).isFile() && statSync(after).isFile()) return [{ name: basename(after).replace(/\.\w+$/, ""), before, after }];
+  const files = [before, after].filter((p) => statSync(p).isFile()).length;
+  if (files === 1) throw new Error("compare two folders, or two picture files");
+  if (files === 2) return [{ name: basename(after).replace(/\.\w+$/, ""), before, after }];
   const list = (dir) => new Map(readdirSync(dir).filter((f) => /\.(?:png|jpe?g|webp)$/i.test(f)).map((f) => [f.replace(/\.\w+$/, ""), join(dir, f)]));
   const [a, b] = [list(before), list(after)];
   return [...new Set([...a.keys(), ...b.keys()])].sort().map((name) => ({ name, before: a.get(name) ?? null, after: b.get(name) ?? null }));
@@ -111,7 +113,13 @@ export async function runShots(argv = process.argv.slice(2)) {
       mkdirSync(out, { recursive: true });
       const rows = [];
       const page = await browser.newPage();
-      for (const p of pairs(before, after)) {
+      let list;
+      try {
+        list = pairs(before, after);
+      } catch (e) {
+        return console.error(`semi shots --compare: ${e.message}`), 2;
+      }
+      for (const p of list) {
         if (!p.before || !p.after) {
           rows.push({ name: p.name, share: 2, text: `only in ${p.before ? args[0] : args[1]}` });
           continue;
@@ -123,12 +131,14 @@ export async function runShots(argv = process.argv.slice(2)) {
         rows.push({ name: p.name, share, text: `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}% changed  ${file}` });
       }
       for (const r of rows.sort((x, y) => y.share - x.share)) console.log(`${r.name}: ${r.text}`);
+      if (!rows.some((r) => r.share <= 1)) return console.error("semi shots --compare: no picture has the same name in both. Take both sets with the same names, widths and themes."), 1;
       console.log("\nOpen the sheets, most changed first. Data and dates may differ; a moved, missing, hidden, wrapped or restyled part is a difference to fix or to show.");
       return 0;
     }
     const out = resolve(opt("out"));
     mkdirSync(out, { recursive: true });
     const state = opt("state");
+    const wrong = [];
     for (const { name, url } of args.map(namedPage))
       for (const theme of (opt("theme") || "light").split(","))
         for (const width of (opt("width") || "1440,820,375").split(",").map(Number)) {
@@ -140,16 +150,27 @@ export async function runShots(argv = process.argv.slice(2)) {
               localStorage.setItem("semi-theme", t);
             } catch {}
           }, theme);
-          const res = await page.goto(url, { waitUntil: "load" });
+          let res;
+          try {
+            res = await page.goto(url, { waitUntil: "load" });
+          } catch (e) {
+            console.error(`${name} ${width}: ${url} did not load (${e.message.split("\n")[0]})`);
+            wrong.push(name);
+            await page.close();
+            continue;
+          }
           await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {}); // a page with a live stream is never idle
           await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}" });
           const file = join(out, `${name}-${theme}-${width}.png`);
           await page.screenshot({ path: file, fullPage: argv.includes("--full") });
           const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          const moved = new URL(page.url()).pathname.replace(/\/$/, "") !== new URL(url).pathname.replace(/\/$/, "");
+          if ((res && !res.ok()) || moved) wrong.push(name);
           const notes = [res && !res.ok() && `HTTP ${res.status()}`, page.url() !== new URL(url).href && `went to ${page.url()}`, wide > 0 && `scrolls sideways by ${wide}px`].filter(Boolean);
           console.log([file, ...notes].join("  "));
           await page.close();
         }
+    if (wrong.length) return console.error(`\nNot the page you asked for: ${[...new Set(wrong)].join(", ")}. A picture of a login or an error page proves nothing: --state <storage.json> for pages behind a login.`), 1;
     return 0;
   } finally {
     await browser.close();

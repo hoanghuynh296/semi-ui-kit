@@ -14,10 +14,10 @@ with `/semi-propose`.
 1. **Rebuild the brand kit first** (an app with `"brand"` in `semi-lint.json`): in the brand repo, `/semi-brand update`
    strips the fields 1.0 no longer reads and rates the rebuild **major** (§ T1 below). Release the kit.
 2. **Run `/semi-sync`** in the app (`--accept-major` for the kit, with the user's OK). It installs 1.0, rewrites the
-   Semi block of `AGENTS.md`, prints the CHANGELOG of every skipped release and runs each release migration in version
-   order (`node_modules/@semi/ui/migrations/1.0.0-*.mjs`). Each migration rewrites what it can and prints the rest as
-   hand fixes (`file: message`).
-3. **Do the hand fixes** the migrations printed (each ticket section below lists them and how to decide).
+   Semi block of `AGENTS.md` and runs each release migration in version order
+   (`node_modules/@semi/ui/migrations/1.0.0-*.mjs`). Each migration rewrites what it can; the rest, and the hand work of every
+   skipped release, is in `semi-upgrade.md`.
+3. **Do the hand fixes** of `semi-upgrade.md` (each ticket section below lists them and how to decide).
 4. **Delete the app's stand-ins** that 1.0 replaces: the table at the end says which file or CSS rule goes and what
    replaces it. All T1–T9 replacements ship together in 1.0.0.
 5. **Check:** `npx semi-lint`, `npx tsc --noEmit`, the build, then each key screen at 375px and 1280px in both themes:

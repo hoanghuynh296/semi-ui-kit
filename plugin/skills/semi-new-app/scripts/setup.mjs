@@ -774,6 +774,8 @@ export function installPackage(appDir, spec) {
 
 const SEMI_MARK = "<!-- semi-design-system:start -->";
 const BRAND_MARK = "<!-- semi-brand:start -->";
+/** Whether a folder's AGENTS.md has a managed block. */
+export const holdsRules = (dir) => holds(dir, SEMI_MARK);
 const holds = (dir, mark) => existsSync(join(dir, "AGENTS.md")) && readFileSync(join(dir, "AGENTS.md"), "utf8").includes(mark);
 
 /**
@@ -838,12 +840,24 @@ export function wireBrand(appDir, rootDir, pkg) {
  */
 export function wireAgentsMd(rootDir, version, apps = [rootDir]) {
   const agentsPath = join(rootDir, "AGENTS.md");
-  // The rules of the @semi/ui the app has (1.14+ ships them), not of this plugin: the two are often different versions.
-  const packaged = apps.map((dir) => join(dir, "node_modules", "@semi", "ui", "plugin", "rules", "AGENTS.md")).find((p) => existsSync(p));
+  // The rules of the @semi/ui the apps have (1.14+ ships them), not of this plugin: the two are often different versions. Apps on
+  // different versions under one AGENTS.md: the newest one's, stamped with its own version.
+  const packages = apps
+    .map((dir) => semiPackageDir(dir))
+    .filter((dir) => dir && existsSync(join(dir, "plugin", "rules", "AGENTS.md")))
+    .map((dir) => ({ rules: join(dir, "plugin", "rules", "AGENTS.md"), version: JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).version }))
+    .sort((a, b) => cmpSemver(b.version, a.version));
+  const packaged = packages[0]?.rules;
+  if (packaged) version = packages[0].version;
   const own = pluginVersion();
-  if (!packaged && own && /^\d+\.\d+\.\d+$/.test(version ?? "") && cmpSemver(own, version) < 0 && existsSync(agentsPath) && readFileSync(agentsPath, "utf8").includes("<!-- semi-design-system:start -->")) {
-    console.log(`${agentsPath}: giữ nguyên khối luật Semi, vì plugin này (${own}) cũ hơn @semi/ui ${version} của app.`);
-    return agentsPath;
+  if (!packaged && own && /^\d+\.\d+\.\d+$/.test(version ?? "") && holds(rootDir, SEMI_MARK)) {
+    // This plugin's block would describe another version: an older plugin's lacks what is new, and from 1.14 on it asks for
+    // commands an older @semi/ui does not have.
+    const why = cmpSemver(own, version) < 0 ? "cũ hơn" : cmpSemver(own, HANDOVER_SINCE) >= 0 && cmpSemver(version, HANDOVER_SINCE) < 0 ? "mới hơn" : null;
+    if (why) {
+      console.log(`${agentsPath}: giữ nguyên khối luật Semi, vì plugin này (${own}) ${why} @semi/ui ${version} của app.`);
+      return agentsPath;
+    }
   }
   const rulesTemplatePath = packaged ?? join(PLUGIN_ROOT, "rules", "AGENTS.md");
   const baseBlock = existsSync(rulesTemplatePath)
@@ -887,10 +901,25 @@ export function wireClaudeMd(rootDir) {
 }
 
 
-/** Version of @semi/ui installed in appDir (node_modules), else the tag in package.json, else null. */
+/** The first folder from `dir` up to its git root (the disk's root outside a repo) for which `test(folder)` is truthy, or null. */
+export function findUp(dir, test) {
+  for (let d = resolve(dir); ; d = dirname(d)) {
+    if (test(d)) return d;
+    if (existsSync(join(d, ".git")) || d === dirname(d)) return null;
+  }
+}
+
+/** The folder of the @semi/ui an app uses: in its own node_modules, or where a workspace hoisted it; null when it is not installed. */
+export function semiPackageDir(appDir) {
+  const at = (d) => join(d, "node_modules", "@semi", "ui");
+  const found = findUp(appDir, (d) => existsSync(join(at(d), "package.json")));
+  return found && at(found);
+}
+
+/** Version of the @semi/ui installed for appDir (semiPackageDir), else the tag in package.json, else null. */
 export function installedSemiVersion(appDir) {
   try {
-    return JSON.parse(readFileSync(join(appDir, "node_modules", "@semi", "ui", "package.json"), "utf8")).version;
+    return JSON.parse(readFileSync(join(semiPackageDir(appDir), "package.json"), "utf8")).version;
   } catch {
     const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
     const s = pkg.dependencies?.["@semi/ui"] || pkg.devDependencies?.["@semi/ui"] || "";

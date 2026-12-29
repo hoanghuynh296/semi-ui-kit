@@ -4,7 +4,7 @@ export const checks = {
   2: { find: ({ files, find }) => find(files, "TextTabs") },
   3: { find: ({ files, find }) => find(files, "DataTable", (props) => !props.has("stickyHeader")) },
   4: null, // only a look can tell
-  5: { find: ({ files, find }) => find(files, "Badge", (props) => props.has("className")) },
+  5: { find: ({ files, find }) => [...find(files, "Badge", (props) => props.has("className")), ...find(files, "Menu"), ...find(files, /\bFilterSpec\b|<FilterChipRow\b/)] },
   6: { find: () => [] }, // the brand kit's own repo
   7: null,
 };
