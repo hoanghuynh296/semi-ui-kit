@@ -3,6 +3,7 @@
 // page with another panel has its bar (search, then filters) at the top of its own panel, the search leaving on a scroll down and
 // returning on a scroll up. Phones keep the pill in the bar.
 import { expect, test, type Page } from "@playwright/test";
+import { waitStreamSwapped } from "./streamed";
 
 const SIZES = [
   { name: "tablet portrait", width: 820, height: 1180 },
@@ -20,6 +21,7 @@ async function open(page: Page, url: string, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await page.goto(url);
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  await waitStreamSwapped(page); // else a hidden second copy of the page is there too
 }
 
 const box = (page: Page, sel: string) =>
