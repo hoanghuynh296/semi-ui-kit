@@ -274,7 +274,7 @@ test.describe("phone", () => {
     await ask(page, "Trên điện thoại");
     await answer(page, "Đây.");
     const size = (await back(page).boundingBox())!;
-    expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+    expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(43.99); // 44, less the browser's rounding (43.99997 on CI)
     expect(size.x).toBeLessThan((await chat(page).getByRole("heading", { name: "Trợ lý" }).boundingBox())!.x);
     await back(page).tap();
     await expect(row(page, "Trên điện thoại")).toBeFocused();
